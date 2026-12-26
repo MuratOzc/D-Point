@@ -14,7 +14,8 @@ test('welding keeps every triangle to the last bit and stores shared corners onc
 
 test('the coarser steps of a welded shape are those of the shape it was made from', () => {
   const src = new THREE.TorusGeometry(1, 0.3, 12, 40).toNonIndexed(), out = welded(src);
-  for (const step of [0, 1, 2]) {
+  assert.equal(shape(out, 0), out);
+  for (const step of [1, 2]) {
     const a = shape(src, step), b = shape(out, step);
     assert.deepEqual(b.index!.array, a.index!.array);
     for (const name of Object.keys(a.attributes)) assert.deepEqual(b.getAttribute(name).array, a.getAttribute(name).array, `${name} ${step}`);

@@ -105,11 +105,14 @@ export function lean(src: THREE.BufferGeometry, cell: number): THREE.BufferGeome
 }
 
 const cache = new WeakMap<THREE.BufferGeometry, (THREE.BufferGeometry | undefined)[]>();
+const finest = (src: THREE.BufferGeometry) => lean(loose.has(src) ? src.toNonIndexed() : src, 0);
 export function shape(src: THREE.BufferGeometry, step: number): THREE.BufferGeometry {
+  if (step === 0 && src.index) return src;
   let list = cache.get(src);
   if (!list) cache.set(src, list = []);
-  return (list[step] ??= step === 0 ? lean(loose.has(src) ? src.toNonIndexed() : src, 0) : lean(shape(src, step - 1), CELLS[step - 1]));
+  return (list[step] ??= step === 0 ? finest(src) : lean(step === 1 && src.index ? finest(src) : shape(src, step - 1), CELLS[step - 1]));
 }
+
 export function release(g: THREE.BufferGeometry): void {
   if (!g.boundingSphere) g.computeBoundingSphere();
   for (const a of [...Object.values(g.attributes), g.index]) if (a) letGo(a as THREE.BufferAttribute);
