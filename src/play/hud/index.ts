@@ -103,7 +103,7 @@ export class HudOverlay {
     const home = v && f.def?.kind === 'air' && !f.def.rotor ? this.approach.next(v, f.def, f.session.map) : null, hint = this.guide.next(f, home !== null, this.threats.under(fd.clock)), told = (): Told => ({ slots: v ? this.bar.read(f) : [], pictures: this.bar.pictures, feeds: fd, home, hint, cursor: this.cursor });
 
     if (f.view === 'nuke') { this.bombs.nuke(p, f, fd); if (this.chatOpen || !fd.nuke || fd.clock - fd.nuke.at > 3) drawChat(p, fd, this.chatOpen); return; }
-    if (f.view === 'killcam') { if (f.film) drawFilm(p, f.film); this.verdict.draw(p, f, barOf(p) + 10 * p.k); return; }
+    if (f.view === 'killcam') { if (f.film) drawFilm(p, f.film, room?.edge); this.verdict.draw(p, f, barOf(p) + 10 * p.k); return; }
     if (f.keysHeld.map && v) { this.sheet.draw(p, f, fd, this.cursor, this.threats); if (small) small.draw(p, f, told()); else drawScore(p, f); this.verdict.draw(p, f, 82 * p.k); return; }
     this.sheet.shut();
     const ground = f.def?.kind === 'ground', film = f.view === 'bombcam', away = film || f.view === 'bombsight';
@@ -119,7 +119,7 @@ export class HudOverlay {
     drawPings(p, f, fd.notes);
     if (v && ground && f.view === 'chase') this.chase.draw(p, f);
     if (v && away) this.air.drawAway(p, f);
-    else if (v && f.def?.kind === 'air') this.air.draw(p, f, home?.leg === 'final' || home?.leg === 'flare');
+    else if (v && f.def?.kind === 'air') this.air.draw(p, f, home?.leg === 'final' || home?.leg === 'flare', home && room ? room.floor + 30 * p.k : 0);
     drawThreats(p, this.threats.list, fd.clock, lookDial(p, f));
     if (small) small.draw(p, f, told()); else drawScore(p, f);
     const inside = film ? 0 : drawInside(p, f);
@@ -139,9 +139,9 @@ export class HudOverlay {
     drawRewards(p, fd, small ? 70 : undefined);
     const signed = this.verdict.draw(p, f, (v && f.def?.kind === 'air' && !away && !(f.view === 'cockpit' && f.def.era === 'modern') ? 128 : 74) * p.k + inside), below = this.stamp.draw(p, f, fd, signed), free = this.assists.draw(p, fd.assists, fd.clock, f.dt, below, this.stamp.busy);
     drawNotices(p, f, fd, Math.max(148 * p.k, free + 22 * p.k));
-    if (f.film) drawFilm(p, f.film);
+    if (f.film) drawFilm(p, f.film, room?.edge);
     if (f.ride) drawRide(p, f.ride);
-    if (store.get().settings.showFps) p.text(`${store.get().fps} fps`, 12 * p.k, 18 * p.k, 13, C.dim);
+    if (store.get().settings.showFps) p.text(`${store.get().fps} fps`, room?.fps.x ?? 12 * p.k, room?.fps.y ?? 18 * p.k, 13, C.dim);
   }
   clear() { const c = this.pen.c; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.canvas.width, this.canvas.height); this.bar.id = this.approach.id = -1; this.threats.clear(); }
 }

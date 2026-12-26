@@ -35,6 +35,7 @@ export class TouchScreen implements SmallScreen {
     return {
       kills: a.w - a.right - 60, chat: { x: beside, y: a.top + 116 * u }, loss: { x: beside, top: a.top + 64, wide: 190 * u },
       sites: { side: map.x + map.w + 64 * u, top: map.y + map.h + 58 * u }, floor: a.top + 142, hint: a.top + 92,
+      edge: { left: a.left, right: a.right }, fps: { x: beside + 6, y: a.top + 20 },
     };
   }
 

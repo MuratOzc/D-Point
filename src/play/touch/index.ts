@@ -9,7 +9,7 @@ import { STEPS, type Area, type Deed } from './layout.ts';
 import { watchPinch } from './pinch.ts';
 import { TouchScreen } from './screen.ts';
 
-const BAIL_S = 1.5, SLOW_GAIN = 1.25, FAST_GAIN = 2.6, FAST_PX_MS = 1.4, STEPPING = { slow: 90, steps: 8, fast: 40 };
+const BAIL_S = 1.5, TURNED_MS = 500, SLOW_GAIN = 1.25, FAST_GAIN = 2.6, FAST_PX_MS = 1.4, STEPPING = { slow: 90, steps: 8, fast: 40 };
 export const gainOf = (pxPerMs: number): number => SLOW_GAIN + (FAST_GAIN - SLOW_GAIN) * Math.min(1, pxPerMs / FAST_PX_MS);
 type Sideways = ScreenOrientation & { lock?(way: 'landscape'): Promise<void> };
 
@@ -33,6 +33,7 @@ export class Touch implements Port {
     followFingers(pad, this.fingers, { down: (e) => this.down(e), moved: () => { game.input.touched = performance.now(); }, lifted: () => this.fill() }, this.off.signal);
     for (const t of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'contextmenu']) pad.addEventListener(t, (e) => e.preventDefault(), { ...o, passive: false });
     addEventListener('resize', () => { this.edges = null; }, o);
+    addEventListener('orientationchange', () => { this.edges = null; setTimeout(() => { this.edges = null; }, TURNED_MS); }, o);
     addEventListener('click', () => this.fill(), { ...o, once: true });
     watchPinch(this.off.signal);
     this.off.signal.addEventListener('abort', store.subscribe(() => this.follow()));

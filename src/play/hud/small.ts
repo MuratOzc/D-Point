@@ -15,6 +15,8 @@ export interface Room {
   sites: { side: number; top: number };
   floor: number;
   hint: number;
+  edge: { left: number; right: number };
+  fps: { x: number; y: number };
 }
 export interface SmallScreen {
   room: Room;

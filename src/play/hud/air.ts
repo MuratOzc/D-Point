@@ -35,7 +35,7 @@ export class AirHud {
   private drift: Drift | null = null;
   private driftAt = 0;
 
-  draw(p: Pen, f: HudFrame, landing: boolean) {
+  draw(p: Pen, f: HudFrame, landing: boolean, below = 0) {
     const v = f.vehicle!, def = f.def as AirDef, agl = v.pos.y - f.session.map.height(v.pos.x, v.pos.z);
     readAttitude(v);
     this.blink += f.dt;
@@ -53,12 +53,12 @@ export class AirHud {
     if (!landing) this.weaponCue(p, f, v, def, col);
     this.lock(p, f, v, def, col);
     this.steer(p, f, col);
-    this.warnings(p, f, v, def, agl, landing);
+    this.warnings(p, f, v, def, agl, landing, below);
   }
   drawAway(p: Pen, f: HudFrame) {
     const v = f.vehicle!, def = f.def as AirDef;
     this.blink += f.dt;
-    this.warnings(p, f, v, def, v.pos.y - f.session.map.height(v.pos.x, v.pos.z), false);
+    this.warnings(p, f, v, def, v.pos.y - f.session.map.height(v.pos.x, v.pos.z), false, 0);
   }
   private steer(p: Pen, f: HudFrame, col: string) {
     if (!f.aim.visible) return;
@@ -209,9 +209,9 @@ export class AirHud {
     const glass = f.view === 'cockpit' && def.era === 'modern';
     p.text(!done ? 'Locking' : touching.on ? 'Locked' : `Locked, ${keyLabel('drop', 'air')} to launch`, glass ? f.bore.x : at.x, glass ? f.bore.y + 176 * k : at.y + r + 20 * k, 15, done ? C.signal : col, 0);
   }
-  private warnings(p: Pen, f: HudFrame, v: VehicleState, def: AirDef, agl: number, landing: boolean) {
+  private warnings(p: Pen, f: HudFrame, v: VehicleState, def: AirDef, agl: number, landing: boolean, below: number) {
     const { k, w, h } = p, sp = v.vel.length(), map = f.session.map;
-    let y = h * 0.34, n = 0;
+    let y = Math.max(h * 0.34, below), n = 0;
     const say = (s: string) => { if (n++ < 2 && (this.still || this.blink % 0.5 < 0.36)) p.text(s, w / 2, y, 32, C.red, 0, 'head', 4); y += 32 * k; };
     let missile = false;
     for (const s of f.session.world.shells.values()) if (s.targetId === v.id && s.def.guidance) { missile = true; break; }

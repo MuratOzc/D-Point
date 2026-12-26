@@ -140,7 +140,7 @@ html[data-touch] {
     .deploy { --gap: 0.6rem; --side: calc(var(--l) + 21rem); --foot: calc(var(--b) + 5rem); }
     .garage { width: var(--side); padding: 0.5rem 0.6rem 0 var(--l); }
     .garage h1 { margin: 0.4rem 0; font-size: 1.5rem; }
-    .cars, .takes { margin-inline: -0.6rem 0; }
+    .cars, .takes { margin-inline: max(-0.6rem, calc(env(safe-area-inset-left, 0px) - var(--l))) 0; }
     .car, .takes button { grid-template-columns: 3.4rem 1fr auto; gap: 0.2rem 0.7rem; padding: 0 0.6rem; font-size: 1.1rem; }
     .car .sil, .takes .sil { width: 3.4rem; }
     .cars-air { height: auto; padding: 0.8rem 0.6rem 0.3rem; font-size: 0.95rem; white-space: normal; }
