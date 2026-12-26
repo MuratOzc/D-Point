@@ -8,6 +8,7 @@ import { roadWheel, spares, sprocket, trackGear, type LinkStyle } from '../runni
 import { ammoCan, bedroll, fuelCan, sack } from '../stowage.ts';
 
 const Q = Math.PI / 2, UP: V3 = [0, 1, 0], BACK: V3 = [0, 0, -1], LINK: LinkStyle = { w: 0.55, pitch: 0.16, pads: 2 };
+const GUARD = [[1.052, 3.38], [1.016, 3.46], [0.99, 3.55], [0.94, 3.66], [0.84, 3.72]] as const;
 
 function searchRadar(): AnimatedNode {
   const d = model(), w = 1, at = (u: number, v: number, back = 0): V3 => [u * w, 0.36 + v * (0.215 - 0.05 * u * u), u * u * 0.17 + v * v * 0.05 - 0.02 - back];
@@ -32,7 +33,8 @@ export function gepard(def: GroundDef): VehicleModel {
   d.on('hull');
   d.both(() => {
     d.bb('paint', [1.38, 1.0, 0.02], [0.6, 0.025, 6.7]);
-    d.skin('paint', [[1.01, 3.36], [1.0, 3.54], [0.94, 3.66], [0.84, 3.72]].map(([y, z]): V3[] => [[1.67, y!, z!], [1.06, y!, z!]]), UP, { both: true });
+    d.skin('paint', GUARD.map(([y, z]): V3[] => [[1.67, y, z], [1.06, y, z]]), UP, { both: true });
+    for (const x of [1.07, 1.66]) GUARD.slice(1).forEach(([y, z], i) => d.bar('paint', [x, GUARD[i]![0] - 0.012, GUARD[i]![1]], [x, y - 0.012, z], 0.02, 0.026, UP));
     d.skin('rubber', [[0.86, 3.72], [0.7, 3.75], [0.52, 3.74]].map(([y, z]): V3[] => [[1.65, y!, z!], [1.08, y!, z!]]), [0, 0, 1], { both: true }); d.stand([1.36, 0.88, 3.715], [0, 0.5, 0.86], () => { d.bolts([-0.24, 0, 0], [0.24, 0, 0], 5, 0.012); }, UP);
     d.skirt(1.672, [[3.1, 1.0], [2.96, 0.72], [-3.0, 0.72], [-3.14, 1.0]], [3.1, 2.06, 1.02, -0.02, -1.06, -2.1, -3.14], 0.018, { bolts: 4, mat: 'rubber' });
     d.stand([1.18, ufp.y(3.14), 3.14], ufp.n, () => { lampGroup(d, 0.38); });
