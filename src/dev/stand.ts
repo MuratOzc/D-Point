@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { WebGLRenderer } from 'three';
 import { App } from '../menu/App.tsx';
 import { Game } from '../play/Game.ts';
+import { gpu } from '../view/xray/gpu.ts';
 import type { GameMap } from '../world/map.ts';
 import { Debug } from './debug/index.ts';
 import { shelve, type Numbers } from './mapStore.ts';
@@ -39,6 +40,8 @@ function open(): void {
     if (to === window || to === document || to === stage || to === hud) { ears.push(to); heard.push(a); }
     natives.add.apply(to, a);
   };
+  let closed = false;
+  window.requestIdleCallback = (f, o) => natives.idle.call(window, (d) => { if (!closed) f(d); }, o);
   virtualPointer();
   const game = page.game = new Game(stage, hud), inner = document.createElement('div'), root: Root = createRoot(inner);
   page.standRenderer = game.picture.renderer;
@@ -52,6 +55,10 @@ function open(): void {
       page.debug.clock.go();
       game.leave(false);
       root.unmount();
+      closed = true;
+      page.debug.clock.end();
+      // three finds a compiled shader by a name the game gives it, not by its text: under the old name new code would draw with the old shader.
+      for (const r of [game.picture.renderer, gpu()]) for (const p of r.info.programs ?? []) p.cacheKey = `before ${p.cacheKey}`;
       EventTarget.prototype.addEventListener = natives.add;
       for (const [i, [type, f, o]] of heard.entries()) ears[i].removeEventListener(type, f, o);
       for (const e of [...document.body.children]) if (!before.has(e)) e.remove();

@@ -127,11 +127,13 @@ export class Held {
     return { ran: Math.round(i * TICK * 1000) / 1000, met };
   }
   private get lost(): string { return this.game.picture.renderer.getContext().isContextLost() ? ': the graphics card has dropped the page, order reload' : ''; }
+  /** Props near the edge of two levels of detail keep the one they came with; a picture shall not depend on the way the camera came. */
+  private level() { const s = this.game.battle.stage!.props['structures']; for (const it of s['items']) { it.step = -1; it.dim = false; } s['due'].fill(0); }
   async picture() {
     const st = this.game.battle.stage, { fresh } = this, { screen } = store.get();
     if (screen === 'loading' && !this.paged) throw new Error('only the loading screen is up: the last map failed');
     if (!st) { if (!this.paged) throw new Error('no battle and no page: map or page first'); await this.settle(); return; }
-    if (fresh) { this.dark = true; const n = screen === 'deploy' || screen === 'results' ? TURNTABLE : SETTLE; for (let i = 0; i < n; i++) this.step(); this.dark = false; }
+    if (fresh) { this.dark = true; const n = screen === 'deploy' || screen === 'results' ? TURNTABLE : SETTLE; for (let i = 0; i < n; i++) this.step(); this.dark = false; this.level(); }
     for (let i = 0; i < 90; i++) {
       this.step(fresh ? undefined : 0);
       await this.clock.breathe();

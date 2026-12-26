@@ -72,8 +72,9 @@ export class Stage {
     if (parts && !this.lame && ++s.renewed <= RENEWALS) {
       this.lame = true;
       await s.page.bringToFront();
-      const bad = await s.page.evaluate(async (entry) => { try { window.stand.close(); await import(entry); return window.ready ? null : 'not ready'; } catch (e) { return String(e); } }, entry);
+      const bad = await s.page.evaluate(async (entry) => { try { window.stand.close(); await import(entry); return window.ready ? null : 'not ready'; } catch (e) { return String(e.stack ?? e); } }, entry);
       if (!bad) { await this.sharpen(s); this.lame = false; return { list, how: `${parts.size} parts run again, map kept`, again: true }; }
+      this.say(`note: the changed parts did not start in the open page (${bad.slice(0, 300)})`);
     }
     await this.enter(s);
     this.lame = false;

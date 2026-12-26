@@ -69,6 +69,7 @@ export class Scene {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
     try { await game.launch.begin(s); } finally { delete (document as { hidden?: boolean }).hidden; }
     this.held.stop();
+    Object.assign(game.battle.stage!.sky, { time: 0, bgTick: 0, bgDt: 0 });
     this.held.dice = new Rng(seed);
     return { map: id, seed, props: map.props.length, mapS: kept ? 'kept' : n1((built - t0) / 1000), loadS: n1((this.held.clock.wall() - t0) / 1000), ...(veh && { me: this.units.veh(veh, o) }) };
   }

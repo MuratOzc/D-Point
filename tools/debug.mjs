@@ -28,6 +28,7 @@ const ask = (list) => new Promise((done, fail) => {
   q.end(JSON.stringify({ list, out, size, against, quiet }));
 });
 const log = join(tmpdir(), `dpoint-debug-${port}.log`), lastWords = () => { try { const t = readFileSync(log, 'utf8').trim().slice(-800); return t ? `: ${t}` : ', without a word, probably killed or out of memory'; } catch { return ''; } };
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 const who = () => fetch(`http://127.0.0.1:${door}`).then((r) => r.json(), () => null);
 
 if (serve) {
@@ -36,7 +37,7 @@ if (serve) {
   const opened = st.open(size), end = async () => { await st.close(); process.exit(0); };
   for (const what of ['uncaughtException', 'unhandledRejection']) process.on(what, (e) => { console.error(e); say(`FAILED the debug tool itself: ${e?.stack ?? e}`); setTimeout(() => void end(), 200); });
   const http = createServer((q, r) => {
-    if (q.method !== 'POST') { r.end(JSON.stringify({ root, tool })); return; }
+    if (q.method !== 'POST') { r.end(JSON.stringify({ root, tool, pid: process.pid })); return; }
     let body = '';
     callers++;
     r.once('close', () => { callers--; last = Date.now(); });
@@ -67,7 +68,7 @@ if (serve) {
 } else {
   let open = await who();
   if (open && open.root !== root) { console.log(`FAILED port ${door} belongs to the page of ${open.root}: take another --port`); process.exit(1); }
-  if (open && open.tool !== tool) { console.log('       the open page is of an older tool: starting anew'); await ask(['close']); while (await who()) await sleep(100); open = null; }
+  if (open && open.tool !== tool) { console.log('       the open page is of an older tool: starting anew'); await ask(['close']); while (alive(open.pid)) await sleep(50); open = null; }
   if (open || (lines.length === 1 && lines[0] === 'close')) { const ok = open ? await ask(lines) : true; if (ok !== 'lost') process.exit(ok ? 0 : 1); }
   if (keep) for (let n = 1; ; n++) {
     const words = openSync(log, 'w');
