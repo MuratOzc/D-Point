@@ -45,7 +45,7 @@ export class Launch {
   constructor(parts: LaunchParts) { this.parts = parts; }
 
   readonly loadMap = async (id: MapId, era: Era) => {
-    void fetchNeeds(id, era);
+    void fetchNeeds(id, era, this.parts.picture.quality);
     this.progress.begin();
     store.set({ screen: 'loading', battlefield: id });
     this.loadRest(id, era).catch(() => {});

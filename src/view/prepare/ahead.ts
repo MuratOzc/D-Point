@@ -44,7 +44,7 @@ export function ahead(r: THREE.WebGLRenderer, q: Quality, era: Era): void {
   whenIdle(() => { quiet(soilFor(q)); });
   whenIdle(() => { quiet(FxSystem.load(r, q)); });
   whenIdle(() => { quiet(loadPropAssets()); quiet(loadLeaves()); quiet(loadSkin()); quiet(loadMen(q.levels.textures === 'low')); });
-  whenIdle(() => { void fetchNeeds(undefined, era); });
+  whenIdle(() => { void fetchNeeds(undefined, era, q); });
   whenIdle(noiseTexture);
   whenIdle(waveTexture);
   whenIdle(() => { void loadShades(era).then(() => { for (const { id } of roster(era)) whenIdle(() => { build(id); }); }); });
