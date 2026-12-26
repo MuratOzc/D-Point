@@ -15,7 +15,7 @@ const waiting: Fill[] = [];
 async function read(end: string, size: number, to: THREE.CompressedArrayTexture) {
   waiting.push(...await Promise.all(BUILDING.map(async (name, layer) => ({ picture: await picture(`buildings/${name}${end}.webp`, size, true), to, layer }))));
 }
-export const propAssetUploads = (r: THREE.WebGLRenderer): Pieces<void> => squeezing(r, waiting);
+export const propAssetUploads = (r: THREE.WebGLRenderer): Pieces<void> => squeezing(r, waiting, COLOR / 4);
 export const uploadPropAssets = (r: THREE.WebGLRenderer): void => { atOnce(propAssetUploads(r)); };
 let color: Promise<void> | null = null, normal: Promise<void> | null = null;
 export function loadPropAssets(q: Quality): Promise<unknown> {

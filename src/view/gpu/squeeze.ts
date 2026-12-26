@@ -92,8 +92,8 @@ export const squeezeMaterial = (): THREE.RawShaderMaterial => new THREE.RawShade
 
 const sideOf = (fills: readonly Fill[]) => Math.max(...fills.map((f) => f.to.image.width)) / 4, AT_ONCE = 8;
 /** Takes the pictures out of `fills` as they go. All parts share one `side`: it decides where the last level of a picture comes from. */
-export function* squeezing(r: THREE.WebGLRenderer, fills: Fill[]): Pieces<void> {
-  for (const side = sideOf(fills); fills.length;) { squeeze(r, fills.splice(0, AT_ONCE), side); if (fills.length) yield; }
+export function* squeezing(r: THREE.WebGLRenderer, fills: Fill[], side = sideOf(fills)): Pieces<void> {
+  while (fills.length) { squeeze(r, fills.splice(0, AT_ONCE), side); if (fills.length) yield; }
 }
 export function squeeze(r: THREE.WebGLRenderer, fills: readonly Fill[], side = sideOf(fills)): void {
   if (!fills.length) return;
