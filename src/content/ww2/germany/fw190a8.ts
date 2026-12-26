@@ -19,7 +19,7 @@ export const FW190_LINES: AirLines = {
 };
 
 export const fw190a8: AirDef = {
-  kind: 'air', id: 'fw190a8', era: 'ww2', cls: 'fighter', name: 'Fw 190 A-8', short: 'Fw 190A', nation: 'Germany', cost: 500, storesCost: 80,
+  kind: 'air', id: 'fw190a8', era: 'ww2', cls: 'fighter', name: 'Fw 190 A-8', short: 'Fw 190A', nation: 'Germany', cost: 500,
   blurb: 'A heavy, armoured radial-engined fighter with four 20 mm cannon. No other propeller fighter here rolls faster or fires a heavier burst, but it is a poor climber and bleeds speed in every long turn.',
   tips: [
     'Roll is your best defence: flick over, pull, and roll back before the other has followed.',

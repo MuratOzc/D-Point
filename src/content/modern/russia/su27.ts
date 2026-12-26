@@ -22,7 +22,7 @@ export const SU27_LINES: AirLines & { nacelle: Body; boom: Body; blend: Foil[]; 
 };
 
 export const su27: AirDef = {
-  kind: 'air', id: 'su27', era: 'modern', cls: 'fighter', name: 'Su-27S', short: 'Su-27', nation: 'USSR', cost: 610, storesCost: 150,
+  kind: 'air', id: 'su27', era: 'modern', cls: 'fighter', name: 'Su-27S', short: 'Su-27', nation: 'USSR', cost: 610,
   blurb: 'Twin-engined and long-legged, with huge lifting surfaces for its weight. It points its nose at will and looses missiles at targets far off its centreline.',
   tips: [
     'The R-73 can be launched well off your nose. You need not finish the turn to shoot.',

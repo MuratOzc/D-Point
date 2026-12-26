@@ -16,14 +16,14 @@ describe('loads', () => {
     assert.equal(t.spawn(0, 't34_85', { ammo: mix(3, 4) }), null);
     assert.deepEqual(t.tank(0).weapons[mainGun(def)].ammo, mix(3, 4));
   });
-  test('an aircraft flies with what was paid for, and a made-up wish for stores is a full load', async () => {
+  test('an aircraft flies with the chosen load at one price, and a made-up wish for stores is a full load', async () => {
     const t = await table(2, 'modern'), def = getDef('su25');
     assert.equal(t.spawn(0, 'su25', { stores: 'guns' }), null);
     assert.equal(t.spawn(1, 'su25', { stores: 'everything twice' as 'full', ammo: [9999] }), null);
     const left = (i: number) => 5000 - t.sim.world.players.get(`p${i + 1}`)!.sp;
     assert.deepEqual(t.tank(0).weapons.map((w) => w.ammo), loadout(def, { stores: 'guns' }));
     assert.deepEqual(t.tank(1).weapons.map((w) => w.ammo), loadout(def, { stores: 'full' }));
-    assert.ok(left(1) > left(0) && left(0) > 0, `${left(0)} for guns, ${left(1)} for the full load`);
+    assert.deepEqual([left(0), left(1)], [def.cost, def.cost]);
     assert.match(t.spawn(0, 't34_85')!, /already in the field|not available/);
   });
 });

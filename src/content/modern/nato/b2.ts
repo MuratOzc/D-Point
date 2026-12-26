@@ -28,7 +28,7 @@ export const B2_LINES: AirLines = {
 };
 
 export const b2: AirDef = {
-  kind: 'air', id: 'b2', era: 'modern', cls: 'bomber', name: 'B-2A Spirit', short: 'B-2A', nation: 'USA', cost: 1100,
+  kind: 'air', id: 'b2', era: 'modern', cls: 'bomber', name: 'B-2A Spirit', short: 'B-2A', nation: 'USA', cost: 1100, alwaysLoaded: true,
   blurb: 'A 52 metre flying wing with no tail and no guns. Missile seekers and radar struggle to hold it, and two bays of bombs rewrite the ground below.',
   tips: [
     'No gun and few flares. Fly high, stay quiet and leave the moment the bays are empty.',

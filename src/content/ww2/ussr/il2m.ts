@@ -19,7 +19,7 @@ export const IL2_LINES: AirLines & { pod: ReturnType<typeof body> } = {
 };
 
 export const il2m: AirDef = {
-  kind: 'air', id: 'il2m', era: 'ww2', cls: 'attacker', name: 'Il-2M Type 3', short: 'Il-2M3', nation: 'USSR', cost: 560, storesCost: 140,
+  kind: 'air', id: 'il2m', era: 'ww2', cls: 'attacker', name: 'Il-2M Type 3', short: 'Il-2M3', nation: 'USSR', cost: 560,
   blurb: 'A flying armoured hull: engine, crew and fuel sit inside a load-bearing steel tub. Slow, stubborn and built to work at treetop height with a gunner watching the rear.',
   tips: [
     'Spill the PTAB cassettes over the engine decks of a tank column from under 200 m.',

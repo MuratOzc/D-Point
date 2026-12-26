@@ -21,7 +21,7 @@ export const KA52_LINES: AirLines & { nacelle: Body; tip: Body } = {
 const SPACED = { ke: 1.5, ce: 3.4 };
 
 export const ka52: AirDef = {
-  kind: 'air', id: 'ka52', era: 'modern', cls: 'helicopter', name: 'Ka-52 Alligator', short: 'Ka-52', nation: 'Russia', cost: 600, storesCost: 180,
+  kind: 'air', id: 'ka52', era: 'modern', cls: 'helicopter', name: 'Ka-52 Alligator', short: 'Ka-52', nation: 'Russia', cost: 600,
   blurb: 'Two rotors, one above the other, and no tail rotor to lose. It slides sideways and turns on the spot faster than any other helicopter, and its cannon shoots straight ahead.',
   tips: [
     'The cannon swings only a few degrees. Turn the whole machine onto the target; it does that quickly.',

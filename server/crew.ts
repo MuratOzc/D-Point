@@ -69,14 +69,12 @@ export class Crew {
     m.brain.retire(this.o.sim);
     this.o.sim.takeOver(m.id, personId);
     p.sp = bot.sp;
-    p.sorties = bot.sorties;
     this.drop(m);
   }
   relieve(personId: string): Mate {
     const all = this.o.sim.world.players, p = all.get(personId)!, m = this.hire(p.team), bot = all.get(m.id)!;
     this.o.sim.takeOver(personId, m.id);
     bot.sp = p.sp;
-    bot.sorties = p.sorties;
     this.deal(p.team);
     this.brief(m, m.next);
     return m;

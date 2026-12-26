@@ -20,7 +20,7 @@ export const A10_LINES: AirLines & { nacelle: Body; pod: Body } = {
 const TI = { ke: 0.72, ce: 0.8 };
 
 export const a10c: AirDef = {
-  kind: 'air', id: 'a10c', era: 'modern', cls: 'attacker', name: 'A-10C Thunderbolt II', short: 'A-10C', nation: 'USA', cost: 600, storesCost: 180,
+  kind: 'air', id: 'a10c', era: 'modern', cls: 'attacker', name: 'A-10C Thunderbolt II', short: 'A-10C', nation: 'USA', cost: 600,
   blurb: 'A seven-barrel 30 mm cannon with an aircraft wrapped around it. The pilot sits in a titanium tub, the engines ride high, and it loiters where others only pass.',
   tips: [
     'Aim for turret roofs and engine decks. The cannon will not go through a modern tank from the front.',

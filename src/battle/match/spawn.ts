@@ -1,7 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import { DEG } from '../../core/math.ts';
 import type { BattleMap, MapProp } from '../../world/types.ts';
-import type { PlayerState, VehicleState, WorldState } from '../../core/types/state.ts';
+import type { VehicleState, WorldState } from '../../core/types/state.ts';
 import type { SpawnOptions } from '../../core/types/input.ts';
 import type { Team, VehicleId } from '../../core/types/ids.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
@@ -10,19 +10,13 @@ import { NUKE_KILLS, enlisted, fielded, getDef, isSled, mayField, nukeCarrier, s
 import { cleanLook } from '../../content/looks.ts';
 import { readyFlaps } from '../air/flaps.ts';
 import { fitness, freshParts } from '../damage/index.ts';
-import { SORTIE_RISE, SP, SPAWN_PROTECT_S } from './consts.ts';
+import { SPAWN_PROTECT_S } from './consts.ts';
 import { emit, isAir, notice, type Core, type VehRt } from './core.ts';
 import { isSecondary, isStore } from './fire.ts';
 import { loadout, mixError, needsStores } from './loadout.ts';
 import { facing } from './movement.ts';
-import { freeRoam } from './size.ts';
 
-export function spawnCost(def: VehicleDef, opts: Pick<SpawnOptions, 'point' | 'nuke' | 'stores'>, player: Pick<PlayerState, 'sorties'>): number {
-  if (opts.nuke) return 0;
-  if (def.kind === 'ground') return def.cost;
-  const base = def.cost + (opts.stores === 'guns' ? 0 : def.storesCost ?? 0);
-  return Math.round((base * (opts.point === 'runway' ? SP.runwayDiscount : 1) * (1 + SORTIE_RISE * player.sorties)) / 5) * 5;
-}
+export const spawnCost = (def: VehicleDef, nuke = false): number => (nuke ? 0 : def.cost);
 export const cheapestGround = ({ era, blocs }: Pick<WorldState, 'era' | 'blocs'>, team: Team): number => Math.min(...enlisted({ era, blocs }, team).filter((d) => d.kind === 'ground' && !isSled(d)).map((d) => d.cost));
 
 /** Must stay pure: clients call it on replicated state. */
@@ -49,7 +43,7 @@ export function spawnError(world: WorldState, map: BattleMap, playerId: string, 
   const mix = mixError(def, opts.ammo);
   if (mix) return mix;
   if (def.kind === 'air' && opts.stores === 'guns' && !opts.nuke && needsStores(def)) return `The ${def.name} does not fly without its bombs`;
-  const cost = spawnCost(def, opts, p);
+  const cost = spawnCost(def, opts.nuke);
   if (p.sp < cost) return `Not enough spawn points: ${cost} needed, ${Math.floor(p.sp)} available`;
   return null;
 }
@@ -134,8 +128,7 @@ export function deploy(c: Core, playerId: string, defId: VehicleId, opts: SpawnO
   if (bomb >= 0) ammoCap[bomb] = ammoCap[bomb]!.map(() => 0);
   w.vehicles.set(id, v);
   c.vehs.set(id, rt);
-  p.sp -= spawnCost(def, opts, p);
-  if (air && !opts.nuke && !freeRoam(w)) p.sorties++;
+  p.sp -= spawnCost(def, opts.nuke);
   p.vehicleId = id;
   p.fought = true;
   emit(c, { t: 'spawn', vehicleId: id });

@@ -23,7 +23,7 @@ export const B29_LINES: AirLines & { inner: ReturnType<typeof body>; outer: Retu
 };
 
 export const b29: AirDef = {
-  kind: 'air', id: 'b29', era: 'ww2', cls: 'bomber', name: 'B-29 Superfortress', short: 'B-29', nation: 'USA', cost: 1100,
+  kind: 'air', id: 'b29', era: 'ww2', cls: 'bomber', name: 'B-29 Superfortress', short: 'B-29', nation: 'USA', cost: 1100, alwaysLoaded: true,
   blurb: 'Pressurised, enormous and guarded by remote-controlled turrets. One pass can erase a capture point, provided someone keeps the flak busy.',
   tips: [
     'Line up two kilometres out. She answers the controls slowly and drifts wide.',

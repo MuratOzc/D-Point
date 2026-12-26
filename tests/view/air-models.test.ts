@@ -93,7 +93,7 @@ test('bomb bays open for a drop and shut again', () => {
 });
 
 test('stores leave the wings one by one and none is left on an empty aircraft', () => {
-  for (const id of ALL.filter((i) => getAir(i).storesCost)) {
+  for (const id of ALL.filter((i) => !getAir(i).alwaysLoaded)) {
     const { def, s, shown, run, hull } = flying(id), weight = () => hull + shown().reduce((n, d) => n + tris(d.parts), 0);
     let last = weight(), hung = 0;
     def.weapons.forEach((w, i) => {

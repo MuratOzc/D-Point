@@ -25,7 +25,7 @@ export const TU160_LINES: AirLines & { glove: Foil[]; nacelle: Body; bullet: Bod
 const L = TU160_LINES;
 
 export const tu160: AirDef = {
-  kind: 'air', id: 'tu160', era: 'modern', cls: 'bomber', name: 'Tupolev Tu-160', short: 'Tu-160', nation: 'Russia', cost: 1150,
+  kind: 'air', id: 'tu160', era: 'modern', cls: 'bomber', name: 'Tupolev Tu-160', short: 'Tu-160', nation: 'Russia', cost: 1150, alwaysLoaded: true,
   blurb: 'The largest and heaviest bomber ever to fly faster than sound. Four afterburning engines carry two long bays of bombs over the front before most guns can turn.',
   tips: [
     'Speed is your armour. Come in with the afterburners lit and keep them lit until you are out of range.',

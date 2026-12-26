@@ -90,7 +90,7 @@ export interface AirDef extends VehicleDefBase {
   flares: number;
   radar?: { rangeM: number; coneDeg: number };
   turrets?: { pivot: V3; dir: V3; arcDeg: number; rpm: number; shell: ShellDef; rangeM: number }[];
-  storesCost?: number;
+  alwaysLoaded?: true;
   nuclear?: boolean;
   tailwheel?: true;
   rotor?: {

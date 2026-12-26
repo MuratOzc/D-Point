@@ -10,7 +10,7 @@ import type { Patience } from '../../src/battle/match/patience.ts';
 export interface Fx { tick: number; bytes: Uint8Array; owner: number; x: number; z: number; small: boolean; }
 export type SpawnMsg = Extract<ClientMsg, { t: 'spawn' }>;
 export interface Loan { bot: string; vehicle: number; name: string; }
-export interface Past extends Pick<PlayerState, 'sp' | 'sorties' | 'respawnAt' | 'team' | 'fought'> { entry: boolean; loan: Loan | null; patience: Patience; }
+export interface Past extends Pick<PlayerState, 'sp' | 'respawnAt' | 'team' | 'fought'> { entry: boolean; loan: Loan | null; patience: Patience; }
 export interface Seat {
   id: string;
   team: Team;

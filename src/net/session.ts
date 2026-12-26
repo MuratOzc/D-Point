@@ -189,7 +189,7 @@ export class OnlineSession extends NetSession {
     for (const p of list) {
       const have = all.get(p.id);
       if (have) Object.assign(have, p);
-      else all.set(p.id, { name: '', team: 'blue', bot: false, vehicleId: null, sp: 0, score: 0, kills: 0, airKills: 0, assists: 0, deaths: 0, captures: 0, sorties: 0, respawnAt: 0, artilleryAt: 0, nukeReady: false, nukeUsed: false, ping: 0, ...p } satisfies PlayerState);
+      else all.set(p.id, { name: '', team: 'blue', bot: false, vehicleId: null, sp: 0, score: 0, kills: 0, airKills: 0, assists: 0, deaths: 0, captures: 0, respawnAt: 0, artilleryAt: 0, nukeReady: false, nukeUsed: false, ping: 0, ...p } satisfies PlayerState);
     }
     for (const id of gone) all.delete(id);
   }

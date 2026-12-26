@@ -19,7 +19,7 @@ export const LA7_LINES: AirLines & { scoop: ReturnType<typeof body> } = {
 };
 
 export const la7: AirDef = {
-  kind: 'air', id: 'la7', era: 'ww2', cls: 'fighter', name: 'La-7', short: 'La-7', nation: 'USSR', cost: 560, storesCost: 60,
+  kind: 'air', id: 'la7', era: 'ww2', cls: 'fighter', name: 'La-7', short: 'La-7', nation: 'USSR', cost: 560,
   blurb: 'Small, light and overpowered, a wooden fighter at its best below 3000 m. Down low it climbs and turns with the best of them, but carries only two cannon.',
   tips: [
     'Stay low. Near the ground only the Bf 109 climbs and turns as well as you do.',

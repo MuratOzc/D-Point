@@ -99,7 +99,7 @@ export class MatchSim {
     const trade = !!o.keepSides && !w.blocs && this.rng.chance(0.5);
     if (w.blocs) w.blocs = traded(w.blocs);
     order.forEach((p, i) => {
-      Object.assign(p, { team: (o.keepSides ? (p.team === 'red') !== trade : i % 2) ? 'red' : 'blue', vehicleId: null, sp: c.stakes.startSp, score: 0, kills: 0, airKills: 0, assists: 0, deaths: 0, captures: 0, sorties: 0, respawnAt: 0, artilleryAt: 0, nukeReady: false, nukeUsed: false, fought: false });
+      Object.assign(p, { team: (o.keepSides ? (p.team === 'red') !== trade : i % 2) ? 'red' : 'blue', vehicleId: null, sp: c.stakes.startSp, score: 0, kills: 0, airKills: 0, assists: 0, deaths: 0, captures: 0, respawnAt: 0, artilleryAt: 0, nukeReady: false, nukeUsed: false, fought: false });
       c.inputs.set(p.id, neutralInput());
     });
     this.begin();
@@ -111,7 +111,7 @@ export class MatchSim {
     for (const q of this.world.players.values()) if (q.team === 'blue') b++; else r++;
     const p: PlayerState = {
       id, name, bot, team: team ?? (b < r ? 'blue' : r < b ? 'red' : this.rng.chance(0.5) ? 'blue' : 'red'), vehicleId: null, sp: this.c.stakes.startSp, score: 0,
-      kills: 0, airKills: 0, assists: 0, deaths: 0, captures: 0, sorties: 0, respawnAt: 0, artilleryAt: 0, nukeReady: false, nukeUsed: false, ping: 0,
+      kills: 0, airKills: 0, assists: 0, deaths: 0, captures: 0, respawnAt: 0, artilleryAt: 0, nukeReady: false, nukeUsed: false, ping: 0,
     };
     this.world.players.set(id, p);
     this.c.inputs.set(id, neutralInput());

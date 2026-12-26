@@ -22,7 +22,7 @@ export const F16_LINES: AirLines & { intake: Body; strake: Foil[]; ventral: Foil
 };
 
 export const f16c: AirDef = {
-  kind: 'air', id: 'f16c', era: 'modern', cls: 'fighter', name: 'F-16C Block 50', short: 'F-16C', nation: 'USA', cost: 600, storesCost: 140,
+  kind: 'air', id: 'f16c', era: 'modern', cls: 'fighter', name: 'F-16C Block 50', short: 'F-16C', nation: 'USA', cost: 600,
   blurb: 'One big engine in a small blended airframe. It holds nine g while staying fast and swaps between dogfights and strike runs without landing.',
   tips: [
     'Best turn sits near 700 km/h. Below 450 it wallows, so unload the wing and accelerate.',

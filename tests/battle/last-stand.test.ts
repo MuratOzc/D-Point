@@ -11,7 +11,7 @@ import { LAST_S, NUKE, RESTART_S, armed, lastStand } from '../../src/battle/matc
 import { AIRSPAWN, GROUND, aimAt, core, duel, field, inputOf, of, run, vehicleOf } from '../helpers/match-range.ts';
 
 const books = (w: WorldState) => JSON.stringify([w.winner, w.endReason, w.tickets, w.zones.map((z) => [z.control, z.owner]),
-  [...w.players.values()].map((p) => [p.id, p.sp, p.score, p.kills, p.airKills, p.assists, p.deaths, p.captures, p.sorties, p.nukeReady, p.nukeUsed])]);
+  [...w.players.values()].map((p) => [p.id, p.sp, p.score, p.kills, p.airKills, p.assists, p.deaths, p.captures, p.nukeReady, p.nukeUsed])]);
 
 for (const how of ['tickets', 'time'] as const) test(`decided by ${how}: six more seconds of shots, hits and wrecks, and the books stay shut`, () => {
   const { sim } = duel('ww2'), w = sim.world, log = new BattleLog(), seats = [{ id: 'b', cid: 1 }, { id: 'r', cid: 2 }];

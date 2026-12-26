@@ -120,7 +120,6 @@ export interface PlayerState {
   assists: number;
   deaths: number;
   captures: number;
-  sorties: number;
   respawnAt: number;
   artilleryAt: number;
   nukeReady: boolean;

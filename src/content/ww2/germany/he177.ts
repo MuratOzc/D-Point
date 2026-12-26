@@ -24,7 +24,7 @@ export const HE177_LINES: AirLines & { nacelle: ReturnType<typeof body> } = {
 
 const PANE = { mm: 8, name: 'Nose glazing', mat: 'glass', ke: 0.15 } as const;
 export const he177: AirDef = {
-  kind: 'air', id: 'he177', era: 'ww2', cls: 'bomber', name: 'Heinkel He 177 A-5 Greif', short: 'He 177', nation: 'Germany', cost: 950,
+  kind: 'air', id: 'he177', era: 'ww2', cls: 'bomber', name: 'Heinkel He 177 A-5 Greif', short: 'He 177', nation: 'Germany', cost: 950, alwaysLoaded: true,
   blurb: 'Four engines that look like two: each propeller is driven by a coupled pair. Ten heavy bombs, a cannon in the tail, and engines known for catching fire.',
   tips: [
     'Ten bombs of 500 kg. Two on one target do more than all ten in a long row.',

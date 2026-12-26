@@ -18,7 +18,7 @@ export const BF109_LINES: AirLines = {
 };
 
 export const bf109k: AirDef = {
-  kind: 'air', id: 'bf109k', era: 'ww2', cls: 'fighter', name: 'Bf 109 K-4', short: 'Bf 109K', nation: 'Germany', cost: 560, storesCost: 80,
+  kind: 'air', id: 'bf109k', era: 'ww2', cls: 'fighter', name: 'Bf 109 K-4', short: 'Bf 109K', nation: 'Germany', cost: 560,
   blurb: 'The last and fastest of its line: small, light and hugely powerful, with a 30 mm gun through the spinner. It out-climbs every other fighter of its day.',
   tips: [
     'The MK 108 shell drops like a stone past 300 m. Get close, then one or two hits are enough.',

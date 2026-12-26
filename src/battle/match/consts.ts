@@ -23,11 +23,9 @@ export const SP = {
   /** Waiting pays only up to this; everything dearer has to be earned. Must stay below the cheapest aircraft. */
   idleCap: 300,
   floorS: 15,
-  runwayDiscount: 0.85,
   artillery: 150,
   max: 3000,
 };
-export const SORTIE_RISE = 0.25;
 export const REWARD = {
   hit: [6, 10], critical: [22, 25], kill: [80, 100], airKill: [130, 150], killCostShare: 0.35, airCostShare: 0.15, assist: [55, 60],
   capture: [120, 120], neutralize: [40, 50], scout: [10, 10], scoutAgainS: 60, scoutAssist: [40, 50], support: [35, 40], nuke: [0, 1500],

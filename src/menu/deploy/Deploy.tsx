@@ -32,7 +32,7 @@ import { Slow } from '../Slow.tsx';
 import { Sides } from './Sides.tsx';
 import { Death, Facts } from './Side.tsx';
 import { TakeOver } from './TakeOver.tsx';
-import { VehicleStep, leastCost } from './VehicleStep.tsx';
+import { VehicleStep } from './VehicleStep.tsx';
 
 const STEPS = ['vehicle', 'look', 'load', 'spawn'] as const;
 type Step = (typeof STEPS)[number] | 'team' | 'report';
@@ -80,7 +80,7 @@ export function Deploy({ game }: { game: Game }) {
 function Desk({ game }: { game: Game }) {
   useTick(5);
   const { look, lobby, pad, touch, escOpen } = useStore(), session = game.session, me = session?.world.players.get(session.localPlayerId), feeds = game.hudOverlay.feeds;
-  const era = session?.world.era ?? 'ww2', world = session?.world ?? { era }, team = me?.team ?? 'blue', list = enlisted(world, team), group = session?.world.blocs?.[team] ?? era, afford = (d: VehicleDef) => !!me && leastCost(d, me) <= me.sp;
+  const era = session?.world.era ?? 'ww2', world = session?.world ?? { era }, team = me?.team ?? 'blue', list = enlisted(world, team), group = session?.world.blocs?.[team] ?? era, afford = (d: VehicleDef) => !!me && spawnCost(d) <= me.sp;
   const [id, setId] = useState<VehicleId>(() => { const last = favourite.last[group], fav = last && list.some((d) => d.id === last) ? last : null; return fav && afford(getDef(fav)) ? fav : list.filter((d) => d.kind === 'ground' && afford(d)).sort((a, b) => Number(a.cls === 'td') - Number(b.cls === 'td') || b.cost - a.cost)[0]?.id ?? fav ?? list[0].id; });
   const [spot, setSpot] = useState<Point>(favourite.ground), [nuke, setNuke] = useState(false), [error, setError] = useState<string | null>(null), [step, setStep] = useState<Step>('vehicle'), [close, setClose] = useState(true), [peek, setPeek] = useState<VehicleId | null>(null), [fresh, setFresh] = useState(false), offers = fresh || session?.mode !== 'online' ? null : (session as NetSession).offers;
   const def = getDef(nuke ? nukeCarrier(world, team) : id), air = def.kind === 'air', aloft = !startsForward(def), point = aloft ? (nuke ? 'air' : typeof spot === 'string' ? spot : favourite.air) : typeof spot === 'number' ? spot : favourite.ground;
@@ -133,7 +133,7 @@ function Desk({ game }: { game: Game }) {
   const sides = step === 'team' && <Editor step="team" title={lobby ? shown(lobby.name) : 'Your side'} onBack={back}><Sides game={game} session={session} />{lobby && <Invite link={lobby.invite} />}</Editor>;
   if (offers) return <main className="deploy"><TakeOver key={me.team} game={game} session={session as NetSession} me={me} offers={offers} go={go} foot={foot} editor={sides} onNew={() => { setStep('vehicle'); setFresh(true); }} /></main>;
 
-  const opts: SpawnOptions = { point, look: worn, ...(mix && { ammo: mix }), ...(air && !nuke && { stores }), ...(nuke && { nuke: true }) }, wait = w.phase === 'ended' ? 0 : Math.max(0, me.respawnAt - w.time), why = spawnError(w, session.map, me.id, def.id, opts), cost = spawnCost(def, opts, me);
+  const opts: SpawnOptions = { point, look: worn, ...(mix && { ammo: mix }), ...(air && !nuke && { stores }), ...(nuke && { nuke: true }) }, wait = w.phase === 'ended' ? 0 : Math.max(0, me.respawnAt - w.time), why = spawnError(w, session.map, me.id, def.id, opts), cost = spawnCost(def, nuke);
   const deploy = () => {
     const e = game.spawn(def.id, opts);
     setError(e);
@@ -173,11 +173,11 @@ function Desk({ game }: { game: Game }) {
       {step !== 'vehicle' && step !== 'team' && (
         <Editor step={step} title={titleOf[step]} onBack={back} key={step}>
             {step === 'look' && <div className="dress" style={{ '--paint': paint.background } as CSSProperties}>{!air && <Bushes online={session.mode === 'online'} onPick={() => setClose(false)} />}<Coats def={def} onPick={() => setClose(false)} /><Pictures onPick={() => setClose(true)} /></div>}
-            {step === 'load' && <LoadStep def={def} me={me} point={point} nuke={nuke} />}
+            {step === 'load' && <LoadStep def={def} nuke={nuke} />}
             {step === 'spawn' && (
               <>
                 <div className="spawn-words">
-                  {sites.length > 0 ? <ul>{sites.map((z) => <li key={z.id}><i className={w.zones.find((q) => q.id === z.id)?.owner ?? 'none'}>{z.id}</i><span>{session.map.zones.find((q) => q.id === z.id)?.label}</span><b>{metres(z.m)}</b></li>)}</ul> : <p>{point === 'runway' ? 'You take off yourself. It costs less.' : 'You start in the air, at speed.'}</p>}
+                  {sites.length > 0 ? <ul>{sites.map((z) => <li key={z.id}><i className={w.zones.find((q) => q.id === z.id)?.owner ?? 'none'}>{z.id}</i><span>{session.map.zones.find((q) => q.id === z.id)?.label}</span><b>{metres(z.m)}</b></li>)}</ul> : <p>{point === 'runway' ? 'You take off yourself.' : 'You start in the air, at speed.'}</p>}
                   {foes.length > 0 && <p className="warn">Enemy seen {metres(Math.min(...foes))} from here.</p>}
                   <p className="note">{`${touch ? 'Tap' : pad ? 'Choose' : 'Click'} a ${aloft ? 'start' : 'spawn'} on the map.`}{feeds.notes.some((n) => n.foe) && ' The marks show where your team has seen the enemy.'}</p>
                 </div>

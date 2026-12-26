@@ -27,7 +27,7 @@ test('alone, five minutes pass without an end, an enemy or a bill', async () => 
   for (const id of [...GROUND_IDS.ww2, ...AIR_IDS.ww2]) {
     const def = getDef(id), point = def.kind === 'air' ? 'air' : 1;
     assert.equal(spawnError(w, s.map, 'local', id, { point }), null, id);
-    assert.ok(spawnCost(def, { point }, me) <= me.sp);
+    assert.ok(spawnCost(def) <= me.sp);
   }
   assert.equal(s.spawn('t34_85', { point: 1 }), null);
   s.setInput({ ...neutralInput(), throttle: 1, fire: true });
@@ -36,7 +36,7 @@ test('alone, five minutes pass without an end, an enemy or a bill', async () => 
   run(s, 6);
   assert.equal(s.spawn('b29', { point: 'air' }), null, 'the dearest aircraft right after a loss');
   run(s, 150, (e) => seen.push(...e));
-  assert.deepEqual([w.phase, w.winner, w.players.size, me.sorties], ['battle', null, 1, 0]);
+  assert.deepEqual([w.phase, w.winner, w.players.size], ['battle', null, 1]);
   assert.ok(w.clock > 300, 'the clock counts up');
   assert.ok(!seen.some((e) => e.t === 'phase' || e.t === 'zone' || e.t === 'nuke'));
 });

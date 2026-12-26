@@ -92,7 +92,7 @@ export class Room {
       if (!this.o.official) this.hostId ??= seat.id;
       const p = this.sim?.addPlayer(seat.id, seat.name, false, seat.team, was?.patience), renamed = this.battle?.crew?.rename(seat.name);
       if (renamed) this.battle?.handover.announce(renamed);
-      if (p && was) { p.sp = Math.min(p.sp, was.sp); p.sorties = was.sorties; p.respawnAt = was.respawnAt; p.fought = was.fought; }
+      if (p && was) { p.sp = Math.min(p.sp, was.sp); p.respawnAt = was.respawnAt; p.fought = was.fought; }
       this.agenda.players = true;
     }
     seat.cid = cid;
@@ -130,7 +130,7 @@ export class Room {
     if (!this.seats.size) this.reset();
     this.publish();
   }
-  private pastOf(s: Seat, p: PlayerState): Past { return { sp: p.sp, sorties: p.sorties, respawnAt: p.respawnAt, team: s.team, fought: p.fought, entry: s.entry, loan: s.loan, patience: this.sim!.patienceOf(p.id) }; }
+  private pastOf(s: Seat, p: PlayerState): Past { return { sp: p.sp, respawnAt: p.respawnAt, team: s.team, fought: p.fought, entry: s.entry, loan: s.loan, patience: this.sim!.patienceOf(p.id) }; }
   private passHost() {
     const all = [...this.seats.values()], next = all.find((s) => s.cid !== null) ?? all[0];
     this.hostId = next?.id ?? null;

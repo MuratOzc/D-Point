@@ -20,7 +20,7 @@ export const P51_LINES: AirLines & { scoop: ReturnType<typeof body> } = {
 };
 
 export const p51d: AirDef = {
-  kind: 'air', id: 'p51d', era: 'ww2', cls: 'fighter', name: 'P-51D-25 Mustang', short: 'P-51D', nation: 'USA', cost: 540, storesCost: 120,
+  kind: 'air', id: 'p51d', era: 'ww2', cls: 'fighter', name: 'P-51D-25 Mustang', short: 'P-51D', nation: 'USA', cost: 540,
   blurb: 'Laminar wing, Merlin engine and six heavy machine guns. It keeps speed better than anything else propeller-driven here, so height and patience win its fights.',
   tips: [
     'Turn fights drain it. Dive, shoot, climb away and come back with the speed you kept.',

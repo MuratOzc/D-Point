@@ -178,10 +178,8 @@ body:has(.deploy.from-dark) .xray.replay { animation: rise 0.8s ease-in-out; }
 .hold.bump .hold-bar { animation: bump 0.32s; }
 @keyframes bump { 25% { transform: translateX(-0.35rem); } 60% { transform: translateX(0.25rem); } }
 .stores { display: grid; gap: 0.6rem; }
-.stores button { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem 1rem; padding: 1rem 1.2rem 1.05rem; text-align: left; background: var(--ink-2); }
+.stores button { display: grid; gap: 0.5rem; padding: 1rem 1.2rem 1.05rem; text-align: left; background: var(--ink-2); }
 .stores b { font-family: var(--head); font-weight: 800; font-size: 1.8rem; line-height: 1; }
-.stores em { font-style: normal; font-weight: 700; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
-.stores ul, .stores span { grid-column: 1 / -1; }
 .stores li { padding: 0.25rem 0; border-top: 1px solid var(--rule); }
 .stores span { color: var(--dim); }
 .stores button:hover:not(:disabled) { background: var(--ink-3); }

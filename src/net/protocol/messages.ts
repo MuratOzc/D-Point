@@ -8,7 +8,7 @@ import type { BotTask } from '../../battle/bots/index.ts';
 import type { Wish } from '../sides.ts';
 import type { PoseArray } from './pose.ts';
 
-export const PROTOCOL = 16;
+export const PROTOCOL = 17;
 export const SNAP_HZ = 30;
 export const INPUT_HZ = 30;
 export const RESUME_S = 30;

@@ -43,7 +43,7 @@ export class SoundStage {
       activeWeapon: 0, crew: [], modules: def.modules.map((m) => ({ hp: m.hp, max: m.hp })), fire: 0, repair: { kind: 'none', left: 0, total: 0 }, fpe: 0, smoke: 2, rangeM: null, lock: null, spottedUntil: 0, invulnerableUntil: 0,
     };
     this.world.vehicles.set(id, v);
-    this.world.players.set(playerId, { id: playerId, name: playerId, team, bot: true, vehicleId: id, sp: 0, score: 0, kills: 0, airKills: 0, assists: 0, deaths: 0, captures: 0, sorties: 0, respawnAt: 0, artilleryAt: 0, nukeReady: false, nukeUsed: false, ping: 0 });
+    this.world.players.set(playerId, { id: playerId, name: playerId, team, bot: true, vehicleId: id, sp: 0, score: 0, kills: 0, airKills: 0, assists: 0, deaths: 0, captures: 0, respawnAt: 0, artilleryAt: 0, nukeReady: false, nukeUsed: false, ping: 0 });
     return v;
   }
   mine(defId: VehicleId, pos: V3 = [0, 0, 0]): VehicleState {

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Vector3 } from 'three';
 import { getDef } from '../../../src/content/index.ts';
-import { spawnCost } from '../../../src/battle/match/index.ts';
 import { launch } from '../../../src/battle/match/shells.ts';
 import { AIRSPAWN, GROUND, core, duel, field, inputOf, make, of, run, vehicleOf } from '../../helpers/match-range.ts';
 
@@ -27,7 +26,6 @@ test('spawn rejections are readable', () => {
   assert.match(sim.spawn('b', 't34_85', GROUND)!, /already in the field/);
   sim.act('b', { type: 'bail' });
   assert.match(sim.spawn('b', 't34_85', GROUND)!, /Redeploying in 5 s/);
-  assert.ok(spawnCost(getDef('p51d'), { point: 'runway', stores: 'guns' }, p) < getDef('p51d').cost);
 });
 
 test('twenty vehicles fan out from one spawn point without touching', () => {

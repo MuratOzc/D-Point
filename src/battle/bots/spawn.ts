@@ -4,7 +4,7 @@ import type { VehicleClass, VehicleId } from '../../core/types/ids.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
 import { enlisted, getDef, isSled, nukeCarrier, startsForward } from '../../content/index.ts';
 import type { MatchSim } from '../match/index.ts';
-import { loadout, mainGun, needsStores } from '../match/loadout.ts';
+import { loadout, mainGun } from '../match/loadout.ts';
 import { spawnCost } from '../match/spawn.ts';
 import { foe, type Board } from './board.ts';
 import type { Difficulty } from './skill.ts';
@@ -17,7 +17,7 @@ export function pickSpawn(sim: MatchSim, board: Board, playerId: string, difficu
   const w = sim.world, p = w.players.get(playerId)!, list = enlisted(w, p.team), ground = list.filter((d) => d.kind === 'ground' && !isSled(d)), mates = [...w.vehicles.values()].filter((v) => v.alive && v.team === p.team);
   const count = (f: (d: VehicleDef) => boolean) => mates.reduce((n, v) => n + (f(getDef(v.defId)) ? 1 : 0), 0);
   const ofClass = (cls: VehicleClass) => count((d) => d.cls === cls);
-  const affordable = (id: VehicleId, stores: 'guns' | 'full' = 'full', point: 'air' | 'runway' = 'runway') => spawnCost(getDef(id), { point: startsForward(getDef(id)) ? 1 : point, stores }, p) <= p.sp;
+  const affordable = (id: VehicleId) => spawnCost(getDef(id)) <= p.sp;
 
   if (w.phase === 'warmup') { mem.airLosses = 0; mem.saves = null; }
   if (p.nukeReady && !p.nukeUsed && difficulty === 'veteran' && rng.chance(0.4)) return { defId: nukeCarrier(w, p.team), opts: { point: 'air', nuke: true } };
@@ -50,16 +50,15 @@ export function pickSpawn(sim: MatchSim, board: Board, playerId: string, difficu
     let best: VehicleId | null = null, score = -1e9;
     for (const d of list) {
       const { id } = d;
-      if (d.kind !== 'air' || !affordable(id, d.cls === 'fighter' ? 'guns' : 'full') || (difficulty === 'cook' && d.cls !== 'fighter')) continue;
+      if (d.kind !== 'air' || !affordable(id) || (difficulty === 'cook' && d.cls !== 'fighter')) continue;
       const s = rng.next() * 1.3 - ofClass(d.cls) * 0.8 - count((x) => x.id === id) * 0.5 + (d.cls === 'fighter' ? enemyAir.length * 0.35 : d.cls === 'attacker' || d.cls === 'helicopter' ? 0.25 : 0.3) + (d.cls === mem.saves ? 0.6 : 0);
       if (s > score) { score = s; best = id; }
     }
     if (best) {
-      const d = getDef(best), light = d.kind === 'air' && !d.rotor && !needsStores(d) && (difficulty === 'cook' || !affordable(best) || (d.cls === 'fighter' && enemyAir.length > 0));
+      const d = getDef(best), light = d.cls === 'fighter' && (difficulty === 'cook' || enemyAir.length > 0);
       mem.saves = null;
       if (startsForward(d)) return { defId: best, opts: { point: point(), stores: 'full' } };
-      const stores = light ? 'guns' : 'full';
-      return { defId: best, opts: { point: affordable(best, stores, 'air') ? 'air' : 'runway', stores } };
+      return { defId: best, opts: { point: enemyAir.length > 0 ? 'air' : 'runway', stores: light ? 'guns' : 'full' } };
     }
   }
   if (!mem.saves && w.phase === 'battle' && mem.airLosses < 4 && rng.chance(0.45)) mem.saves = rng.pick(list.some((d) => d.cls === 'helicopter') ? (['fighter', 'attacker', 'helicopter', 'bomber'] as const) : (['fighter', 'attacker', 'attacker', 'bomber'] as const));

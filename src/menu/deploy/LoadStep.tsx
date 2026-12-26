@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { AirDef, GroundDef } from '../../core/types/vehicles.ts';
-import type { PlayerState } from '../../core/types/state.ts';
-import type { SpawnOptions } from '../../core/types/input.ts';
 import type { WeaponDef } from '../../core/types/weapons.ts';
 import { RISK_COLOUR, TIP_COLOUR } from '../../view/scenes/rackColours.ts';
 import { cleanMix, fullMix, lightMix, put, rackFill, racksOf, stepOf, total } from '../../battle/ammo.ts';
@@ -9,7 +7,7 @@ import { TouchField } from '../Ask.tsx';
 import { useStore, uiSound } from '../parts.tsx';
 import { repeat } from '../../play/input/repeat.ts';
 import { penAt } from '../../battle/ballistics.ts';
-import { isHeavyStore, mainGun, maxOf, needsStores, roomFor, spawnCost } from '../../battle/match/index.ts';
+import { isHeavyStore, mainGun, maxOf, needsStores, roomFor } from '../../battle/match/index.ts';
 import { ROUND_USE } from '../words.ts';
 import { loadOf, mixOf, setLoad, storesOf } from './load.ts';
 import { Round } from './Round.tsx';
@@ -77,7 +75,7 @@ function Mixer({ def }: { def: GroundDef }) {
   );
 }
 const counts = (w: WeaponDef) => { const n = total(w.ammo.map((a) => a.count)); return `${n > 1 ? `${n} × ` : ''}${w.ammo[0].shell.name}`; };
-function Stores({ def, me, point, nuke }: { def: AirDef; me: PlayerState; point: SpawnOptions['point']; nuke: boolean }) {
+function Stores({ def, nuke }: { def: AirDef; nuke: boolean }) {
   useStore();
   const heavy = def.weapons.filter((w) => isHeavyStore(w) && (!nuke || w.kind !== 'bombs')), light = def.weapons.filter((w) => !isHeavyStore(w) && w.kind !== 'nuke'), now = storesOf(def), fixed = needsStores(def) || nuke;
   const seen = (list: WeaponDef[]) => [...new Set(list.map(counts))];
@@ -86,7 +84,7 @@ function Stores({ def, me, point, nuke }: { def: AirDef; me: PlayerState; point:
     <div className="stores">
       {options.map((o) => (
         <button key={o.id} type="button" className={now === o.id ? 'on' : ''} aria-pressed={now === o.id} disabled={fixed} onClick={() => { uiSound('tab'); setLoad(def.id, { stores: o.id }); }}>
-          <b>{nuke ? 'One atomic bomb' : fixed ? 'Always full' : o.name}</b>{!nuke && <em>{spawnCost(def, { point, stores: o.id }, me)}</em>}
+          <b>{nuke ? 'One atomic bomb' : fixed ? 'Always full' : o.name}</b>
           <ul>{o.list.map((t) => <li key={t}>{t}</li>)}</ul>
           <span>{nuke ? 'It falls for 25 seconds. Drop it over the enemy side and turn away.' : fixed ? 'This type does not fly without its load.' : o.note}</span>
         </button>
@@ -94,6 +92,6 @@ function Stores({ def, me, point, nuke }: { def: AirDef; me: PlayerState; point:
     </div>
   );
 }
-export function LoadStep({ def, me, point, nuke }: { def: GroundDef | AirDef; me: PlayerState; point: SpawnOptions['point']; nuke: boolean }) {
-  return def.kind === 'ground' ? <Mixer key={def.id} def={def} /> : <Stores def={def} me={me} point={point} nuke={nuke} />;
+export function LoadStep({ def, nuke }: { def: GroundDef | AirDef; nuke: boolean }) {
+  return def.kind === 'ground' ? <Mixer key={def.id} def={def} /> : <Stores def={def} nuke={nuke} />;
 }

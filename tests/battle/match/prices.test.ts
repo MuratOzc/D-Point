@@ -23,8 +23,8 @@ test('a broke player can always field the cheapest tank within 20 s of dying', (
 
 test('starting points and waiting buy tanks only', () => {
   for (const era of ['ww2', 'modern'] as const) {
-    const dearest = Math.max(...GROUND_IDS[era].map((id) => getDef(id).cost)), fresh = { sorties: 0 };
-    const cheapest = Math.min(...AIR_IDS[era].map((id) => spawnCost(getDef(id), { point: 'runway', stores: 'guns' }, fresh)));
+    const dearest = Math.max(...GROUND_IDS[era].map((id) => getDef(id).cost));
+    const cheapest = Math.min(...AIR_IDS[era].map((id) => spawnCost(getDef(id))));
     assert.ok(SP.start >= dearest && SP.idleCap >= dearest, `${era} start ${SP.start} pays the dearest tank ${dearest}`);
     assert.ok(cheapest > Math.max(SP.start, SP.idleCap) + 100, `${era} cheapest aircraft ${cheapest}`);
     const { sim } = make(era, { durationS: 4000 }), p = sim.addPlayer('b', 'Blue', false, 'blue');
@@ -52,28 +52,36 @@ test('a fighter costs about two good kills, or a site and a kill; a bomber much 
       }
       return p.sp;
     };
-    const guns = spawnCost(getDef(fighter), { point: 'runway', stores: 'guns' }, { sorties: 0 }), big = spawnCost(getDef(bomber), { point: 'runway' }, { sorties: 0 });
+    const price = spawnCost(getDef(fighter)), big = spawnCost(getDef(bomber));
     const [one, two, both, four] = [earn(1, 0), earn(2, 0), earn(1, 1), earn(4, 0)];
-    assert.ok(one < guns && four > guns && four < big, `${era}: 1 kill ${one}, 4 kills ${four}, fighter ${guns}, bomber ${big}`);
-    assert.ok(two > guns * 0.8 && both > guns * 0.8, `${era}: 2 kills ${two}, site and kill ${both}, fighter ${guns}`);
+    assert.ok(one < price && four > price && four < big, `${era}: 1 kill ${one}, 4 kills ${four}, fighter ${price}, bomber ${big}`);
+    assert.ok(two > price * 0.75 && both > price * 0.75, `${era}: 2 kills ${two}, site and kill ${both}, fighter ${price}`);
   }
 });
 
-test('bombs cost extra and every further sortie costs more', () => {
+test('an aircraft costs the same with any load, from any start and on every flight', () => {
   const { sim } = duel('ww2'), p = sim.world.players.get('b')!, def = getDef('p51d') as AirDef;
-  const price = (stores: 'guns' | 'full', sorties = 0) => spawnCost(def, { point: 'air', stores }, { sorties });
-  assert.equal(price('full') - price('guns'), def.storesCost);
-  assert.ok(price('guns', 1) > price('guns') * 1.2 && price('guns', 2) > price('guns', 1));
+  for (const point of ['air', 'runway'] as const) for (const stores of ['guns', 'full'] as const) {
+    p.sp = def.cost - 1;
+    p.respawnAt = 0;
+    assert.match(sim.spawn('b', 'p51d', { point, stores })!, new RegExp(`${def.cost} needed`));
+    p.sp = def.cost;
+    assert.equal(sim.spawn('b', 'p51d', { point, stores }), null);
+    assert.equal(p.sp, 0);
+    const v = vehicleOf(sim, 'b'), full = stores === 'full';
+    assert.deepEqual(def.weapons.map((w, i) => [w.kind, total(v.weapons[i].ammo) > 0]), [['mg', true], ['bombs', full], ['rockets', full]]);
+    sim.act('b', { type: 'bail' });
+  }
   p.sp = 3000;
-  assert.equal(sim.spawn('b', 'p51d', { point: 'air', stores: 'guns' }), null);
-  assert.equal(p.sp, 3000 - price('guns'));
-  const v = vehicleOf(sim, 'b');
-  assert.deepEqual(def.weapons.map((w, i) => [w.kind, total(v.weapons[i].ammo) > 0]), [['mg', true], ['bombs', false], ['rockets', false]]);
-  sim.act('b', { type: 'bail' });
   p.respawnAt = 0;
-  assert.equal(p.sorties, 1);
-  p.sp = price('guns');
-  assert.match(sim.spawn('b', 'p51d', { point: 'air', stores: 'guns' })!, /Not enough spawn points/);
-  p.sp = 3000;
   assert.match(sim.spawn('b', 'b29', { point: 'air', stores: 'guns' })!, /without its bombs/);
+});
+
+test('an earned atomic bomber is free', () => {
+  const { sim } = duel('ww2'), p = sim.world.players.get('b')!;
+  sim.world.phase = 'battle';
+  p.nukeReady = true;
+  p.sp = 0;
+  assert.equal(sim.spawn('b', 'b29', { point: 'air', nuke: true }), null);
+  assert.equal(p.sp, 0);
 });

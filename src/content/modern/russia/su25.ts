@@ -20,7 +20,7 @@ export const SU25_LINES: AirLines & { nacelle: Body; tip: Body } = {
 const TI = { ke: 0.72, ce: 0.8 };
 
 export const su25: AirDef = {
-  kind: 'air', id: 'su25', era: 'modern', cls: 'attacker', name: 'Su-25SM', short: 'Su-25', nation: 'Russia', cost: 600, storesCost: 170,
+  kind: 'air', id: 'su25', era: 'modern', cls: 'attacker', name: 'Su-25SM', short: 'Su-25', nation: 'Russia', cost: 600,
   blurb: 'Compact, armoured and happy on rough strips. It hauls laser-guided missiles, rockets and iron bombs in at low level and shrugs off small arms.',
   tips: [
     'S-8 rockets reach out to 2 km. Fire a long ripple across a whole column.',

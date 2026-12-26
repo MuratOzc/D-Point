@@ -26,7 +26,7 @@ export const AH64_LINES: AirLines & { bay: Body; nacelle: Body; spine: Body } = 
 const BORON = { ke: 1.4, ce: 1.4 };
 
 export const ah64d: AirDef = {
-  kind: 'air', id: 'ah64d', era: 'modern', cls: 'helicopter', name: 'AH-64D Apache', short: 'AH-64D', nation: 'USA', cost: 600, storesCost: 180,
+  kind: 'air', id: 'ah64d', era: 'modern', cls: 'helicopter', name: 'AH-64D Apache', short: 'AH-64D', nation: 'USA', cost: 600,
   blurb: 'Hides behind a hill, looks over it with the radar on its mast and hits tanks from kilometres away. It hovers, creeps and lands wherever the ground is flat.',
   tips: [
     'Stay low. Whatever cannot see you cannot shoot at you.',

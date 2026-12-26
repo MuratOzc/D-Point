@@ -27,7 +27,7 @@ export const HS129_LINES: Lines = {
 
 const SKIN = { mm: 1.5, name: 'Fuselage skin' };
 export const hs129: AirDef = {
-  kind: 'air', id: 'hs129', era: 'ww2', cls: 'attacker', name: 'Henschel Hs 129 B-2', short: 'Hs 129B', nation: 'Germany', cost: 500, storesCost: 30,
+  kind: 'air', id: 'hs129', era: 'ww2', cls: 'attacker', name: 'Henschel Hs 129 B-2', short: 'Hs 129B', nation: 'Germany', cost: 500,
   blurb: 'A steel box with wings: one pilot behind 75 mm of glass, two small engines and a 30 mm anti-tank gun slung under the hull. Built for one job, breaking tanks from behind.',
   tips: [
     'Dive on the engine deck or the rear of a tank. The tungsten core goes through 80 mm at 300 m, but not through a sloped front.',

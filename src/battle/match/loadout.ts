@@ -18,7 +18,7 @@ export function mixError(def: VehicleDef, mix: readonly number[] | undefined): s
 }
 
 export const isHeavyStore = (w: WeaponDef): boolean => w.mount === 'pylon' && w.kind !== 'aam' && w.kind !== 'nuke';
-export const needsStores = (def: AirDef): boolean => def.storesCost === undefined;
+export const needsStores = (def: AirDef): boolean => !!def.alwaysLoaded;
 
 export interface Load { ammo?: readonly number[]; stores?: 'guns' | 'full'; nuke?: boolean; }
 export function loadout(def: VehicleDef, o: Load): number[][] {
