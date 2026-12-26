@@ -5,6 +5,7 @@ import type { V3, VehicleId } from '../../core/types/ids.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
 import type { VehicleState } from '../../core/types/state.ts';
 import { getDef } from '../../content/index.ts';
+import { letGo } from '../gpu/send.ts';
 import { tornEnd } from '../vehicles/burst.ts';
 import { loadMen, menReady } from '../men/stock.ts';
 import { createRig } from '../vehicles/index.ts';
@@ -94,6 +95,8 @@ export class Subject {
     for (const g of ['hull', 'turret', 'gun'] as const) {
       const geo = bench[g].merged();
       if (!geo) continue;
+      geo.computeBoundingSphere();
+      for (const [name, a] of Object.entries(geo.attributes)) if (g !== 'gun' || (name !== 'position' && name !== 'part')) letGo(a as THREE.BufferAttribute);
       const mesh = new THREE.Mesh(geo, inkMaterial);
       mesh.frustumCulled = false;
       this.frames[g].add(mesh);
