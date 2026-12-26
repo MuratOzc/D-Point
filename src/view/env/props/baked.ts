@@ -193,11 +193,20 @@ export class BakedSet {
   normal!: THREE.CompressedArrayTexture;
   megabytes = 0;
   users = 0;
+  due = 0;
   private waiting: Fill[] = [];
-  constructor(key: string) { this.key = key; }
-  async load(kinds: ReadonlyMap<PropKind, ReadonlySet<number>>, size: number): Promise<this> {
-    const files = new AssetPack(), names: string[] = [];
-    const found = await Promise.all([...kinds].map(async ([kind, used]) => {
+  private readonly names: string[] = [];
+  private readonly wanted: ReadonlyMap<PropKind, ReadonlySet<number>>;
+  private filling: Promise<void> | null = null;
+  constructor(key: string, wanted: ReadonlyMap<PropKind, ReadonlySet<number>>) { this.key = key; this.wanted = wanted; }
+  /** The shapes, until the battle that asked for them has copied them into its batches. */
+  async shapes(): Promise<this> {
+    if (!this.kinds.size) await (this.filling ??= this.fill().finally(() => { this.filling = null; }));
+    return this;
+  }
+  private async fill(): Promise<void> {
+    const files = new AssetPack(), { names } = this;
+    const found = await Promise.all([...this.wanted].map(async ([kind, used]) => {
       const url = `props/${kind}.glb`, { parts } = await files.model(url), pick = (name: string) => { const p = parts.get(name); if (p?.lods.length !== 3) throw new Error(`${url}: ${name} needs _lod0, _lod1 and _lod2`); return p; };
       return { kind, url, looks: [...used].map((v) => ({ v, whole: pick(`v${v}`), left: parts.has(`v${v}x`) ? pick(`v${v}x`) : null })) };
     }));
@@ -212,6 +221,10 @@ export class BakedSet {
       this.kinds.set(kind, made);
     }
     files.dispose();
+  }
+  async load(size: number): Promise<this> {
+    await this.shapes();
+    const { names } = this;
     if (names.length > LAYERS) throw new Error(`${names.length} sheets of props on one map, room for ${LAYERS}`);
     this.color = squeezed(size, Math.max(1, names.length), true);
     this.normal = squeezed(size, Math.max(1, names.length), false);
@@ -243,8 +256,9 @@ export function loadBaked(map: GameMap, q: Quality): Promise<BakedSet> {
     kinds.get(p.kind)!.add(choose(p).v);
   }
   const key = `${size}|${[...kinds].map(([k, v]) => `${k}:${[...v].sort((a, b) => a - b).join('.')}`).sort().join()}`;
-  if (coming?.key === key) return coming.set;
-  const made = { key, set: new BakedSet(key).load(kinds, size) };
+  const claim = (s: BakedSet) => { s.due++; return s.shapes(); };
+  if (coming?.key === key) return coming.set.then(claim);
+  const made = { key, set: new BakedSet(key, kinds).load(size) };
   coming = made;
   made.set.then((s) => {
     if (coming !== made) { s.dispose(); return; }
@@ -252,11 +266,13 @@ export function loadBaked(map: GameMap, q: Quality): Promise<BakedSet> {
     current = s;
     spare(old);
   }, () => { if (coming === made) coming = null; });
-  return made.set;
+  return made.set.then(claim);
 }
 export function takeBaked(): BakedSet {
   if (!current) throw new Error('PropsView.load must finish before the view is built');
   current.users++;
   return current;
 }
+/** Every load is followed by one view; while another one is still to come the shapes have to stay. */
+export function spendBaked(s: BakedSet): void { if ((s.due = Math.max(0, s.due - 1)) === 0) s.kinds.clear(); }
 export function leaveBaked(s: BakedSet): void { s.users--; spare(s); }

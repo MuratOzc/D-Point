@@ -12,7 +12,7 @@ import type { Quality } from '../../gpu/quality.ts';
 import { lookOf } from '../maps/index.ts';
 import { covers } from '../sky/cover.ts';
 import { uploadPropAssets } from './assets.ts';
-import { BAKED, leaveBaked, takeBaked, type BakedSet, type Look } from './baked.ts';
+import { BAKED, leaveBaked, spendBaked, takeBaked, type BakedSet, type Look } from './baked.ts';
 import { Batch } from './batch.ts';
 import { floored, split } from './carve.ts';
 import { WIRE_POINTS } from './clutter.ts';
@@ -119,6 +119,7 @@ export class Structures {
     for (const [key, m] of models) if (key.endsWith(':x')) this.hulls.set(m, hullOf(m.batch.mesh, m.steps[0]));
     for (const b of this.batches) b.mesh.seal();
     for (const g of kits) g.dispose();
+    spendBaked(this.baked);
     for (const b of this.batches) this.stats.verts += b.mesh.geometry.getAttribute('position')?.count ?? 0;
     this.stats.propsMB = Math.round(this.baked.megabytes);
     this.due = new Float64Array(plans.length);
