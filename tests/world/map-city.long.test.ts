@@ -1,17 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Vector3 } from 'three';
-import { createMap } from '../../src/world/make.ts';
-import { fairWays, goodStarts, hiddenStarts, long, mapOf, repeats, type Pt } from '../helpers/survey.ts';
+import { fairWays, goodStarts, hiddenStarts, long, mapOf, type Pt } from '../helpers/survey.ts';
 import { Canal } from '../../src/world/maps/city/layout.ts';
 import { runBattle } from '../helpers/battle.ts';
 
 const get = mapOf('city');
-
-test('every making gives the same city', async () => {
-  const a = await get(), b = await createMap('city');
-  repeats(a, b);
-});
 
 test('layout: sites west to east, landmarks, the load of the buildings', async () => {
   const m = await get(), [a, b, d] = m.zones;

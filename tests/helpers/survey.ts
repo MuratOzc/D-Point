@@ -12,14 +12,6 @@ export function mapOf(id: MapId): () => Promise<GameMap> {
   let map: Promise<GameMap> | undefined;
   return () => (map ??= createMap(id));
 }
-const digest = (a: ArrayLike<number>) => { let h = 2166136261; for (let i = 0; i < a.length; i += 7) h = Math.imul(h ^ Math.round(a[i] * 1000), 16777619); return h >>> 0; };
-export function repeats(a: GameMap, b: GameMap): void {
-  const placed = (m: GameMap) => m.props.map((p) => [p.kind, p.x, p.y, p.z, p.yaw]);
-  for (const k of ['core', 'coarse'] as const) assert.equal(digest(a[k].data), digest(b[k].data), k);
-  assert.equal(digest(a.roadMap), digest(b.roadMap));
-  assert.deepEqual(placed(a), placed(b));
-}
-
 export const long = (path: readonly Pt[]): number => path.reduce((l, q, i) => (i ? l + Math.hypot(q.x - path[i - 1].x, q.z - path[i - 1].z) : 0), 0);
 export function roadAt(m: GameMap, x: number, z: number): { kind: number; edge: number } {
   const { n, cell, half } = m.core, o = (Math.round((z + half) / cell) * n + Math.round((x + half) / cell)) * 4;

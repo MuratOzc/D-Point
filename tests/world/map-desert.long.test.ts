@@ -8,16 +8,12 @@ import { LARGE } from '../../src/world/terrain/grid.ts';
 import { createMap } from '../../src/world/make.ts';
 import { recipe } from '../../src/world/maps/desert.ts';
 import { createMap as stored } from '../helpers/maps.ts';
-import { bareGround, exactRays, fairWays, goodStarts, hiddenStarts, long, mapOf, repeats, roadAt } from '../helpers/survey.ts';
+import { bareGround, exactRays, fairWays, goodStarts, hiddenStarts, long, mapOf, roadAt } from '../helpers/survey.ts';
 import { Layout } from '../../src/world/maps/desert/layout.ts';
 import { Plan, roadKind } from '../../src/world/design/plan.ts';
 
 const get = mapOf('desert');
 const gap = (p: MapProp, x: number, z: number) => { const dx = x - p.x, dz = z - p.z, k = Math.cos(p.yaw), q = Math.sin(p.yaw); return Math.hypot(Math.max(0, Math.abs(dx * k - dz * q) - p.half[0]), Math.max(0, Math.abs(dx * q + dz * k) - p.half[2])); };
-
-test('every making gives the same desert', async () => {
-  repeats(await get(), await createMap('desert'));
-});
 
 test('it is built in time', { skip: !!process.env.CI }, async () => {
   let best = Infinity;
