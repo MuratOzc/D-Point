@@ -19,7 +19,7 @@ const HOOKS = {
 
 /** The page server of the tool, for the present code or with the files in `over` laid over it. It watches nothing: `renew` tells it what changed. */
 export class PageServer {
-  constructor(port, over = null) { this.port = port; this.over = over; }
+  constructor(port, over = null) { this.port = port; this.over = over; this.owed = []; }
   old(id) { if (!this.over) return null; const p = slash(id.split('?')[0]); if (!p.toLowerCase().startsWith(src.toLowerCase())) return null; const name = p.slice(src.length), f = join(this.over, 'src', name); return !name.startsWith('dev/') && isFile(f) ? f : null; }
   async start() {
     process.env.STILL = '1';
@@ -51,7 +51,7 @@ export class PageServer {
   news(now = this.look()) { return changed(this.seen, now); }
   /** Makes the server serve the present files: null if the page has to load anew, else the parts of src that have to be run again. */
   renew() {
-    const now = this.look(), list = this.news(now), graph = this.vite.environments.client.moduleGraph, stamp = Date.now(), hit = new Set(), over = this.over && `${slash(this.over)}/`;
+    const now = this.look(), list = [...new Set([...this.news(now), ...this.owed])], graph = this.vite.environments.client.moduleGraph, stamp = Date.now(), hit = new Set(), over = this.over && `${slash(this.over)}/`;
     this.seen = now;
     this.keys = new Map();
     let whole = false;
@@ -65,6 +65,13 @@ export class PageServer {
     const parts = new Set([...hit].map((m) => m.file && slash(m.file)).filter((f) => f?.startsWith(src)).map((f) => f.slice(src.length)));
     if (whole || this.strange || FOR_GOOD.some((f) => parts.has(f)) || list.some((f) => f.endsWith('/play/stage/picture.ts')) || [...hit].some((m) => /worker_file|\?worker/.test(m.id ?? ''))) return { list, parts: null };
     return { list, parts, entry: hit.size ? `/src/dev/stand.ts?t=${stamp}` : null };
+  }
+  /** What is wrong with the first of these files that does not compile. */
+  async fault(list) {
+    this.owed = list;
+    for (const f of list) if (f.startsWith(src) && isFile(f)) try { await this.vite.environments.client.transformRequest(f.slice(slash(root).length)); } catch (e) { return `${e.message.split('\n').slice(0, 2).join(' ')}${e.loc ? ` at ${e.loc.line}:${e.loc.column}` : ''}`; }
+    this.owed = [];
+    return null;
   }
   keyOf(id, agent) {
     let k = this.keys.get(id);

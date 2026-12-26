@@ -16,7 +16,7 @@ const since = (t) => `${((Date.now() - t) / 1000).toFixed(1).padStart(5)} s`;
 const begins = (line) => /^(map|page)\b(?!\s+deploy\b)/.test(line);
 
 export class Stage {
-  constructor(say, { port, against = null, out = '.', quiet = false, browser = null, early = null }) {
+  constructor(say, { port, against = null, out = '.', quiet = false, browser = null, early = [] }) {
     this.say = say; this.out = out; this.quiet = quiet; this.browser = browser; this.early = early; this.against = against; this.port = port;
     this.past = [];
     this.sides = [{ name: 'new', port, over: null }, ...(against ? [{ name: 'old', port: port + 1, over: against }] : [])];
@@ -37,11 +37,11 @@ export class Stage {
     for (const s of this.sides) {
       const tag = against ? `${s.name}: ` : '', bad = (text) => { this.failed = true; this.say(`${tag}${text}`); s.broken?.(new Error(`the page does not start: ${text.slice(0, 300)}`)); };
       s.page = await this.browser.newPage();
-      if (this.early) await s.page.evaluateOnNewDocument(this.early);
+      for (const f of this.early) await s.page.evaluateOnNewDocument(f);
       await s.page.setViewport({ width, height });
       s.page.on('pageerror', (e) => bad(`PAGE ERROR ${e.stack ?? e.message}`));
       s.page.on('response', (r) => { if (r.status() >= 500) bad(`${r.status()} ${r.url()}`); });
-      s.page.on('console', (m) => { if (['error', 'warn', 'warning'].includes(m.type()) && !/X3595|WebSocket connection to|READ-usage buffer was written|status of 404/.test(m.text())) this.say(`${tag}${m.type()} ${m.text().slice(0, 1200)}`); });
+      s.page.on('console', (m) => { if (['error', 'warn', 'warning'].includes(m.type()) && !/X3595|WebSocket connection to|READ-usage buffer was written|status of (404|500)/.test(m.text())) this.say(`${tag}${m.type()} ${m.text().slice(0, 1200)}`); });
     }
     await this.load();
   }
@@ -67,7 +67,8 @@ export class Stage {
   }
   /** Runs only the changed parts again in the open page where that is the same as a new page, else loads it anew. */
   async renew(s) {
-    const { list, parts, entry } = s.server.renew();
+    const { list, parts, entry } = s.server.renew(), fault = await s.server.fault(list);
+    if (fault) throw new Error(fault);
     if (parts && !entry && !this.lame) return { list, how: 'the page uses none of it' };
     if (parts && !this.lame && ++s.renewed <= RENEWALS) {
       this.lame = true;
@@ -81,7 +82,7 @@ export class Stage {
     return { list, how: 'page loaded anew', again: true };
   }
   async fresh(line) {
-    const late = this.sides.filter((s) => s.server && (this.lame || s.server.news().length));
+    const late = this.sides.filter((s) => s.server && (this.lame || s.server.owed.length || s.server.news().length));
     if (!late.length || /^(reload|size|compare)\b/.test(line)) return;
     const t = Date.now(), lame = this.lame, done = [];
     for (const s of late) { this.lame = lame; done.push(await this.renew(s)); }
