@@ -48,6 +48,7 @@ export class Stage {
     for (const o of [this.terrain.group, this.props.group]) this.adopt(o);
   }
 
+  get bakes(): THREE.Material[] { const { bakeMat } = this.terrain; return bakeMat ? [bakeMat] : []; }
   get rigs(): Map<number, VehicleRig> { return this.fleet.rigs; }
 
   adopt(o: THREE.Object3D) {
@@ -67,7 +68,7 @@ export class Stage {
       r.root.scale.setScalar(1e-4);
       scene.add(r.root);
     }
-    const drawn: Drawn = { scene, bare: [...this.post.passes, this.sky, this.fx.nested] };
+    const drawn: Drawn = { scene, bare: [...this.post.passes, this.sky, this.fx.nested, ...this.bakes] };
     await link(renderer, drawn, progress);
     if (this.gone) return;
     this.linked = true;

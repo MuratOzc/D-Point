@@ -161,7 +161,10 @@ function sort(d: Drawn) {
   for (const m of lit) bare.delete(m);
   return { lit, bare };
 }
-export const early = (r: THREE.WebGLRenderer, scene: THREE.Scene): void => compile(r, scene, scene, main);
+export function early(r: THREE.WebGLRenderer, scene: THREE.Scene, bare: Iterable<THREE.Material>): void {
+  compile(r, scene, scene, main);
+  compileBare(r, bare);
+}
 export async function link(r: THREE.WebGLRenderer, d: Drawn, part?: (f: number) => void): Promise<void> {
   sendCabin(r);
   sendMen(r);

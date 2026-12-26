@@ -70,7 +70,7 @@ export class Launch {
     await new Promise((r) => setTimeout(r));
     await Promise.all([loadLook(session.map.id), PropsView.load(session.map as GameMap, picture.quality)]);
     this.buildStage(session);
-    early(renderer, battle.stage!.scene);
+    early(renderer, battle.stage!.scene, battle.stage!.bakes);
     for (const d of DECALS) artTexture(d.id);
     await Promise.all([FxSystem.load(renderer, picture.quality), loadLeaves(), loadSkin(), loadMen(picture.quality.levels.textures === 'low'), buildRoster(session.world.era, picture.quality, session.map.climate, (f) => this.progress.set('vehicles', f))]);
     await this.warm();

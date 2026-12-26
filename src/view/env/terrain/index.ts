@@ -68,7 +68,7 @@ export class TerrainView {
   private readonly midBake: THREE.WebGLRenderTarget | null;
   private readonly coreBake: THREE.WebGLRenderTarget | null;
   private readonly farBake: THREE.WebGLRenderTarget | null;
-  private readonly bakeMat: THREE.ShaderMaterial | null;
+  readonly bakeMat: THREE.ShaderMaterial | null;
   private readonly bakeScene: THREE.Scene | null;
   private readonly bakeCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private readonly nearNodes: Float32Array | null;
