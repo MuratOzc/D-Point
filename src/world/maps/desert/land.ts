@@ -3,7 +3,7 @@ import { Noise, hash2 } from '../../terrain/noise.ts';
 import { Path } from '../../design/path.ts';
 import type { Plan } from '../../design/plan.ts';
 import type { Terrain } from '../../terrain/relief.ts';
-import { GRAVES, MESA, PLANT, RUNWAY, STAR, TOWN, type Layout } from './layout.ts';
+import { GRAVES, MESA, PLANT, RUNWAY, STAR, TOWN, poolAt, type Layout } from './layout.ts';
 
 export const WATER = 4;
 export const TAG = { none: 0, town: 1, plant: 2, pan: 3, yardang: 4, garden: 5, camp: 6, oil: 7, graves: 8 } as const;
@@ -103,7 +103,7 @@ export class Land {
     if (w.d > 130) return y;
     const b = this.L.bed(x, z) + wide, calm = Math.exp(-(((z - 215) / 130) ** 2)), run = 6.5 + 24 * smooth(0.05, 0.42, this.m.n(x / 125, z / 125)) + 26 * calm + wide, t = (w.d - b) / run;
     if (t >= 1) return y;
-    const braid = 0.75 * Math.abs(Math.sin(w.d * w.side / 7 + 2.6 * this.n.n(x / 55, z / 55))) + 0.5 * this.n.n(x / 24, z / 24), bed = this.bedY(z) + (t < 0 ? braid : braid * (1 - t)), pool = this.L.pool(x, z);
+    const braid = 0.75 * Math.abs(Math.sin(w.d * w.side / 7 + 2.6 * this.n.n(x / 55, z / 55))) + 0.5 * this.n.n(x / 24, z / 24), bed = this.bedY(z) + (t < 0 ? braid : braid * (1 - t)), pool = poolAt(x, z);
     let h = t <= 0 ? bed : lerp(bed, y, t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2);
     if (pool < 12) h = lerp(WATER - 0.55 * smooth(1, -7, pool), Math.max(h, WATER + 0.55), smooth(-1.5, 11, pool));
     return h;

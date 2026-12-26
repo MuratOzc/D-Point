@@ -19,7 +19,8 @@ test('every file fetched ahead exists, and every map has a list', () => {
 test('a file is kept for good only under its own fingerprint, and goes out as the build packed it', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'dpoint-static-')), model = Buffer.alloc(5000, 'model'), packed = brotliCompressSync(model);
   for (const d of ['assets', 'maps']) mkdirSync(join(dir, d));
-  for (const f of ['city-abcdefgh1234.bin', 'maps.json']) writeFileSync(join(dir, 'maps', f), model);
+  writeFileSync(join(dir, 'maps', 'maps.json'), model);
+  writeFileSync(join(dir, 'maps', 'city-abcdefgh1234.bin.br'), packed);
   writeFileSync(join(dir, 'assets', 'tank.glb.bin'), model);
   writeFileSync(join(dir, 'assets', 'tank.glb.bin.br'), packed);
   const handle = staticHandler(dir), server = createServer((q, r) => { void handle(q, r); });
@@ -32,9 +33,12 @@ test('a file is kept for good only under its own fingerprint, and goes out as th
     for (const [v, coding] of [[own, 'identity'], [own, 'gzip'], ['?v=AAAAAAAA', 'br'], ['', 'br']]) assert.deepEqual((await get(v, coding)).body, model);
     assert.doesNotMatch((await get('?v=AAAAAAAA', 'br')).keep, /immutable/);
     assert.doesNotMatch((await get('', 'br')).keep, /immutable/);
-    const map = await get('', 'br', '/maps/city-abcdefgh1234.bin');
-    assert.deepEqual([map.type, map.body.equals(model)], ['application/octet-stream', true]);
-    assert.match(map.keep, /immutable/);
+    for (const coding of ['br', 'gzip', 'identity']) {
+      const map = await get('', coding, '/maps/city-abcdefgh1234.bin');
+      assert.deepEqual([map.status, map.type, map.body.equals(model)], [200, 'application/octet-stream', true], coding);
+      assert.equal(map.size === model.length, coding === 'identity');
+      assert.match(map.keep, /immutable/);
+    }
     assert.match((await get('', 'br', '/maps/maps.json')).keep, /no-cache/);
     assert.equal((await get('', 'br', '/maps/city-00000000old0.bin')).status, 404);
   } finally { server.close(); rmSync(dir, { recursive: true, force: true }); }

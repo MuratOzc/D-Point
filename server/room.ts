@@ -8,7 +8,7 @@ import { clamp } from '../src/core/math.ts';
 import { sideOf, type Wish } from '../src/net/sides.ts';
 import { traded } from '../src/content/blocs.ts';
 import { getDef } from '../src/content/index.ts';
-import { OUTDATED } from '../src/world/made/list.ts';
+import { OUTDATED } from '../src/world/made/outdated.ts';
 import { mapInfo } from '../src/world/maps/list.ts';
 import { planWeather } from '../src/world/weather.ts';
 import { RESUME_S, decodeInput, poseArray, type ClientMsg } from '../src/net/protocol.ts';

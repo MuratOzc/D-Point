@@ -8,6 +8,7 @@ import { parseClientMsg, type ServerMsg } from '../../src/net/protocol.ts';
 import { TICK, type MatchSim } from '../../src/battle/match/index.ts';
 import { PropGrid } from '../../src/world/props/proptree.ts';
 import { Room } from '../../server/room.ts';
+import { printOf } from './maps.ts';
 import { until } from './netkit.ts';
 
 export const UP = new Vector3(0, 1, 0);
@@ -19,7 +20,7 @@ export async function table(n: number, era: 'ww2' | 'modern' = 'ww2', map: MapId
   });
   told.forEach((_, i) => room.join(i + 1, `P${i}`, null, 40, `ip${i}`));
   await until('the map', () => room.sim);
-  told.forEach((_, i) => room.message(i + 1, { t: 'ready', match: 1 }));
+  told.forEach((_, i) => room.message(i + 1, { t: 'ready', match: 1, map: printOf(room.sim!.map.id) }));
   const sim = room.sim!, tank = (i: number) => sim.world.vehicles.get(sim.world.players.get(`p${i + 1}`)!.vehicleId!)!;
   for (const p of sim.world.players.values()) p.sp = 5000;
   return {

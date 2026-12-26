@@ -71,7 +71,7 @@ Then open http://localhost:8788. Set `PORT` to use another port.
 | `npm run test:quick` | Runs all tests except the long ones |
 | `npm test` | Runs all tests |
 
-The city is made ahead of time and sent as a finished file. The build, the development server and the tests make that file in `built/maps` by themselves when it is missing or out of date.
+The maps are made ahead of time and sent as finished files. The build, the development server and the tests make these files in `built/maps` by themselves when one is missing or out of date.
 
 | Folder | What is in it |
 | --- | --- |

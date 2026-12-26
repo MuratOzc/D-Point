@@ -6,7 +6,8 @@ import type { MatchMsg } from '../../src/net/link.ts';
 import { OnlineSession } from '../../src/net/session.ts';
 import { neutralInput, type MatchSim } from '../../src/battle/match/index.ts';
 import './fixed-battle.ts';
-import { createMap, storeEverywhere } from './maps.ts';
+import { storeEverywhere } from './maps.ts';
+import { openMap } from '../../server/maps.ts';
 import type { FromRoom } from '../../server/roomTypes.ts';
 import { runRoom, type RoomRunner } from '../../server/runner.ts';
 import { core } from './match-range.ts';
@@ -42,7 +43,7 @@ export class NetLab {
     this.runner = runRoom({ id: 'lab', name: 'Lab', official: true, private: false, era, max: 8, map: 'valley', first: 'valley', origin: null, warmupS: 0, durationS: 1e6, tickets: 1e6 }, (m) => this.post(m));
   }
   static async open(era: 'ww2' | 'modern' = 'ww2') {
-    const map = await createMap('valley'), lab = new NetLab(era), inbox: string[] = [];
+    const map = await openMap('valley'), lab = new NetLab(era), inbox: string[] = [];
     let match: MatchMsg | null = null;
     lab.deliver = (d) => {
       const m = typeof d === 'string' ? JSON.parse(d) : null;
@@ -55,7 +56,7 @@ export class NetLab {
       send: (m) => lab.wire('server', () => lab.runner.receive({ k: 'msg', cid: 1, m: JSON.parse(JSON.stringify(m)) })),
       sendBytes: (b) => { const c = b.slice(); lab.wire('server', () => lab.runner.receive({ k: 'input', cid: 1, b: c })); }, leave: () => {},
     });
-    lab.wire('server', () => lab.runner.receive({ k: 'msg', cid: 1, m: { t: 'ready', match: match!.match } }));
+    lab.wire('server', () => lab.runner.receive({ k: 'msg', cid: 1, m: { t: 'ready', match: match!.match, map: map.print } }));
     lab.frameAt = lab.now;
     lab.push('client', 0, 0, () => lab.frame());
     lab.run(1500);

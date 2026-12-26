@@ -5,7 +5,7 @@ import type { Scatter } from '../design/scatter.ts';
 import { camps } from './camps.ts';
 import { cover, coverFar } from './desert/cover.ts';
 import { Land, WATER } from './desert/land.ts';
-import { Layout } from './desert/layout.ts';
+import { Layout, poolAt } from './desert/layout.ts';
 import { Oasis } from './desert/oasis.ts';
 import { Places } from './desert/places.ts';
 import { Plant } from './desert/plant.ts';
@@ -30,7 +30,7 @@ export const recipe: MapRecipe = {
       near: (x, z, y, k, jag) => land.near(x, z, y, k, jag),
       sculpt: (t) => land.sculpt(t),
       finish: (t) => land.finish(t),
-      shore: (x, z) => L.pool(x, z),
+      shore: (x, z) => poolAt(x, z),
       build: (s) => {
         const plant = new Plant(s, L), oasis = new Oasis(s, L), places = new Places(s, L, land);
         parts = [plant, oasis, town, places];

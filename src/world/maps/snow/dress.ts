@@ -12,7 +12,6 @@ import { islands } from './scenes.ts';
 import { fences, rocks, meadows } from './slopes.ts';
 import { trees, shrubs } from './woods.ts';
 
-export { ROPE } from './mine.ts';
 
 export class Dresser {
   private readonly place: Placer;

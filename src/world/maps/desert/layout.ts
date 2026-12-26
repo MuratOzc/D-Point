@@ -17,6 +17,13 @@ export interface Blob { x: number; z: number; rx: number; rz: number; a: number;
 const both = (list: readonly Blob[]) => list.flatMap((b) => [b, { ...b, x: -b.x, z: -b.z }]);
 const blob = (x: number, z: number, rx: number, rz: number, k = 1, a = 0): Blob => ({ x, z, rx, rz, a, k });
 
+export function poolAt(x: number, z: number): number {
+  if (x < -900 || x > -660 || z < -60 || z > 420) return 200;
+  let m = 200;
+  for (const p of POOLS) { const u = (x - p.x) / p.rx, v = (z - p.z) / p.rz, r = Math.hypot(u, v); m = Math.min(m, (r - 1) * Math.min(p.rx, p.rz) * (r > 1 ? 1.15 : 1)); }
+  return clamp(m, -30, 200);
+}
+
 export class Layout {
   readonly wadi: Path;
   readonly channel: Path;
@@ -136,10 +143,4 @@ export class Layout {
     return m;
   }
   hamada(x: number, z: number) { return x > -880 ? 0 : smooth(-1130, -1290, x + 0.1 * Math.abs(side(x, z))) * smooth(1900, 1500, Math.abs(side(x, z))); }
-  pool(x: number, z: number) {
-    if (x < -900 || x > -660 || z < -60 || z > 420) return 200;
-    let m = 200;
-    for (const p of POOLS) { const u = (x - p.x) / p.rx, v = (z - p.z) / p.rz, r = Math.hypot(u, v); m = Math.min(m, (r - 1) * Math.min(p.rx, p.rz) * (r > 1 ? 1.15 : 1)); }
-    return clamp(m, -30, 200);
-  }
 }

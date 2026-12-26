@@ -2,7 +2,7 @@ import { hash2 } from '../../terrain/noise.ts';
 import type { Scatter } from '../../design/scatter.ts';
 import type { BuildingShape } from '../../structures/index.ts';
 import { TAG } from './land.ts';
-import type { Layout } from './layout.ts';
+import { poolAt, type Layout } from './layout.ts';
 import { HOUSES, RUINS, TOMB, WATCH, mudSkin } from './shapes.ts';
 import { PI, Stage, type Stuff } from './stage.ts';
 
@@ -89,7 +89,7 @@ export class Oasis {
   private groves() {
     const { q, L } = this;
     for (let v = -400; v < 420; v += 6.4) for (let u = -260; u < 170; u += 6.4) {
-      const i = Math.round(u / 6.4), j = Math.round(v / 6.4), x = q.x + u + 5.4 * (hash2(i, j, 71) - 0.5), z = q.z + v + 5.4 * (hash2(i, j, 72) - 0.5), pool = L.pool(x, z), bank = Math.abs(L.wadi.dist(x, z) - L.bed(x, z)), near = Math.hypot(u, v);
+      const i = Math.round(u / 6.4), j = Math.round(v / 6.4), x = q.x + u + 5.4 * (hash2(i, j, 71) - 0.5), z = q.z + v + 5.4 * (hash2(i, j, 72) - 0.5), pool = poolAt(x, z), bank = Math.abs(L.wadi.dist(x, z) - L.bed(x, z)), near = Math.hypot(u, v);
       if (near < 52 && hash2(i, j, 74) > 0.12) continue;
       const want = Math.max(0.9 * Math.exp(-(((pool - 8) / 26) ** 2)), 0.62 * Math.exp(-((bank / 26) ** 2)) * Math.exp(-((v / 330) ** 2)), 0.3 * Math.exp(-((near / 150) ** 4)));
       if (hash2(i, j, 73) < want && pool > -0.3) q.palm(x - q.x, z - q.z, q.range(0.6, 1.3), 1.2);
@@ -98,7 +98,7 @@ export class Oasis {
   private banks() {
     const { q, L } = this, s = q.s;
     for (let k = 0; k < 700; k++) {
-      const x = q.x + q.range(-150, 20), z = q.z + q.range(-240, 180), pool = L.pool(x, z);
+      const x = q.x + q.range(-150, 20), z = q.z + q.range(-240, 180), pool = poolAt(x, z);
       if (pool < 0.4 || pool > 34 || q.s.rng.next() < pool / 44 || !s.claim(x, z, 0, 0.5, 0.5, { gap: 1, margin: 0.2, shore: -1 })) continue;
       s.plant(pool < 6 ? 'bush' : q.chance(0.5) ? 'scrub' : 'bush', x, z, { scale: q.range(0.6, 1.2) });
     }

@@ -17,6 +17,7 @@ export type { GameMap };
 
 export const createMap = (id: MapId, onProgress?: (label: string, f: number) => void): Promise<GameMap> => on.run(true, () => build(id, onProgress));
 export const storeEverywhere = (): void => { everywhere = true; finished(); };
+export const printOf = (id: MapId): string => /-(\w+)\.bin$/.exec(madeMaps()[id])![1];
 export const finished = (): void => { madeMaps(); process.env.MAPS_FOLDER = BUILT; };
 
 interface Entry { fd: number; path: string; index: Record<string, [at: number, bytes: number]>; writing: boolean; at: number; id: MapId; key: string; }

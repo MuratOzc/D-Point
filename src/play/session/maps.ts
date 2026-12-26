@@ -1,6 +1,5 @@
 import { madeMap } from '../../core/files.ts';
 import type { MapId } from '../../core/types/ids.ts';
-import { MADE } from '../../world/made/list.ts';
 import { mapFrom, type MadeFile } from '../../world/made/read.ts';
 import type { GameMap } from '../../world/map.ts';
 import type { MapNews } from './map.worker.ts';
@@ -18,7 +17,6 @@ const fetched = (id: MapId, tell: Tell) => new Promise<MadeFile>((ok, bad) => {
 });
 
 export async function openMap(id: MapId, tell: Tell): Promise<GameMap> {
-  if (!MADE.includes(id)) return (await import('../../world/make.ts')).createMap(id, tell);
   tell('Downloading the map', 0);
   return mapFrom(await fetched(id, tell));
 }

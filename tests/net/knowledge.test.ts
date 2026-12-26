@@ -15,6 +15,7 @@ import type { RoomOptions } from '../../server/roomTypes.ts';
 import { runRoom } from '../../server/runner.ts';
 import { mayShow } from '../../server/sight.ts';
 import { core } from '../helpers/match-range.ts';
+import { printOf } from '../helpers/maps.ts';
 import { Bot, sleep, until } from '../helpers/netkit.ts';
 import { ROOM, simOf } from '../helpers/rooms.ts';
 
@@ -28,7 +29,7 @@ describe('what each client is told', () => {
     });
     names.forEach((n, i) => room.join(i + 1, n, null, 40, `ip${i + 1}`));
     await until('the map', () => room.sim);
-    names.forEach((_, i) => room.message(i + 1, { t: 'ready', match: 1 }));
+    names.forEach((_, i) => room.message(i + 1, { t: 'ready', match: 1, map: printOf(room.sim!.map.id) }));
     return { room, sim: room.sim!, told, bytes, tick: (s) => { for (let i = 0; i < Math.round(s / TICK); i++) room.tick(); } };
   };
   const knows = (msgs: ServerMsg[], id: number): boolean => {
@@ -109,14 +110,14 @@ describe('what each client is told', () => {
 
   test('a second ready is ignored, a busy socket is forgotten on reconnect, and rejoining keeps the penalties', async () => {
     const { room, sim, told, bytes, tick } = await setup(['One', 'Two']);
-    for (let i = 0; i < 5; i++) room.message(1, { t: 'ready', match: 1 });
+    for (let i = 0; i < 5; i++) room.message(1, { t: 'ready', match: 1, map: printOf(room.sim!.map.id) });
     assert.equal(told(1).filter((m) => m.t === 'init').length, 1);
     for (const cid of [1, 2]) room.message(cid, { t: 'spawn', def: 'm18', opts: { point: 1 }, req: 1 });
     const token = told(1).flatMap((m) => (m.t === 'match' ? [m.token] : []))[0];
     room.setBusy(1, true);
     room.leave(1, false);
     room.join(3, 'One', token, 40, 'ip1');
-    room.message(3, { t: 'ready', match: 1 });
+    room.message(3, { t: 'ready', match: 1, map: printOf(room.sim!.map.id) });
     vehicleOf(sim, 'p2').loudUntil = 1e9;
     tick(0.5);
     assert.ok((bytes.get(3) ?? 0) > 100, 'snapshots flow again');
@@ -128,7 +129,7 @@ describe('what each client is told', () => {
     room.join(2, 'Two', null, 40, 'ip2');
     const q = [...sim.world.players.values()].find((x) => x.name === 'Two')!;
     assert.ok(q.id !== 'p2' && q.respawnAt === respawnAt && q.sp <= sp);
-    room.message(2, { t: 'ready', match: 1 });
+    room.message(2, { t: 'ready', match: 1, map: printOf(room.sim!.map.id) });
     tick(q.respawnAt - sim.world.time - 1);
     room.message(2, { t: 'spawn', def: 'm18', opts: { point: 1 }, req: 7 });
     assert.equal(q.vehicleId, null, 'a second early');

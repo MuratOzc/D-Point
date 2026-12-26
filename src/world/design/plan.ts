@@ -62,6 +62,8 @@ export interface Runway { x: number; z: number; yaw: number; length: number; wid
 export type Zone = BattleMap['zones'][number];
 export type Spawns = BattleMap['spawns'];
 
+export const planRng = (seed: number): Rng => new Rng(seed * 7919 + 13);
+
 export class Plan {
   readonly seed: number;
   readonly size: MapSize;
@@ -78,7 +80,7 @@ export class Plan {
   constructor(seed: number, size: MapSize) {
     this.seed = seed;
     this.size = size;
-    this.rng = new Rng(seed * 7919 + 13);
+    this.rng = planRng(seed);
   }
   road(kind: RoadKind, width: number, pts: Pt[], extra: Omit<Partial<Road>, 'kind' | 'width' | 'pts'> & { straight?: boolean } = {}): Road {
     const { straight, ...rest } = extra, r: Road = { kind, width, pts: straight ? straighten(pts) : spline(pts, 4), ...rest };

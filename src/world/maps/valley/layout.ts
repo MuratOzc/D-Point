@@ -36,6 +36,8 @@ export class River {
     const z1 = z + (dx * s) / (1 + s * s), e = len(x - this.x(z1), z - z1);
     return e + (d - e) * smooth(120, 240, d);
   }
+  shore(x: number, z: number) { return this.dist(x, z) - this.half(z); }
+  flow(z: number): Pt { const s = this.slope(z), v = 0.9 / Math.hypot(1, s); return { x: s * v, z: v }; }
 }
 
 export interface Wood { x: number; z: number; rx: number; rz: number; }

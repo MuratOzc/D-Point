@@ -6,7 +6,8 @@ import type { Scatter } from '../../design/scatter.ts';
 import { SEASIDE } from '../../props/seaside.ts';
 import type { BuildingShape } from '../../structures/index.ts';
 import { airfield, bunker, landmark, skin, works } from './houses.ts';
-import { BREAKWATER, MOLE_HALF, QUAY_Y, RAIL_X, SOUTH_MOLE, type Layout } from './layout.ts';
+import { QUAY_Y, RAIL_X, type Layout } from './layout.ts';
+import { BREAKWATER, MOLE_HALF, SOUTH_MOLE } from './shore.ts';
 import { set } from './town.ts';
 
 const W = -Math.PI / 2, E = Math.PI / 2, WAGON = CLUTTER.wagon.half;

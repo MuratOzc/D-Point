@@ -7,7 +7,8 @@ import { OnlineSession } from '../../src/net/session.ts';
 import type { MatchSim } from '../../src/battle/match/index.ts';
 import { TICK, neutralInput } from '../../src/battle/match/index.ts';
 import { removeVehicle } from '../../src/battle/match/wrecks.ts';
-import { createMap, storeEverywhere, type GameMap } from './maps.ts';
+import { storeEverywhere, type GameMap } from './maps.ts';
+import { openMap } from '../../server/maps.ts';
 import type { FromRoom, RoomOptions } from '../../server/roomTypes.ts';
 import type { Wish } from '../../src/net/sides.ts';
 import { runRoom, type RoomRunner } from '../../server/runner.ts';
@@ -63,7 +64,7 @@ export class Duo {
     this.runner = runRoom({ id: 'duo', name: 'Duo', official: true, private: false, era, max: 8, map: map.id, first: map.id, origin: null, warmupS: 0, durationS: 1e6, tickets: 1e6, ...room }, (m) => this.post(m));
   }
   static async open(pingMs: number, names = ['Alpha', 'Bravo'], era: 'ww2' | 'modern' = 'ww2', room: Partial<RoomOptions> = {}, maps: readonly GameMap[] = []) {
-    const map = await createMap('valley'), duo = new Duo(map, pingMs / 2, era, room, maps);
+    const map = await openMap('valley'), duo = new Duo(map, pingMs / 2, era, room, maps);
     names.forEach((name, i) => duo.seats.push(new Seat(i + 1, name)));
     for (const s of duo.seats) duo.runner.receive({ k: 'join', cid: s.cid, name: s.name, token: null, ping: pingMs, who: s.name });
     while (!duo.runner.room.sim) { duo.run(5); await new Promise((r) => real.setTimeout(r, 1)); }
@@ -80,7 +81,7 @@ export class Duo {
       send: (m) => { const c = JSON.parse(JSON.stringify(m)); this.up(s, () => this.runner.receive({ k: 'msg', cid: s.cid, m: c })); },
       sendBytes: (b) => { const c = b.slice(); this.up(s, () => this.runner.receive({ k: 'input', cid: s.cid, b: c })); }, leave: () => {},
     });
-    this.up(s, () => this.runner.receive({ k: 'msg', cid: s.cid, m: { t: 'ready', match: s.match!.match } }));
+    this.up(s, () => this.runner.receive({ k: 'msg', cid: s.cid, m: { t: 'ready', match: s.match!.match, map: own.print } }));
     s.frameAt = this.now;
     this.push(s.cid * 3, () => this.frame(s));
   }

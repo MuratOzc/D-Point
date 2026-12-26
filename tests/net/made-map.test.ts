@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import type { MapId } from '../../src/core/types/ids.ts';
-import { OUTDATED } from '../../src/world/made/list.ts';
+import { OUTDATED } from '../../src/world/made/outdated.ts';
 import { startServer, type RunningServer } from '../../server/index.ts';
 import { Bot, sharedMap } from '../helpers/netkit.ts';
 import { simOf } from '../helpers/rooms.ts';

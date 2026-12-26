@@ -17,11 +17,11 @@ const ARRAYS = { u8: Uint8Array, f32: Float32Array, f64: Float64Array };
 export const guess = (left: number, above: number, corner: number, i: number, j: number): number => (i && j ? left + above - corner : i ? left : above);
 
 function raise(h: Float32Array, { row: n, steps, first }: Sheet) {
-  const rest = new Uint16Array(h.buffer), k = 1 / steps!;
+  const rest = new Uint32Array(h.buffer), k = 1 / steps!;
   let above = new Int32Array(n), own = new Int32Array(n);
   for (let j = 0, o = 0; o < h.length; j++) {
     for (let i = 0; i < n; i++, o++) {
-      const r = rest[o * 2], left = i ? own[i - 1] : 0, base = o ? guess(left, above[i], i ? above[i - 1] : 0, i, j) : first!;
+      const r = rest[o], left = i ? own[i - 1] : 0, base = o ? guess(left, above[i], i ? above[i - 1] : 0, i, j) : first!;
       own[i] = base + ((r >>> 1) ^ -(r & 1));
       h[o] = own[i] * k;
     }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import type { IncomingMessage } from 'node:http';
 import type { MapId } from '../../src/core/types/ids.ts';
-import { DATA_HASH, PROTOCOL } from '../../src/net/protocol.ts';
+import { DATA_HASH, PROTOCOL, type ServerMsg } from '../../src/net/protocol.ts';
 import { MAPS } from '../../src/world/maps/list.ts';
 import { inviteQuery, invitedTo } from '../../src/net/client.ts';
 import { startServer, type RunningServer } from '../../server/index.ts';
@@ -10,6 +10,7 @@ import { clientIp } from '../../server/limits.ts';
 import { Room } from '../../server/room.ts';
 import type { MapVote } from '../../server/room/map-vote.ts';
 import type { RoomOptions } from '../../server/roomTypes.ts';
+import { printOf } from '../helpers/maps.ts';
 import { Bot, sharedMap, sleep, until } from '../helpers/netkit.ts';
 import { ROOM } from '../helpers/rooms.ts';
 
@@ -122,9 +123,9 @@ describe('lobbies and abuse', () => {
     const hello = JSON.stringify({ t: 'hello', v: PROTOCOL, data: DATA_HASH, name: 'Evil' });
     const ws = await open();
     ws.send(hello);
+    const met = new Promise<MapId>((ok) => { ws.addEventListener('message', (e) => { const m = typeof e.data === 'string' ? JSON.parse(e.data) as ServerMsg : null; if (m?.t === 'match') ok(m.map); }); });
     ws.send(JSON.stringify({ t: 'join', lobby: 'official-1', token: null }));
-    await sleep(200);
-    ws.send(JSON.stringify({ t: 'ready', match: 1 }));
+    ws.send(JSON.stringify({ t: 'ready', match: 1, map: printOf(await met) }));
     for (const bad of ['', '{', '{"t":"spawn"}', '{"t":"spawn","req":1,"def":"tiger1","opts":null}', '{"t":"act","a":{"type":"chat","text":{"toString":1}}}', '{"t":"ready","match":-5}', '{"t":"hello"}', '[[[[']) ws.send(bad);
     for (let i = 0; i < 40; i++) ws.send(crypto.getRandomValues(new Uint8Array(1 + (i % 70))));
     await sleep(300);

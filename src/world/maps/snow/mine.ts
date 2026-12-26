@@ -1,10 +1,9 @@
 import { alongX } from '../../terrain/grid.ts';
 import { ARMY, FARM, HOUSES, WORKS, wearing } from './buildings.ts';
 import { SLAG } from './land.ts';
-import { MINE } from './layout.ts';
+import { MINE, ROPE } from './layout.ts';
 import type { Placer } from './placer.ts';
 
-export const ROPE = { from: { x: -734, z: -60 }, to: { x: 66, z: -52 }, lift: 7.4 };
 const PI = Math.PI;
 
 export function mine(place: Placer) {

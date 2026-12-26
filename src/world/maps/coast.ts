@@ -4,6 +4,7 @@ import type { MapRecipe } from '../design/recipe.ts';
 import { camps } from './camps.ts';
 import { Growth } from './coast/cover.ts';
 import { Dresser } from './coast/dress.ts';
+import { rowsAt } from './coast/fields.ts';
 import { Land } from './coast/land.ts';
 import { Layout } from './coast/layout.ts';
 
@@ -29,7 +30,7 @@ export const recipe: MapRecipe = {
       woodFar: (x, z, y, slope) => growth.woodFar(x, z, y, slope),
       cover: (c) => growth.cover(c),
       coverFar: (c) => growth.coverFar(c),
-      rows: (x, z) => growth.rows(x, z),
+      rows: (x, z) => rowsAt(x, z),
       dress: (s) => { dresser.dress(); camps(s); live(s, LIVED); welcome(s, 7); },
       scenery: { kinds: ['stonepine', 'cypress', 'oak'], half: 4700, step: 17, pick: (_x, _z, y, r) => (r < 0.5 - 0.3 * smooth(120, 300, y) ? 0 : r < 0.62 ? 1 : 2) },
     };

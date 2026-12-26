@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Vector3 } from 'three';
 import type { MapProp } from '../../src/world/types.ts';
-import { createMap, type GameMap } from '../helpers/maps.ts';
+import type { GameMap } from '../helpers/maps.ts';
+import { openMap } from '../../server/maps.ts';
 import { heftOf } from '../../src/world/props/heft.ts';
 import { Duo, type Seat } from '../helpers/duo.ts';
 
@@ -18,7 +19,7 @@ function lonely(m: GameMap, kind: MapProp['kind'], r: number, fits: (p: MapProp)
 }
 
 for (const ping of [40, 120]) test(`with ${ping} ms a driver pushes a wreck smoothly, and everybody has it in the same place afterwards`, async () => {
-  const maps = [await createMap('valley'), await createMap('valley')], hulk = lonely(maps[0], 'hulk', 17, (p) => maps[0].surface(p.x, p.z) === 'grass'), crate = lonely(maps[0], 'crate', 24, (p) => inSight(maps[0], p));
+  const maps = [await openMap('valley'), await openMap('valley')], hulk = lonely(maps[0], 'hulk', 17, (p) => maps[0].surface(p.x, p.z) === 'grass'), crate = lonely(maps[0], 'crate', 24, (p) => inSight(maps[0], p));
   const duo = await Duo.open(ping, ['Alpha', 'Bravo'], 'modern', {}, maps), [a, b] = duo.seats as [Seat, Seat], real = duo.sim.map.props;
   duo.jitterMs = 10;
   try {

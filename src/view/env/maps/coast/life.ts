@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BREAKWATER, MOLE_HALF, SOUTH_MOLE } from '../../../../world/maps/coast/layout.ts';
+import { BREAKWATER, MOLE_HALF, SOUTH_MOLE } from '../../../../world/maps/coast/shore.ts';
 import type { GameMap } from '../../../../world/map.ts';
 import { AIR_GLSL, airUniform } from '../../air.ts';
 import { M } from '../../props/buildings.ts';

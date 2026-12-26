@@ -1,15 +1,14 @@
-import { createHash } from 'node:crypto';
-import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
-import { mapFiles } from '../map-files.ts';
+import { madeMaps } from '../made-maps.ts';
 import { changed, root, slash, snapshot, sumOf } from './code.mjs';
 
 const MIME = { '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg' };
-const src = `${slash(root)}/src/`, MAPS = join(tmpdir(), 'dpoint-maps'), CAP_BYTES = 3e9;
+const src = `${slash(root)}/src/`, OLD_MAPS = join(root, 'built', 'maps-old');
 const isFile = (p) => existsSync(p) && statSync(p).isFile();
-// These change things that outlive them (three's shader pieces, materials of others, the graphics card, how maps are made): run twice in one page they would mix old and new.
-const FOR_GOOD = ['view/env/sky/chunks.ts', 'view/gpu/depth.ts', 'dev/mapStore.ts'];
+// These change things that outlive them (three's shader pieces, materials of others, the graphics card): run twice in one page they would mix old and new.
+const FOR_GOOD = ['view/env/sky/chunks.ts', 'view/gpu/depth.ts'];
 
 const swap = (code, from, to) => { if (!code.includes(from)) throw new Error(`tools/debug/server.mjs looks for "${from}", which the game no longer has`); return code.replace(from, to); };
 const HOOKS = {
@@ -36,7 +35,7 @@ export class PageServer {
       },
       transformIndexHtml: { order: 'pre', handler: (html) => swap(html, '/src/main.tsx', '/src/dev/stand.ts') },
       configureServer(s) {
-        s.middlewares.use('/@maps/', (q, r) => self.maps(q, r));
+        if (self.over) s.middlewares.use('/maps/', (q, r) => { const id = q.url.slice(1).split('.')[0]; createReadStream(join(OLD_MAPS, madeMaps([id], join(self.over, 'src'), OLD_MAPS)[id])).pipe(r); });
         if (self.over) s.middlewares.use((q, r, next) => { const p = decodeURIComponent((q.url ?? '').split('?')[0]), f = join(self.over, 'public', p); if (p === '/' || !isFile(f)) { next(); return; } r.setHeader('content-type', MIME[extname(f)] ?? 'application/octet-stream'); r.end(readFileSync(f)); });
       },
     };
@@ -45,7 +44,7 @@ export class PageServer {
     await this.vite.listen();
   }
   look() { return new Map([...snapshot(), ...(this.over ? snapshot(this.over) : [])]); }
-  note() { this.seen = this.look(); this.keys = new Map(); }
+  note() { this.seen = this.look(); }
   get sum() { return sumOf(this.over ? snapshot(this.over) : this.seen, this.over ?? root); }
   /** Files saved since the page got its code. */
   news(now = this.look()) { return changed(this.seen, now); }
@@ -53,7 +52,6 @@ export class PageServer {
   renew() {
     const now = this.look(), list = [...new Set([...this.news(now), ...this.owed])], graph = this.vite.environments.client.moduleGraph, stamp = Date.now(), hit = new Set(), over = this.over && `${slash(this.over)}/`;
     this.seen = now;
-    this.keys = new Map();
     let whole = false;
     for (const f of list) {
       const own = over && f.startsWith(over) ? `${slash(root)}/${f.slice(over.length)}` : f;
@@ -73,35 +71,5 @@ export class PageServer {
     this.owed = [];
     return null;
   }
-  keyOf(id, agent) {
-    let k = this.keys.get(id);
-    if (!k) { const h = createHash('sha256').update(agent), read = (f) => readFileSync(this.old(f) ?? f, 'utf8'); for (const f of mapFiles(id, read)) h.update(`\0${slash(f).slice(slash(root).length)}\0`).update(read(f)); this.keys.set(id, (k = h.digest('hex').slice(0, 20))); }
-    return k;
-  }
-  maps(q, r) {
-    const name = /^\/?(\w+)$/.exec(q.url ?? ''), none = (code) => { r.statusCode = code; r.end(); };
-    if (!name || this.news().some((f) => f.includes('/src/'))) { q.resume(); q.once('end', () => none(404)); if (q.method === 'GET') none(404); return; }
-    const file = join(MAPS, `${name[1]}-page-${this.keyOf(name[1], q.headers['user-agent'] ?? '')}.bin`);
-    if (q.method === 'GET') {
-      if (!isFile(file)) { none(404); return; }
-      utimesSync(file, new Date(), new Date());
-      r.setHeader('content-length', statSync(file).size);
-      createReadStream(file, { highWaterMark: 1 << 20 }).pipe(r);
-      return;
-    }
-    const got = [];
-    q.on('data', (d) => got.push(d));
-    q.on('end', () => {
-      mkdirSync(MAPS, { recursive: true });
-      const own = `${file}.${process.pid}`;
-      try { writeFileSync(own, Buffer.concat(got)); renameSync(own, file); prune(); } catch { rmSync(own, { force: true }); }
-      none(204);
-    });
-  }
   async close() { await this.vite?.close().catch(() => {}); }
-}
-function prune() {
-  const all = readdirSync(MAPS).filter((f) => f.endsWith('.bin')).flatMap((f) => { try { const s = statSync(join(MAPS, f)); return [{ f, at: s.mtimeMs, bytes: s.size }]; } catch { return []; } }).sort((a, b) => b.at - a.at);
-  let sum = 0;
-  for (const x of all) if ((sum += x.bytes) > CAP_BYTES) try { rmSync(join(MAPS, x.f), { force: true }); } catch { }
 }

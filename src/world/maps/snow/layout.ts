@@ -8,6 +8,7 @@ export const ICE = 0.35;
 export const RUNWAY = { z: 5300, length: 1700, width: 44, y: 14 };
 export const VIADUCT = { x0: 206, x1: 846, z: 0, y: 38, width: 8, piece: 20 };
 export const MINE = { x: -800, z: 0, y: 62 };
+export const ROPE = { from: { x: -734, z: -60 }, to: { x: 66, z: -52 }, lift: 7.4 };
 export const SPUR = { x: 905, z: 0, y: 38 };
 export const TUNNEL = { x: 955, z: 0, length: 46 };
 export const PLATEAU = 36;

@@ -2,8 +2,10 @@ import { createHash } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
+import { buffer } from 'node:stream/consumers';
 import { promisify } from 'node:util';
 import { brotliCompress, constants, gzip } from 'node:zlib';
+import { plain } from './packed.ts';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -29,19 +31,19 @@ export function staticHandler(root: string): (req: IncomingMessage, res: ServerR
   const base = resolve(root), cache = new Map<string, Entry>();
 
   async function load(path: string): Promise<Entry | null> {
-    const s = await stat(path).catch(() => null);
+    const own = await stat(path).catch(() => null), at = own ? path : `${path}.br`, s = own ?? await stat(at).catch(() => null);
     if (!s?.isFile()) return null;
     const hit = cache.get(path);
     if (hit && hit.mtime === s.mtimeMs) return hit;
-    const raw = await readFile(path);
-    const e: Entry = { mtime: s.mtimeMs, size: raw.length, etag: `"${createHash('sha1').update(raw).digest('base64url').slice(0, 20)}"`, packed: new Map() };
+    const raw = await readFile(at);
+    const e: Entry = { mtime: s.mtimeMs, size: own ? raw.length : Infinity, etag: `"${createHash('sha1').update(raw).digest('base64url').slice(0, 20)}"`, packed: new Map() };
     cache.set(path, e);
     return e;
   }
   function pack(path: string, e: Entry, coding: Coding) {
     let p = e.packed.get(coding);
     if (!p) {
-      p = readFile(path).then((raw) => (coding === 'br' ? br(raw, { params: { [constants.BROTLI_PARAM_QUALITY]: 6, [constants.BROTLI_PARAM_SIZE_HINT]: raw.length } }) : gz(raw, { level: 7 })));
+      p = plain(path).then(buffer).then((raw) => (coding === 'br' ? br(raw, { params: { [constants.BROTLI_PARAM_QUALITY]: 6, [constants.BROTLI_PARAM_SIZE_HINT]: raw.length } }) : gz(raw, { level: 7 })));
       e.packed.set(coding, p);
     }
     return p;
@@ -76,7 +78,7 @@ export function staticHandler(root: string): (req: IncomingMessage, res: ServerR
       const accept = String(req.headers['accept-encoding'] ?? ''), coding = /\bbr\b/.test(accept) ? 'br' : /\bgzip\b/.test(accept) ? 'gzip' : 'identity';
       if (coding !== 'identity') { body = (coding === 'br' ? await readFile(`${target}.br`).catch(() => null) : null) ?? await pack(target, entry, coding); res.setHeader('Content-Encoding', coding); }
     }
-    body ??= await readFile(target);
+    body ??= await buffer(await plain(target));
     res.setHeader('Content-Length', body.length);
     res.writeHead(200);
     res.end(req.method === 'HEAD' ? undefined : body);

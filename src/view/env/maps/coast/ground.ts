@@ -1,4 +1,4 @@
-import { BREAKWATER, MOLE_HALF, QUAYS, SOUTH_MOLE } from '../../../../world/maps/coast/layout.ts';
+import { BREAKWATER, MOLE_HALF, QUAYS, SOUTH_MOLE } from '../../../../world/maps/coast/shore.ts';
 
 const f = (v: number) => v.toFixed(2), box = ([x, z, hx, hz]: readonly [number, number, number, number]) => `quayBox( P, vec4( ${f(x)}, ${f(z)}, ${f(hx)}, ${f(hz)} ) )`;
 const arms = (pts: readonly { x: number; z: number }[], half: number) => pts.slice(1).map((b, i) => `quayArm( P, vec4( ${f(pts[i].x)}, ${f(pts[i].z)}, ${f(b.x)}, ${f(b.z)} ), ${f(half)} )`);

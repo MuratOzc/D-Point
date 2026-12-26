@@ -14,6 +14,7 @@ import { Door } from '../../server/stats/door.ts';
 import { Ledger } from '../../server/stats/ledger.ts';
 import type { Fighter, Happening, Line } from '../../server/stats/lines.ts';
 import { Shelf } from '../../server/stats/reader.ts';
+import { printOf } from '../helpers/maps.ts';
 import { sleep, until } from '../helpers/netkit.ts';
 
 const made: string[] = [];
@@ -195,7 +196,7 @@ async function client(port: number, name: string, who: string | null): Promise<C
     if (typeof e.data !== 'string') return;
     const m = JSON.parse(e.data) as ServerMsg;
     told.push(m);
-    if (m.t === 'match') c.say({ t: 'ready', match: m.match });
+    if (m.t === 'match') c.say({ t: 'ready', match: m.match, map: printOf(m.map) });
   };
   await until('the connection', () => ws.readyState === 1);
   c.say({ t: 'hello', v: PROTOCOL, data: DATA_HASH, name, who });

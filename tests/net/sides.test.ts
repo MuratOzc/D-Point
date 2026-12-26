@@ -8,6 +8,7 @@ import { sidesOpenS } from '../../src/battle/match/seats.ts';
 import { evenOut, type Sided } from '../../server/friends.ts';
 import { Room } from '../../server/room.ts';
 import type { RoomOptions } from '../../server/roomTypes.ts';
+import { printOf } from '../helpers/maps.ts';
 import { until } from '../helpers/netkit.ts';
 
 const seat = (id: string, team: Team, friend: string | null = null, wish: Sided['wish'] = 'auto'): Sided => ({ id, team, friend, wish });
@@ -26,7 +27,7 @@ async function table(o: Partial<RoomOptions>, joins: [name: string, side?: Sided
     seat: (cid) => (told.get(cid)!.filter((m) => m.t === 'lobby').at(-1) as Extract<ServerMsg, { t: 'lobby' }>).l,
     team: (name) => [...room.sim!.world.players.values()].find((p) => p.name === name)?.team,
   };
-  joins.forEach((_, i) => room.message(i + 1, { t: 'ready', match: 1 }));
+  joins.forEach((_, i) => room.message(i + 1, { t: 'ready', match: 1, map: printOf(room.sim!.map.id) }));
   return t;
 }
 

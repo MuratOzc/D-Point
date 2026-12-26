@@ -1,4 +1,4 @@
-import { OUTDATED } from '../../world/made/list.ts';
+import { OUTDATED } from '../../world/made/outdated.ts';
 import { Unpacker, type Cells, type Head } from '../../world/made/sheets.ts';
 
 export type MapNews = { part: number } | { head: Head; sheets: Record<string, Cells> } | { fault: string };

@@ -7,31 +7,11 @@ import { store } from '../play/store.ts';
 import { gpu } from '../view/xray/gpu.ts';
 import type { GameMap } from '../world/map.ts';
 import { Debug } from './debug/index.ts';
-import { shelve, type Numbers } from './mapStore.ts';
 import { virtualPointer } from './virtualPointer.ts';
 import '../menu/styles/styles.css';
 
-interface Page { game: Game; debug: Debug; ready: boolean; stand?: { close(): void }; standRenderer?: WebGLRenderer; standMap?: GameMap | null; mapsShelved?: boolean; }
+interface Page { game: Game; debug: Debug; ready: boolean; stand?: { close(): void }; standRenderer?: WebGLRenderer; standMap?: GameMap | null; }
 const page = window as unknown as Page;
-
-async function shelf(id: string) {
-  const url = `/@maps/${id}`, r = await fetch(url), old = r.ok ? await r.arrayBuffer() : null, index: Record<string, [at: number, bytes: number]> = {}, parts: Uint8Array<ArrayBuffer>[] = [];
-  let at = 0;
-  if (old) { const size = new DataView(old).getUint32(old.byteLength - 4, true); Object.assign(index, JSON.parse(new TextDecoder().decode(new Uint8Array(old, old.byteLength - 4 - size, size)))); }
-  const bytes = (a: Numbers) => new Uint8Array(a.buffer as ArrayBuffer, a.byteOffset, a.byteLength);
-  return {
-    writing: !old,
-    save(name: string, list: readonly Numbers[]) { for (const [i, a] of list.entries()) { index[`${name}${i}`] = [at, a.byteLength]; parts.push(bytes(a).slice()); at += a.byteLength; } },
-    load(name: string, list: readonly Numbers[]) {
-      for (const [i, a] of list.entries()) { const [from, size] = index[`${name}${i}`]; if (size !== a.byteLength) throw new Error(`the stored ${id} does not fit: ${name}${i}`); bytes(a).set(new Uint8Array(old!, from, size)); }
-    },
-    finish() {
-      if (old) return;
-      const text = new TextEncoder().encode(JSON.stringify(index)), size = new Uint8Array(new Uint32Array([text.length]).buffer);
-      void fetch(url, { method: 'POST', body: new Blob([...parts, text, size]) }).catch(() => {});
-    },
-  };
-}
 
 function open(): void {
   const natives = { raf: window.requestAnimationFrame, caf: window.cancelAnimationFrame, now: Object.getOwnPropertyDescriptor(performance, 'now'), random: Math.random, idle: window.requestIdleCallback, add: EventTarget.prototype.addEventListener };
@@ -74,5 +54,4 @@ function open(): void {
   page.ready = true;
 }
 
-if (!page.mapsShelved) { await shelve(shelf); page.mapsShelved = true; }
 open();

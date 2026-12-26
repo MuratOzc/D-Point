@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { registerDynamicShadow, unregisterDynamicShadow } from '../../sky/csm.ts';
 import type { MapProp } from '../../../../world/types.ts';
-import { ROPE } from '../../../../world/maps/snow/dress.ts';
+import { ROPE } from '../../../../world/maps/snow/layout.ts';
 import type { GameMap } from '../../../../world/map.ts';
 import type { Building } from '../../../../world/structures/index.ts';
 import { AIR_GLSL, airUniform } from '../../air.ts';

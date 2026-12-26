@@ -8,7 +8,7 @@ import type { Road } from '../../design/plan.ts';
 import type { Claim, Scatter } from '../../design/scatter.ts';
 import type { BuildingShape } from '../../structures/index.ts';
 import { airfield, landmark, skin, works } from './houses.ts';
-import { FIELDS, VINEYARDS } from './cover.ts';
+import { FIELDS, VINEYARDS } from './fields.ts';
 import { RUNWAY, TUNNEL, type Layout } from './layout.ts';
 
 const INF = Infinity, W = -Math.PI / 2, E = Math.PI / 2, TREES = 2600, OLIVES = 1750, SCRUB = 1500, VINES = 1900;
