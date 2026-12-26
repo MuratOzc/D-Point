@@ -116,6 +116,8 @@ export class Structures {
     const many = (b: Batch): number => plans.filter((i) => i.model.batch === b).length * 2 + 40, glazed = (i: { model: Model; wreck: Model | null }): boolean => !!(i.model.panes ?? i.wreck?.panes);
     this.batches = [new Batch(makeStructMaterial, true, kits, many(made)), new Batch((flat) => makeBakedMaterial(this.baked, flat), true, cast, many(poured)), new Batch(makePaneMaterial, false, glass, plans.filter(glazed).length * 2)];
     for (const m of models.values()) m.batch = this.batches[m.batch === made ? 0 : 1]!;
+    for (const [key, m] of models) if (key.endsWith(':x')) this.hulls.set(m, hullOf(m.batch.mesh, m.steps[0]));
+    for (const b of this.batches) b.mesh.seal();
     for (const g of kits) g.dispose();
     for (const b of this.batches) this.stats.verts += b.mesh.geometry.getAttribute('position')?.count ?? 0;
     this.stats.propsMB = Math.round(this.baked.megabytes);
@@ -185,9 +187,7 @@ export class Structures {
   private become(it: Item, model: Model) {
     it.model = model;
     this.show(it, this.distance(it), true);
-    let hull = this.hulls.get(model);
-    if (!hull) this.hulls.set(model, (hull = hullOf(model.batch.mesh, model.steps[0])));
-    this.press.add(it.p, hull, this.matrix(it, it.wreckSize, 0, null), this.topples(it.p), (...strip) => {
+    this.press.add(it.p, this.hulls.get(model)!, this.matrix(it, it.wreckSize, 0, null), this.topples(it.p), (...strip) => {
       for (const id of it.id) model.batch.press(id, strip);
       for (const id of it.pane ?? []) this.batches[2].press(id, strip);
     });

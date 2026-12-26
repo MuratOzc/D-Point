@@ -183,7 +183,7 @@ export class Houses {
       this.ids.set(shape, { whole: built[0]!, far: built.at(-1)! });
     }
     this.stats.houseVerts = verts;
-    return batch;
+    return batch.seal();
   }
   upload(r: THREE.WebGLRenderer) { this.skins.upload(r, this.u); }
   private ask(shape: BuildingShape) {

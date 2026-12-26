@@ -87,7 +87,7 @@ function skyline(map: GameMap, material: THREE.Material, canal: Canal, plain: bo
   for (const e of entries) crowd.setMatrixAt(crowd.addInstance(ids[e.kind]), e.matrix);
   crowd.receiveShadow = true;
   crowd.castShadow = false;
-  return crowd;
+  return crowd.seal();
 }
 
 const PUFFS = 34;
@@ -160,7 +160,7 @@ export function extras({ map, quality }: ExtrasContext): Extras {
     for (const g of quayGeos) { const gid = qCrowd.addGeometry(g); g.dispose(); qCrowd.setMatrixAt(qCrowd.addInstance(gid), idMat); }
     qCrowd.receiveShadow = true;
     qCrowd.castShadow = false;
-    parts.push(qCrowd);
+    parts.push(qCrowd.seal());
   }
   const sky = skyline(map, town, canal, quality.tier === 'low');
   if (sky) parts.push(sky);

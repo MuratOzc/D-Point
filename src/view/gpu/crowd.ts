@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { occlusion } from './occlusion.ts';
-import { Lines, send } from './send.ts';
+import { Lines, letGo, send } from './send.ts';
 
 interface Inner {
   _instanceInfo: { visible: boolean; active: boolean; geometryIndex: number }[];
@@ -25,6 +25,7 @@ export class Crowd extends THREE.BatchedMesh {
   private readonly matrices: Lines;
   private colors: Lines | null = null;
   casts: Int32Array | null = null;
+  private wide = 0;
 
   constructor(count: number, verts: number, index: number, material: THREE.Material) {
     super(count, verts, index, material);
@@ -58,6 +59,14 @@ export class Crowd extends THREE.BatchedMesh {
     const { inner } = this;
     inner._geometryInfo.push({ ...inner._geometryInfo[of], count, boundingBox: null, boundingSphere: null });
     return inner._geometryCount++;
+  }
+  /** All shapes are in: their numbers leave the page as soon as the graphics card has them. */
+  seal() {
+    const { index, attributes } = this.geometry;
+    this.wide = index?.array.BYTES_PER_ELEMENT ?? 1;
+    for (let i = 0; i < this.inner._geometryCount; i++) { this.getBoundingBoxAt(i, _b); this.getBoundingSphereAt(i, _s); }
+    for (const a of [...Object.values(attributes), index]) if (a) letGo(a as THREE.BufferAttribute);
+    return this;
   }
   override addInstance(geometryId: number) {
     const { _matricesTexture: t, _colorsTexture: c } = this.inner, was = [t, c].map((x) => x && [x.version, x.source.version] as const), id = super.addInstance(geometryId);
@@ -155,6 +164,6 @@ export class Crowd extends THREE.BatchedMesh {
     this.matrices.send(r);
     this.colors?.send(r);
   }
-  override onBeforeRender = (r: THREE.WebGLRenderer, _s: THREE.Scene, camera: THREE.Camera, g: THREE.BufferGeometry) => { this.pick(r, camera, this.shown, this.balls, true, g.index?.array.BYTES_PER_ELEMENT ?? 1); };
-  override onBeforeShadow = (r: THREE.WebGLRenderer, _o: THREE.Object3D, _c: THREE.Camera, light: THREE.Camera, g: THREE.BufferGeometry) => { this.pick(r, light, this.casts ?? this.shown, this.casts ? this.castBalls : this.balls, false, g.index?.array.BYTES_PER_ELEMENT ?? 1); };
+  override onBeforeRender = (r: THREE.WebGLRenderer, _s: THREE.Scene, camera: THREE.Camera, g: THREE.BufferGeometry) => { this.pick(r, camera, this.shown, this.balls, true, this.wide || (g.index?.array.BYTES_PER_ELEMENT ?? 1)); };
+  override onBeforeShadow = (r: THREE.WebGLRenderer, _o: THREE.Object3D, _c: THREE.Camera, light: THREE.Camera, g: THREE.BufferGeometry) => { this.pick(r, light, this.casts ?? this.shown, this.casts ? this.castBalls : this.balls, false, this.wide || (g.index?.array.BYTES_PER_ELEMENT ?? 1)); };
 }
