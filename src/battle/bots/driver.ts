@@ -12,7 +12,7 @@ import { flatDist, headingTo, yawOf, type Ctx } from './context.ts';
 
 const OFFSETS = [0, 0.22, -0.22, 0.45, -0.45, 0.75, -0.75, 1.15, -1.15, 1.6, -1.6, 2.3, -2.3];
 const climbAt = (c: Ctx) => surfaceOf(c.map.surface(c.me.pos.x, c.me.pos.z, c.me.pos.y)).grip - 0.1;
-const TIPS = 0.7, ROUGH = 1.2, SHORE_M = 6;
+const TIPS = 0.7, ROUGH = 1.2, SHORE_M = 6, LEVEL = 0.22;
 const props: MapProp[] = [];
 const blocks: Edges[] = [];
 const halfTrack = (def: GroundDef) => def.dims[0] / 2 + 0.4;
@@ -23,6 +23,7 @@ export interface DriveOrder { x: number; z: number; speed: number; arrive: numbe
 export class Driver {
   private path: { x: number; z: number }[] = [];
   private idx = 0;
+  private readonly start = { x: 0, z: 0 };
   private planX = 1e9;
   private planZ = 1e9;
   private planned = -99;
@@ -139,6 +140,8 @@ export class Driver {
     if ((moved < 14 && age < 25) || (moved < 60 && age < 2.5) || !c.board.spendPath()) return;
     this.path = c.map.findPath(c.me.pos.x, c.me.pos.z, o.x, o.z, c.me.pos.y);
     this.idx = 0;
+    this.start.x = c.me.pos.x;
+    this.start.z = c.me.pos.z;
     this.planX = o.x;
     this.planZ = o.z;
     this.planned = c.now;
@@ -153,20 +156,20 @@ export class Driver {
     }
     const a = path[this.idx];
     if (!a) return headingTo(p, o);
-    let x = a.x, z = a.z, left = L - flatDist(p, a), i = this.idx;
-    while (left > 0 && i < path.length - 1) {
-      const s = path[i], e = path[i + 1], len = flatDist(s, e) || 1, k = Math.min(1, left / len);
-      x = s.x + (e.x - s.x) * k;
-      z = s.z + (e.z - s.z) * k;
-      left -= len;
-      i++;
+    let { x, z } = this.along(L - flatDist(p, a)), steep = this.steepest(c, x, z);
+    if (steep > LEVEL) {
+      const b = path[this.idx - 1] ?? this.start, len = flatDist(a, b) || 1, rest = ((a.x - p.x) * (a.x - b.x) + (a.z - p.z) * (a.z - b.z)) / len;
+      for (let l = L; steep > LEVEL && l > 5; l *= 0.7) {
+        const k = (rest - l) / len, on = k > 0 ? { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k } : this.along(l - rest), least = this.steepest(c, on.x, on.z);
+        if (least < steep * 0.75) { ({ x, z } = on); steep = least; }
+      }
     }
     const remaining = flatDist(p, o);
     if (remaining > 70 && !c.map.deckAt?.(x, z, p.y)) {
       const h = headingTo(p, { x, z }), paved = c.map.surface(x, z, p.y) === 'road', climb = climbAt(c);
       for (let k = this.lane; Math.abs(k) > 0.8; k *= 0.5) {
         const ox = x + Math.cos(h) * k, oz = z - Math.sin(h) * k, wide = k + Math.sign(k) * halfTrack(c.def), sx = x + Math.cos(h) * wide, sz = z - Math.sin(h) * wide;
-        if (paved ? c.map.surface(sx, sz, p.y) !== 'road' : !this.dry(c, sx, sz) || !this.dry(c, 2 * x - ox, 2 * z - oz) || Math.abs(c.map.height(sx, sz, p.y + 3) - c.map.height(x, z, p.y + 3)) > climb * Math.abs(wide)) continue;
+        if (paved ? c.map.surface(sx, sz, p.y) !== 'road' : !this.dry(c, sx, sz) || !this.dry(c, 2 * x - ox, 2 * z - oz) || Math.abs(c.map.height(sx, sz, p.y + 3) - c.map.height(x, z, p.y + 3)) > climb * Math.abs(wide) || this.steepest(c, ox, oz) > Math.max(LEVEL, steep)) continue;
         x = ox;
         z = oz;
         break;
@@ -174,6 +177,27 @@ export class Driver {
     }
     this.ahead = flatDist(p, { x, z });
     return headingTo(p, { x, z });
+  }
+  private along(left: number) {
+    const { path } = this;
+    let { x, z } = path[this.idx];
+    for (let i = this.idx; left > 0 && i < path.length - 1; i++) {
+      const s = path[i], e = path[i + 1], len = flatDist(s, e) || 1, k = Math.min(1, left / len);
+      x = s.x + (e.x - s.x) * k;
+      z = s.z + (e.z - s.z) * k;
+      left -= len;
+    }
+    return { x, z };
+  }
+  private steepest(c: Ctx<GroundDef>, x: number, z: number) {
+    const { map, me: { pos: p } } = c, dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1, n = Math.ceil(Math.min(d, 40) / 2.5), step = Math.min(d, 40) / n, w = halfTrack(c.def), sx = dx / d, sz = dz / d;
+    let worst = 0, prev = p.y;
+    for (let i = 1; i <= n; i++) {
+      const px = p.x + sx * step * i, pz = p.z + sz * step * i, y = prev + 1.5, h = map.height(px, pz, y);
+      worst = Math.max(worst, Math.hypot(i > 1 ? (h - prev) / step : 0, (map.height(px + sz * w, pz - sx * w, y) - map.height(px - sz * w, pz + sx * w, y)) / (2 * w)));
+      prev = h;
+    }
+    return worst;
   }
   private dry(c: Ctx, x: number, z: number) { return c.map.height(x, z, c.me.pos.y) > c.map.waterLevel + 0.3; }
 
