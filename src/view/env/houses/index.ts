@@ -128,27 +128,8 @@ export class Houses {
       this.count.set(b.shape, (this.count.get(b.shape) ?? 0) + 1);
     }
     this.shapes = [...this.count.keys()];
-    const worn = new Set<number>(), noted = (p: Packed) => { for (let i = 0; i < p.aDat.length; i += 4) worn.add(p.aDat[i]).add(p.aDat[i + 3]); return p; };
-    const low = q.tier === 'low';
-    const drawn = this.shapes.map((shape) => ({
-      shape,
-      geo: (low ? (['far'] as const) : (['whole', 'far'] as const)).map((d) => {
-        const p = noted(drawShape(shape, d, low, false).pack()), part = layered(p);
-        const c = noted(drawShape(shape, d, low, true).pack()), distCount = distantClean(c);
-        return { g: geometryOf(p, true), cg: geometryOf(c, true), part, distCount };
-      }),
-    }));
-    const sum = (f: (g: THREE.BufferGeometry) => number) => Math.max(3, drawn.reduce((a, d) => a + d.geo.reduce((c, { g, cg }) => c + f(g) + f(cg), 0), 0));
-    const verts = sum((g) => g.getAttribute('position').count);
-    this.batch = new Crowd(buildings.length + TWINS, verts, sum((g) => g.index!.count), this.batchMat);
-    for (const { shape, geo } of drawn) {
-      const built = geo.map(({ g, cg, part, distCount }): Shapes => {
-        const all = this.batch.addGeometry(g), clean = this.batch.addGeometry(cg);
-        g.dispose(); cg.dispose();
-        return { all, clean, distant: this.batch.addPart(clean, distCount), shade: this.batch.addPart(all, this.castM ? part.bulk : part.veil) };
-      });
-      this.ids.set(shape, { whole: built[0]!, far: built.at(-1)! });
-    }
+    const worn = new Set<number>(), low = q.tier === 'low';
+    this.batch = this.stock(low, buildings.length + TWINS, worn);
     this.casts = this.batch.casts = new Int32Array(buildings.length + TWINS).fill(-1);
     for (const h of this.houses) { this.batch.setMatrixAt(this.batch.addInstance(0), h.matrix); this.show(h, h.row, 'far', true); }
     for (let i = 0; i < TWINS && buildings.length; i++) { const id = this.batch.addInstance(0); this.batch.setVisibleAt(id, false); this.spare.push(id); }
@@ -176,9 +157,33 @@ export class Houses {
     this.group.add(this.batch, this.chunks.group, this.rubble.group, this.rims.group, idle, ...(this.posters ? [this.posters.mesh] : []));
     this.houses.forEach(({ b }, i) => b.shape.lost.forEach((q) => this.spilt(i, q, true)));
     this.occluders = new HouseOccluders(this.houses);
-    this.stats.houseVerts = verts;
     this.stats.houseMs = Math.round(performance.now() - t0);
     if (buildings.length) this.ready = this.skins.load(q.levels.textures === 'low' || q.levels.textures === 'medium' ? 512 : 1024, worn);
+  }
+  /** Apart from the constructor: whatever a closure in there can see lives as long as the battle, and these shapes weigh 32 MB. */
+  private stock(low: boolean, room: number, worn: Set<number>): Crowd {
+    const noted = (p: Packed) => { for (let i = 0; i < p.aDat.length; i += 4) worn.add(p.aDat[i]).add(p.aDat[i + 3]); return p; };
+    const drawn = this.shapes.map((shape) => ({
+      shape,
+      geo: (low ? (['far'] as const) : (['whole', 'far'] as const)).map((d) => {
+        const p = noted(drawShape(shape, d, low, false).pack()), part = layered(p);
+        const c = noted(drawShape(shape, d, low, true).pack()), distCount = distantClean(c);
+        return { g: geometryOf(p, true), cg: geometryOf(c, true), part, distCount };
+      }),
+    }));
+    const sum = (f: (g: THREE.BufferGeometry) => number) => Math.max(3, drawn.reduce((a, d) => a + d.geo.reduce((c, { g, cg }) => c + f(g) + f(cg), 0), 0));
+    const verts = sum((g) => g.getAttribute('position').count);
+    const batch = new Crowd(room, verts, sum((g) => g.index!.count), this.batchMat);
+    for (const { shape, geo } of drawn) {
+      const built = geo.map(({ g, cg, part, distCount }): Shapes => {
+        const all = batch.addGeometry(g), clean = batch.addGeometry(cg);
+        g.dispose(); cg.dispose();
+        return { all, clean, distant: batch.addPart(clean, distCount), shade: batch.addPart(all, this.castM ? part.bulk : part.veil) };
+      });
+      this.ids.set(shape, { whole: built[0]!, far: built.at(-1)! });
+    }
+    this.stats.houseVerts = verts;
+    return batch;
   }
   upload(r: THREE.WebGLRenderer) { this.skins.upload(r, this.u); }
   private ask(shape: BuildingShape) {
