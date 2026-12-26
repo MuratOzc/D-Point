@@ -90,7 +90,10 @@ export function squeeze(r: THREE.WebGLRenderer, fills: readonly Fill[]): void {
   const gl = r.getContext() as WebGL2RenderingContext, side = Math.max(...fills.map((f) => f.to.image.width)) / 4;
   const target = new THREE.WebGLRenderTarget(side * 1.5, side, { format: THREE.RGBAIntegerFormat, type: THREE.UnsignedIntType, internalFormat: 'RGBA32UI', minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   const m = squeezeMaterial();
-  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), quad = new THREE.Mesh(g, m), eye = new THREE.Camera(), all = new Uint32Array(side * 1.5 * side * 4), one = new Uint32Array(side * side * 4);
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), quad = new THREE.Mesh(g, m), eye = new THREE.Camera(), blocks = gl.createBuffer(), BLOCK = 16;
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, blocks);
+  gl.bufferData(gl.PIXEL_PACK_BUFFER, side * side * 1.5 * BLOCK, gl.STREAM_COPY);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
   const was = { target: r.getRenderTarget(), clear: r.autoClear };
   quad.frustumCulled = false;
   r.autoClear = false;
@@ -99,7 +102,9 @@ export function squeeze(r: THREE.WebGLRenderer, fills: readonly Fill[]): void {
     Object.assign(from, { colorSpace: to.colorSpace, minFilter: THREE.LinearMipmapLinearFilter, needsUpdate: true });
     m.uniforms.tFrom.value = from;
     m.uniforms.uSrgb.value = srgb;
-    const levels = Array.from({ length: Math.log2(size) + 1 }, (_, i) => ({ w: size >> i, n: Math.max(1, size >> i >> 2), x: i ? size / 4 : 0, y: i ? size / 4 - (size >> i >> 1) : 0 }));
+    const levels = Array.from({ length: Math.log2(size) + 1 }, (_, i) => ({ w: size >> i, n: Math.max(1, size >> i >> 2), x: i ? size / 4 : 0, y: i ? size / 4 - (size >> i >> 1) : 0, at: 0 }));
+    // The last level of the largest pictures has no room on the target and shares the block of the one before.
+    for (let i = 1; i < levels.length; i++) levels[i].at = levels[i - 1].at + (levels[i].y < side ? levels[i - 1].n ** 2 * BLOCK : 0);
     for (const [i, { n, x, y }] of levels.entries()) {
       m.uniforms.uLevel.value = i;
       m.uniforms.uAt.value.set(x, y);
@@ -108,19 +113,22 @@ export function squeeze(r: THREE.WebGLRenderer, fills: readonly Fill[]): void {
       r.setRenderTarget(target);
       r.render(quad, eye);
     }
-    r.readRenderTargetPixels(target, 0, 0, side * 1.5, side, all);
+    // Read into an array instead, each picture would wait for everything the graphics card still has to do.
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, blocks);
+    for (const { n, x, y, at } of levels) if (y < side) gl.readPixels(x, y, n, n, gl.RGBA_INTEGER, gl.UNSIGNED_INT, at);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
     r.initTexture(to);
     r.state.bindTexture(gl.TEXTURE_2D_ARRAY, (r.properties.get(to) as { __webglTexture: WebGLTexture }).__webglTexture);
-    for (const [i, { w, n, x, y }] of levels.entries()) {
-      for (let row = 0; row < n; row++) { const from = ((y + row) * side * 1.5 + x) * 4; one.set(all.subarray(from, from + n * 4), row * n * 4); }
-      gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, i, 0, 0, layer, w, w, 1, srgb ? 0x8c4f : 0x83f3, new Uint8Array(one.buffer, 0, n * n * 16));
-    }
+    gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, blocks);
+    for (const [i, { w, n, at }] of levels.entries()) gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, i, 0, 0, layer, w, w, 1, srgb ? 0x8c4f : 0x83f3, n * n * BLOCK, at);
+    gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
     r.state.unbindTexture();
     from.dispose();
     picture.close();
   }
   r.setRenderTarget(was.target);
   r.autoClear = was.clear;
+  gl.deleteBuffer(blocks);
   target.dispose();
   m.dispose();
   g.dispose();
