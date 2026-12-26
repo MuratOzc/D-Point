@@ -9,7 +9,9 @@ import type { VehicleState } from '../../src/core/types/state.ts';
 import { fielded, getDef, GROUND_IDS } from '../../src/content/index.ts';
 import { reachOf, GroundView } from '../../src/play/camera/groundView.ts';
 import '../../src/view/vehicles/made/make.ts';
-import { getModel } from '../../src/view/vehicles/index.ts';
+import { createRig, getModel } from '../../src/view/vehicles/index.ts';
+import { viewer } from '../../src/view/vehicles/lod.ts';
+import { stillState } from '../../src/view/xray/subject.ts';
 import { Rig } from '../../src/view/vehicles/rig.ts';
 import { gone, NEVER } from '../../src/view/vehicles/char.ts';
 import { slump } from '../../src/view/vehicles/slump.ts';
@@ -179,4 +181,16 @@ test('every sound it makes is loaded on its maps', () => {
   for (const id of ALL) for (const [n] of groundVoice(id)!.motor.revs) assert.ok(battleSounds('snow', 'ww2').includes(n), n);
   assert.deepEqual([groundVoice('nkl26')!.run, groundVoice('nkl26s')!.run], ['tyre', 'ski']);
   assert.ok((['ski_snow', 'ski_ice', 'tyres'] as const).every((n) => battleSounds('snow', 'ww2').includes(n)) && battleSounds('desert', 'modern').includes('tyres'));
+});
+test('a burnt-out sled goes on through every level of detail', () => {
+  for (const id of ALL) for (const near of [10, 60]) {
+    const rig = createRig(id), s = stillState(getDef(id));
+    rig.enlist(true);
+    viewer.pos.set(near, 2, 0);
+    rig.update(s, 0.016);
+    Object.assign(s, { alive: false, deathCause: 'ammo' });
+    rig.setWreck('ammo', 0);
+    for (let m = near; m < 700; m += 20) { viewer.pos.set(m, 2, 0); rig.update(s, 0.016); }
+    rig.dispose();
+  }
 });

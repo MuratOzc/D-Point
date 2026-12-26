@@ -101,7 +101,8 @@ export class Levels {
       else if (mat) {
         const src = parts.get(mat) ?? new THREE.BufferGeometry(), f = this.fine.find((x) => x.mesh === m), e = this.solid.find((x) => x.into === this.bodies.hull && x.mat === mat);
         if (e) e.src = src;
-        if (f) { f.src = src; m.geometry = parts.has(mat) ? shape(src, Math.min(Math.max(this.step, 0), 1)) : src; } else m.geometry = src;
+        if (f && !parts.has(mat)) this.fine.splice(this.fine.indexOf(f), 1);
+        if (f && parts.has(mat)) { f.src = src; m.geometry = shape(src, Math.min(Math.max(this.step, 0), 1)); } else m.geometry = src;
       }
     }
   }
