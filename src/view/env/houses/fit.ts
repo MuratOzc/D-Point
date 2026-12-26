@@ -1,7 +1,7 @@
 import type { V3 } from '../../../core/types/ids.ts';
 import type { BuildingShape, Cell } from '../../../world/structures/types.ts';
-import type { Detail } from './draw.ts';
 import { NONE, type Shell } from './shell.ts';
+import type { Detail } from './site.ts';
 import type { Surf } from './surfaces.ts';
 
 export interface Skin { surf: Surf; pos: Float32Array; nrm: Float32Array; uv: Float32Array; ao: Float32Array; index: Uint32Array; }

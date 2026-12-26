@@ -56,6 +56,11 @@ export const COVER_LOOK: Record<CoverId, { top: Surf; under: Surf; edge: Surf; t
   glass: { top: surf('zinc', { glass: true }), under: surf('zinc', { glass: true }), edge: surf('zinc'), tear: 'crack', tooth: [0.4, 0.14], wood: false },
 };
 
+export const BEAM = surf('timber', { k: 0.95 });
+export const WHITE = surf('paint', { hex: 0xe4e2da });
+export const FOOTING = surf('fieldstone', { hex: 0xb4bdcc, k: 0.8 });
+export const CEILING: Surf = { ...surf('stucco'), c: [1.35, 1.5, 1.95] };
+
 export interface Stone { one: Surf; half: readonly [number, number, number]; round: boolean; grit: Surf; dust: Layer; }
 const stone = (one: Surf, half: Stone['half'], round: boolean, grit: readonly [number, number, number], dust: Layer): Stone => ({ one, half, round, grit: { ...surf('rubble'), c: grit }, dust });
 const RED = stone({ ...surf('adobe'), c: [0.6, 0.3, 0.32] }, [0.125, 0.034, 0.06], false, [1.2, 0.86, 0.74], 'concrete');

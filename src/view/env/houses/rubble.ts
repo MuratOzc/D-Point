@@ -4,7 +4,7 @@ import { toLocal, toWorld } from '../../../world/structures/place.ts';
 import type { Building } from '../../../world/structures/types.ts';
 import { Beds, reach, rimOf } from './beds.ts';
 import { Chunks, type Ground, type Hull, type Stuff } from './chunks.ts';
-import { DROP, SLOPE, mound, surface, type Mound, type Spill } from './draw.ts';
+import { DROP, SLOPE, mound, surface, type Mound, type Spill } from './mound.ts';
 import type { Form } from './forms.ts';
 import { Lots } from './lots.ts';
 import { masonry, piece, type Masonry } from './masonry.ts';
