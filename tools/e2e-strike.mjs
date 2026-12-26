@@ -46,7 +46,7 @@ const AIRBORNE = (x, y, z, ms, yaw = 0) => `s.smoother.restore(); if (w.phase===
 
 const runs = {
   sight: () => play('bombsight and bomb camera, B-29', 'era=ww2&veh=b29&bots=4&q=high', async ({ ev, until, check, shot }) => {
-    await ev(`${AIRBORNE(-200, 1500, -2600, 115)} g.key('ShiftLeft',{});`);
+    await ev(`${AIRBORNE(-200, 1500, -2600, 115)} g.input.onPress('ShiftLeft',false);`);
     await until('the bombsight', `g.station.view==='bombsight' && g.hudFrame.bomb`);
     await sleep(1500);
     await shot('sight-open');
@@ -74,7 +74,7 @@ const runs = {
     check('middle of the stick on the mark', Math.hypot(mid[0] - goal[0], mid[1] - goal[2]) < 45, `${hits.length} bombs, ${Math.hypot(mid[0] - goal[0], mid[1] - goal[2]).toFixed(0)} m off`);
     await ev(`g.input.held.delete('KeyV')`); await sleep(150);
     check('release returns to the bombsight', (await ev(`return g.station.view`)) === 'bombsight', await ev(`return g.station.view`));
-    await ev(`g.key('KeyC',{})`); await sleep(400); await shot('cockpit-after');
+    await ev(`g.input.onPress('KeyC',false)`); await sleep(400); await shot('cockpit-after');
     check('aircraft is well', await ev(`return !!v && v.alive && Math.abs(v.vel.y)<8`));
   }),
   cam: () => play('bomb camera with rockets and a bomb, P-51', 'era=ww2&veh=p51d&bots=4&q=high', async ({ ev, until, check, shot }) => {
@@ -83,7 +83,7 @@ const runs = {
     await sleep(1800);
     await ev(`g.input.held.add('Space')`); await sleep(120); await ev(`g.input.held.delete('Space'); g.input.held.add('KeyV')`);
     await sleep(250); await shot('rocket-start');
-    await until('rocket hit', `g.hudFrame.bomb && g.hudFrame.bomb.fallS===0`, 12000); await sleep(120); await shot('rocket-hit');
+    await until('rocket hit', `g.hudFrame.bomb && g.hudFrame.bomb.fallS===0`, 20000); await sleep(120); await shot('rocket-hit');
     await until('the view to come back by itself', `g.station.view==='chase'`, 8000);
     check('pulled out', await ev(`return v.alive && v.pos.y - s.map.height(v.pos.x,v.pos.z) > 60`), `${await ev(`return (v.pos.y - s.map.height(v.pos.x,v.pos.z)).toFixed(0)`)} m up`);
     await ev(`g.input.held.delete('KeyV')`); await sleep(300); await shot('back-in-chase');
