@@ -44,11 +44,16 @@ function group(n: number, w: number, out: Uint32Array) {
 export function weld(src: THREE.BufferGeometry): THREE.BufferGeometry {
   const list = Object.entries(src.attributes).map(([name, a]) => { const { array: d } = a, wide = d.BYTES_PER_ELEMENT === 4; return { name, a, bits: wide ? new Int32Array(d.buffer, d.byteOffset, d.length) : d }; }), n = src.getAttribute('position').count, w = list.reduce((s, { a }) => s + a.itemSize, 0);
   if (keys.length < n * w) keys = new Int32Array(n * w);
-  for (let i = 0, o = 0; i < n; i++) for (const { a, bits } of list) for (let q = 0; q < a.itemSize; q++) keys[o++] = bits[i * a.itemSize + q];
+  let column = 0;
+  for (const { a, bits } of list) {
+    const z = a.itemSize;
+    for (let i = 0; i < n; i++) for (let q = 0; q < z; q++) keys[i * w + column + q] = bits[i * z + q];
+    column += z;
+  }
   const vert = new Uint32Array(n), verts = group(n, w, vert), out = new THREE.BufferGeometry();
   for (const { name, a } of list) {
-    const z = a.itemSize, to = new (a.array.constructor as Float32ArrayConstructor)(verts * z);
-    for (let i = 0; i < n; i++) for (let q = 0; q < z; q++) to[vert[i] * z + q] = a.array[i * z + q];
+    const z = a.itemSize, from = a.array, to = new (from.constructor as Float32ArrayConstructor)(verts * z);
+    for (let i = 0; i < n; i++) for (let q = 0; q < z; q++) to[vert[i] * z + q] = from[i * z + q];
     out.setAttribute(name, new THREE.BufferAttribute(to, z, a.normalized));
   }
   return out.setIndex(new THREE.BufferAttribute(verts > 65535 ? vert : new Uint16Array(vert), 1));
@@ -62,42 +67,50 @@ export function welded(src: THREE.BufferGeometry): THREE.BufferGeometry {
   return out;
 }
 
-export function lean(src: THREE.BufferGeometry, cell: number): THREE.BufferGeometry {
+/** With `each`, a corner counts once for every triangle that uses it, as if none were shared. */
+export function lean(src: THREE.BufferGeometry, cell: number, each = false): THREE.BufferGeometry {
   const pos = src.getAttribute('position').array, n = pos.length / 3, index = src.index?.array, names = Object.keys(src.attributes).filter((k) => k !== 'position' && (cell === 0 || k !== 'uv')), attrs = names.map((k) => src.getAttribute(k));
-  const step = cell || 1e-4, w = 4 + attrs.reduce((s, a) => s + a.itemSize, 0);
+  const step = cell || 1e-4, w = 1 + attrs.reduce((s, a) => s + a.itemSize, 0);
   if (keys.length < n * w) keys = new Int32Array(n * w);
   for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) keys[i * 3 + k] = Math.round(pos[i * 3 + k] / step);
-  const spot = new Uint32Array(n), spots = group(n, 3, spot), mean = new Float64Array(spots * 3), hits = new Uint32Array(spots);
-  for (let i = 0; i < n; i++) { const s = spot[i]; hits[s]++; for (let k = 0; k < 3; k++) mean[s * 3 + k] += pos[i * 3 + k]; }
-  for (let i = 0; i < n; i++) {
-    let o = i * w;
-    keys[o++] = spot[i];
-    attrs.forEach((a, j) => {
-      const name = names[j], k = cell === 0 ? (name === 'normal' ? 100 : 4000) : name === 'normal' ? 1.45 : name === 'surf' ? 1 : SHARP.has(name) ? 8 : name === 'color' || name === 'tint' ? 5 : 0;
-      for (let q = 0; q < a.itemSize; q++) keys[o++] = Math.round(a.array[i * a.itemSize + q] * k);
-    });
-    while (o < (i + 1) * w) keys[o++] = 0;
+  const spot = new Uint32Array(n), spots = group(n, 3, spot), mean = new Float64Array(spots * 3), hits = new Uint32Array(spots), corners = each && index ? index : null, uses = corners ? corners.length : n;
+  for (let u = 0; u < uses; u++) { const i = corners ? corners[u] : u, s = spot[i]; hits[s]++; for (let k = 0; k < 3; k++) mean[s * 3 + k] += pos[i * 3 + k]; }
+  for (let i = 0; i < n; i++) keys[i * w] = spot[i];
+  let column = 1;
+  for (const [j, { array: from, itemSize: z }] of attrs.entries()) {
+    const name = names[j], k = cell === 0 ? (name === 'normal' ? 100 : 4000) : name === 'normal' ? 1.45 : name === 'surf' ? 1 : SHARP.has(name) ? 8 : name === 'color' || name === 'tint' ? 5 : 0;
+    for (let i = 0; i < n; i++) for (let q = 0; q < z; q++) keys[i * w + column + q] = Math.round(from[i * z + q] * k);
+    column += z;
   }
   const vert = new Uint32Array(n), verts = group(n, w, vert), out = new THREE.BufferGeometry(), p = new Float32Array(verts * 3), count = new Uint32Array(verts);
-  for (let i = 0; i < n; i++) { const v = vert[i], s = spot[i]; count[v]++; for (let k = 0; k < 3; k++) p[v * 3 + k] = mean[s * 3 + k] / hits[s]; }
+  for (let u = 0; u < uses; u++) count[vert[corners ? corners[u] : u]]++;
+  for (let i = 0; i < n; i++) { const v = vert[i], s = spot[i]; for (let k = 0; k < 3; k++) p[v * 3 + k] = mean[s * 3 + k] / hits[s]; }
   out.setAttribute('position', new THREE.BufferAttribute(p, 3));
-  attrs.forEach((a, j) => {
-    const z = a.itemSize, d = new Float32Array(verts * z), sharp = SHARP.has(names[j]);
-    for (let i = 0; i < n; i++) for (let q = 0; q < z; q++) { const x = a.array[i * z + q], at = vert[i] * z + q; if (sharp) d[at] = x; else d[at] += x / count[vert[i]]; }
+  for (const [j, { array: from, itemSize: z }] of attrs.entries()) {
+    const d = new Float32Array(verts * z);
+    if (SHARP.has(names[j])) for (let i = 0; i < n; i++) for (let q = 0; q < z; q++) d[vert[i] * z + q] = from[i * z + q];
+    else for (let u = 0; u < uses; u++) for (let i = corners ? corners[u] : u, q = 0, v = vert[i], c = count[v]; q < z; q++) d[v * z + q] += from[i * z + q] / c;
     if (names[j] === 'normal') for (let v = 0; v < verts; v++) { const l = Math.hypot(d[v * 3], d[v * 3 + 1], d[v * 3 + 2]) || 1; for (let q = 0; q < 3; q++) d[v * 3 + q] /= l; }
     out.setAttribute(names[j], new THREE.BufferAttribute(d, z));
-  });
-  const m = index ? index.length : n, idx = new Uint32Array(m), seen = new Set<number>(), dedupe = cell > 0 && spots < 131072;
+  }
+  const m = index ? index.length : n, idx = new Uint32Array(m), dedupe = cell > 0 && spots < 131072;
   let used = 0;
+  if (dedupe && keys.length < m) keys = new Int32Array(m);
   for (let t = 0; t < m; t += 3) {
     const i = index ? index[t] : t, j = index ? index[t + 1] : t + 1, k = index ? index[t + 2] : t + 2, a = spot[i], b = spot[j], c = spot[k];
     if (a === b || b === c || a === c) continue;
     if (dedupe) {
-      const [x, y, z] = a < b && a < c ? [a, b, c] : b < c ? [b, c, a] : [c, a, b], key = (x * 131072 + y) * 131072 + z;
-      if (seen.has(key)) continue;
-      seen.add(key);
+      if (a < b && a < c) { keys[used] = a; keys[used + 1] = b; keys[used + 2] = c; }
+      else if (b < c) { keys[used] = b; keys[used + 1] = c; keys[used + 2] = a; }
+      else { keys[used] = c; keys[used + 1] = a; keys[used + 2] = b; }
     }
     idx[used++] = vert[i]; idx[used++] = vert[j]; idx[used++] = vert[k];
+  }
+  if (dedupe && used) {
+    const all = used / 3, own = new Uint32Array(all);
+    group(all, 3, own);
+    used = 0;
+    for (let t = 0, fresh = 0; t < all; t++) if (own[t] === fresh) { fresh++; for (let k = 0; k < 3; k++) idx[used++] = idx[t * 3 + k]; }
   }
   out.setIndex(new THREE.BufferAttribute(verts > 65535 ? idx.slice(0, used) : new Uint16Array(idx.subarray(0, used)), 1));
   out.boundingSphere = src.boundingSphere ?? (src.computeBoundingSphere(), src.boundingSphere);
@@ -105,7 +118,7 @@ export function lean(src: THREE.BufferGeometry, cell: number): THREE.BufferGeome
 }
 
 const cache = new WeakMap<THREE.BufferGeometry, (THREE.BufferGeometry | undefined)[]>();
-const finest = (src: THREE.BufferGeometry) => lean(loose.has(src) ? src.toNonIndexed() : src, 0);
+const finest = (src: THREE.BufferGeometry) => lean(src, 0, loose.has(src));
 export function shape(src: THREE.BufferGeometry, step: number): THREE.BufferGeometry {
   if (step === 0 && src.index) return src;
   let list = cache.get(src);
@@ -119,11 +132,21 @@ export function release(g: THREE.BufferGeometry): void {
 }
 export function releaseSteps(src: THREE.BufferGeometry, keep = -1): void { cache.get(src)?.forEach((g, step) => { if (g && step !== keep) release(g); }); }
 
+function move(from: ArrayLike<number>, n: number, by: THREE.Matrix4 | THREE.Matrix3, to: Float32Array, at: number) {
+  const e = by.elements;
+  if (e.length === 9) for (let i = 0, end = n * 3; i < end; i += 3) {
+    const x = from[i], y = from[i + 1], z = from[i + 2], a = e[0] * x + e[3] * y + e[6] * z, b = e[1] * x + e[4] * y + e[7] * z, c = e[2] * x + e[5] * y + e[8] * z, k = 1 / (Math.sqrt(a * a + b * b + c * c) || 1);
+    to[at + i] = a * k; to[at + i + 1] = b * k; to[at + i + 2] = c * k;
+  } else for (let i = 0, end = n * 3; i < end; i += 3) {
+    const x = from[i], y = from[i + 1], z = from[i + 2];
+    to[at + i] = e[0] * x + e[4] * y + e[8] * z + e[12]; to[at + i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; to[at + i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+  }
+}
 export interface Piece { geo: THREE.BufferGeometry; at?: THREE.Matrix4; surf?: number; color?: [number, number, number, number]; }
 export function fuse(pieces: Piece[], want: Record<string, number>): THREE.BufferGeometry {
-  const total = pieces.reduce((s, p) => s + p.geo.getAttribute('position').count, 0), out = new THREE.BufferGeometry(), data = Object.entries(want).map(([k, z]) => [k, z, new Float32Array(total * z)] as const), idx: number[] = [];
-  const v = new THREE.Vector3(), nm = new THREE.Matrix3();
-  let base = 0;
+  const total = pieces.reduce((s, p) => s + p.geo.getAttribute('position').count, 0), out = new THREE.BufferGeometry(), data = Object.entries(want).map(([k, z]) => [k, z, new Float32Array(total * z)] as const), idx = new Uint32Array(pieces.reduce((s, { geo }) => s + (geo.index?.count ?? geo.getAttribute('position').count), 0));
+  const nm = new THREE.Matrix3();
+  let base = 0, used = 0;
   for (const { geo, at, surf, color } of pieces) {
     const n = geo.getAttribute('position').count;
     if (at) nm.getNormalMatrix(at);
@@ -131,15 +154,15 @@ export function fuse(pieces: Piece[], want: Record<string, number>): THREE.Buffe
       const a = geo.getAttribute(k) as THREE.BufferAttribute | undefined;
       if (k === 'surf' && surf !== undefined) to.fill(surf, base, base + n);
       else if (k === 'color' && color) for (let i = 0; i < n; i++) to.set(color, (base + i) * 4);
-      else if (a && at && (k === 'position' || k === 'normal')) for (let i = 0; i < n; i++) { v.fromBufferAttribute(a, i); if (k === 'normal') v.applyMatrix3(nm).normalize(); else v.applyMatrix4(at); v.toArray(to, (base + i) * 3); }
+      else if (a && at && (k === 'position' || k === 'normal')) move(a.array, n, k === 'normal' ? nm : at, to, base * 3);
       else if (a) to.set(a.array as Float32Array, base * z);
     }
     const ix = geo.index?.array, flip = at !== undefined && at.determinant() < 0, m = ix ? ix.length : n;
-    for (let i = 0; i < m; i += 3) { const [a, b, c] = ix ? [ix[i], ix[i + 1], ix[i + 2]] : [i, i + 1, i + 2]; idx.push(base + a, base + (flip ? c : b), base + (flip ? b : c)); }
+    for (let i = 0; i < m; i += 3) { const [a, b, c] = ix ? [ix[i], ix[i + 1], ix[i + 2]] : [i, i + 1, i + 2]; idx[used++] = base + a; idx[used++] = base + (flip ? c : b); idx[used++] = base + (flip ? b : c); }
     base += n;
   }
   for (const [k, z, to] of data) out.setAttribute(k, new THREE.BufferAttribute(to, z));
-  out.setIndex(idx);
+  out.setIndex(new THREE.BufferAttribute(total > 65535 ? idx : new Uint16Array(idx), 1));
   out.computeBoundingSphere();
   return out;
 }
