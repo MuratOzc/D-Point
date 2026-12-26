@@ -9,12 +9,13 @@ import { SRC, mapFiles } from '../../tools/map-files.ts';
 import { openMap } from '../../server/maps.ts';
 import { differences } from '../helpers/differences.ts';
 import { proveFile } from '../helpers/made.ts';
-import { createMap, finished } from '../helpers/maps.ts';
+import { makeMap } from '../helpers/map-store.ts';
+import { finished } from '../helpers/maps.ts';
 
 proveFile('snow', 1900);
 for (const id of ['city', 'coast', 'desert', 'valley'] as const) test(`${id}: another making puts the same things in the same places as the file`, async () => {
   finished();
-  const made = await createMap(id), read = await openMap(id);
+  const made = await makeMap(id), read = await openMap(id);
   for (const k of ['roadMap', 'splat', 'scenery', 'props', 'buildings', 'decks', 'ledges', 'roads', 'spawns', 'zones'] as const) assert.deepEqual(differences(made[k], read[k]).found, [], k);
 });
 test('a file arrives in any pieces, and a short or foreign one is refused', () => {

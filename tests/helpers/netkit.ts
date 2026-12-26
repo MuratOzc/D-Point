@@ -10,9 +10,9 @@ import type { OnlineSession } from '../../src/net/session.ts';
 import { neutralInput } from '../../src/battle/match/index.ts';
 import './fixed-battle.ts';
 import { openMap } from '../../server/maps.ts';
-import { storeEverywhere, type GameMap } from './maps.ts';
+import { finished, type GameMap } from './maps.ts';
 
-storeEverywhere();
+finished();
 
 export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 export async function until<T>(what: string, f: () => T | null | undefined | false, ms = 60_000): Promise<T> {

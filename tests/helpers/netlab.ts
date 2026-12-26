@@ -6,13 +6,13 @@ import type { MatchMsg } from '../../src/net/link.ts';
 import { OnlineSession } from '../../src/net/session.ts';
 import { neutralInput, type MatchSim } from '../../src/battle/match/index.ts';
 import './fixed-battle.ts';
-import { storeEverywhere } from './maps.ts';
+import { finished } from './maps.ts';
 import { openMap } from '../../server/maps.ts';
 import type { FromRoom } from '../../server/roomTypes.ts';
 import { runRoom, type RoomRunner } from '../../server/runner.ts';
 import { core } from './match-range.ts';
 
-storeEverywhere();
+finished();
 
 type Side = 'server' | 'client';
 interface Job { at: number; n: number; late: number; side: Side; run: () => void; dead: boolean; }

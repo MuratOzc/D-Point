@@ -6,6 +6,7 @@ import type { MapProp } from '../../src/world/types.ts';
 import { CLUTTER } from '../../src/world/props/clutter.ts';
 import { boundsOf } from '../../src/world/props/shape.ts';
 import { recipe } from '../../src/world/maps/valley.ts';
+import { makeMap } from '../helpers/map-store.ts';
 import { createMap as stored } from '../helpers/maps.ts';
 import { NONE, alongRoads, exactRays, fairWays, goodStarts, hiddenStarts, long, mapOf, roadAt } from '../helpers/survey.ts';
 import { PLANTS, isPlant } from '../../src/world/props/plants.ts';
@@ -16,7 +17,7 @@ const isTree = (p: MapProp) => isPlant(p.kind) && PLANTS[p.kind].shape === 'tree
 
 test('generation reports its progress to the end', async () => {
   const seen: number[] = [];
-  await stored('valley', (_l, f) => seen.push(f));
+  await makeMap('valley', (_l, f) => seen.push(f));
   assert.equal(seen.at(-1), 1);
   assert.ok(seen.length >= 6 && seen.every((f, i) => i === 0 || f >= seen[i - 1]!));
 });

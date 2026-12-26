@@ -7,7 +7,7 @@ import { OnlineSession } from '../../src/net/session.ts';
 import type { MatchSim } from '../../src/battle/match/index.ts';
 import { TICK, neutralInput } from '../../src/battle/match/index.ts';
 import { removeVehicle } from '../../src/battle/match/wrecks.ts';
-import { storeEverywhere, type GameMap } from './maps.ts';
+import { finished, type GameMap } from './maps.ts';
 import { openMap } from '../../server/maps.ts';
 import type { FromRoom, RoomOptions } from '../../server/roomTypes.ts';
 import type { Wish } from '../../src/net/sides.ts';
@@ -15,7 +15,7 @@ import { runRoom, type RoomRunner } from '../../server/runner.ts';
 import './fixed-battle.ts';
 import { core } from './match-range.ts';
 
-storeEverywhere();
+finished();
 
 interface Job { at: number; n: number; run: () => void; dead: boolean; }
 const real = { now: performance.now.bind(performance), setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout };
