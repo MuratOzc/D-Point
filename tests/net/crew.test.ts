@@ -149,7 +149,7 @@ describe('bots and people in one battle', () => {
     spare(d);
     const bot = [...w.players.values()].find((p) => p.bot && p.team === side(d, a))!;
     d.sim.destroy(bot.vehicleId!, 'crew');
-    const mate = (d.runner.room as unknown as { crew: { find(id: string): { spawnAt: number } } }).crew.find(bot.id);
+    const mate = (d.runner.room as unknown as { battle: { crew: { find(id: string): { spawnAt: number } } } }).battle.crew.find(bot.id);
     mate.spawnAt = 1e9;
     d.run(6000);
     bot.sp = 5000;

@@ -25,6 +25,8 @@ import { launch } from '../../src/battle/match/shells.ts';
 import { startServer, type RunningServer } from '../../server/index.ts';
 import { clientIp } from '../../server/limits.ts';
 import { Room } from '../../server/room.ts';
+import type { Battle } from '../../server/room/battle.ts';
+import type { MapVote } from '../../server/room/map-vote.ts';
 import type { RoomOptions } from '../../server/roomTypes.ts';
 import { runRoom } from '../../server/runner.ts';
 import { mayShow } from '../../server/sight.ts';
@@ -445,8 +447,8 @@ const sum = (n: number[]) => n.reduce((x, y) => x + y, 0);
 describe('maps', () => {
   test('a lobby keeps its map, or goes through all of them before one comes back', () => {
     const next = (o: Partial<RoomOptions>, n: number): string[] => {
-      const r = new Room({ ...ROOM, ...o }, { send() {}, drop() {}, info() {} }) as unknown as { nextMap(): MapId; stage: { map: MapId } };
-      return Array.from({ length: n }, () => (r.stage.map = r.nextMap()));
+      const r = new Room({ ...ROOM, ...o }, { send() {}, drop() {}, info() {} }) as unknown as { vote: MapVote; stage: { map: MapId } };
+      return Array.from({ length: n }, () => (r.stage.map = r.vote.next(r.stage.map)));
     };
     assert.deepEqual(next({ map: 'snow' }, 3), ['snow', 'snow', 'snow']);
     const order = next({ map: null, first: 'coast' }, 41);
@@ -505,7 +507,7 @@ describe('what each client is told', () => {
     assert.ok(knows(told(1), b.id), 'and does not flicker');
     tick(4);
     assert.ok(!knows(told(1), b.id));
-    (room as unknown as { introduce(a: number, b: number): void }).introduce(a.id, b.id);
+    (room as unknown as { battle: Battle }).battle.sight.introduce(a.id, b.id);
     assert.ok(knows(told(1), b.id) && knows(told(2), a.id), 'a hit shows both sides');
     tick(11);
     assert.ok(!knows(told(1), b.id));
