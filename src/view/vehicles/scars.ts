@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { handheld } from '../../core/handheld.ts';
 
 export const SCAR = { splash: 0, dent: 1, streak: 2, hole: 3, scorch: 4 } as const;
 export interface ScarShape {
@@ -9,7 +10,8 @@ export interface ScarShape {
 }
 export interface Ride { mesh: THREE.InstancedMesh; index: number; }
 
-export const SCARS = 48;
+// Phones may take as few as 224 vectors in a fragment shader, and each mark needs three.
+export const SCARS = handheld() ? 24 : 48;
 const RUNNING = 8;
 interface Kept extends ScarShape { at: number; seed: number; pos: THREE.Vector3; nor: THREE.Vector3; along: THREE.Vector3; ride: Ride | null; }
 
