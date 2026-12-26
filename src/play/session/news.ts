@@ -30,7 +30,7 @@ export class News {
     guard(() => { if (e.t === 'lightning') st.sky.strike(e.pos, e.power); });
     guard(() => station.bombcam.onEvent(e));
     guard(() => { if (e.t === 'crater') st.terrain.applyCrater(e.crater); });
-    guard(() => { if (e.t === 'ruins') { if (e.redraw) void launch.restyle(s); else for (const c of e.craters) st.terrain.applyCrater(c); } });
+    guard(() => { if (e.t === 'ruins') { if (e.redraw) void launch.change.ask(true); else for (const c of e.craters) st.terrain.applyCrater(c); } });
     guard(() => { if (e.t === 'hit') { if (life.isMine(e.report.victimId)) life.struck(e.report); else if (e.report.shooterId === mine && e.report.outcome !== 'splash') this.showHit(e); } });
     guard(() => { if (e.t === 'film') life.filmArrived(e); }, () => life.dropFilm());
     guard(() => st.fx.onEvent(e, s.world, st.rigs));

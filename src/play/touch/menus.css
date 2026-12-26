@@ -107,6 +107,7 @@ html[data-touch] {
     .loading-map h1 { font-size: 4.6rem; }
     .loading-map p { margin-top: 0.8rem; font-size: 1rem; }
     .loading-tip { right: var(--r); bottom: calc(var(--b) + 3.8rem); width: 25rem; font-size: 1.1rem; }
+    .loading-eased { right: var(--r); top: 1.2rem; font-size: 1.1rem; }
     .loading-now { right: var(--r); bottom: calc(var(--b) + 1.2rem); width: 25rem; }
 
     .vehicles, .backdrop { --side: calc(var(--l) + 21rem); --foot: calc(var(--b) + 4.6rem); }

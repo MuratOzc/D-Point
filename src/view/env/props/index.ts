@@ -37,7 +37,9 @@ function* large(map: GameMap, q: Quality): Pieces<Large> {
   const far = at(q, 'distance'), made: Partial<Large> = {};
   let whole = false;
   try {
-    const forest = made.forest = new Forest(map.props.filter((p) => TREE_KINDS.has(p.kind)), map, far), houses = made.houses = new Houses(map.buildings ?? [], far, (x, z, y) => map.height(x, z, y), map.id);
+    const forest = made.forest = new Forest(map.props.filter((p) => TREE_KINDS.has(p.kind)), map, far);
+    yield;
+    const houses = made.houses = new Houses(map.buildings ?? [], far, (x, z, y) => map.height(x, z, y), map.id);
     yield;
     const structures = made.structures = new Structures(map, far, (p, dir) => houses.burst(p, dir));
     yield;

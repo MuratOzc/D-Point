@@ -210,6 +210,7 @@ main.invite { background: linear-gradient(to right, var(--ink) 33.4rem, transpar
 .loading-map h1 { font-family: var(--stencil); font-weight: 800; font-size: 7.4rem; line-height: 0.85; white-space: nowrap; }
 .loading-map p { margin-top: 1.7rem; max-width: 40rem; color: var(--dim); font-size: 1.15rem; }
 .loading-tip { position: absolute; right: 6.25rem; bottom: 6.4rem; width: 30rem; padding-left: 1.3rem; border-left: 0.35rem solid var(--signal); font-size: 1.35rem; line-height: 1.4; }
+.loading-eased { position: absolute; right: 6.25rem; top: 5rem; padding: 0.75rem 1.2rem; background: var(--ink); border-left: 0.35rem solid var(--signal); font-size: 1.35rem; }
 .loading-now { position: absolute; right: 6.25rem; bottom: 3.4rem; width: 30rem; display: flex; gap: 1rem; padding-left: 1.65rem; color: var(--dim); }
 .loading-now b { min-width: 3.4rem; color: var(--paper); font-variant-numeric: tabular-nums; }
 

@@ -183,9 +183,12 @@ function solid(where: string, part: Part, surfaces: readonly Surface[], layer: (
   out.setAttribute('aTone', new THREE.BufferAttribute(tone, 4, true));
   return out;
 }
-function look(url: string, part: Part, layer: (material: string) => number, detail: number): Look {
+async function look(url: string, part: Part, layer: (material: string) => number, detail: number, rest: () => Promise<void>): Promise<Look> {
   const sort = part.lods.map((l) => [l.filter((s) => s.material.name !== GLASS), l.filter((s) => s.material.name === GLASS)] as const);
-  return { solid: sort.map(([l], i) => solid(`${url}: ${part.name}_lod${i}`, part, l, layer, detail)), panes: sort.map(([, l]) => (l.length ? shape(part, l) : null)) };
+  const made: Look = { solid: [], panes: [] };
+  for (const [i, [l]] of sort.entries()) { await rest(); made.solid.push(solid(`${url}: ${part.name}_lod${i}`, part, l, layer, detail)); }
+  for (const [, l] of sort) made.panes.push(l.length ? shape(part, l) : null);
+  return made;
 }
 export class BakedSet {
   readonly key: string;
@@ -211,7 +214,7 @@ export class BakedSet {
       const url = `props/${kind}.glb`, { parts } = await files.model(url), pick = (name: string) => { const p = parts.get(name); if (p?.lods.length !== 3) throw new Error(`${url}: ${name} needs _lod0, _lod1 and _lod2`); return p; };
       return { kind, url, looks: [...used].map((v) => ({ v, whole: pick(`v${v}`), left: parts.has(`v${v}x`) ? pick(`v${v}x`) : null })) };
     }));
-    const rest = rests(30);
+    const rest = rests(12);
     for (const { kind, url, looks } of found) {
       const row = BAKED[kind]!, sheets = sheetsOf(kind), detail = row.bare ? BARE : row.detail ? surfaceLayer(row.detail) + 1 : 0, made: BakedKind = { whole: [], left: [] };
       const layer = (material: string): number => {
@@ -219,8 +222,7 @@ export class BakedSet {
         if (!name) throw new Error(`${url} uses material "${material}", the row in baked.ts allows ${[...sheets.keys()].join(', ')}`);
         return names.includes(name) ? names.indexOf(name) : names.push(name) - 1;
       };
-      await rest();
-      for (const { v, whole, left } of looks) { made.whole[v] = look(url, whole, layer, detail); made.left[v] = left && look(url, left, layer, detail); }
+      for (const { v, whole, left } of looks) { made.whole[v] = await look(url, whole, layer, detail, rest); made.left[v] = left && await look(url, left, layer, detail, rest); }
       this.kinds.set(kind, made);
     }
     files.dispose();

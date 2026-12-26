@@ -5,7 +5,8 @@ import { settle } from '../../view/gpu/lent.ts';
 import { lookAt } from '../../view/gpu/look.ts';
 import { Pace } from '../../view/gpu/pace.ts';
 import { phone } from '../../view/gpu/phone.ts';
-import { isLarge, preset, qualityOf, type Quality } from '../../view/gpu/quality.ts';
+import { Adviser } from '../../view/gpu/probe.ts';
+import { isLarge, presetFor, qualityOf, type Graphics, type Quality } from '../../view/gpu/quality.ts';
 import { askPacking } from '../../view/gpu/squeeze.ts';
 import type { PostFX } from '../../view/post/index.ts';
 import { Queue } from '../../view/prepare/queue.ts';
@@ -19,7 +20,9 @@ export class Picture {
   readonly renderer: THREE.WebGLRenderer;
   pace: Pace;
   readonly queue: Queue;
+  readonly adviser: Adviser;
   quality: Quality;
+  built: Graphics;
   private readonly battle: Battle;
   private sized: { key: string; post: PostFX | undefined } = { key: '', post: undefined };
   private last = 0;
@@ -30,13 +33,16 @@ export class Picture {
 
   constructor(canvas: HTMLCanvasElement, battle: Battle) {
     this.battle = battle;
-    const { graphics } = store.get().settings;
-    this.quality = qualityOf(graphics.preset === 'auto' && handheld() ? preset('phone') : graphics);
+    const { settings } = store.get();
+    if (settings.graphics.preset === 'auto' && handheld()) store.set({ settings: { ...settings, graphics: { ...presetFor('phone', false, settings.graphics), preset: 'auto' } } });
+    this.built = store.get().settings.graphics;
+    this.quality = qualityOf(this.built);
     phone.on = this.quality.phone;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', depth: false, stencil: false, reverseDepthBuffer: true });
     this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     this.greet();
     this.pace = new Pace(this.renderer);
+    this.adviser = new Adviser(this.renderer);
     this.queue = new Queue(this.renderer.getContext() as WebGL2RenderingContext);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -59,6 +65,21 @@ export class Picture {
     this.pace.off = off;
   }
   get lost(): boolean { return this.renderer.getContext().isContextLost(); }
+  get wanted(): Quality { return this.battle.autoplay ? this.quality : qualityOf(store.get().settings.graphics); }
+  get stale(): boolean { return this.wanted !== this.quality; }
+  adopt() {
+    if (this.battle.autoplay) return;
+    this.built = store.get().settings.graphics;
+    this.quality = this.wanted;
+    phone.on = this.quality.phone;
+  }
+  finish() {
+    const { stage } = this.battle, { aa, ao } = store.get().settings.graphics, built = { ...this.built, aa, ao }, q = qualityOf(built);
+    if (!stage?.linked || !this.stale || q !== this.wanted) return;
+    this.built = built;
+    this.quality = q;
+    stage.finish(q).catch((e: unknown) => { console.warn('the picture keeps its old finish', e); });
+  }
   get large(): boolean { const ratio = fullRatio(); return ratio >= 1.3 || isLarge(innerWidth * innerHeight * ratio * ratio); }
   get size(): { drawn: [number, number]; window: [number, number]; fps: number } {
     const c = this.renderer.domElement, ratio = fullRatio();
@@ -82,7 +103,7 @@ export class Picture {
     }
     post?.setSize(w, h);
   }
-  refit() { if (!this.battle.stage) this.resize(); }
+  refit() { if (!this.battle.stage && !store.get().changing) this.resize(); }
 
   secondsSinceLast(now: number): number | null {
     // While something covers the whole canvas the card may never report a frame as finished.

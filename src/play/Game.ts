@@ -107,11 +107,7 @@ export class Game {
     picture.resize();
     requestAnimationFrame((t) => this.frame(t));
     if (p.get('auto') === 'solo') await autoplay(p, this);
-    else whenIdle(() => {
-      const { preset } = store.get().settings.graphics;
-      if (preset !== 'custom') tuning.setPreset(preset);
-      ahead(picture.renderer, picture.quality, store.get().solo.era);
-    });
+    else whenIdle(() => { void tuning.start().then(() => { ahead(picture.renderer, picture.quality, store.get().solo.era); }); });
     (window as unknown as { ready: boolean }).ready = true;
   }
 

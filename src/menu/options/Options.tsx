@@ -20,7 +20,7 @@ export function Options({ game, kind, onBack, way }: { game: Game; kind: Realm; 
   return (
     <main className="split options">
       <div className="split-side">
-        <Head title={deep ? 'More graphics' : 'Settings'} onBack={back} />
+        <Head title={deep ? 'More graphics' : 'Settings'} onBack={back} due={tab === 'Graphics' && game.picture.stale && 'Go back to apply'} />
         <nav className="words">{TABS.filter((t) => !touch || t !== 'Controls').map((t) => <button key={t} type="button" className={t === tab ? 'on' : ''} aria-pressed={t === tab} onMouseEnter={() => uiSound('hover')} onClick={() => go(t)}>{touch && t === 'Mouse' ? 'Aiming' : t}</button>)}</nav>
       </div>
       <div className="split-main" key={`${tab} ${deep}`}>

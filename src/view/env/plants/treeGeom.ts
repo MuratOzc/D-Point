@@ -3,6 +3,7 @@ import type { V3 } from '../../../core/types/ids.ts';
 import type { GameMap } from '../../../world/map.ts';
 import { PLANTS, type PlantKind } from '../../../world/props/plants.ts';
 import { AssetPack, type Model, type Surface } from '../../gpu/assets.ts';
+import { rests } from '../../gpu/pieces.ts';
 import type { Quality } from '../../gpu/quality.ts';
 import { CARD, THIN } from './foliageMaterial.ts';
 import { loadHerbs } from './undergrowth.ts';
@@ -119,11 +120,12 @@ export function levels(lods: Surface[][], layer: Map<string, number>): THREE.Buf
   const m = new Merge(layer), { index, ends } = m.leaves(leaf[0], list), wood = lods.map((l) => m.solid(l.filter((s) => solid(s.material.name))));
   return m.build(STEPS.map((s) => [...index.slice(0, ends[Math.min(list.length, Math.ceil(list.length * s.keep * (1 + THIN))) - 1]), ...wood[s.wood]]));
 }
-function shapesOf(kind: PlantKind, model: Model, layer: Map<string, number>): Shape[] {
+async function shapesOf(kind: PlantKind, model: Model, layer: Map<string, number>, rest: () => Promise<void>): Promise<Shape[]> {
   const out: Shape[] = [];
   for (const v of VARIANTS) {
     const part = model.parts.get(v), foot = model.parts.get(`${v}_stump`);
     if (!part) break;
+    await rest();
     const lods = levels(part.lods, layer), p = lods[0].getAttribute('position'), mid = (part.box.min.y + part.box.max.y) / 2;
     let radius = 0;
     for (let i = 0; i < p.count; i++) radius = Math.max(radius, Math.hypot(p.getX(i), p.getY(i) - mid, p.getZ(i)));
@@ -146,7 +148,9 @@ async function read(kinds: PlantKind[], size: number, pack: AssetPack): Promise<
     pack.array(list.map((s) => `foliage/${s}_n.webp`), { size, flipY: false }),
     loadHerbs(pack, Math.min(2048, size * 2)),
   ]);
-  return { shapes: new Map(kinds.map((k, i) => [k, shapesOf(k, models[i], layer)])), uniforms: { tFol: { value: color }, tFolN: { value: normal }, uLeaves: { value: leaves.length }, uNeedles: { value: needles.length }, uTwigs: { value: sheets.has(TWIGS) ? leaves.length - 1 : leaves.length } }, herbs };
+  const rest = rests(12), shapes = new Map<PlantKind, Shape[]>();
+  for (const [i, k] of kinds.entries()) shapes.set(k, await shapesOf(k, models[i], layer, rest));
+  return { shapes, uniforms: { tFol: { value: color }, tFolN: { value: normal }, uLeaves: { value: leaves.length }, uNeedles: { value: needles.length }, uTwigs: { value: sheets.has(TWIGS) ? leaves.length - 1 : leaves.length } }, herbs };
 }
 /** Loads the plants a map uses; must have finished before its `PropsView` is built. */
 export function loadPlants(map: Pick<GameMap, 'props' | 'sceneryKinds'>, q: Quality): Promise<PlantSet> {

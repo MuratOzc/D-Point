@@ -1,6 +1,6 @@
 import type { AudioEngine } from '../../sound/index.ts';
 import { renewed, settle } from '../../view/gpu/lent.ts';
-import { atOnce, inPieces } from '../../view/gpu/pieces.ts';
+import { breathe, inPieces } from '../../view/gpu/pieces.ts';
 import type { Era, MapId } from '../../core/types/ids.ts';
 import type { WeatherPlan } from '../../core/types/weather.ts';
 import { fielded, roster } from '../../content/index.ts';
@@ -13,12 +13,11 @@ import { PropsView } from '../../view/env/props/index.ts';
 import { TerrainView } from '../../view/env/terrain/index.ts';
 import { loadNoise } from '../../view/env/terrain/textures.ts';
 import { FxSystem } from '../../view/fx/index.ts';
-import { lower } from '../../view/gpu/pace.ts';
-import { presetFor, qualityOf, type Graphics } from '../../view/gpu/quality.ts';
+import { presetFor, type Quality } from '../../view/gpu/quality.ts';
 import { loadMen } from '../../view/men/stock.ts';
 import { buildRoster, loadRoster } from '../../view/prepare/ahead.ts';
 import { fetchNeeds } from '../../view/prepare/needs.ts';
-import { early, prime, ready, sharedPictures } from '../../view/prepare/programs.ts';
+import { early, prime, priming, ready, sharedPictures } from '../../view/prepare/programs.ts';
 import { prepareDrawings } from '../../view/scenes/hitcam.ts';
 import type { Muster } from '../../view/scenes/muster.ts';
 import { artTexture } from '../../view/vehicles/look/decal.ts';
@@ -38,12 +37,17 @@ import { Stage } from '../stage/stage.ts';
 import type { Station } from '../station.ts';
 import { store } from '../store.ts';
 import type { Battle } from './battle.ts';
+import { Change, type Site } from './change.ts';
 import { openMap } from './maps.ts';
 import { Progress } from './progress.ts';
 
 export interface LaunchParts { battle: Battle; picture: Picture; audio: AudioEngine; hud: HudOverlay; display: Display; station: Station; life: Life; muster: Muster; input: Input; }
 
+const NAMES = { low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' } as const, PIECES = 6;
+
 export class Launch {
+  readonly change: Change;
+  private fetched: Quality | null = null;
   private readonly progress = new Progress();
   private readonly parts: LaunchParts;
   private restaging = false;
@@ -55,10 +59,11 @@ export class Launch {
   /** The battle whose loading screen is up. */
   opening: GameSession | null = null;
 
-  constructor(parts: LaunchParts) { this.parts = parts; }
+  constructor(parts: LaunchParts) { this.parts = parts; this.change = new Change({ ...parts, site: this.site }); }
 
   readonly loadMap = async (id: MapId, era: Era) => {
     if (this.parts.battle.session) this.leave(false);
+    this.settle();
     void fetchNeeds(id, era, this.parts.picture.quality);
     this.progress.begin();
     store.set({ screen: 'loading', battlefield: id });
@@ -76,8 +81,15 @@ export class Launch {
     return Promise.all([loadLook(id), loadPropAssets(q), ready(renderer).then(() => FxSystem.load(renderer, q)), loadLeaves(), loadSkin(), loadMen(q.levels.textures === 'low'), buildRoster(era, q, mapInfo(id).climate, (f) => this.progress.set('vehicles', f)), renewed()]);
   }
   private loadField(map: GameMap) { return Promise.all([PropsView.load(map, this.parts.picture.quality), TerrainView.load(map)]); }
+  /** The effects come last: sending their pictures while programs are linked would stop the page until the last one is done. */
+  private async fetch(map: GameMap, q: Quality, linked: Promise<unknown> = Promise.resolve(), part: (f: number) => void = () => {}) {
+    const work = [PropsView.load(map, q), TerrainView.load(map), linked.then(() => FxSystem.load(this.parts.picture.renderer, q))];
+    let done = 0;
+    await Promise.all(work.map((w) => w.then(() => part(++done / work.length))));
+  }
   async startSolo(id: MapId = store.get().solo.map, weather?: WeatherPlan): Promise<void> {
     this.leave(false);
+    this.settle();
     const { picture } = this.parts, { solo, callsign } = store.get();
     prime(picture.renderer, picture.quality, canSnow(mapInfo(id).climate));
     const seed = Math.floor(Math.random() * 1e6);
@@ -96,7 +108,7 @@ export class Launch {
     const { battle, picture, audio, hud, life, station } = this.parts, live = () => mine() && battle.session === session;
     await this.entry;
     if (!mine()) return;
-    this.easeOff();
+    this.settle();
     if (battle.session && battle.session !== session) battle.session.dispose();
     battle.session = session;
     audio.setMap(session.map, session.localPlayerId);
@@ -109,26 +121,30 @@ export class Launch {
     station.view = 'orbit';
     store.set({ lastDeath: null, filmed: false, escOpen: false, rehearsal: !battle.vehicle });
     for (let i = 0; i < 6 && !battle.vehicle && !document.hidden; i++) await new Promise((r) => { requestAnimationFrame(r); setTimeout(r, 600); });
-    if (live()) { this.progress.end(); store.set({ screen: 'deploy', loading: null, rehearsal: false }); }
+    if (live()) { this.progress.end(); store.set({ screen: 'deploy', loading: null, eased: null, rehearsal: false }); }
     else store.set({ rehearsal: false });
   }
   private async raise(session: GameSession, live: () => boolean): Promise<boolean> {
-    const { battle, picture, audio } = this.parts, { renderer } = picture;
+    const { picture, hud } = this.parts, { renderer } = picture;
     this.dropStage();
     const rest = this.loadRest(session.map.id, session.world.era).then(() => inPieces(sharedPictures(renderer), live)).then(() => { settle(renderer); });
     rest.catch(() => {});
-    const stage = await inPieces(Stage.pieces(session, picture, audio), live);
+    const stage = await this.raiseStage(session, live);
     if (!stage) return false;
     stage.fleet.worn = this.worn;
-    this.setStage(session, stage);
     early(renderer, stage.scene, stage.bakes);
     if (!picture.quality.phone) for (const d of DECALS) artTexture(d.id);
     await rest;
     if (!live()) return false;
-    await this.warm();
+    await stage.warm((f) => this.progress.set('graphics', f * 0.8), () => hud.unroll(session));
     if (!live()) return false;
     prepareDrawings(roster(session.world.era).map((d) => fielded(d.id, session.map.climate)));
     return true;
+  }
+  private async raiseStage(s: GameSession, live: () => boolean): Promise<Stage | null> {
+    const stage = await inPieces(Stage.pieces(s, this.parts.picture, this.parts.audio), live);
+    if (stage) this.setStage(s, stage);
+    return stage;
   }
 
   /** A battle that runs without a stage while `resume` builds a new one. */
@@ -137,10 +153,15 @@ export class Launch {
   halt() {
     this.turn++;
     if (!this.out) { this.out = true; this.entry = new Promise((r) => { this.enter = r; }); }
+    this.change.shut();
     this.worn = this.parts.battle.stage?.fleet.wear ?? this.worn;
     this.dropStage();
   }
-  free() { this.out = false; this.enter(); }
+  free() {
+    this.out = false;
+    this.enter();
+    if (!this.parts.battle.session && !this.opening) void this.change.open();
+  }
   async resume(): Promise<void> {
     const { opening } = this, { session } = this.parts.battle;
     try {
@@ -154,15 +175,18 @@ export class Launch {
       await Promise.all([loadLook(s.map.id), this.loadField(s.map as GameMap), this.loadRest(s.map.id, s.world.era), ...[...s.world.vehicles.values()].map((v) => loadModel(v.defId))]);
       if (!live() || !(await this.raise(s, live))) return;
     } catch (e) { if (live()) throw e; return; }
-    if (picture.quality !== q) await this.restyle(s);
+    await this.change.open();
   }
-  private easeOff() {
-    const { picture } = this.parts, { settings } = store.get(), { graphics } = settings;
-    if (!picture.pace.worn || graphics.preset !== 'auto' || graphics.phone) return;
-    const less: Graphics = { ...presetFor(lower(picture.quality.tier), picture.large, graphics), preset: 'auto' };
-    picture.quality = qualityOf(less);
-    picture.pace.reset();
-    store.set({ settings: { ...settings, graphics: less } });
+  private still() { if (this.out) this.change.shut(); else this.change.stop(); }
+  private settle() {
+    const { picture } = this.parts, { settings } = store.get(), { graphics } = settings, { tier } = picture.quality;
+    this.still();
+    if (picture.pace.worn && graphics.preset === 'auto' && !graphics.phone && tier !== 'low') {
+      const less = picture.adviser.tooMuch(tier);
+      picture.pace.reset();
+      store.set({ eased: `Graphics set to ${NAMES[less]}, the last battle was slow`, settings: { ...settings, graphics: { ...presetFor(less, picture.large, graphics), preset: 'auto' } } });
+    }
+    picture.adopt();
   }
 
   async restage() {
@@ -182,20 +206,30 @@ export class Launch {
     this.leave();
     store.set({ toast: 'The battle could not be drawn. Please start it again' });
   }
-  async restyle(s: GameSession) {
-    const { turn } = this;
-    if (this.out || store.get().mending && !this.parts.battle.stage?.linked) return;
-    try { await this.redraw(s); } catch (e) { if (this.turn !== turn || this.parts.picture.lost) return; if (this.parts.battle.session === s && !this.parts.battle.stage) this.giveUp(e); else report(e); }
-  }
-  private async redraw(s: GameSession) {
-    const { battle, picture } = this.parts, { renderer, quality: q } = picture, { turn } = this;
-    prime(renderer, q, canSnow(s.map.climate));
-    await Promise.all([ready(renderer), this.loadField(s.map as GameMap), FxSystem.load(renderer, q)]);
-    if (battle.session !== s || picture.quality !== q || this.turn !== turn) return;
-    this.dropStage();
-    this.setStage(s, atOnce(Stage.pieces(s, picture, this.parts.audio)));
-    await this.warm();
-  }
+  private readonly site: Site = {
+    prepare: async (q, live, part) => {
+      const { picture: { renderer }, battle } = this.parts, snow = battle.session ? canSnow(battle.session.map.climate) : false;
+      let read = 0, linked = 0;
+      const tell = () => part(0.5 * read + 0.5 * linked), programs = inPieces(priming(renderer, q, snow), live, 12).then(() => (live() ? ready(renderer, (f) => { linked = f; tell(); }) : undefined));
+      await Promise.all([programs, battle.session && this.fetch(battle.session.map as GameMap, q, programs, (f) => { read = f; tell(); })]);
+      this.fetched = q;
+    },
+    drop: () => { this.dropStage(); },
+    build: async (live, part, seen) => {
+      const { battle, picture, hud } = this.parts, { quality } = picture, s = battle.session!;
+      if (this.fetched !== quality) await this.fetch(s.map as GameMap, quality);
+      this.fetched = null;
+      if (!live()) return;
+      let made = 0;
+      const stage = await this.raiseStage(s, () => { part(0.5 * Math.min(1, ++made / PIECES)); return live(); });
+      if (!stage) return;
+      await breathe();
+      await stage.warm((f) => part(0.5 + 0.4 * f), () => { hud.unroll(s); seen(); });
+      part(1);
+      if (live() && picture.lost) throw new Error('the graphics card dropped the page');
+    },
+    leave: () => { this.leave(); },
+  };
   leave(toMenu = true) {
     const { battle, input, audio, display } = this.parts;
     this.turn++;
@@ -205,10 +239,11 @@ export class Launch {
     battle.session = null;
     store.set({ dusk: false });
     audio.setMap(null);
+    this.still();
     this.dropStage();
     display.clear();
     this.progress.end();
-    if (toMenu) store.set({ screen: 'menu', escOpen: false, loading: null });
+    if (toMenu) store.set({ screen: 'menu', escOpen: false, loading: null, eased: null });
   }
 
   private setStage(s: GameSession, st: Stage) {
@@ -217,10 +252,6 @@ export class Launch {
     battle.stage = st;
     muster.attach({ scene: st.scene, map: s.map, sun: st.sky.sunDir, destroyed: s.world.destroyed, adopt: (o) => st.adopt(o) });
     picture.resize();
-  }
-  private async warm() {
-    const { battle, hud } = this.parts;
-    await battle.stage?.warm((f) => this.progress.set('graphics', f * 0.8), () => hud.unroll(battle.session!));
   }
   private dropStage() {
     const { battle, life, muster } = this.parts;

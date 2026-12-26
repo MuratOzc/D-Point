@@ -30,7 +30,7 @@ import { flashCount } from '../fx/lights.ts';
 import { PostFX } from '../post/index.ts';
 import { makeMenMaterial } from '../men/material.ts';
 import { menPictures } from '../men/stock.ts';
-import type { Pieces } from '../gpu/pieces.ts';
+import { atOnce, inPieces, type Pieces } from '../gpu/pieces.ts';
 import type { Quality } from '../gpu/quality.ts';
 import { squeezeMaterial } from '../gpu/squeeze.ts';
 import { cabinMaterial, cabinPictures } from '../vehicles/air/interior.ts';
@@ -73,6 +73,7 @@ function compile(r: THREE.WebGLRenderer, o: THREE.Object3D, scene: THREE.Scene, 
   r.setRenderTarget(old);
   r.toneMapping = tone;
 }
+function* barePieces(r: THREE.WebGLRenderer, mats: Iterable<THREE.Material>): Pieces<void> { for (const m of mats) { compileBare(r, [m]); yield; } }
 function compileBare(r: THREE.WebGLRenderer, mats: Iterable<THREE.Material>) {
   const inner = new THREE.Group(), last = new THREE.Group();
   for (const m of mats) {
@@ -96,45 +97,64 @@ function drop(s: Stock) {
 
 /** For a card that has lost all programs: there is nothing left to give back. */
 export function forgetPrograms(): void { stock = coming = null; }
-export function prime(r: THREE.WebGLRenderer, q: Quality, snow: boolean): void { withoutPaint(() => { primed(r, q, snow); }); }
-function primed(r: THREE.WebGLRenderer, q: Quality, snow: boolean): void {
+export function prime(r: THREE.WebGLRenderer, q: Quality, snow: boolean): void { atOnce(priming(r, q, snow)); }
+export function* priming(r: THREE.WebGLRenderer, q: Quality, snow: boolean): Pieces<void> {
+  const work = primed(r, q, snow);
+  try { while (!withoutPaint(() => work.next()).done) yield; } finally { work.return(); }
+}
+function* primed(r: THREE.WebGLRenderer, q: Quality, snow: boolean): Pieces<void> {
   const key = `${q.key}|${snow}`;
   if (stock?.key === key || coming?.key === key) return;
+  const lit = new THREE.Group(), dark = new THREE.Group(), mats: THREE.Material[] = [], seen = new Set<THREE.Material>(), bare = new Set<THREE.Material>();
+  let whole = false;
+  try {
+    yield* gather();
+    whole = true;
+  } finally { if (!whole) drop({ key, lit: [...mats, ...seen], bare, held: [] }); }
   if (coming) drop(coming);
-  const lit = new THREE.Group(), dark = new THREE.Group(), mats: THREE.Material[] = [];
-  const put = (m: THREE.Material, as: 'mesh' | 'many' | 'batch' | 'tinted' | 'boned' = 'mesh') => {
-    adoptMaterial(m, sunTaps(q.levels.shadows), snow, isLite(q));
-    mats.push(m);
-    (m instanceof THREE.MeshDepthMaterial ? dark : lit).add(as === 'mesh' ? new THREE.Mesh(geometry, m) : as === 'boned' ? new THREE.SkinnedMesh(geometry, m) : as === 'many' ? new THREE.InstancedMesh(geometry, m, 1) : batch(m, as === 'tinted'));
-  };
-  const shadow = (side: THREE.Side): THREE.Material => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side });
-  const back = <M extends THREE.Material>(m: M): M => Object.assign(m, { side: THREE.BackSide });
-  const sheet = { texture: null as unknown as THREE.Texture }, atlas = { color: sheet, normal: sheet };
-  const ground = makeMaterials({ base: 0, camo: [0, 0] }), plane = getDef('p51d'), air = airMaterials(plane, false), burnt = paintMaterial({ base: 0, camo: [0, 0] }), art = DECALS[0].id;
-  Object.assign(burnt, { side: THREE.DoubleSide, shadowSide: THREE.BackSide });
-  for (const m of [domeMaterial({}), ...fallPasses(), ...boltPasses(), new THREE.MeshBasicMaterial(), groundMaterial({}), bakedGroundMaterial({}), ground.paint, burnt, decalMaterial(getDef('tiger1'), ground.paint, art), decalMaterial(plane, air.paint, art), ground.glass, ground.light, ...Object.values(air), airMaterials(plane, true).paint, cabinMaterial('fw190a8'), instrumentMaterial('fw190a8'), leafMaterial(leafUniforms()), waterMaterial({}), makeImpostorMaterial(atlas), wireMaterial({ value: 1 }), back(groundDepth({})), leafShadow(leafUniforms()), makeImpostorDepthMaterial(atlas), shadow(THREE.BackSide), shadow(THREE.DoubleSide)]) put(m);
-  for (const m of [paintMaterial({ base: 0, camo: [0, 0] }), makeTreeMaterial(), makeTreeDepthMaterial(), makeHouseMaterial(houseUniforms()), back(makeHouseDepthMaterial(houseUniforms())), makeChunkMaterial(houseUniforms()), back(makeChunkDepthMaterial()), shadow(THREE.BackSide)]) put(m, 'many');
-  for (const m of [makeStructMaterial(), makeBakedMaterial(), makePaneMaterial(), back(makePressDepthMaterial(strips(1)))]) put(m, 'tinted');
-  for (const m of [makeHouseMaterial(houseUniforms()), makeHouseDepthMaterial(houseUniforms()), shadow(THREE.BackSide)]) put(m, 'batch');
-  for (const cabin of [undefined, 'b29'] as const) put(makeMenMaterial(cabin), 'boned');
-  put(makeMenMaterial());
-  if (q.grass > 0) for (const m of [bladeMaterial({}), herbMaterial({})]) put(m);
-  const scene = new THREE.Scene(), bare = new Set<THREE.Material>([...cloudPasses(q.levels.clouds, q.clouds), ...skyPasses(), ...lightMapPasses(q.levels.shadows), ...(q.levels.shadows === 'low' ? [] : coverPasses()), ...envPasses(), ...atlasPasses(), bakeMaterial(), squeezeMaterial(), casterMaterial()]);
-  const fx = new FxSystem(FLAT, q), lights: THREE.Object3D[] = [];
-  scene.userData.sky = { look: blankLook(), clouds: { live: q.clouds, setSize: () => {} } };
-  const was = { toneMapping: r.toneMapping, autoClear: r.autoClear }, post = new PostFX(r, scene, camera, q, new THREE.Vector3());
-  Object.assign(r, was);
-  fx.group.traverse((o) => { if (o instanceof THREE.Light) lights.push(o); });
-  for (const o of lights) o.removeFromParent();
-  const seen = new Set<THREE.Material>();
-  reach(fx.group, new Set(), seen);
-  for (const m of seen) adoptMaterial(m, sunTaps(q.levels.shadows), snow, isLite(q));
-  lit.add(fx.group, ...(scene.children));
-  compile(r, lit, stand(q), main);
-  if (q.shadowCascades > 0) compile(r, dark, stand(q, false));
-  reach([post.passes, fx.nested], new Set<unknown>([scene]), bare);
-  compileBare(r, bare);
   coming = { key, lit: [...mats, ...seen], bare, held: [] };
+  function* gather(): Pieces<void> {
+    const put = (m: THREE.Material, as: 'mesh' | 'many' | 'batch' | 'tinted' | 'boned' = 'mesh') => {
+      adoptMaterial(m, sunTaps(q.levels.shadows), snow, isLite(q));
+      mats.push(m);
+      (m instanceof THREE.MeshDepthMaterial ? dark : lit).add(as === 'mesh' ? new THREE.Mesh(geometry, m) : as === 'boned' ? new THREE.SkinnedMesh(geometry, m) : as === 'many' ? new THREE.InstancedMesh(geometry, m, 1) : batch(m, as === 'tinted'));
+    };
+    const shadow = (side: THREE.Side): THREE.Material => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side });
+    const back = <M extends THREE.Material>(m: M): M => Object.assign(m, { side: THREE.BackSide });
+    const sheet = { texture: null as unknown as THREE.Texture }, atlas = { color: sheet, normal: sheet };
+    const ground = makeMaterials({ base: 0, camo: [0, 0] }), plane = getDef('p51d'), air = airMaterials(plane, false), burnt = paintMaterial({ base: 0, camo: [0, 0] }), art = DECALS[0].id;
+    Object.assign(burnt, { side: THREE.DoubleSide, shadowSide: THREE.BackSide });
+    for (const m of [domeMaterial({}), ...fallPasses(), ...boltPasses(), new THREE.MeshBasicMaterial(), groundMaterial({}), bakedGroundMaterial({}), ground.paint, burnt, decalMaterial(getDef('tiger1'), ground.paint, art), decalMaterial(plane, air.paint, art), ground.glass, ground.light, ...Object.values(air), airMaterials(plane, true).paint, cabinMaterial('fw190a8'), instrumentMaterial('fw190a8'), leafMaterial(leafUniforms()), waterMaterial({}), makeImpostorMaterial(atlas), wireMaterial({ value: 1 }), back(groundDepth({})), leafShadow(leafUniforms()), makeImpostorDepthMaterial(atlas), shadow(THREE.BackSide), shadow(THREE.DoubleSide)]) put(m);
+    yield;
+    for (const m of [paintMaterial({ base: 0, camo: [0, 0] }), makeTreeMaterial(), makeTreeDepthMaterial(), makeHouseMaterial(houseUniforms()), back(makeHouseDepthMaterial(houseUniforms())), makeChunkMaterial(houseUniforms()), back(makeChunkDepthMaterial()), shadow(THREE.BackSide)]) put(m, 'many');
+    yield;
+    for (const m of [makeStructMaterial(), makeBakedMaterial(), makePaneMaterial(), back(makePressDepthMaterial(strips(1)))]) put(m, 'tinted');
+    for (const m of [makeHouseMaterial(houseUniforms()), makeHouseDepthMaterial(houseUniforms()), shadow(THREE.BackSide)]) put(m, 'batch');
+    yield;
+    for (const cabin of [undefined, 'b29'] as const) put(makeMenMaterial(cabin), 'boned');
+    put(makeMenMaterial());
+    if (q.grass > 0) for (const m of [bladeMaterial({}), herbMaterial({})]) put(m);
+    yield;
+    const scene = new THREE.Scene();
+    for (const m of [...cloudPasses(q.levels.clouds, q.clouds), ...skyPasses(), ...lightMapPasses(q.levels.shadows), ...(q.levels.shadows === 'low' ? [] : coverPasses()), ...envPasses(), ...atlasPasses(), bakeMaterial(), squeezeMaterial(), casterMaterial()]) bare.add(m);
+    yield;
+    const fx = new FxSystem(FLAT, q), lights: THREE.Object3D[] = [];
+    yield;
+    scene.userData.sky = { look: blankLook(), clouds: { live: q.clouds, setSize: () => {} } };
+    const was = { toneMapping: r.toneMapping, autoClear: r.autoClear }, post = new PostFX(r, scene, camera, q, new THREE.Vector3());
+    Object.assign(r, was);
+    fx.group.traverse((o) => { if (o instanceof THREE.Light) lights.push(o); });
+    for (const o of lights) o.removeFromParent();
+    yield;
+    reach(fx.group, new Set(), seen);
+    for (const m of seen) adoptMaterial(m, sunTaps(q.levels.shadows), snow, isLite(q));
+    lit.add(...fx.group.children, ...scene.children);
+    const day = stand(q), night = stand(q, false);
+    for (const o of lit.children) { compile(r, o, day, main); yield; }
+    if (q.shadowCascades > 0) for (const o of dark.children) { compile(r, o, night); yield; }
+    reach([post.passes, fx.nested], new Set<unknown>([scene]), bare);
+    yield* barePieces(r, bare);
+  }
 }
 
 function reach(from: unknown, seen: Set<unknown>, out: Set<THREE.Material>, depth = 0) {
@@ -175,6 +195,13 @@ export function early(r: THREE.WebGLRenderer, scene: THREE.Scene, bare: Iterable
 /** What all vehicles share. */
 export function* sharedPictures(r: THREE.WebGLRenderer): Pieces<void> {
   for (const t of [...cabinPictures(), ...menPictures(), skinMap.value, leafSheet]) { yield; r.initTexture(t); }
+}
+/** The programs of materials that are to join a scene already drawn. */
+export async function linkMore(r: THREE.WebGLRenderer, scene: THREE.Scene, more: unknown[], live: () => boolean): Promise<void> {
+  const mats = new Set<THREE.Material>();
+  reach(more, new Set<unknown>([scene]), mats);
+  await inPieces(barePieces(r, mats), live, 12);
+  await ready(r);
 }
 export async function link(r: THREE.WebGLRenderer, d: Drawn, part?: (f: number) => void): Promise<void> {
   compile(r, d.scene, d.scene, main);

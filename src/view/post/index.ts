@@ -32,6 +32,7 @@ export class PostFX {
   private readonly grade: GradePass;
   private readonly finish = new FinishPass();
   private readonly under: Underlay | null = null;
+  private readonly scene: THREE.Scene;
   private readonly depth: THREE.WebGLRenderTarget;
   private near = 0.25;
   private fitted = NaN;
@@ -39,10 +40,10 @@ export class PostFX {
 
   private readonly hasAA: boolean;
 
-  constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, q: Quality, sunDir: THREE.Vector3) {
-    this.renderer = renderer; this.camera = camera; this.sunDir = sunDir;
+  constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, q: Quality, sunDir: THREE.Vector3, before: PostFX | null = null) {
+    this.renderer = renderer; this.camera = camera; this.sunDir = sunDir; this.scene = scene;
     this.hasAA = q.aa && !look('nosmooth');
-    this.old = { tone: renderer.toneMapping, auto: renderer.autoClear };
+    this.old = before?.old ?? { tone: renderer.toneMapping, auto: renderer.autoClear };
     renderer.toneMapping = THREE.NoToneMapping;
     const sky = scene.userData.sky as SkyView | undefined;
     const c = this.composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, depthBuffer: true, stencilBuffer: false });
@@ -61,8 +62,15 @@ export class PostFX {
     main.needsDepthBlit = !clouds && !q.ao;
     if (clouds || q.ao) {
       this.under = new Underlay(scene, this.depth, clouds, q, renderer.capabilities.reverseDepthBuffer);
-      scene.add(this.under.group);
+      if (!before) scene.add(this.under.group);
     }
+  }
+  /** Takes the place of the one it was made after. */
+  follow(before: PostFX) {
+    before.dispose();
+    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer.autoClear = false;
+    if (this.under) this.scene.add(this.under.group);
   }
   setSize(w: number, h: number) {
     this.composer.setSize(w, h, false);

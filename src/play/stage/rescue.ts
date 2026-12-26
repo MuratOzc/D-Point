@@ -1,9 +1,8 @@
 import type { SimEvent } from '../../core/types/events.ts';
 import { handheld } from '../../core/handheld.ts';
 import type { AudioEngine } from '../../sound/index.ts';
-import { lower } from '../../view/gpu/pace.ts';
-import { phone } from '../../view/gpu/phone.ts';
-import { preset, qualityOf, type Quality, type Step } from '../../view/gpu/quality.ts';
+import { lower } from '../../view/gpu/probe.ts';
+import { presetFor, type Quality, type Step } from '../../view/gpu/quality.ts';
 import { ahead } from '../../view/prepare/ahead.ts';
 import { forgetCard, forgetWorkshop } from '../../view/prepare/forget.ts';
 import type { HitCam } from '../../view/scenes/hitcam.ts';
@@ -79,8 +78,9 @@ export class Rescue {
     await visible();
     if (!mine()) return;
     picture.renew();
+    picture.adopt();
     tuning.apply();
-    const toast = !spent && again ? this.ease() : null;
+    const undone = launch.change.takeUndone(), toast = (!spent && again ? this.ease() : null) ?? undone;
     forgetCard(picture.renderer);
     launch.free();
     if (spent) return;
@@ -92,10 +92,9 @@ export class Rescue {
   private ease(): string | null {
     const { picture } = this.parts, { settings } = store.get(), { graphics } = settings, step = easier(picture.quality, handheld());
     if (!step) return null;
-    const less = { ...preset(step, picture.large), preset: graphics.preset === 'auto' ? 'auto' as const : step, brightness: graphics.brightness, cap: graphics.cap };
-    picture.quality = qualityOf(less);
-    phone.on = picture.quality.phone;
+    const less = { ...presetFor(step, picture.large, graphics), preset: graphics.preset === 'auto' ? 'auto' as const : step };
     store.set({ settings: { ...settings, graphics: less } });
+    picture.adopt();
     return `The graphics are now on ${NAMES[step]}, which is easier on the graphics card.`;
   }
 

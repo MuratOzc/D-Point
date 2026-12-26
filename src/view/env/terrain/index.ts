@@ -5,7 +5,7 @@ import type { GameMap } from '../../../world/map.ts';
 import type { Quality } from '../../gpu/quality.ts';
 import type { Pieces } from '../../gpu/pieces.ts';
 import { send } from '../../gpu/send.ts';
-import { squeeze, type Fill } from '../../gpu/squeeze.ts';
+import { squeeze, squeezing, type Fill } from '../../gpu/squeeze.ts';
 import { occlusion } from '../../gpu/occlusion.ts';
 import { ghost } from '../../vehicles/lod.ts';
 import { NOWHERE, cascades, castBy } from '../sky/csm.ts';
@@ -233,6 +233,7 @@ export class TerrainView {
   *uploads(renderer: THREE.WebGLRenderer): Pieces<void> {
     for (const { value: t } of [...Object.values(this.uniforms), ...Object.values(this.water.uniforms)]) if (t instanceof THREE.Texture && t.version > 0 && !t.isRenderTargetTexture) { yield; renderer.initTexture(t); }
   }
+  pictures(renderer: THREE.WebGLRenderer): Pieces<void> { return squeezing(renderer, this.fills); }
   private dropPlaceholder() {
     this.placeholder?.albedo.dispose();
     this.placeholder?.normal.dispose();

@@ -12,11 +12,14 @@ export function rests(ms: number): () => Promise<void> {
   let t = performance.now();
   return async () => { if (performance.now() - t > ms) { await breathe(); t = performance.now(); } };
 }
-/** Null when `live` said no between two pieces; what was made by then is for the `finally` of the work. */
-export async function inPieces<T>(work: Pieces<T>, live: () => boolean): Promise<T | null> {
+/** Null when `live` said no between two pieces; what was made by then is for the `finally` of the work. Many small pieces need a breath only every `ms`. */
+export async function inPieces<T>(work: Pieces<T>, live: () => boolean, ms = 0): Promise<T | null> {
+  let t = performance.now();
   for (let x = work.next(); ; x = work.next()) {
     if (x.done) return x.value;
+    if (performance.now() - t < ms) continue;
     await breathe();
+    t = performance.now();
     if (!live()) { work.return(undefined as T); return null; }
   }
 }

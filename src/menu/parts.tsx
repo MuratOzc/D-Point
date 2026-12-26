@@ -70,10 +70,10 @@ export function Mark({ cls, className = '' }: { cls: VehicleClass; className?: s
   return <svg className={`mark ${className}`} viewBox="0 0 24 24" aria-hidden="true">{m.solid && <path d={m.solid} fill="currentColor" />}<path d={m.d} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>;
 }
 export const TEAM_NAME: Record<Team, string> = { blue: 'Blue', red: 'Red' };
-export function Head({ title, onBack, children }: { title: string; onBack?: () => void; children?: ReactNode }) {
+export function Head({ title, onBack, due, children }: { title: string; onBack?: () => void; due?: string | false; children?: ReactNode }) {
   return (
     <header className="head">
-      {onBack && <button type="button" className="back" onClick={() => { uiSound('back'); onBack(); }}><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M8 1 2 6l6 5M2 6h21" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>Back</button>}
+      {onBack && <button type="button" className={`back ${due ? 'due' : ''}`} onClick={() => { uiSound('back'); onBack(); }}><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M8 1 2 6l6 5M2 6h21" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>{due || 'Back'}</button>}
       <h1>{title}</h1>
       {children}
     </header>

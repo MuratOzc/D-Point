@@ -9,7 +9,7 @@ import { TerrainView } from '../../view/env/terrain/index.ts';
 import type { Quality } from '../../view/gpu/quality.ts';
 import { caughtUp } from '../../view/gpu/send.ts';
 import { PostFX } from '../../view/post/index.ts';
-import { hold, link, sharedPictures, type Drawn } from '../../view/prepare/programs.ts';
+import { hold, link, linkMore, sharedPictures, type Drawn } from '../../view/prepare/programs.ts';
 import type { VehicleRig } from '../../view/vehicles/kit.ts';
 import type { GameMap } from '../../world/map.ts';
 import { canSnow } from '../../world/weather.ts';
@@ -42,11 +42,12 @@ export class Stage {
   readonly terrain: TerrainView;
   readonly props: PropsView;
   readonly fx: FxSystem;
-  readonly post: PostFX;
+  post: PostFX;
   readonly fleet: Fleet;
   linked = false;
   private gone = false;
   private readonly lens: Lens;
+  private made = 0;
   private readonly session: GameSession;
 
   private constructor(s: GameSession, lens: Lens, audio: AudioEngine, { scene, sky, terrain, props }: Field) {
@@ -92,6 +93,7 @@ export class Stage {
     const live = () => !this.gone;
     await Promise.all([link(renderer, drawn, progress), inPieces(this.uploads(), live)]);
     // Drawing into the packed pictures needs a linked program.
+    if (!this.gone) await inPieces(this.terrain.pictures(renderer), live);
     if (!this.gone) await inPieces(this.props.uploads(renderer), live);
     if (!this.gone) await caughtUp(renderer);
     if (this.gone) return;
@@ -104,6 +106,13 @@ export class Stage {
     for (const r of fleet.spares) scene.remove(r.root);
   }
 
+  async finish(q: Quality) {
+    const { renderer, camera } = this.lens, mine = ++this.made, live = () => !this.gone && mine === this.made, next = new PostFX(renderer, this.scene, camera, q, this.sky.sunDir, this.post);
+    await linkMore(renderer, this.scene, next.passes, live);
+    if (!live()) { const { toneMapping, autoClear } = renderer; next.dispose(); Object.assign(renderer, { toneMapping, autoClear }); return; }
+    next.follow(this.post);
+    this.post = next;
+  }
   private *uploads(): Pieces<void> {
     const { renderer } = this.lens;
     yield* this.terrain.uploads(renderer);

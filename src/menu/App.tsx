@@ -9,6 +9,7 @@ import { shown, store } from '../play/store.ts';
 import { invitedTo, type InviteLink } from '../net/client.ts';
 import { Hangar } from '../view/scenes/hangar.ts';
 import { Battle, EscMenu, Results, Scoreboard } from './battle/Battle.tsx';
+import { Changing } from './Changing.tsx';
 import { Deploy } from './deploy/Deploy.tsx';
 import { Mending } from './Mending.tsx';
 import { Loading } from './start/Loading.tsx';
@@ -102,6 +103,7 @@ export function App({ game }: { game: Game }) {
       {s.screen === 'battle' && <Battle game={game} />}
       {s.dusk && <i className="dusk" />}
       <Mending />
+      <Changing rider={shown} />
       <Toast />
     </>
   );

@@ -14,28 +14,34 @@ function moodOf({ lobby, solo }: ClientState, seed: number) {
   if (solo.weather !== 'clear' && solo.weather !== 'fair') return 'rough';
   return solo.daytime === 'evening' || solo.daytime === 'dawn' ? 'evening' : 'clear';
 }
-export function Loading({ rider }: { rider: VehicleId }) {
-  const s = useStore(), { loading, battlefield } = s, f = loading?.f ?? 0, map = mapInfo(battlefield), path = useRef<SVGPathElement>(null), [at, setAt] = useState({ x: 0, y: 640, a: 0, len: 1, on: 0 }), [seed] = useState(() => Math.random() * 1000), [mood] = useState(() => moodOf(s, seed));
-  const def = getDef(rider), ride = shape(def.kind === 'ground' ? def : getDef(def.era === 'ww2' ? 'tiger1' : 'm1a2'));
+export function Ridge({ rider, f }: { rider: VehicleId; f: number }) {
+  const path = useRef<SVGPathElement>(null), [at, setAt] = useState({ x: 0, y: 640, a: 0, len: 1, on: 0 }), def = getDef(rider), ride = shape(def.kind === 'ground' ? def : getDef(def.era === 'ww2' ? 'tiger1' : 'm1a2'));
   useLayoutEffect(() => {
     const p = path.current!, len = p.getTotalLength(), on = len * (0.04 + 0.92 * f), q = p.getPointAtLength(on), r = p.getPointAtLength(Math.min(len, on + 14));
     setAt({ x: q.x, y: q.y, a: (Math.atan2(r.y - q.y, r.x - q.x) * 180) / Math.PI, len, on });
   }, [f]);
   return (
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <path d={`${LINE} L1600 900 L0 900Z`} fill="#0e1310" />
+      {[1, 2, 3, 4, 5].map((i) => <path key={i} d={LINE} fill="none" stroke="#ece6d7" strokeOpacity={0.08} transform={`translate(0 ${i * 24 + i * i * 4})`} />)}
+      <path ref={path} d={LINE} fill="none" stroke="#4b534c" strokeWidth="3" />
+      <path d={LINE} fill="none" stroke="#ead94e" strokeWidth="4" strokeDasharray={`${at.on} ${at.len}`} />
+      <g transform={`translate(${at.x} ${at.y}) rotate(${at.a})`} fill="#0e1310" className="crawler">
+        <g transform="scale(19)">
+          <path d={ride.d} stroke="#0e1310" strokeWidth="0.05" strokeLinejoin="round" />
+          {ride.wheels.map((w, i) => <circle key={i} cx={w.x} cy={w.y} r={w.r * 0.8} fill="none" stroke="#4b534c" strokeWidth="0.07" />)}
+        </g>
+      </g>
+    </svg>
+  );
+}
+export function Loading({ rider }: { rider: VehicleId }) {
+  const s = useStore(), { loading, battlefield, eased } = s, f = loading?.f ?? 0, map = mapInfo(battlefield), [seed] = useState(() => Math.random() * 1000), [mood] = useState(() => moodOf(s, seed));
+  return (
     <main className="loading">
       <i style={mapPicture(map.id, mood)} />
-      <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-        <path d={`${LINE} L1600 900 L0 900Z`} fill="#0e1310" />
-        {[1, 2, 3, 4, 5].map((i) => <path key={i} d={LINE} fill="none" stroke="#ece6d7" strokeOpacity={0.08} transform={`translate(0 ${i * 24 + i * i * 4})`} />)}
-        <path ref={path} d={LINE} fill="none" stroke="#4b534c" strokeWidth="3" />
-        <path d={LINE} fill="none" stroke="#ead94e" strokeWidth="4" strokeDasharray={`${at.on} ${at.len}`} />
-        <g transform={`translate(${at.x} ${at.y}) rotate(${at.a})`} fill="#0e1310" className="crawler">
-          <g transform="scale(19)">
-            <path d={ride.d} stroke="#0e1310" strokeWidth="0.05" strokeLinejoin="round" />
-            {ride.wheels.map((w, i) => <circle key={i} cx={w.x} cy={w.y} r={w.r * 0.8} fill="none" stroke="#4b534c" strokeWidth="0.07" />)}
-          </g>
-        </g>
-      </svg>
+      <Ridge rider={rider} f={f} />
+      {eased && <p className="loading-eased">{eased}</p>}
       <div className="loading-map"><h1>{map.name}</h1><p>{map.place}. {map.blurb}</p></div>
       <p className="loading-tip">{mapTip(map.id, seed)}</p>
       <p className="loading-now" role="status"><b>{Math.round(f * 100)} %</b>{loading?.label ?? 'Loading'}</p>

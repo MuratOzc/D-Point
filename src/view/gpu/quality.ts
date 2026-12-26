@@ -39,8 +39,9 @@ export function preset(step: Step, large = false): Graphics {
   const tier = step === 'phone' ? 'low' : step;
   return { preset: step, phone: step === 'phone', floorSet: false, scale: SCALE[tier][large ? 1 : 0], ...PRESET[tier], ...(step === 'phone' && { scale: PHONE_SCALE, aa: 'low' }) };
 }
-/** A preset with what the player chose for themselves and no preset may take back. */
-export const presetFor = (step: Step, large: boolean, { brightness, cap, floor, floorSet }: Graphics): Graphics => ({ ...preset(step, large), brightness, cap, floor, floorSet });
+/** What the player chose for themselves and no preset may take back. */
+export const ownOf = ({ brightness, cap, floor, floorSet }: Graphics): Pick<Graphics, 'brightness' | 'cap' | 'floor' | 'floorSet'> => ({ brightness, cap, floor, floorSet });
+export const presetFor = (step: Step, large: boolean, g: Graphics): Graphics => ({ ...preset(step, large), ...ownOf(g) });
 
 const SHADOWS: Record<QualityTier, readonly [cascades: number, map: number]> = { low: [0, 0], medium: [3, 1024], high: [3, 2048], ultra: [4, 3072] };
 const GRASS: Record<QualityTier, number> = { low: 0.2, medium: 0.4, high: 0.8, ultra: 1.3 }, PARTICLES: Record<QualityTier, number> = { low: 0.2, medium: 0.65, high: 1, ultra: 1.4 };

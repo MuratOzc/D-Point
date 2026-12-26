@@ -30,6 +30,7 @@ export function GraphicsForm({ game, deep, onDeep }: { game: Game; deep: boolean
   const level = ([part, label]: [Part, string]) => <Choice key={part} label={label} value={g[part]} options={LEVELS[part].map((id) => ({ id, name: part === 'clouds' && id === 'off' ? 'Flat' : NAMES[id] }))} onChange={(v) => put({ [part]: v })} />;
   const tune = (label: string, key: keyof typeof TUNES, note?: string) => <Slider label={label} value={g[key]} min={TUNES[key][0]} max={TUNES[key][1]} step={0.05} show={pct} onChange={(v) => put({ [key]: v })} note={note} />;
   const presets = PRESETS.filter(({ id }) => id !== 'phone' || g.preset === 'phone' || handheld());
+  useEffect(() => { game.tuning.edit(true); return () => game.tuning.edit(false); }, [game]);
   const [open, setOpen] = useState(g.preset === 'custom'), all = touch ? deep : open;
   return (
     <>

@@ -1,7 +1,5 @@
-import * as THREE from 'three';
-import { grainMap } from './grain.ts';
+import type * as THREE from 'three';
 import { handheld } from '../../core/handheld.ts';
-import { TIERS, type QualityTier, type Step } from './quality.ts';
 
 const STEPS = [1, 0.92, 0.84, 0.76, 0.69, 0.62, 0.55] as const;
 const WINDOW_MS = 500;
@@ -116,52 +114,4 @@ export class Pace {
     this.at--;
     return true;
   }
-}
-
-const PROBE = /* glsl */ `
-precision highp sampler3D;
-varying vec2 vUv;uniform sampler3D tGrain;uniform float seed;
-void main(){
-  vec3 p=vec3(vUv*7.,seed),a=vec3(0.);
-  for(int i=0;i<48;i++){a+=textureLod(tGrain,p*(1.+float(i)*.07),0.).r*vec3(.4,.3,.2);p=p.yzx*mat3(.8,.6,0.,-.6,.8,0.,0.,0.,1.)+sin(a.zxy*1.7+p)*.31;a=fract(a+sqrt(abs(p))*.13);}
-  gl_FragColor=vec4(a,1.);
-}`;
-export function probe(r: THREE.WebGLRenderer): number {
-  const rt = new THREE.WebGLRenderTarget(1024, 1024, { depthBuffer: false }), px = new Uint8Array(4), scene = new THREE.Scene(), cam = new THREE.Camera(), old = r.getRenderTarget();
-  const mat = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: PROBE, uniforms: { tGrain: grainMap, seed: { value: 0 } }, depthTest: false, depthWrite: false, toneMapped: false });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat), shadow = r.shadowMap.autoUpdate;
-  mesh.frustumCulled = false;
-  scene.add(mesh);
-  r.shadowMap.autoUpdate = false;
-  let best = Infinity;
-  const t0 = performance.now(), run = (n: number) => {
-    const t = performance.now();
-    r.setRenderTarget(rt);
-    for (let i = 0; i < n; i++) { mat.uniforms.seed.value = i * 0.37; r.render(scene, cam); }
-    r.readRenderTargetPixels(rt, 0, 0, 1, 1, px);
-    return (performance.now() - t) / n;
-  };
-  run(1);
-  const once = run(2), n = Math.max(1, Math.min(24, Math.round(8 / once)));
-  for (let i = 0; i < 10 && (i < 2 || performance.now() - t0 < 300); i++) best = Math.min(best, run(n));
-  r.setRenderTarget(old);
-  r.shadowMap.autoUpdate = shadow;
-  mesh.geometry.dispose();
-  mat.dispose();
-  rt.dispose();
-  return best;
-}
-export const lower = (t: QualityTier): QualityTier => TIERS[Math.max(0, TIERS.indexOf(t) - 1)];
-
-const COST: [QualityTier, number][] = [['ultra', 28], ['high', 14], ['medium', 7.4], ['low', 0]];
-export function suggest(r: THREE.WebGLRenderer): Step {
-  if (handheld()) return 'phone';
-  const gl = r.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-  if (/swiftshader|llvmpipe|software|basic render/i.test(name)) return 'low';
-  const ms = probe(r), area = (innerWidth * innerHeight * Math.min(devicePixelRatio, 2) ** 2) / (1920 * 1080), small = /intel(?!.*\barc\b)|uhd|iris|mali|adreno|vega \d\b|radeon\(tm\) graphics|radeon graphics/i.test(name);
-  for (const [tier, cost] of COST) {
-    const need = ms * cost * (0.4 + 0.6 * Math.max(0.6, area));
-    if (tier === 'low' || need < (tier === 'ultra' ? 9 : 17)) return small && (tier === 'ultra' || tier === 'high') ? 'medium' : tier;
-  }
-  return 'low';
 }
