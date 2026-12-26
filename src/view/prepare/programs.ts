@@ -18,7 +18,8 @@ import { makeTreeDepthMaterial, makeTreeMaterial } from '../env/plants/foliageMa
 import { bladeMaterial } from '../env/plants/grass.ts';
 import { herbMaterial } from '../env/plants/undergrowth.ts';
 import { bakeMaterial, makeImpostorDepthMaterial, makeImpostorMaterial } from '../env/plants/impostor.ts';
-import { houseUniforms, makeChunkDepthMaterial, makeChunkMaterial, makeHouseDepthMaterial, makeHouseMaterial } from '../env/houses/material.ts';
+import { makeChunkDepthMaterial, makeChunkMaterial } from '../env/houses/loose.ts';
+import { houseUniforms, makeHouseDepthMaterial, makeHouseMaterial } from '../env/houses/material.ts';
 import { makePressDepthMaterial, strips } from '../env/props/press.ts';
 import { makeBakedMaterial, makePaneMaterial, makeStructMaterial } from '../env/props/structMaterial.ts';
 import { wireMaterial } from '../env/props/wires.ts';

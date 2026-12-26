@@ -3,7 +3,7 @@ import type { Building, Cell, CellMat } from '../../../world/structures/types.ts
 import { drumOf, toWorld } from '../../../world/structures/place.ts';
 import type { Chunks, Stuff } from './chunks.ts';
 import { Lots } from './lots.ts';
-import { tornEdge } from './material.ts';
+import { tornEdge } from './holes.ts';
 import { COVER_LOOK, WALL_LOOK, surf } from './surfaces.ts';
 
 export interface Rim { house: number; b: Building; x: number; y: number; z: number; r: number; through: readonly number[]; }
