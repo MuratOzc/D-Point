@@ -20,6 +20,7 @@ const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _t = new THREE.Vector3
 
 export type Use = 'hit' | 'replay' | 'film';
 const FINE = { hit: 2.5e6, replay: 6.5e6 };
+const REST_S = 20;
 const PACE = { hit: 'inset', replay: 'big', film: 'film' } as const;
 let warm = false, era: string | null = null;
 
@@ -55,6 +56,7 @@ export class HitCam {
   private side = 1;
   private fade = 0;
   private pixels = 0;
+  private rest = Infinity;
 
   constructor(canvas: HTMLCanvasElement, use: Use, board: Board = shared) {
     this.canvas = canvas;
@@ -143,7 +145,10 @@ export class HitCam {
   get box(): { x: number; low: number; wide: number } { return { x: this.canvas.offsetLeft, low: this.canvas.offsetTop + this.cssH, wide: this.cssW }; }
 
   update(dt: number) {
-    if (!this.playing) return;
+    if (!this.playing) {
+      if (this.rest < REST_S && (this.rest += dt) >= REST_S) this.board.release(this);
+      return;
+    }
     this.t += dt;
     const end = this.finish();
     if (this.waiting.length && this.t >= standsTill(this.stories)) {
@@ -176,7 +181,7 @@ export class HitCam {
     this.waiting = [];
     this.overlay.unload();
     this.canvas.classList.remove('on');
-    if (this.use === 'hit') { this.ctx.setTransform(1, 0, 0, 1, 0, 0); this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height); return; }
+    if (this.use === 'hit') { this.rest = 0; this.ctx.setTransform(1, 0, 0, 1, 0, 0); this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height); return; }
     this.canvas.width = this.canvas.height = 0;
     this.board.release(this);
   }
