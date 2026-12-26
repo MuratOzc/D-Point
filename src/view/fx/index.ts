@@ -77,7 +77,7 @@ export class FxSystem {
     this.full = k;
     const lowFx = q.levels.effects === 'low';
     this.sprites = new Sprites(Math.round(5200 * Math.max(0.22, k)), u, q.levels.effects === 'ultra' ? 9 : q.levels.effects === 'high' ? 4 : 2, lowFx ? 0.32 : 0.5, lowFx);
-    this.grab = new FrameGrab(u);
+    this.grab = new FrameGrab(u, !lowFx);
     this.shade = lowFx ? null : new Shade(u, { low: 192, medium: 256, high: 384, ultra: 512 }[q.levels.effects], this.sprites.shapes, q.levels.effects === 'medium' ? 4 : 12);
     this.under = new UnderShade(u, q.shadowCascades === 0);
     const rb = new Ribbons(Math.round(2600 * Math.max(0.5, k)), u), gd = new GroundDecals(80, Math.round(7000 * Math.max(0.8, k)), map, u), pk = new Pocks(u), ds = new Distort(u);
@@ -104,8 +104,8 @@ export class FxSystem {
       u.uAtlasB.value = books.b;
       u.uFlow.value = books.flow;
       u.uNoise.value = books.noise;
-      const ok = this.grab.grab(r, camera as THREE.PerspectiveCamera, !lowFx && ds.n > 0);
-      ds.color.value = ok && !lowFx && ds.n > 0 ? this.grab.color : null;
+      const ok = this.grab.grab(r, camera as THREE.PerspectiveCamera, ds.n > 0);
+      ds.color.value = ok && ds.n > 0 ? this.grab.color : null;
       this.shade?.render(r, camera as THREE.PerspectiveCamera, this.sprites.counts);
       this.nuke.render(r, camera as THREE.PerspectiveCamera);
       if (ok) this.sprites.renderLow(r, camera);
