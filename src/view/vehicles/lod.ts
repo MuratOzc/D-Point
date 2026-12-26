@@ -39,6 +39,20 @@ function group(n: number, w: number, out: Uint32Array) {
   return made;
 }
 
+/** The same triangles with every corner stored once: only corners that agree to the last bit become one. */
+export function weld(src: THREE.BufferGeometry): THREE.BufferGeometry {
+  const list = Object.entries(src.attributes).map(([name, a]) => { const { array: d } = a, wide = d.BYTES_PER_ELEMENT === 4; return { name, a, bits: wide ? new Int32Array(d.buffer, d.byteOffset, d.length) : d }; }), n = src.getAttribute('position').count, w = list.reduce((s, { a }) => s + a.itemSize, 0);
+  if (keys.length < n * w) keys = new Int32Array(n * w);
+  for (let i = 0, o = 0; i < n; i++) for (const { a, bits } of list) for (let q = 0; q < a.itemSize; q++) keys[o++] = bits[i * a.itemSize + q];
+  const vert = new Uint32Array(n), verts = group(n, w, vert), out = new THREE.BufferGeometry();
+  for (const { name, a } of list) {
+    const z = a.itemSize, to = new (a.array.constructor as Float32ArrayConstructor)(verts * z);
+    for (let i = 0; i < n; i++) for (let q = 0; q < z; q++) to[vert[i] * z + q] = a.array[i * z + q];
+    out.setAttribute(name, new THREE.BufferAttribute(to, z, a.normalized));
+  }
+  return out.setIndex(new THREE.BufferAttribute(verts > 65535 ? vert : new Uint16Array(vert), 1));
+}
+
 export function lean(src: THREE.BufferGeometry, cell: number): THREE.BufferGeometry {
   const pos = src.getAttribute('position').array, n = pos.length / 3, index = src.index?.array, names = Object.keys(src.attributes).filter((k) => k !== 'position' && (cell === 0 || k !== 'uv')), attrs = names.map((k) => src.getAttribute(k));
   const step = cell || 1e-4, w = 4 + attrs.reduce((s, a) => s + a.itemSize, 0);

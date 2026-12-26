@@ -9,6 +9,7 @@ import { letGo } from '../gpu/send.ts';
 import { tornEnd } from '../vehicles/burst.ts';
 import { loadMen, menReady } from '../men/stock.ts';
 import { createRig } from '../vehicles/index.ts';
+import { weld } from '../vehicles/lod.ts';
 import type { VehicleRig } from '../vehicles/kit.ts';
 import { inkMaterial, MAX_PARTS, shellMaterial } from './drafting.ts';
 import { figure } from './figures.ts';
@@ -93,10 +94,12 @@ export class Subject {
   }
   private hang(bench: Record<PartGroup, Sketch>) {
     for (const g of ['hull', 'turret', 'gun'] as const) {
-      const geo = bench[g].merged();
-      if (!geo) continue;
+      const all = bench[g].merged();
+      if (!all) continue;
+      const geo = weld(all);
       geo.computeBoundingSphere();
       for (const [name, a] of Object.entries(geo.attributes)) if (g !== 'gun' || (name !== 'position' && name !== 'part')) letGo(a as THREE.BufferAttribute);
+      letGo(geo.index!);
       const mesh = new THREE.Mesh(geo, inkMaterial);
       mesh.frustumCulled = false;
       this.frames[g].add(mesh);
