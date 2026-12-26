@@ -78,7 +78,7 @@ export default async function run({ scene, camera, renderer, params }: Bench): P
       }
       for (const r of rigs.values()) r.root.visible = r === rig;
       scene.traverse((x) => { const m = (x as THREE.Mesh).material; if (m && !sky!.group.getObjectById(x.id)) for (const y of Array.isArray(m) ? m : [m]) sky!.setupMaterial(y); });
-      rig.setLook({ foliage: 0, decal: o.decal ?? null });
+      rig.setLook({ foliage: 0, decal: o.decal ?? null, paint: null });
       rig.setFirstPerson(!!o.inside);
       sky!.indoors = !!o.inside;
       for (const v of o.views) {

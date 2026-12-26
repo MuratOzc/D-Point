@@ -35,7 +35,7 @@ export function statOf(v: VehicleState, time: number, audience: 'own' | 'ally' |
 }
 export const vehicleWire = (v: VehicleState, slot: number, time: number, audience: 'own' | 'ally' | 'enemy'): VehicleWire => ({
   id: v.id, slot, def: v.defId, player: v.playerId, name: v.name, team: v.team, born: r2(v.bornAt), gear: v.gearDown, ...(v.flaps !== undefined && { flaps: [r2(v.flaps), v.flapsSet ?? 0] as [number, FlapSetting] }), pose: poseArray(v), stat: statOf(v, time, audience),
-  ...(v.look && (v.look.foliage || v.look.decal) ? { look: [v.look.foliage, v.look.decal] } : {}),
+  ...(v.look && (v.look.foliage || v.look.decal || v.look.paint) ? { look: [v.look.foliage, v.look.decal, v.look.paint] as [number, string | null, string | null] } : {}),
 });
 export function applyStat(v: VehicleState, s: StatWire, time: number, skipWeapons = false): void {
   v.alive = s.alive; v.diedAt = s.diedAt; v.deathCause = s.cause;
@@ -62,7 +62,7 @@ export function applyWeapon(t: WeaponState, w: NonNullable<StatWire['own']>['wea
 export function buildVehicle(w: VehicleWire, time: number): VehicleState {
   const def = getDef(w.def);
   const v: VehicleState = {
-    id: w.id, defId: w.def, look: cleanLook(w.look && { foliage: w.look[0], decal: w.look[1] }, def.kind), playerId: w.player, name: w.name, bot: false, team: w.team, bornAt: w.born, alive: true, diedAt: 0, deathCause: null,
+    id: w.id, defId: w.def, look: cleanLook(w.look && { foliage: w.look[0], decal: w.look[1], paint: w.look[2] }, def), playerId: w.player, name: w.name, bot: false, team: w.team, bornAt: w.born, alive: true, diedAt: 0, deathCause: null,
     ...newPose(), weapons: def.weapons.map((d) => ({ ammo: d.ammo.map((a) => a.count), loaded: 0, next: 0, reload: 0, reloadTotal: d.reloadS, magazine: d.magazine ?? 1, muzzle: 0 })),
     activeWeapon: 0, ...freshParts(def), fire: 0,
     repair: { kind: 'none', left: 0, total: 0 }, fpe: 0, smoke: 0, flares: 0, rangeM: null, lock: null, spottedUntil: 0, invulnerableUntil: 0,

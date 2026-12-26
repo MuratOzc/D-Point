@@ -21,7 +21,7 @@ import type { MatKey } from './surfaces.ts';
 function meshes(parts: PartGeo | undefined, mats: Materials, into: THREE.Object3D) {
   parts?.forEach((geo, key) => {
     const mat = mats[key] ?? mats.paint, mesh = new THREE.Mesh(geo, mat);
-    mesh.castShadow = !mat.transparent;
+    mesh.castShadow = !mat.transparent && key !== 'rim';
     mesh.receiveShadow = true;
     mesh.userData.mat = key;
     into.add(mesh);
@@ -58,7 +58,7 @@ export class Rig implements VehicleRig {
   constructor(def: VehicleDef, model: VehicleModel, look?: VehicleLook, climate = theatre.climate) {
     this.def = def;
     this.model = model;
-    this.coats = new Coats(def, model, climate);
+    this.coats = new Coats(def, model, climate, look?.paint);
     this.nodes = new MovingNodes(def);
     this.tubes = def.kind === 'ground' ? barrelModules(def) : [];
     this.trackLIdx = def.kind === 'ground' ? def.modules.findIndex((m) => m.type === 'track_l') : -1;
@@ -129,6 +129,7 @@ export class Rig implements VehicleRig {
     this.dressing.recede(!near);
   }
   setLook(look: VehicleLook | undefined, force = false) {
+    this.coats.repaint(look?.paint ?? null);
     const changed = this.dressing.set(look, force);
     if (changed) this.syncLayers();
     return changed;
@@ -252,6 +253,7 @@ export class Rig implements VehicleRig {
     }
     this.nodes.reset();
     this.coats.reset();
+    this.coats.repaint(look?.paint ?? null);
     this.running?.reset();
     this.setFirstPerson(false);
     this.occluded = false;

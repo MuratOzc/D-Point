@@ -19,7 +19,7 @@ export class Units {
     this.held.model(def.id);
     if (p.vehicleId !== null) removeVehicle(this.held.core, p.vehicleId);
     Object.assign(p, { sp: 1e6, respawnAt: 0 });
-    const err = game.spawn(def.id, { point: startsForward(def) ? num(o.point, 1) : 'air', look: cleanLook({ foliage: o.foliage, decal: o.decal }, def.kind) });
+    const err = game.spawn(def.id, { point: startsForward(def) ? num(o.point, 1) : 'air', look: cleanLook({ foliage: o.foliage, decal: o.decal, paint: o.paint }, def) });
     if (err) throw new Error(err);
     p.sp = 3000;
     this.held.dark = true;
@@ -38,7 +38,7 @@ export class Units {
     Object.assign(s.sim.addPlayer(name, name, true, team), { sp: 1e6 });
     const { blocs } = s.world;
     s.world.blocs = undefined;
-    const err = s.sim.spawn(name, def.id, { point: startsForward(def) ? 1 : 'air', look: cleanLook({ foliage: o.foliage, decal: o.decal }, def.kind) });
+    const err = s.sim.spawn(name, def.id, { point: startsForward(def) ? 1 : 'air', look: cleanLook({ foliage: o.foliage, decal: o.decal, paint: o.paint }, def) });
     s.world.blocs = blocs;
     if (err) throw new Error(err);
     const v = s.world.vehicles.get(s.world.players.get(name)!.vehicleId!)!;
@@ -49,9 +49,9 @@ export class Units {
   }
 
   readonly orders: Orders = {
-    veh: { opts: 'at dist dir up kmh view point foliage decal', run: ([id = ''], o) => this.veh(id, o) },
-    foe: { opts: 'as at dist dir up kmh foliage decal', run: ([id = ''], o) => this.join(id, 'foe', o) },
-    friend: { opts: 'as at dist dir up kmh foliage decal', run: ([id = ''], o) => this.join(id, 'friend', o) },
+    veh: { opts: 'at dist dir up kmh view point foliage decal paint', run: ([id = ''], o) => this.veh(id, o) },
+    foe: { opts: 'as at dist dir up kmh foliage decal paint', run: ([id = ''], o) => this.join(id, 'foe', o) },
+    friend: { opts: 'as at dist dir up kmh foliage decal paint', run: ([id = ''], o) => this.join(id, 'friend', o) },
     put: { opts: 'dist dir up kmh', run: ([who = 'me', where], o) => this.places.put(need(this.places.vehicle(who), `no vehicle "${who}"`), need(where, 'put <who> <place>'), o) },
   };
 }

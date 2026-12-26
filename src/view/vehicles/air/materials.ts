@@ -5,6 +5,9 @@ import { AIR_TRAITS } from '../../../content/traits.ts';
 import { AIR_GLSL, airUniform } from '../../env/air.ts';
 import { GRAIN_GLSL, grainMap } from '../../gpu/grain.ts';
 import { thermalUniform } from '../kit.ts';
+import { liveryOf, type Livery } from '../livery.ts';
+import { dyes } from '../paint.ts';
+import { SCHEME_GLSL } from '../schemeGlsl.ts';
 import { noScars, SCAR_GLSL } from '../scars.ts';
 import { cabinOf, HANDS } from './cabin.ts';
 import { CABINS, sunInside } from './interior.ts';
@@ -35,6 +38,11 @@ if(sf>0){
   tilt=(vec3(0.,0.,1.)*(fo.x-.5)+q*(fo.y-.5))*.5;
   tin=1.-step(.5,fo.z);
   shine=clamp((fo.z-.54*step(.5,fo.z))/.46,0.,1.);
+}
+if(camo.x>-.5){
+  vec3 own=scheme(vObj,oN,0.); float aged=fbm(vObj*1.3+seed), fine=vn(vObj*vec3(9.,9.,3.)+seed);
+  if(wash.x>0.) own=mix(own,cW,.94*smoothstep(0.,.46,wash.x+(aged-.5)*2.2+(fine-.5)*.5-.12)*(1.-.6*smoothstep(.72,.8,fine)));
+  pc=own*(.84+.2*aged+.12*fine); tin=0.; shine=.6+.3*camo.w+.1*aged;
 }
 pc=mix(pc,vTint.rgb,vTint.a); shine=mix(shine,.5,vTint.a); tin*=1.-vTint.a;
 #ifdef INK
@@ -68,17 +76,19 @@ if(scarSet.x>.5){
   totalEmissiveRadiance+=scarGlow(sc.heat);
 }`;
 
-export function skinMaterial(def: AirDef, wreck: boolean, scars = noScars): THREE.MeshStandardMaterial {
+const uniformsOf = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).map(([k, value]) => [k, { value }]));
+export function skinMaterial(def: AirDef, wreck: boolean, scars = noScars, livery: Livery = liveryOf(def, 'temperate'), seed = new THREE.Vector3()): THREE.MeshStandardMaterial {
   const [color, rough, metal] = AIR_TRAITS[def.id].plain, sheet = SHEETS[def.id], from = airSkin(def.id);
   const chart = Array.from({ length: SURFACES * 3 }, (_, i) => new THREE.Vector3(...[0, 1, 2].map((k) => sheet.charts[i * 3 + k] ?? 0)));
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 1 });
   if (wreck) Object.assign(m, { side: THREE.DoubleSide, defines: { ...m.defines, WRECK: '' } });
   const u = {
+    ...uniformsOf(dyes(livery)), seed: { value: seed },
     cPlain: { value: new THREE.Color(color) }, uPlain: { value: new THREE.Vector2(rough, metal) }, uChart: { value: chart }, uSheet: { value: new THREE.Vector2(sheet.scale, sheet.reach) },
     burnt: { value: wreck ? 1 : 0 }, thermal: thermalUniform, artMap: { value: null as THREE.Texture | null }, scars: { value: scars.scars.value }, scarSet: { value: scars.scarSet.value },
   };
   Object.assign(m.userData, { uniforms: u, dry: true });
-  m.customProgramCacheKey = () => 'air-skin-8';
+  m.customProgramCacheKey = () => 'air-skin-10';
   m.onBeforeCompile = (p) => {
     Object.assign(p.uniforms, u, { tSkin: from.skin, tForm: from.form, tGrain: grainMap, uAtmo: airUniform });
     p.vertexShader = p.vertexShader
@@ -86,12 +96,12 @@ export function skinMaterial(def: AirDef, wreck: boolean, scars = noScars): THRE
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf=surf; vObj=hpos; vObjN=normal; vTint=tint;\n#ifdef INK\nvArt=art;\n#endif');
     p.fragmentShader = p.fragmentShader
       .replace('#include <common>', `#include <common>
-uniform sampler2D tSkin,tForm; uniform vec3 uChart[${SURFACES * 3}]; uniform vec2 uSheet,uPlain; uniform vec3 cPlain; uniform float burnt,thermal; uniform mat3 normalMatrix;
+uniform sampler2D tSkin,tForm; uniform vec3 uChart[${SURFACES * 3}]; uniform vec2 uSheet,uPlain; uniform vec3 cPlain,cA,cB,cC,cW,seed,wash; uniform vec4 camo; uniform vec2 share; uniform float burnt,thermal; uniform mat3 normalMatrix;
 flat varying float vSurf; varying vec3 vObj; varying vec3 vObjN; varying vec4 vTint;
 #ifdef INK
 uniform sampler2D artMap; varying vec3 vArt;
 #endif
-${AIR_GLSL}${GRAIN_GLSL}${SCAR_GLSL}`)
+${AIR_GLSL}${GRAIN_GLSL}${SCAR_GLSL}${SCHEME_GLSL}`)
       .replace('#include <color_fragment>', `${SKIN}${SCARRED}\ndiffuseColor.rgb=pc;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(shine,.14,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=tin;')
@@ -127,14 +137,31 @@ function flame() {
   };
   return m;
 }
-function markings() {
+const MARK = /* glsl */ `
+vec4 mk=texture2D(tMarks,vMuv);
+if(wash.z>.5&&mk.a>.5){
+  vec3 px=dFdx(vPos), py=dFdy(vPos); vec2 ux=dFdx(vMuv), uy=dFdy(vMuv);
+  vec2 perM=sqrt((ux*ux+uy*uy)/max(dot(px,px)+dot(py,py),1e-9))*wide;
+  float rim=0., all=0.; vec3 ink=vec3(0.);
+  for(int i=0;i<16;i++){
+    vec2 d=vec2(cos(float(i)*.7854),sin(float(i)*.7854))*perM*(i<8?1.:.4);
+    vec4 deep=textureGrad(tMarks,vMuv-d*1.7,ux,uy); float at=(1.-textureGrad(tMarks,vMuv+d,ux,uy).a)*smoothstep(.4,.6,deep.a);
+    rim=max(rim,at); all+=at; ink+=deep.rgb*at;
+  }
+  mk.rgb=mix(mk.rgb,dot(ink,vec3(.3,.6,.1))<.2*all?vec3(.58,.57,.52):vec3(.012),smoothstep(.3,.7,rim));
+}
+diffuseColor=vec4(mk.rgb,mk.a*(1.-thermal)*.96); if(diffuseColor.a<.01) discard;`;
+export function markings(wash: THREE.IUniform = { value: new THREE.Vector3() }, wide = 0.02) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 });
-  m.customProgramCacheKey = () => 'air-marks';
+  const u = { wash, wide: { value: wide } };
+  m.userData.uniforms = u;
+  m.userData.dry = true;
+  m.customProgramCacheKey = () => 'air-marks-2';
   m.onBeforeCompile = (p) => {
-    Object.assign(p.uniforms, { tMarks: airMarks(), thermal: thermalUniform });
-    p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 muv; varying vec2 vMuv;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMuv=muv;');
-    p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tMarks; uniform float thermal; varying vec2 vMuv;')
-      .replace('#include <color_fragment>', 'vec4 mk=texture2D(tMarks,vMuv); diffuseColor=vec4(mk.rgb,mk.a*(1.-thermal)*.96); if(diffuseColor.a<.01) discard;');
+    Object.assign(p.uniforms, { tMarks: airMarks(), thermal: thermalUniform }, u);
+    p.vertexShader = p.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 muv; varying vec2 vMuv; varying vec3 vPos;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMuv=muv; vPos=position;');
+    p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tMarks; uniform float thermal,wide; uniform vec3 wash; varying vec2 vMuv; varying vec3 vPos;')
+      .replace('#include <color_fragment>', MARK);
   };
   return m;
 }

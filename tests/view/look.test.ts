@@ -17,7 +17,7 @@ import { TICK } from '../../src/battle/match/index.ts';
 import { AIRSPAWN, GROUND, duel, field, vehicleOf } from '../helpers/match-range.ts';
 
 test('a look survives the trip from the spawn message to another client', () => {
-  const look: VehicleLook = { foliage: 3, decal: 'captain_rei' };
+  const look: VehicleLook = { foliage: 3, decal: 'captain_rei', paint: 'digital' };
   const msg = parseClientMsg(JSON.stringify({ t: 'spawn', req: 1, def: 'tiger1', opts: { ...GROUND, look } }));
   assert.ok(msg?.t === 'spawn');
   assert.deepEqual(msg.opts.look, look);
@@ -28,16 +28,16 @@ test('a look survives the trip from the spawn message to another client', () => 
   const wire = JSON.parse(JSON.stringify(vehicleWire(v, 0, 0, 'enemy')));
   assert.deepEqual(buildVehicle(wire, 0).look, look);
   delete wire.look;
-  assert.deepEqual(buildVehicle(wire, 0).look, { foliage: 0, decal: null });
+  assert.deepEqual(buildVehicle(wire, 0).look, { foliage: 0, decal: null, paint: null });
 });
 
 test('nonsense looks are dropped and aircraft never carry bushes', () => {
-  assert.deepEqual(cleanLook({ foliage: 9, decal: 'https://example.com/x.png' }, 'ground'), { foliage: 0, decal: null });
-  assert.deepEqual(cleanLook('hedge', 'ground'), { foliage: 0, decal: null });
+  assert.deepEqual(cleanLook({ foliage: 9, decal: 'https://example.com/x.png', paint: 'gold' }, getDef('tiger1')), { foliage: 0, decal: null, paint: null });
+  assert.deepEqual(cleanLook('hedge', getDef('tiger1')), { foliage: 0, decal: null, paint: null });
   const { sim } = duel('ww2');
   sim.world.players.get('b')!.sp = 999;
-  assert.equal(sim.spawn('b', 'p51d', { ...AIRSPAWN, look: { foliage: 3, decal: 'sora' } }), null);
-  assert.deepEqual(vehicleOf(sim, 'b').look, { foliage: 0, decal: 'sora' });
+  assert.equal(sim.spawn('b', 'p51d', { ...AIRSPAWN, look: { foliage: 3, decal: 'sora', paint: 'digital' } }), null);
+  assert.deepEqual(vehicleOf(sim, 'b').look, { foliage: 0, decal: 'sora', paint: 'digital' });
 });
 
 test('bots dress up often in 1944, less today, and seldom wear artwork', () => {
@@ -87,7 +87,7 @@ function secondsUnseen(foliage: VehicleLook['foliage'], range: number, speed = 0
   let sum = 0;
   for (let seed = 1; seed <= 6; seed++) {
     const { sim } = duel('ww2'), bot = field(sim, 'r', 'tiger1', 0, 0, 0), mark = field(sim, 'b', 't34_85', 0, range, 0), brain = new BotBrain('r', 'regular', seed), stand = bot.pos.clone(), facing = bot.quat.clone();
-    mark.look = { foliage, decal: null };
+    mark.look = { foliage, decal: null, paint: null };
     let t = 0;
     for (; t < 60 && !boardOf(sim).spotted.red.has(mark.id); t += TICK) {
       brain.think(sim, TICK);

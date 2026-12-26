@@ -4,9 +4,11 @@ import type { BotFill, LobbyInfo } from '../core/types/lobby.ts';
 import type { Era, MapId, Team, VehicleId } from '../core/types/ids.ts';
 import type { HitReport } from '../core/types/hits.ts';
 import type { Spam } from '../core/types/input.ts';
-import type { VehicleLook } from '../core/types/state.ts';
+import type { Dress, Paints, VehicleLook } from '../core/types/state.ts';
+import type { VehicleDef } from '../core/types/vehicles.ts';
+import { cleanPaints } from '../content/paints.ts';
 import { getDef, roster } from '../content/index.ts';
-import { cleanLook } from '../content/looks.ts';
+import { cleanDress, cleanLook } from '../content/looks.ts';
 import { isMapId } from '../world/maps/list.ts';
 import type { NetStatus } from '../net/client.ts';
 import type { Ballot } from '../net/protocol.ts';
@@ -41,7 +43,8 @@ export interface ClientState {
   callsign: string;
   settings: Settings;
   solo: SoloSetup;
-  look: VehicleLook;
+  look: Dress;
+  paints: Paints;
   loads: Loads;
   escOpen: boolean;
   mouse: MouseState;
@@ -67,6 +70,7 @@ const defaults: ClientState = {
   settings: { master: 0.45, engines: 0.5, combat: 0.8, ui: 0.6, sensitivity: 1, sightSensitivity: 1, invertPitch: false, graphics: { ...preset('high'), preset: 'auto' }, fov: 62, hitcam: true, killCam: true, showFps: false, teamColours: 'standard', tips: true, fullScreen: false, radioVoices: 'all', shake: 1, keys: noChoice(), grasps: {}, reverse: 'nose', cleanWords: true },
   solo: { map: 'valley', era: 'ww2', difficulty: 'regular', own: 10, foes: 10, weather: 'changing', daytime: 'afternoon', countries: true },
   look: { foliage: 0, decal: null },
+  paints: {},
   loads: {},
 };
 const LIMITS: Partial<Record<keyof Settings, readonly [number, number]>> = { master: [0, 1], engines: [0, 1], combat: [0, 1], ui: [0, 1], sensitivity: [0.2, 3], sightSensitivity: [0.2, 3], fov: [50, 90], shake: [0, 1] };
@@ -101,7 +105,7 @@ export function cleanLoads(raw: unknown): Loads {
 function load(): ClientState {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<ClientState>;
-    return { ...defaults, callsign: typeof s.callsign === 'string' ? s.callsign : '', settings: cleanSettings(s.settings), solo: cleanSolo(s.solo), look: cleanLook(s.look, 'ground'), loads: cleanLoads(s.loads) };
+    return { ...defaults, callsign: typeof s.callsign === 'string' ? s.callsign : '', settings: cleanSettings(s.settings), solo: cleanSolo(s.solo), look: cleanDress(s.look, 'ground'), paints: cleanPaints(s.paints, [...roster('ww2'), ...roster('modern')].map((d) => d.id)), loads: cleanLoads(s.loads) };
   } catch { return { ...defaults }; }
 }
 let state = load();
@@ -112,13 +116,14 @@ export const store = {
   set(patch: Partial<ClientState>): void {
     state = { ...state, ...patch };
     if (patch.settings) applyKeys(patch.settings.keys, patch.settings.grasps);
-    if ('callsign' in patch || 'settings' in patch || 'solo' in patch || 'look' in patch || 'loads' in patch) {
-      try { localStorage.setItem(KEY, JSON.stringify({ callsign: state.callsign, settings: state.settings, solo: state.solo, look: state.look, loads: state.loads })); } catch { }
+    if ('callsign' in patch || 'settings' in patch || 'solo' in patch || 'look' in patch || 'paints' in patch || 'loads' in patch) {
+      try { localStorage.setItem(KEY, JSON.stringify({ callsign: state.callsign, settings: state.settings, solo: state.solo, look: state.look, paints: state.paints, loads: state.loads })); } catch { }
     }
     for (const f of subs) f();
   },
   subscribe(f: () => void) { subs.add(f); return () => { subs.delete(f); }; },
 };
+export const lookOf = (def: VehicleDef): VehicleLook => cleanLook({ ...state.look, paint: state.paints[def.id] }, def);
 export const shown = (text: string): string => (state.settings.cleanWords ? hideSwears(text) : text);
 export const waitS = (what: Spam): number => Math.max(0, Math.ceil(((state.waits[what] ?? 0) - performance.now()) / 1000));
 export const startWait = (what: Spam, s: number): void => { store.set({ waits: { ...state.waits, [what]: performance.now() + s * 1000 } }); };

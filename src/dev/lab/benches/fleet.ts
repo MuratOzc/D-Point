@@ -36,7 +36,7 @@ export default async function run({ scene, camera, renderer, params, onFrame }: 
   viewer.scale = 900;
   const cells = asked.map(({ id, get, num }) => {
     setTheatre((get('climate') ?? 'temperate') as Climate);
-    const def = getDef(id), rig = createRig(id, cleanLook({ foliage: num('foliage', 0) as 0, decal: get('art') ?? null }, def.kind));
+    const def = getDef(id), rig = createRig(id, cleanLook({ foliage: num('foliage', 0) as 0, decal: get('art') ?? null }, def));
     scene.add(rig.root);
     const state = {
       id: 1, defId: id, alive: true, pos: new THREE.Vector3(0, def.kind === 'air' ? def.gearHeight : 0, 0), quat: new THREE.Quaternion(), vel: new THREE.Vector3(), stick: new THREE.Vector3(),

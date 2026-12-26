@@ -3,7 +3,7 @@ import { polyNormal } from '../../../content/blueprint.ts';
 import { carve, clip, type Region } from '../../../content/modern/build.ts';
 import type { ArmorPlate } from '../../../core/types/armour.ts';
 import type { V3 } from '../../../core/types/ids.ts';
-import { Assembler, ORIGIN, plateGeometry, turnOr, xf, type MatKey, type PartGeo, type RigGroup } from '../kit.ts';
+import { Assembler, ORIGIN, plateGeometry, RIM, rimOf, turnOr, xf, type MatKey, type PartGeo, type RigGroup } from '../kit.ts';
 import { across, add3, cross3, mid3, Soup, sub3, unit3 } from './soup.ts';
 
 const GLYPHS: Record<string, [number, number][][]> = {
@@ -247,16 +247,18 @@ export class Detailer extends Assembler {
     return this;
   }
   digits(text: string, h: number, mat: MatKey = 'black', stroke = 0.15): this {
-    const adv = 0.86 * h, w = stroke * h;
-    return this.soup(mat, (s) => {
+    const adv = 0.86 * h, draw = (w: number, z: number) => {
+      const s = new Soup();
       [...text].forEach((ch, i) => {
         const x0 = (i - (text.length - 1) / 2) * adv - 0.3 * h, y0 = -0.5 * h;
         for (const line of GLYPHS[ch] ?? []) for (let k = 0; k < line.length - 1; k++) {
           const [a, b] = [line[k], line[k + 1]], dx = (b[0] - a[0]) * h, dy = (b[1] - a[1]) * h, l = Math.hypot(dx, dy), [tx, ty] = [(dx / l) * w * 0.49, (dy / l) * w * 0.49], [ax, ay, bx, by] = [x0 + a[0] * h - tx, y0 + a[1] * h - ty, x0 + b[0] * h + tx, y0 + b[1] * h + ty];
-          s.quad([ax + ty, ay - tx, 0.003], [bx + ty, by - tx, 0.003], [bx - ty, by + tx, 0.003], [ax - ty, ay + tx, 0.003], [0, 0, 1]);
+          s.quad([ax + ty, ay - tx, z], [bx + ty, by - tx, z], [bx - ty, by + tx, z], [ax - ty, ay + tx, z], [0, 0, 1]);
         }
       });
-    });
+      return s.geometry();
+    };
+    return this.add(this.g, mat, draw(stroke * h, 0.003)).add(this.g, 'rim', rimOf(draw(stroke * h + 2 * RIM, 0.0015), mat));
   }
   parts(group: RigGroup = 'hull'): PartGeo { return this.build().get(group) ?? new Map(); }
 }

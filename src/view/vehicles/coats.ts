@@ -4,15 +4,17 @@ import type { Climate } from '../../core/types/ids.ts';
 import type { VehicleState } from '../../core/types/state.ts';
 import type { AirDef, GroundDef, VehicleDef } from '../../core/types/vehicles.ts';
 import { eraIndices } from '../../battle/damage/index.ts';
+import { patternScale } from '../../content/paints.ts';
 import { air } from '../env/air.ts';
-import { skinMaterial } from './air/materials.ts';
+import { markings, skinMaterial } from './air/materials.ts';
 import { axesOf, tornEnd } from './burst.ts';
 import { charState } from './char.ts';
-import { liveryOf } from './livery.ts';
+import { liveryOf, type Livery } from './livery.ts';
 import type { VehicleModel } from './model.ts';
-import { makeMaterials, paintMaterial, type Life } from './paint.ts';
+import { dye, makeMaterials, paintMaterial, type Life } from './paint.ts';
 import { Scars } from './scars.ts';
 import { shadesOf } from './shades.ts';
+import { RIM } from './surfaces.ts';
 
 export type Materials = Record<string, THREE.Material>;
 export type Zone = 'hull' | 'turret' | 'gun' | 'running';
@@ -33,10 +35,10 @@ function commonFor(def: VehicleDef, model: VehicleModel, wreck: boolean) {
   materialCache.set(key, m);
   return m;
 }
-function coat(def: GroundDef, model: VehicleModel, wreck: boolean, zone: Zone, life: Life, seed: THREE.Vector3, spent: THREE.Vector2, climate: Climate, scars: Scars, burns: [THREE.Vector4, THREE.Vector4], charred: THREE.Vector4): THREE.Material {
+function coat(def: GroundDef, model: VehicleModel, wreck: boolean, zone: Zone, life: Life, seed: THREE.Vector3, spent: THREE.Vector2, livery: Livery, scars: Scars, burns: [THREE.Vector4, THREE.Vector4], charred: THREE.Vector4): THREE.Material {
   const ao = shadesOf(def, model), t = def.turret.pivot, g = def.gun.pivot, engine = def.modules.find((x) => x.type === 'engine');
   const m = paintMaterial({
-    ...def.paint, livery: liveryOf(def, climate, model.livery), dirt: def.skis ? 0.22 : def.airscrew ? 0.36 : 0.62, wear: 0.7, life, seed, spent, stains: model.stains, scars: scars.uniforms(zone === 'running'), burns, charred: wreck && model.charred ? charred : undefined,
+    ...def.paint, livery, dirt: def.skis ? 0.22 : def.airscrew ? 0.36 : 0.62, wear: 0.7, life, seed, spent, stains: model.stains, scars: scars.uniforms(zone === 'running'), burns, charred: wreck && model.charred ? charred : undefined,
     ao: wreck && model.charred ? null : zone === 'turret' || zone === 'gun' ? ao.turret : ao.hull, mud: zone === 'running' ? 0.36 : 0,
     origin: zone === 'turret' ? t : zone === 'gun' ? [t[0] + g[0], t[1] + g[1], t[2] + g[2]] : [0, 0, 0],
     engine: engine && engine.group === 'hull' ? [engine.center[0], engine.center[1], engine.center[2], Math.max(engine.size[0], engine.size[2]) * 0.75] : undefined,
@@ -50,6 +52,8 @@ export class Coats {
   readonly spent = new THREE.Vector2();
   readonly scars = new Map<string, Scars>();
   age = 0;
+  private livery: Livery;
+  private colour: string | null;
   private readonly def: VehicleDef;
   private readonly model: VehicleModel;
   private readonly climate: Climate;
@@ -59,17 +63,25 @@ export class Coats {
   private readonly seed = new THREE.Vector3(Math.random() * 31, Math.random() * 31, Math.random() * 31);
   private readonly embers = new THREE.Vector4();
   private readonly singed = new THREE.Vector4();
-  constructor(def: VehicleDef, model: VehicleModel, climate: Climate) {
+  constructor(def: VehicleDef, model: VehicleModel, climate: Climate, paint: string | null = null) {
     this.def = def;
     this.model = model;
     this.climate = climate;
+    this.colour = paint;
+    this.livery = liveryOf(def, climate, model.livery, paint);
+  }
+  repaint(paint: string | null) {
+    if (paint === this.colour) return;
+    this.colour = paint;
+    this.livery = liveryOf(this.def, this.climate, this.model.livery, paint);
+    for (const m of this.made.values()) dye(m.paint, this.livery);
   }
   mats(zone: Coat, wreck: boolean) {
     const common = commonFor(this.def, this.model, wreck), air = this.def.kind === 'air', key = air ? `${wreck}` : `${zone}|${wreck}`;
     let m = this.made.get(key);
     if (!m) {
-      const paint = this.def.kind === 'ground' ? coat(this.def, this.model, wreck, zone.split(':')[0] as Zone, this.life, this.seed, this.spent, this.climate, this.scarsOf(zone), this.burns, zone.includes(':') ? this.singed : this.embers) : skinMaterial(this.def as AirDef, wreck, this.scarsOf(zone).uniforms());
-      this.made.set(key, m = { ...common, paint });
+      const paint = this.def.kind === 'ground' ? coat(this.def, this.model, wreck, zone.split(':')[0] as Zone, this.life, this.seed, this.spent, this.livery, this.scarsOf(zone), this.burns, zone.includes(':') ? this.singed : this.embers) : skinMaterial(this.def as AirDef, wreck, this.scarsOf(zone).uniforms(), this.livery, this.seed);
+      this.made.set(key, m = { ...common, paint, ...(air && !wreck ? { mark: markings((paint.userData.uniforms as { wash: THREE.IUniform }).wash, RIM * patternScale(this.def)) } : null) });
     }
     return m;
   }
@@ -121,5 +133,5 @@ export class Coats {
     this.singed.set(0, 0, 0, 0);
     for (const sc of this.scars.values()) sc.clear();
   }
-  dispose() { for (const m of this.made.values()) m.paint.dispose(); }
+  dispose() { for (const m of this.made.values()) { m.paint.dispose(); if (this.def.kind === 'air') m.mark.dispose(); } }
 }

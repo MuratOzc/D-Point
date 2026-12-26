@@ -19,7 +19,7 @@ The battle stands on held time: it moves only when an order says so, and then as
 Scene
 map <id> [veh=tiger1 at=<place> weather=storm@17.5 era=ww2 bots=0 foes=0 q=low|medium|high|ultra view=chase countries=1]   same map again: a fresh battle in 1 to 2 s; anew=1 builds it again
      countries: 1 as it is played (your side fits veh), or your side: germany allies nato russia
-veh <id> [at=<place> kmh= up= view= foliage=3 decal=]  your vehicle              foe | friend <id> [as=T1 at=<place> up=<m higher>]      others; they stand still, aircraft fly on straight
+veh <id> [at=<place> kmh= up= view= foliage=3 decal= paint=]  your vehicle              foe | friend <id> [as=T1 at=<place> up=<m higher>]      others; they stand still, aircraft fly on straight
 put <me|T1> <place> [kmh=40]                           weather <kind[@hour]>    hour 21
 view chase|sight|binocular|cockpit|bombsight           head <deg right> <deg up> | off  (the pilot's)
 cam <spot> look=<spot> [fov=]                          cam <spot|T1|me> dist=14 dir=160 up=4 [look=<spot>]      cam off

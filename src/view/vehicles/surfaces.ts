@@ -3,7 +3,7 @@ import * as THREE from 'three';
 export type MatKey =
   | 'paint' | 'dark' | 'steel' | 'rubber' | 'glass' | 'canvas' | 'wood' | 'light'
   | 'cast' | 'track' | 'rust' | 'white' | 'black' | 'red' | 'lens' | 'base'
-  | 'grip' | 'weld' | 'tarp' | 'tan' | 'net' | 'coat' | 'lamp' | 'redlamp' | 'zimm' | 'skin' | 'ply' | 'signal' | 'teal' | 'blond' | 'tin' | 'pipe' | 'bright' | 'drab';
+  | 'grip' | 'weld' | 'tarp' | 'tan' | 'net' | 'coat' | 'lamp' | 'redlamp' | 'zimm' | 'skin' | 'ply' | 'signal' | 'teal' | 'blond' | 'tin' | 'pipe' | 'bright' | 'drab' | 'rim';
 
 export const SURFACES: Partial<Record<MatKey, [id: number, color: number, rough: number, metal: number]>> = {
   paint: [0, 0xffffff, 0.75, 0.1], cast: [1, 0xffffff, 0.8, 0.1], dark: [2, 0x191a18, 0.82, 0.25], steel: [3, 0x6a6760, 0.4, 0.9],
@@ -14,6 +14,12 @@ export const SURFACES: Partial<Record<MatKey, [id: number, color: number, rough:
   zimm: [22, 0xffffff, 0.92, 0], skin: [23, 0x7d604d, 0.66, 0], ply: [24, 0xffffff, 0.86, 0], signal: [25, 0x98100b, 0.5, 0], teal: [26, 0x46635c, 0.55, 0.1], blond: [27, 0x957343, 0.5, 0], tin: [28, 0xffffff, 0.66, 0.1], pipe: [29, 0x3d2519, 0.5, 0.35], bright: [30, 0x7d7a73, 0.4, 0.75], drab: [31, 0x4a473c, 0.62, 0.2],
 };
 export const PAINTED: ReadonlySet<number> = new Set([0, 1, 13, 14, 15, 22, 24, 28]);
+export const RIM = 0.018;
+/** The paint shader folds away whatever has an edge of -1 unless a paint is chosen. */
+export function rimOf(g: THREE.BufferGeometry, sign: MatKey): THREE.BufferGeometry {
+  const n = g.getAttribute('position').count, fill = (v: number) => new THREE.BufferAttribute(new Float32Array(n).fill(v), 1);
+  return g.setAttribute('edge', fill(-1)).setAttribute('surf', fill(SURFACES[sign === 'white' ? 'black' : 'white']![0] + 0.2));
+}
 export const surfaceTable = () => {
   const rows = Object.values(SURFACES).sort((a, b) => a[0] - b[0]).map((s) => { const c = new THREE.Color(s[1]); return [c.r, c.g, c.b, s[2], s[3]].map((v) => v.toFixed(4)); });
   return `const vec3 SC[${rows.length}]=vec3[${rows.length}](${rows.map((r) => `vec3(${r.slice(0, 3).join()})`).join()});

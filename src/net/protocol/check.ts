@@ -76,7 +76,7 @@ export function parseClientMsg(raw: string): ClientMsg | null {
       const point = o.point === 'air' || o.point === 'runway' ? o.point : int(o.point, 0, 2);
       const ammo = Array.isArray(o.ammo) && o.ammo.length <= 8 ? o.ammo.map((n) => int(n, 0, 1e5)) : undefined;
       if (point === null || (o.ammo !== undefined && !ammo) || ammo?.includes(null)) return null;
-      return { t: 'spawn', req, def: m.def as VehicleId, opts: { point, ...(ammo ? { ammo: ammo as number[] } : {}), ...(o.stores === 'guns' ? { stores: 'guns' } : {}), ...(o.nuke === true ? { nuke: true } : {}), ...(o.look ? { look: cleanLook(o.look, getDef(m.def as VehicleId).kind) } : {}) } };
+      return { t: 'spawn', req, def: m.def as VehicleId, opts: { point, ...(ammo ? { ammo: ammo as number[] } : {}), ...(o.stores === 'guns' ? { stores: 'guns' } : {}), ...(o.nuke === true ? { nuke: true } : {}), ...(o.look ? { look: cleanLook(o.look, getDef(m.def as VehicleId)) } : {}) } };
     }
     case 'act': { const a = parseAction(m.a); return a && { t: 'act', a }; }
     case 'crush': {

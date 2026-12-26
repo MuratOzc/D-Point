@@ -26,6 +26,6 @@ export async function autoplay(p: URLSearchParams, { battle, picture, launch, li
   station.startView = p.get('view') as ViewMode | null;
   const s = battle.session!;
   s.world.players.get(s.localPlayerId)!.sp = 3000;
-  const err = life.spawn(veh, { point: startsForward(getDef(veh)) ? Number(p.get('point') ?? 1) : 'air', look: cleanLook({ foliage: p.get('foliage'), decal: p.get('decal') }, getDef(veh).kind) });
+  const err = life.spawn(veh, { point: startsForward(getDef(veh)) ? Number(p.get('point') ?? 1) : 'air', look: cleanLook({ foliage: p.get('foliage'), decal: p.get('decal'), paint: p.get('paint') }, getDef(veh)) });
   if (err) console.warn(`[auto] ${err}`);
 }

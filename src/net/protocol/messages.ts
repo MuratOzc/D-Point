@@ -8,7 +8,7 @@ import type { BotTask } from '../../battle/bots/index.ts';
 import type { Wish } from '../sides.ts';
 import type { PoseArray } from './pose.ts';
 
-export const PROTOCOL = 14;
+export const PROTOCOL = 15;
 export const SNAP_HZ = 30;
 export const INPUT_HZ = 30;
 export const RESUME_S = 30;
@@ -76,7 +76,7 @@ export interface StatWire {
 }
 export interface VehicleWire {
   id: number; slot: number; def: VehicleId; player: string; name: string; team: Team; born: number; gear: boolean; flaps?: [at: number, set: FlapSetting];
-  look?: [number, string | null];
+  look?: [foliage: number, decal: string | null, paint: string | null];
   pose: PoseArray;
   stat: StatWire;
   wheel?: { throttle: number; steer: number; brake: boolean; aim: V3; lagS: number };

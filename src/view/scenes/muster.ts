@@ -18,14 +18,14 @@ export type MusterFocus = 'whole' | 'art' | 'racks';
 export interface MusterWish { id: VehicleId; look: VehicleLook; team: Team; point: SpawnOptions['point']; mix: Mix | null; stores?: 'guns' | 'full'; }
 interface Stage { scene: THREE.Scene; map: BattleMap; sun: THREE.Vector3; adopt: (o: THREE.Object3D) => void; destroyed: ReadonlySet<number>; }
 interface Spot { x: number; z: number; yaw: number; side: 1 | -1; }
-interface Unit { def: VehicleDef; rig: VehicleRig | null; state: VehicleState; racks: RackView | null; flying: boolean; side: 1 | -1; half: THREE.Vector3; centre: THREE.Vector3; look: string; age: number; anchors: Anchors; anchorsFor: string; }
+interface Unit { def: VehicleDef; rig: VehicleRig | null; state: VehicleState; racks: RackView | null; flying: boolean; side: 1 | -1; half: THREE.Vector3; centre: THREE.Vector3; look: string; paint: string | null; age: number; anchors: Anchors; anchorsFor: string; }
 
 const FOV = 38, CORNER = 0.66, ORBIT_M = 3400, FLY_M = 640, SEARCH_M = [38, 52, 68, 86, 108, 135, 0];
 const SHOT = {
   whole: { turn: CORNER, pitch: 0.12, zoom: 0.86 }, art: { turn: 1.36, pitch: 0.09, zoom: 0.74 }, racks: { turn: 1.02, pitch: 0.34, zoom: 0.72 },
 };
 const SKIN = 4 / 3;
-interface Film { id: VehicleId; w: number; h: number; buffer: WebGLBuffer; fence: WebGLSync; }
+interface Film { id: string; w: number; h: number; buffer: WebGLBuffer; fence: WebGLSync; }
 const UP = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3(), _q = new THREE.Quaternion();
 const props: MapProp[] = [];
@@ -72,7 +72,8 @@ function findSpot({ map, sun, destroyed }: Stage, at: { x: number; z: number; ya
   return best ?? { x: at.x, z: at.z, yaw: at.yaw, side: 1 };
 }
 
-function unitOf(def: VehicleDef): Omit<Unit, 'rig' | 'state' | 'racks' | 'look'> {
+const skinKey = (u: Unit) => `${u.def.id}|${u.paint ?? ''}`;
+function unitOf(def: VehicleDef): Omit<Unit, 'rig' | 'state' | 'racks' | 'look' | 'paint'> {
   const g = def.kind === 'ground' ? def : null, nose = g ? Math.max(def.dims[2] / 2, g.turret.pivot[2] + g.gun.pivot[2] + g.gun.barrelLength) : def.dims[2] / 2;
   return {
     def, flying: false, side: 1, age: 0, anchors: anchorsOf(def, 1, 'full'), anchorsFor: '',
@@ -146,7 +147,7 @@ export class Muster {
     if (u && !u.rig && u.state.id === v.id) { u.state = v; return; }
     this.drop();
     this.cut = true;
-    this.unit = { ...unitOf(getDef(v.defId)), rig: null, state: v, racks: null, look: '' };
+    this.unit = { ...unitOf(getDef(v.defId)), rig: null, state: v, racks: null, look: '', paint: null };
   }
   focus(f: MusterFocus) {
     if (f === this.focused) return;
@@ -164,12 +165,12 @@ export class Muster {
     return off < 0.4 || away.dot(_b.copy(cam.position).sub(u.state.pos).setY(0).normalize()) / off > -0.2;
   }
 
-  get skin(): string { return this.unit && this.skins.get(this.unit.def.id) || ''; }
+  get skin(): string { return this.unit && this.skins.get(skinKey(this.unit)) || ''; }
   photograph(renderer: THREE.WebGLRenderer, cam: THREE.PerspectiveCamera) {
     const gl = renderer.getContext() as WebGL2RenderingContext;
     if (this.film) { this.develop(gl, this.film); return; }
     const u = this.unit, tall = u?.anchors.look.tall ?? 0.6, from = renderer.domElement;
-    if (!u?.rig || u.age < 0.6 || this.focused !== 'whole' || this.skins.has(u.def.id) || !this.anchor('look', cam, _n)) return;
+    if (!u?.rig || u.age < 0.6 || this.focused !== 'whole' || this.skins.has(skinKey(u)) || !this.anchor('look', cam, _n)) return;
     const y = _n.y, top = _a.copy(_n).setY(y + tall * 0.4).project(cam).y, low = _b.copy(_n).setY(y - tall * 0.4).project(cam).y, x = _n.project(cam).x;
     const h = Math.floor(((top - low) / 2) * from.height), w = Math.floor(h * SKIN), left = Math.round((x * 0.5 + 0.5) * from.width - w / 2), up = Math.round((low * 0.5 + 0.5) * from.height);
     if (h < 8 || left < 0 || up < 0 || left + w > from.width || up + h > from.height) return;
@@ -179,7 +180,7 @@ export class Muster {
     gl.bufferData(gl.PIXEL_PACK_BUFFER, w * h * 4, gl.STREAM_READ);
     gl.readPixels(left, up, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0);
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-    this.film = { id: u.def.id, w, h, buffer, fence: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)! };
+    this.film = { id: skinKey(u), w, h, buffer, fence: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)! };
     gl.flush();
   }
   private develop(gl: WebGL2RenderingContext, { id, w, h, buffer, fence }: Film) {
@@ -211,10 +212,11 @@ export class Muster {
       s.scene.add(rig.root);
       const racks = g ? new RackView(g) : null;
       if (racks) s.scene.add(racks.hull);
-      this.unit = { ...unitOf(def), rig, state: stillState(def), racks, look };
+      this.unit = { ...unitOf(def), rig, state: stillState(def), racks, look, paint: w.look.paint };
       this.lit = 0;
     } else if (this.unit.look !== look) {
       this.unit.look = look;
+      this.unit.paint = w.look.paint;
       if (this.unit.rig.setLook(w.look)) s.adopt(this.unit.rig.root);
     }
     if (w.mix) this.unit.racks?.set(w.mix);

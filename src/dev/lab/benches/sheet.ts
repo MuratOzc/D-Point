@@ -34,7 +34,7 @@ export default async function run({ scene, camera, renderer, params, onFrame }: 
   const cars = await Promise.all((params.get('id') ?? 'm1a2').split(',').map(async (name) => {
     const id = name as VehicleId, def = getDef(id);
     const group = def.kind === 'air' ? (await import('../../../view/vehicles/air/index.ts')).AIR_MODELS : def.era === 'ww2' ? (await import('../../../view/vehicles/ww2/index.ts')).WW2_MODELS : (await import('../../../view/vehicles/modern/index.ts')).MODERN_MODELS;
-    const model = (group as Partial<Record<VehicleId, ModelBuilder>>)[id]!(def), rig = new Rig(def, model, cleanLook({ foliage: num('foliage', 0), decal: params.get('decal') }, def.kind));
+    const model = (group as Partial<Record<VehicleId, ModelBuilder>>)[id]!(def), rig = new Rig(def, model, cleanLook({ foliage: num('foliage', 0), decal: params.get('decal') }, def));
     const state = {
       id: 1, defId: id, alive: true, pos: new THREE.Vector3(0, def.kind === 'air' ? def.gearHeight : 0, 0), quat: new THREE.Quaternion(), vel: new THREE.Vector3(), stick: new THREE.Vector3(),
       turretYaw: (num('turret', 0) * Math.PI) / 180, gunPitch: (num('gun', 0) * Math.PI) / 180, trackL: 0, trackR: 0, throttle: 0, fire: 0, afterburner: false, gearDown: true,

@@ -95,7 +95,7 @@ export class Scene {
   }
 
   readonly orders: Orders = {
-    map: { opts: 'seed era countries veh at dist dir up kmh view point foliage decal weather bots foes level q anew sleds', run: ([id = ''], o) => this.load(id, o) },
+    map: { opts: 'seed era countries veh at dist dir up kmh view point foliage decal paint weather bots foes level q anew sleds', run: ([id = ''], o) => this.load(id, o) },
     weather: { opts: '', run: ([text = 'fair@14']) => this.weather(text) },
     hour: { opts: '', run: ([h = '14']) => this.weather(`${this.held.solo.world.weather.kind}@${h}`) },
     near: { opts: 'r at n', run: (args, o) => this.near(args, o) },

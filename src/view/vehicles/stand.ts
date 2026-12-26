@@ -122,6 +122,7 @@ export function stand(def: VehicleDef, model: VehicleModel): Stand {
   };
   const add = (g: RigGroup, parts: PartGeo | undefined, at?: THREE.Matrix4): void => parts?.forEach((geo, key) => {
     const body = g === 'barrel' ? 'gun' : g, src = shape(geo, 1), mat = key as string;
+    if (mat === 'rim') return;
     if (def.kind === 'ground') put(body, 'paint', { geo: src, at, surf: mat === 'glass' ? LENS : mat === 'light' ? WHITE : undefined });
     else if (mat === 'clear') put(body, 'decal', { geo: src, at, color: [0.05, 0.07, 0.08, 0] });
     else if (mat === 'paint' || mat === 'decal' || mat === 'mark') put(body, mat, { geo: src, at });

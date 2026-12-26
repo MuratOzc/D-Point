@@ -6,18 +6,18 @@ import type { GroundDef, VehicleDef } from '../../core/types/vehicles.ts';
 import type { PlayerState } from '../../core/types/state.ts';
 import type { SpawnOptions } from '../../core/types/input.ts';
 import { enlisted, getDef, nukeCarrier, startsForward } from '../../content/index.ts';
-import { DECALS, FOLIAGE_NAMES, cleanLook, decalUrl, portraitUrl } from '../../content/looks.ts';
+import { DECALS, FOLIAGE_NAMES, decalUrl, portraitUrl } from '../../content/looks.ts';
 import { TIP_COLOUR } from '../../view/scenes/rackColours.ts';
 import { fullMix, lightMix, total, type Mix } from '../../battle/ammo.ts';
 import type { Game } from '../../play/Game.ts';
-import { shown, store } from '../../play/store.ts';
+import { lookOf, shown, store } from '../../play/store.ts';
 import { mainGun, roomFor, spawnCost, spawnError } from '../../battle/match/index.ts';
 import { liveryOf } from '../../view/vehicles/livery.ts';
 import { penAt } from '../../battle/ballistics.ts';
 import { sidesOpenS } from '../../battle/match/seats.ts';
 import { freeRoam } from '../../battle/match/size.ts';
 import { DeployMap, MapPiece, metres, pointName, siteWays, type Point } from './DeployMap.tsx';
-import { Bushes, Pictures } from '../garage/Look.tsx';
+import { Bushes, Coats, Pictures } from '../garage/Look.tsx';
 import { Btn, copyText, uiSound, useEscape, useStore, useTick } from '../parts.tsx';
 import { Callouts } from './Callouts.tsx';
 import { CARD, Cards, type Card } from './Cards.tsx';
@@ -76,7 +76,7 @@ function Desk({ game }: { game: Game }) {
   const [id, setId] = useState<VehicleId>(() => { const last = favourite.last[group], fav = last && list.some((d) => d.id === last) ? last : null; return fav && afford(getDef(fav)) ? fav : list.filter((d) => d.kind === 'ground' && afford(d)).sort((a, b) => Number(a.cls === 'td') - Number(b.cls === 'td') || b.cost - a.cost)[0]?.id ?? fav ?? list[0].id; });
   const [spot, setSpot] = useState<Point>(favourite.ground), [nuke, setNuke] = useState(false), [error, setError] = useState<string | null>(null), [step, setStep] = useState<Step>('vehicle'), [close, setClose] = useState(true), [peek, setPeek] = useState<VehicleId | null>(null), [fresh, setFresh] = useState(false), offers = fresh || session?.mode !== 'online' ? null : (session as NetSession).offers;
   const def = getDef(nuke ? nukeCarrier(world, team) : id), air = def.kind === 'air', aloft = !startsForward(def), point = aloft ? (nuke ? 'air' : typeof spot === 'string' ? spot : favourite.air) : typeof spot === 'number' ? spot : favourite.ground;
-  const mix = mixOf(def), stores = storesOf(def), worn = cleanLook(look, def.kind), { muster } = game, editing = step === 'look' || step === 'load', report = !!feeds.ownDeath;
+  const mix = mixOf(def), stores = storesOf(def), worn = lookOf(def), { muster } = game, editing = step === 'look' || step === 'load', report = !!feeds.ownDeath;
   const back = () => { uiSound('back'); setStep('vehicle'); };
   useEscape(() => { if (step === 'vehicle') store.set({ escOpen: !store.get().escOpen }); else back(); });
   useEffect(() => { if (typeof spot === 'number') favourite.ground = spot; else favourite.air = spot; }, [spot]);
@@ -122,7 +122,7 @@ function Desk({ game }: { game: Game }) {
   const sides = step === 'team' && <Editor step="team" title={lobby ? shown(lobby.name) : 'Your side'} onBack={back}><Sides game={game} session={session} />{lobby && <Invite link={lobby.invite} />}</Editor>;
   if (offers) return <main className="deploy"><TakeOver key={me.team} game={game} session={session as NetSession} me={me} offers={offers} go={go} foot={foot} editor={sides} onNew={() => { setStep('vehicle'); setFresh(true); }} /></main>;
 
-  const opts: SpawnOptions = { point, look, ...(mix && { ammo: mix }), ...(air && !nuke && { stores }), ...(nuke && { nuke: true }) }, wait = w.phase === 'ended' ? 0 : Math.max(0, me.respawnAt - w.time), why = spawnError(w, session.map, me.id, def.id, opts), cost = spawnCost(def, opts, me);
+  const opts: SpawnOptions = { point, look: worn, ...(mix && { ammo: mix }), ...(air && !nuke && { stores }), ...(nuke && { nuke: true }) }, wait = w.phase === 'ended' ? 0 : Math.max(0, me.respawnAt - w.time), why = spawnError(w, session.map, me.id, def.id, opts), cost = spawnCost(def, opts, me);
   const deploy = () => {
     const e = game.spawn(def.id, opts);
     setError(e);
@@ -138,7 +138,7 @@ function Desk({ game }: { game: Game }) {
   const open = (s: Step) => { opened.cards.add(s); setPeek(null); setStep(s); };
   openRef.current = open;
   const who = DECALS.find((d) => d.id === look.decal), at = typeof point === 'number' ? session.map.spawns[me.team].ground[point] : undefined, sites = at ? siteWays(session, at) : [];
-  const plainPaint = `#${liveryOf(def, session.map.climate).base.toString(16).padStart(6, '0')}`, paint = { background: muster.skin ? `url(${muster.skin}) center / cover ${plainPaint}` : plainPaint };
+  const plainPaint = `#${liveryOf(def, session.map.climate, undefined, worn.paint).base.toString(16).padStart(6, '0')}`, paint = { background: muster.skin ? `url(${muster.skin}) center / cover ${plainPaint}` : plainPaint };
   const foes = at ? feeds.notes.filter((n) => n.foe).map((n) => Math.hypot(n.x - at.x, n.z - at.z)).filter((m) => m < SEEN_M) : [];
   const pick = (v: VehicleId) => { favourite.last[group] = v; setNuke(false); setError(null); setId(v); };
   const loadName = air ? 'Load' : 'Ammunition', spawnName = aloft ? 'Start' : 'Spawn', weak = !!mix && def.kind === 'ground' && weakLoad(def, mix), heavy = def.kind === 'air' ? def.weapons.filter((x) => (nuke ? x.kind === 'nuke' : stores === 'full' && x.mount === 'pylon') || (stores === 'guns' && x.mount !== 'pylon')) : [];
@@ -161,7 +161,7 @@ function Desk({ game }: { game: Game }) {
       {sides}
       {step !== 'vehicle' && step !== 'team' && (
         <Editor step={step} title={titleOf[step]} onBack={back} key={step}>
-            {step === 'look' && <div className="dress" style={{ '--paint': paint.background } as CSSProperties}>{!air && <Bushes online={session.mode === 'online'} onPick={() => setClose(false)} />}<Pictures onPick={() => setClose(true)} /></div>}
+            {step === 'look' && <div className="dress" style={{ '--paint': paint.background } as CSSProperties}>{!air && <Bushes online={session.mode === 'online'} onPick={() => setClose(false)} />}<Coats def={def} onPick={() => setClose(false)} /><Pictures onPick={() => setClose(true)} /></div>}
             {step === 'load' && <LoadStep def={def} me={me} point={point} nuke={nuke} />}
             {step === 'spawn' && (
               <>

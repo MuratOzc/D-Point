@@ -24,7 +24,7 @@ export default async function run({ scene, camera, renderer, params, onFrame }: 
   const floor = new THREE.Mesh(new THREE.CircleGeometry(80, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6f6a5e, roughness: 1 }));
   floor.receiveShadow = true;
   scene.add(sun, floor);
-  const rig = createRig(id, cleanLook({ foliage: num('foliage', 0), decal: params.get('decal') }, def.kind));
+  const rig = createRig(id, cleanLook({ foliage: num('foliage', 0), decal: params.get('decal'), paint: params.get('paint') }, def));
   scene.add(rig.root);
   const state = {
     id: 1, defId: id, alive: true, pos: new THREE.Vector3(0, def.kind === 'air' ? def.gearHeight : 0, 0), quat: new THREE.Quaternion(), vel: new THREE.Vector3(), stick: new THREE.Vector3(num('sx', 0), num('sy', 0), num('sz', 0)),

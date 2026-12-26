@@ -88,7 +88,7 @@ export class Fleet {
     for (const [kind, wreck] of [['ground', false], ['air', false], ['ground', true], ['air', true]] as const) {
       const d = list.find((x) => x.kind === kind);
       if (!d) continue;
-      const r = createRig(d.id, { foliage: kind === 'ground' ? 3 : 0, decal: DECALS[0].id });
+      const r = createRig(d.id, { foliage: kind === 'ground' ? 3 : 0, decal: DECALS[0].id, paint: null });
       if (wreck) r.setWreck('crew');
       this.adopt(r.root);
       this.spares.push(r);

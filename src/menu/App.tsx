@@ -27,7 +27,7 @@ const FRAMING: Record<string, { yaw: number; pitch: number; zoom: number; x: num
 };
 
 function Backdrop({ id, page, onReady }: { id: VehicleId; page: string; onReady: (h: Hangar | null) => void }) {
-  const { look, solo } = useStore(), [built, setBuilt] = useState(false), canvas = useRef<HTMLCanvasElement>(null), hangar = useRef<Hangar | null>(null), frame = useRef(FRAMING.menu);
+  const { look, paints, solo } = useStore(), [built, setBuilt] = useState(false), canvas = useRef<HTMLCanvasElement>(null), hangar = useRef<Hangar | null>(null), frame = useRef(FRAMING.menu);
   useEffect(() => {
     const h = new Hangar(canvas.current!);
     hangar.current = h;
@@ -36,7 +36,7 @@ function Backdrop({ id, page, onReady }: { id: VehicleId; page: string; onReady:
     onReady(h);
     return () => { h.stop(); h.dispose(); hangar.current = null; onReady(null); };
   }, [onReady]);
-  useEffect(() => { hangar.current?.setLook(look); }, [look]);
+  useEffect(() => { hangar.current?.setLook(look, paints); }, [look, paints]);
   useEffect(() => { hangar.current?.show(fielded(id, mapInfo(solo.map).climate)); }, [id, solo.map]);
   useEffect(() => {
     const h = hangar.current;

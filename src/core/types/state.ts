@@ -19,10 +19,12 @@ export interface Tow { otherId: number; mine: V3; theirs: V3; lengthM: number; }
 export type FlapSetting = 0 | 1 | 2 | 3;
 export type RepairKind = 'none' | 'repair' | 'extinguish' | 'crew';
 
-export interface VehicleLook {
+export interface Dress {
   foliage: 0 | 1 | 2 | 3;
   decal: string | null;
 }
+export interface VehicleLook extends Dress { paint: string | null; }
+export type Paints = Partial<Record<VehicleId, string>>;
 export interface VehicleState {
   id: number;
   defId: VehicleId;

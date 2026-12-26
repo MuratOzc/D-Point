@@ -98,11 +98,15 @@ test('every ground vehicle has paint for every climate, and snow brings whitewas
 });
 
 test('a vehicle on show keeps the paint it asked for, whatever the last battle was', () => {
-  const def = getDef('tiger1') as GroundDef, washed = (r: Rig) => { let w = -1; r.root.traverse((o) => { const u = ((o as THREE.Mesh).material as THREE.Material | undefined)?.userData.uniforms as { wash?: { value: number } } | undefined; if (u?.wash) w = Math.max(w, u.wash.value); }); return w; };
+  const def = getDef('tiger1') as GroundDef, washed = (r: Rig) => { let w = -1; r.root.traverse((o) => { const u = ((o as THREE.Mesh).material as THREE.Material | undefined)?.userData.uniforms as { wash?: { value: THREE.Vector3 } } | undefined; if (u?.wash) w = Math.max(w, u.wash.value.x); }); return w; };
   setTheatre('snow');
   const battle = new Rig(def, getModel('tiger1')), show = new Rig(def, getModel('tiger1'), undefined, 'temperate');
   setTheatre('temperate');
   assert.ok(washed(battle) > 0.5);
+  assert.equal(washed(show), 0);
+  show.reset({ foliage: 0, decal: null, paint: 'whitewash' });
+  assert.ok(washed(show) > 0);
+  show.reset();
   assert.equal(washed(show), 0);
   battle.dispose();
   show.dispose();

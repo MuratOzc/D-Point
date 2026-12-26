@@ -3,7 +3,8 @@ import { DEG, smooth } from '../../core/math.ts';
 import type { ShellDef } from '../../core/types/weapons.ts';
 import type { V3, VehicleId } from '../../core/types/ids.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
-import type { VehicleLook } from '../../core/types/state.ts';
+import type { Dress, Paints } from '../../core/types/state.ts';
+import { cleanLook } from '../../content/looks.ts';
 import { getDef, roster } from '../../content/index.ts';
 import { probeArmor } from '../../battle/damage/index.ts';
 import { air } from '../env/air.ts';
@@ -74,7 +75,8 @@ export class Hangar {
   private clock = 0;
   private readonly goal: { id: VehicleId | null; mode: HangarMode } = { id: null, mode: 'showcase' };
   private wait = 0;
-  private wear: VehicleLook = { foliage: 0, decal: null };
+  private wear: Dress = { foliage: 0, decal: null };
+  private paints: Paints = {};
   private ticket = 0;
   private pending = '';
   private next: Stage | null = null;
@@ -137,14 +139,16 @@ export class Hangar {
     this.wait = 2;
   }
   setMode(m: HangarMode) { this.goal.mode = m; }
-  setLook(look: VehicleLook) {
+  setLook(look: Dress, paints = this.paints) {
     this.wear = look;
+    this.paints = paints;
     if (this.piece) void inTurn(() => this.dress(this.piece));
   }
   private async dress(piece: Showpiece | null) {
     if (this.wear.foliage) await loadLeaves();
-    if (piece) await recall(piece.pictures(this.wear));
-    if (!piece?.setLook(this.wear)) return;
+    if (!piece) return;
+    await recall(piece.pictures(this.wear));
+    if (!piece.setLook(cleanLook({ ...this.wear, paint: this.paints[piece.def.id] }, piece.def))) return;
     if (piece === this.piece && this.hall) await this.finish.ready(this.hall.scene, this.camera, piece.rig.root);
     piece.reveal();
     if (piece === this.piece) this.hall?.reshade();

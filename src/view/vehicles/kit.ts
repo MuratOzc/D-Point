@@ -9,7 +9,7 @@ import { SURFACES, toneOf, type MatKey } from './surfaces.ts';
 export type { AnimatedNode, Contact, ModelBuilder, MovingParts, PartGeo, RigGroup, RunningGear, VehicleModel, VehicleRig, WheelSpot } from './model.ts';
 export { makeMaterials, paintMaterial, thermalUniform, type Life, type PaintOptions, type Stain } from './paint.ts';
 export { bakeAO, type AOVolume } from './shadebake.ts';
-export { PAINTED, type MatKey } from './surfaces.ts';
+export { PAINTED, RIM, rimOf, type MatKey } from './surfaces.ts';
 
 export const ORIGIN: V3 = [0, 0, 0];
 export const turnOr = <T extends number | (() => void)>(turn: V3 | T, next?: T): [V3, T] => (typeof turn === 'object' ? [turn, next!] : [ORIGIN, turn]);

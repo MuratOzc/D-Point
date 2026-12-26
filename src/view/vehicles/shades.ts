@@ -9,7 +9,7 @@ export interface Shades { hull: AOVolume; turret: AOVolume; }
 
 export function bakeShades(def: GroundDef, model: VehicleModel): Shades {
   const move = (p: V3) => new THREE.Matrix4().makeTranslation(...p);
-  const list = (parts: PartGeo | undefined, m?: THREE.Matrix4): { geo: THREE.BufferGeometry; m?: THREE.Matrix4 }[] => [...(parts?.values() ?? [])].map((geo) => ({ geo, m }));
+  const list = (parts: PartGeo | undefined, m?: THREE.Matrix4): { geo: THREE.BufferGeometry; m?: THREE.Matrix4 }[] => [...(parts ?? [])].filter(([mat]) => mat !== 'rim').map(([, geo]) => ({ geo, m }));
   const hull = list(model.groups.get('hull'));
   const run = model.running;
   if (run) {

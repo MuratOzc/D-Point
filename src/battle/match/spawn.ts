@@ -115,7 +115,7 @@ export function deploy(c: Core, playerId: string, defId: VehicleId, opts: SpawnO
   const ammoCap = loadout(def, opts), first = ammoCap.map((q) => Math.max(0, q.findIndex((k) => k > 0)));
   const stores = def.weapons.findIndex((k, i) => isStore(k) && ammoCap[i].some((q) => q > 0));
   const v: VehicleState = {
-    id, defId: id0, look: cleanLook(opts.look, def.kind), playerId, name: p.name, bot: p.bot, team: p.team, alive: true, bornAt: now, diedAt: 0, deathCause: null,
+    id, defId: id0, look: cleanLook(opts.look, def), playerId, name: p.name, bot: p.bot, team: p.team, alive: true, bornAt: now, diedAt: 0, deathCause: null,
     pos, quat, vel, angVel: new Vector3(), turretYaw: 0, gunPitch: 0, trackL: 0, trackR: 0, rpm: air && def.rotor ? 0 : 0.2, gear: 1, grounded: parked, spread: 0.5,
     throttle: parked ? 0 : 0.9, afterburner: false, gLoad: 1, aoa: 0, stick: new Vector3(), gearDown: air && parked, gEffect: 0, flares: air ? def.flares : 0, ...(air ? { fuel: 1 } : {}), ...(!air || !def.flaps ? {} : runway ? readyFlaps(def) : { flaps: 0, flapsSet: 0 as const }),
     weapons: def.weapons.map((k, i) => ({

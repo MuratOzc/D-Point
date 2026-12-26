@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { VehicleId } from '../../core/types/ids.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
-import type { VehicleLook, VehicleState } from '../../core/types/state.ts';
+import type { Dress, VehicleLook, VehicleState } from '../../core/types/state.ts';
 import { getDef } from '../../content/index.ts';
 import { airMarks, airSkin } from '../vehicles/air/skins.ts';
 import { createRig, getModel } from '../vehicles/index.ts';
@@ -13,6 +13,7 @@ import { sheets } from '../men/stock.ts';
 import { skinMap } from '../vehicles/skin.ts';
 import { stillState } from './subject.ts';
 
+const SHARED = ['cA', 'cB', 'cC', 'cW', 'camo', 'share', 'wash', 'seed', 'wide'];
 /** A vehicle parked for display, painted with materials of its own so the battle renderer's shadow set-up never reaches it. */
 export class Showpiece {
   readonly def: VehicleDef;
@@ -42,7 +43,11 @@ export class Showpiece {
     const fresh: Record<string, THREE.Material> = { ...makeMaterials({ ...def.paint, dirt: air ? 0.08 : 0.5, wear: air ? 0.25 : 0.7 }), ...getModel(def.id).materials?.(def, false) };
     const own = (key: string, was: THREE.Material): THREE.Material => {
       const u = was.userData.uniforms as Record<string, THREE.IUniform> | undefined;
-      if (air || !u?.cA || !(was instanceof THREE.MeshStandardMaterial)) return fresh[key] ?? fresh.paint;
+      if (air || !u?.cA || !(was instanceof THREE.MeshStandardMaterial)) {
+        const m = fresh[key] ?? fresh.paint, mine = m.userData.uniforms as Record<string, THREE.IUniform> | undefined;
+        if (u && mine) for (const k of SHARED) if (u[k] && mine[k]) mine[k].value = u[k].value;
+        return m;
+      }
       const m = paintMaterial({ base: 0, camo: [0, 0], roughness: was.roughness, metal: was.metalness }), mine = m.userData.uniforms as Record<string, THREE.IUniform>;
       for (const [k, v] of Object.entries(u)) if (mine[k]) mine[k].value = v.value;
       return m;
@@ -58,7 +63,7 @@ export class Showpiece {
       if (m.transparent) o.castShadow = false;
     });
   }
-  pictures(look: VehicleLook): THREE.Texture[] {
+  pictures(look: Dress): THREE.Texture[] {
     const { def } = this, list: THREE.Texture[] = [skinMap.value, ...Object.values(sheets).map((s) => s.value)];
     if (def.kind === 'air') { const { skin, form } = airSkin(def.id); list.push(skin.value, form.value, airMarks().value); }
     if (look.foliage) list.push(sheet);
@@ -67,7 +72,7 @@ export class Showpiece {
   }
   setLook(look: VehicleLook) {
     const key = `${look.foliage}|${look.decal}`;
-    if (key === this.wears) return false;
+    if (key === this.wears) return this.rig.setLook(look);
     this.wears = key;
     this.rig.setLook(look, true);
     this.show(false);

@@ -1,7 +1,7 @@
 import type { ShellType } from '../../../core/types/weapons.ts';
 import type { VehicleId } from '../../../core/types/ids.ts';
 import { getDef } from '../../../content/index.ts';
-import { cleanLook } from '../../../content/looks.ts';
+import { cleanDress } from '../../../content/looks.ts';
 import { Hangar, type HangarMode } from '../../../view/scenes/hangar.ts';
 import { gpu } from '../../../view/xray/gpu.ts';
 import type { Bench } from '../main.ts';
@@ -17,7 +17,7 @@ export default async function run({ params, canvas }: Bench): Promise<void> {
   hangar.onPick = (p) => { console.log('[lab] pick', JSON.stringify(p)); };
   if (params.has('perf')) new PerformanceObserver((l) => { for (const e of l.getEntries()) console.log(`[lab] long task ${e.duration.toFixed(0)} ms at ${e.startTime.toFixed(0)}`); }).observe({ entryTypes: ['longtask'] });
   const t0 = performance.now(), ready = new Promise<void>((done) => { hangar.onReady = (id) => { console.log(`[lab] ${id} ready after ${(performance.now() - t0).toFixed(0)} ms`); done(); }; });
-  hangar.setLook(cleanLook({ foliage: params.get('foliage'), decal: params.get('decal') }, 'ground'));
+  hangar.setLook(cleanDress({ foliage: params.get('foliage'), decal: params.get('decal') }, 'ground'));
   hangar.show((params.get('id') ?? 'tiger1') as VehicleId);
   hangar.setMode((params.get('mode') ?? 'showcase') as HangarMode);
   if (params.get('measure') === 'effective') hangar.setMeasure('effective');
@@ -32,7 +32,7 @@ export default async function run({ params, canvas }: Bench): Promise<void> {
   console.log('[lab] legend', JSON.stringify(hangar.getLegend()));
   const after = params.get('then')?.split(',') ?? [];
   after.forEach((x, i) => { setTimeout(() => { if (['showcase', 'armor', 'xray', 'protection'].includes(x)) hangar.setMode(x as HangarMode); else hangar.show(x as VehicleId); }, 1500 * (i + 1)); });
-  (params.get('wear')?.split(',') ?? []).forEach((x, i) => { const [foliage, decal] = x.split('.'); setTimeout(() => { hangar.setLook(cleanLook({ foliage, decal }, 'ground')); }, 1500 * (i + 1)); });
+  (params.get('wear')?.split(',') ?? []).forEach((x, i) => { const [foliage, decal] = x.split('.'); setTimeout(() => { hangar.setLook(cleanDress({ foliage, decal }, 'ground')); }, 1500 * (i + 1)); });
   if (params.has('remount')) {
     hangar.dispose();
     await new Promise((r) => setTimeout(r, 400));

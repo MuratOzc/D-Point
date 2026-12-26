@@ -18,7 +18,7 @@ import { GROUPS, bench, geometryOf, machinesOf, pressed, winged, type FurnishJob
 import { whenIdle } from './gpu.ts';
 import { MAX_PARTS } from './shapes.ts';
 
-const HIDE = new Set(['blur', 'burn', 'glow', 'propdisc']);
+const HIDE = new Set(['blur', 'burn', 'glow', 'propdisc', 'rim']);
 export function stillState(def: VehicleDef, y = 0): VehicleState {
   return {
     id: 0, defId: def.id, playerId: '', name: '', bot: false, team: 'blue', alive: true, bornAt: 0, diedAt: 0, deathCause: null,

@@ -42,23 +42,34 @@ const LEVELS = ((): Float32Array => {
 })();
 const flat = [...LEVELS].sort((a, b) => a - b), around = [...LEVELS].map((v) => -Math.abs(v - 0.5)).sort((a, b) => a - b);
 const level = (list: readonly number[], share: number) => (share <= 0 ? 9 : list[Math.floor((1 - Math.min(share, 1)) * (list.length - 1))]);
-const PATTERNS = { plain: 0, bands: 1, patches: 2 } as const, CLEAN: Livery = { base: 0, camo: [0, 0], pattern: 'plain', size: 1, cover: [0, 0], soft: 0.03 };
+const PATTERNS = { sheet: -1, plain: 0, bands: 1, patches: 2, stripes: 3, splinter: 4, digital: 5, dazzle: 6 } as const, CLEAN: Livery = { base: 0, camo: [0, 0], pattern: 'plain', size: 1, cover: [0, 0], soft: 0.03 };
 
+export function dyes(l: Livery) {
+  const freq = 2.1 / l.size, list = l.pattern === 'bands' ? around : flat;
+  return {
+    cA: new THREE.Color(l.base), cB: new THREE.Color(l.camo[0]), cC: new THREE.Color(l.camo[1]), cW: new THREE.Color(l.washColor ?? 0xc3c6c2),
+    camo: new THREE.Vector4(PATTERNS[l.pattern], freq, Math.max(l.soft * freq * 0.3, 0.004), l.matt ?? 0), share: new THREE.Vector2(level(list, l.cover[0]), level(list, l.cover[1])), wash: new THREE.Vector3(l.wash ?? 0, l.worn ?? 0, l.chosen ? 1 : 0),
+  };
+}
+/** Changes the values in place: the materials of pictures and of the hangar hold the same objects. */
+export function dye(m: THREE.Material, l: Livery): void {
+  const u = m.userData.uniforms as Record<string, { value: { copy(v: unknown): void } }>;
+  for (const [k, v] of Object.entries(dyes(l))) u[k].value.copy(v);
+}
 /** One program for every painted thing: whatever differs must be a uniform, or a shader is compiled in the middle of a battle. */
 export function paintMaterial(o: PaintOptions): THREE.MeshStandardMaterial {
   void loadSkin().catch(() => {});
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: o.roughness ?? 0.72, metalness: o.metal ?? 0.06 }), ao = o.ao ?? blankAO, l = o.livery ?? { ...CLEAN, base: o.base, camo: o.camo };
-  const freq = 2.1 / l.size, list = l.pattern === 'bands' ? around : flat;
+  const { cA, cB, cC, cW, camo, share, wash } = dyes(l);
   const u = {
-    cA: { value: new THREE.Color(l.base) }, cB: { value: new THREE.Color(l.camo[0]) }, cC: { value: new THREE.Color(l.camo[1]) }, cW: { value: new THREE.Color(l.washColor ?? 0xc3c6c2) },
-    camo: { value: new THREE.Vector4(PATTERNS[l.pattern], freq, Math.max(l.soft * freq * 0.3, 0.004), 0) }, share: { value: new THREE.Vector2(level(list, l.cover[0]), level(list, l.cover[1])) }, wash: { value: l.wash ?? 0 },
+    cA: { value: cA }, cB: { value: cB }, cC: { value: cC }, cW: { value: cW }, camo: { value: camo }, share: { value: share }, wash: { value: wash },
     dirt: { value: o.dirt ?? 0.55 }, wear: { value: o.wear ?? 0.6 }, burnt: { value: 0 }, charred: { value: o.charred ?? NOT_CHARRED }, mud: { value: o.mud ?? 0 }, seed: { value: o.seed ?? new THREE.Vector3() }, life: { value: o.life ?? new THREE.Vector4(0.35, 0.4, 0, 0) },
     origin: { value: new THREE.Vector3(...(o.origin ?? [0, 0, 0])) }, engine: { value: new THREE.Vector4(...(o.engine ?? [0, -99, 0, 1])) },
     stains: { value: [...Array.from({ length: 4 }, (_, i) => new THREE.Vector4(...(o.stains?.[i] ?? [0, 0, 0, 0]))), ...(o.burns ?? NO_BURNS)] },
     aoT: { value: ao.tex }, aoMin: { value: ao.min }, aoInv: { value: ao.inv }, aoOn: { value: o.ao ? 1 : 0 }, spent: { value: o.spent ?? new THREE.Vector2() }, scars: { value: (o.scars ?? noScars).scars.value }, scarSet: { value: (o.scars ?? noScars).scarSet.value },
   };
   Object.assign(m.userData, { uniforms: u, dry: true });
-  m.customProgramCacheKey = () => 'vehicle-paint-8';
+  m.customProgramCacheKey = () => 'vehicle-paint-11';
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { thermal: thermalUniform, tGrain: grainMap, tSkin: skinMap, uAtmo: airUniform, cMud: soil.mud, cDust: soil.dust });
     const put = (stage: 'vertexShader' | 'fragmentShader', chunk: string, text: string) => {
@@ -67,7 +78,7 @@ export function paintMaterial(o: PaintOptions): THREE.MeshStandardMaterial {
       s[stage] = s[stage].replace(mark, () => text.replace('@', mark));
     };
     put('vertexShader', 'common', `@
-attribute float edge; attribute float surf; uniform vec3 origin; uniform highp uvec2 spent;
+attribute float edge; attribute float surf; uniform vec3 origin,wash; uniform highp uvec2 spent;
 varying float vEdge; flat varying float vSurf; varying vec3 vObj; varying vec3 vObjN; varying vec3 vHull; varying vec3 vAo;
 flat varying vec3 vRx; flat varying vec3 vRy; flat varying vec3 vRz;
 #ifdef INK
@@ -76,7 +87,8 @@ attribute vec3 art; varying vec3 vArt;
     put('vertexShader', 'begin_vertex', `@
 int tile=int(surf+.5)>>5;
 if(tile>0&&(((tile<33?spent.x:spent.y)>>uint((tile-1)&31))&1u)==1u) transformed=vec3(0.);
-vEdge=edge; vSurf=surf-32.*float(tile); vObjN=normal; vHull=position+origin; vObj=vHull; vAo=vHull+normal*.1;
+if(edge<-.5&&wash.z<.5) transformed=vec3(0.);
+vEdge=max(edge,0.); vSurf=surf-32.*float(tile); vObjN=normal; vHull=position+origin; vObj=vHull; vAo=vHull+normal*.1;
 mat3 toView=normalMatrix;
 #ifdef USE_INSTANCING
 mat3 placed=mat3(instanceMatrix);

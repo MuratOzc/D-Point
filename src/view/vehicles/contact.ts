@@ -9,7 +9,7 @@ import type { Ride, ScarShape } from './scars.ts';
 import { meet, nothing } from './trace.ts';
 
 const BEFORE_M = 0.7, AFTER_M = 0.6;
-const THIN: ReadonlySet<string> = new Set(['blur', 'burn', 'glow', 'mark', 'inst']);
+const THIN: ReadonlySet<string> = new Set(['blur', 'burn', 'glow', 'mark', 'inst', 'rim']);
 const _q = new THREE.Quaternion(), _p = new THREE.Vector3();
 
 export interface Target {

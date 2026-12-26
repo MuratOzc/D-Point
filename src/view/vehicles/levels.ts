@@ -124,7 +124,7 @@ export class Levels {
     for (const f of this.fine) {
       f.mesh.visible = near || f.loose;
       if (f.mesh.visible) f.mesh.geometry = shape(f.src, f.whole && step === 1 ? 0 : f.loose ? step : Math.min(step, 1));
-      f.mesh.castShadow = (own || (f.loose && step < 3)) && !(f.mesh.material as THREE.Material).transparent;
+      f.mesh.castShadow = (own || (f.loose && step < 3)) && f.mesh.userData.mat !== 'rim' && !(f.mesh.material as THREE.Material).transparent;
     }
     for (const c of this.coarse) { c.mesh.visible = !near; if (!near) c.mesh.geometry = c.geo[step - 2]; }
     for (const m of this.shades) m.visible = near && !own;

@@ -2,12 +2,13 @@ import { AIR_GLSL } from '../env/air.ts';
 import { GRAIN_GLSL } from '../gpu/grain.ts';
 import { CHAR_GLSL } from './char.ts';
 import { SCAR_GLSL } from './scars.ts';
+import { SCHEME_GLSL } from './schemeGlsl.ts';
 import { SKIN_GLSL } from './skin.ts';
 import { surfaceTable } from './surfaces.ts';
 
 export const PAINT_PARS = /* glsl */ `
-uniform vec3 cA,cB,cC,cW,cMud,cDust,seed,aoMin,aoInv; uniform vec4 camo,life,engine,stains[6]; uniform vec2 share;
-uniform vec4 charred; uniform float dirt,wear,burnt,thermal,mud,wash,aoOn; uniform mediump sampler3D aoT; uniform mat3 normalMatrix;
+uniform vec3 cA,cB,cC,cW,cMud,cDust,seed,aoMin,aoInv; uniform vec4 camo,life,engine,stains[6]; uniform vec2 share; uniform vec3 wash;
+uniform vec4 charred; uniform float dirt,wear,burnt,thermal,mud,aoOn; uniform mediump sampler3D aoT; uniform mat3 normalMatrix;
 varying float vEdge; flat varying float vSurf; varying vec3 vObj; varying vec3 vObjN; varying vec3 vHull; varying vec3 vAo;
 flat varying vec3 vRx; flat varying vec3 vRy; flat varying vec3 vRz;
 #ifdef INK
@@ -15,15 +16,7 @@ uniform sampler2D artMap; varying vec3 vArt;
 #endif
 ${AIR_GLSL}${GRAIN_GLSL}${SKIN_GLSL}${SCAR_GLSL}${CHAR_GLSL}
 ${surfaceTable()}
-float camoField(vec3 q){return vn(q)*.7+vn(q*2.03+5.)*.3;}
-vec3 scheme(vec3 p,float fray){
-  if(camo.x<.5) return cA;
-  vec3 q=p*camo.y*vec3(.95,1.1,.8)+seed;
-  q+=(vec3(vn(q*.8+11.),vn(q*.8+23.),vn(q*.8+37.))-.5)*1.3;
-  float s=camo.z, a=camoField(q)+fray*s*.7, b=camoField(q*.93+vec3(19.,5.,41.))-fray*s*.7;
-  if(camo.x<1.5){a=-abs(a-.5); b=-abs(b-.5);}
-  return mix(mix(cA,cB,smoothstep(share.x-s,share.x+s,a)),cC,smoothstep(share.y-s,share.y+s,b));
-}
+${SCHEME_GLSL}
 float blob(vec3 p,vec4 at){vec3 d=(p-at.xyz)/max(abs(at.w),1e-3); return exp(-dot(d,d)*1.7);}`;
 
 export const PAINT_COLOR = /* glsl */ `
@@ -39,7 +32,7 @@ float cav=1.-occ, low=1.-smoothstep(.3,1.45,vHull.y), haze=1.-smoothstep(.5,2.3,
 float rough=roughness, metal=metalness, chip=0., under=0., white=0., ridge=0., paste=0.;
 vec3 pc=SC[sid];
 if(painted){
-  pc=sid==13?cA:scheme(vHull,sk.grunge*2.-1.);
+  pc=sid==13?cA:scheme(vHull,oN,sk.grunge*2.-1.);
 #ifdef INK
   vec4 ink=texture2D(artMap,vArt.xy); if(ink.a<.01&&vArt.z<.5) discard;
   pc=mix(pc,ink.rgb*.95,ink.a);
@@ -47,8 +40,13 @@ if(painted){
   pc*=.93+.3*tone;
   pc=mix(pc,vec3(dot(pc,vec3(.35,.45,.2)))*.55+pc*.62+.012,up*.22*smoothstep(.2,.8,macro*.6+sk.grunge*.4));
   pc*=.84+.3*sk.grunge;
-  if(wash>0.){
-    white=smoothstep(.40,.50,sk.grunge*.34+sk.chip*.2+mix(sk.streak,sk.mud,up)*.26+macro*.3+(wash-.78)-.34*vEdge*vEdge-.1*low);
+  if(wash.x>0.){
+    white=smoothstep(.40,.50,sk.grunge*.34+sk.chip*.2+mix(sk.streak,sk.mud,up)*.26+macro*.3+(wash.x-.78)-.34*vEdge*vEdge-.1*low);
+    if(wash.y>0.){
+      float trod=up*smoothstep(1.1,1.4,vHull.y)*smoothstep(.36,.62,macro), spray=1.-smoothstep(.7,1.5,vHull.y);
+      float keep=wash.x+(macro-.5)*1.1+(sk.grunge-.5)*.5+(mix(sk.streak,sk.mud,up)-.5)*.45-.55*vEdge*vEdge-wash.y*(.5*trod+.62*spray+.7*warm);
+      white=smoothstep(.0,.46,keep)*(1.-.85*smoothstep(.60,.72,sk.chip+.12*vEdge));
+    }
 #ifdef INK
     white*=1.-ink.a;
 #endif
@@ -59,7 +57,7 @@ if(painted){
     float along=abs(oN.x)>abs(oN.z)?vObj.z:vObj.x, col=along*8.+.5*sk.mud; ridge=vObj.y*44.+.55*sk.grunge+.5*step(.5,fract(col*.5));
     paste=(1.-smoothstep(.2,.65,fwidth(vObj.y*44.)))*side; pc*=1.-.2*paste*(.5+.5*sin(ridge*6.2832+1.4)); pc*=1.-.12*paste*smoothstep(.9,1.,abs(fract(col)*2.-1.)); rough+=.1;
   }
-  rough+=(sk.grunge-.5)*.24-tone*.1-sk.scratch*.12+white*.1;
+  rough+=camo.w*.15+(sk.grunge-.5)*.24-tone*.1-sk.scratch*.12+white*.1;
   float e=max(vEdge*vEdge*vEdge,sid==15?.5:0.), k=wear*(.006+e*.5*smoothstep(.32,.66,macro+.22*(sk.grunge-.5))+.085*smoothstep(.6,.78,macro)*(.35+.65*up));
 #ifdef INK
   k*=1.-.8*ink.a;
@@ -100,7 +98,7 @@ for(int i=4;i<6;i++) if(stains[i].w>0.) soot=max(soot,blob(vHull,stains[i])*(.95
 soot=clamp(soot,0.,.94);
 pc=mix(pc,pc*.4,oil*.8); rough=mix(rough,.34,oil*.7);
 pc=mix(pc,vec3(.014,.0125,.0115),soot); rough=mix(rough,.95,soot); metal*=1.-soot;
-float hold=glassy?.12:sid==3?.55:1., dust=clamp(life.y*dirt*1.7*hold*(up*(.12+.8*sk.grunge)*.7+haze*.75*(.3+sk.grunge)+cav*.4+mud*.8+st*.25),0.,.86)*(1.-.75*chip);
+float hold=glassy?.12:sid==3?.55:1., dust=clamp(life.y*dirt*1.7*hold*(up*(.12+.8*sk.grunge)*.7+haze*.75*(.3+sk.grunge)+cav*.4+mud*.8+st*.25),0.,.86)*(1.-.75*chip)*(1.-.55*camo.w);
 float cake=clamp(life.x*dirt*1.55*hold*(low*low*1.05+mud*1.1)-(sid==7?.45*vEdge:.12*vEdge),0.,.95), lay=sk.mud*.62+sk.grunge*.18+macro*.2;
 float splash=cake>.01?smoothstep(.92-cake*1.15,1.12-cake*.75,lay)*.72:0., clod=cake>.01?smoothstep(.84-cake*.52,1.06-cake*.5,lay):0.;
 vec3 earth=mix(cMud,cDust,.18+.5*smoothstep(.35,.95,sk.grunge));

@@ -1,17 +1,8 @@
 import * as THREE from 'three';
 import type { Climate } from '../../core/types/ids.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
+import { paintOf, patternScale, type Livery } from '../../content/paints.ts';
 import { GROUND_TRAITS, type GroundTraits } from '../../content/traits.ts';
-
-export type Pattern = 'plain' | 'bands' | 'patches';
-export interface Livery {
-  base: number; camo: [number, number]; pattern: Pattern;
-  size: number;
-  cover: [number, number];
-  soft: number;
-  wash?: number;
-  washColor?: number;
-}
 
 export const theatre: { climate: Climate } = { climate: 'temperate' };
 export const soil = { mud: { value: new THREE.Color() }, dust: { value: new THREE.Color() } };
@@ -37,7 +28,9 @@ const nato: Scheme = {
 const russian: Scheme = { temperate: { pattern: 'plain' }, coastal: { pattern: 'plain' }, arid: { pattern: 'patches', camo: [SAND, 0x3a3b30], size: 2, cover: [0.36, 0.18], soft: 0.03 }, snow: { pattern: 'patches', camo: [WHITE, 0x33362c], size: 2.1, cover: [0.34, 0.2], soft: 0.03 } };
 const twoTone: Partial<Livery> = { pattern: 'patches', size: 2.1, cover: [0.34, 0], soft: 0.012 };
 const SCHEMES: Record<GroundTraits['livery'], Scheme> = { german, soviet, american, nato, british: { ...nato, temperate: twoTone, coastal: twoTone }, russian, none: {} };
-export function liveryOf(def: VehicleDef, climate: Climate, own?: Scheme): Livery {
-  return { base: def.paint.base, camo: def.paint.camo, pattern: 'plain', size: 1.5, cover: [0.3, 0.2], soft: 0.03, ...(def.kind === 'ground' ? SCHEMES[GROUND_TRAITS[def.id].livery][climate] : null), ...own?.[climate] };
+export function liveryOf(def: VehicleDef, climate: Climate, own?: Scheme, paint?: string | null): Livery {
+  const chosen = paintOf(paint)?.livery;
+  if (chosen) return { ...chosen, size: chosen.size * patternScale(def), chosen: true };
+  return { base: def.paint.base, camo: def.paint.camo, pattern: def.kind === 'air' ? 'sheet' : 'plain', size: 1.5, cover: [0.3, 0.2], soft: 0.03, ...(def.kind === 'ground' ? SCHEMES[GROUND_TRAITS[def.id].livery][climate] : null), ...own?.[climate] };
 }
-export type { Scheme };
+export type { Livery, Scheme };
