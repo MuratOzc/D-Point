@@ -25,7 +25,8 @@ const FACES: Record<Face, [string, string]> = {
 export const loadHudFonts = (): Promise<unknown> =>
   Promise.all(["600 16px 'HD Text'", "800 16px 'HD Head'", "800 16px 'HD Stencil'", "400 16px 'HD Dial'"].map((f) => document.fonts.load(f, 'A1ğ')));
 
-interface Strip { seen: number; image: ImageBitmap | null; w: number; pad: number; rise: number; }
+const SWEEP = 90;
+interface Strip { seen: number; last: number; image: ImageBitmap | null; w: number; pad: number; rise: number; }
 
 export class Pen {
   readonly c: CanvasRenderingContext2D;
@@ -38,6 +39,7 @@ export class Pen {
   private readonly fonts = new Map<number, string>();
   private readonly widths = new Map<string, number>();
   private readonly strips = new Map<string, Strip>();
+  private now = 0;
   private font = -1;
   private align = 0;
   private plates: [number, number, number, number][] = [];
@@ -49,6 +51,7 @@ export class Pen {
   begin(w: number, h: number, dpr: number) {
     if (dpr !== this.dpr || h !== this.h || w !== this.w) { this.strips.clear(); this.path.forget(); }
     this.path.tick();
+    if (++this.now % SWEEP === 0) for (const [id, t] of this.strips) if (this.now - t.last > SWEEP) { t.image?.close(); this.strips.delete(id); }
     this.w = w;
     this.h = h;
     this.dpr = this.path.scale = dpr;
@@ -86,6 +89,7 @@ export class Pen {
   }
   text(raw: string, x: number, y: number, size: number, color: string, align = -1, face: Face = 'text', halo = 3) {
     const s = shown(raw), c = this.c, key = this.key(size, face), id = key + color + halo + s, t = this.strips.get(id);
+    if (t) t.last = this.now;
     if (t?.image) {
       const d = this.dpr, left = x - t.pad - (align < 0 ? 0 : align > 0 ? t.w : t.w / 2);
       c.drawImage(t.image, Math.round(left * d) / d, Math.round((y - t.rise) * d) / d, t.image.width / d, t.image.height / d);
@@ -93,7 +97,7 @@ export class Pen {
     }
     if (t) { if (++t.seen > 8) this.bake(t, s, key, color, halo); } else if (this.ready) {
       if (this.strips.size > 500) this.strips.clear();
-      this.strips.set(id, { seen: 1, image: null, w: 0, pad: 0, rise: 0 });
+      this.strips.set(id, { seen: 1, last: this.now, image: null, w: 0, pad: 0, rise: 0 });
     }
     this.use(key);
     if (align !== this.align) { this.align = align; c.textAlign = align < 0 ? 'left' : align > 0 ? 'right' : 'center'; }
