@@ -9,6 +9,7 @@ export const WATER = 4;
 export const TAG = { none: 0, town: 1, plant: 2, pan: 3, yardang: 4, garden: 5, camp: 6, oil: 7, graves: 8 } as const;
 export const PANS = [{ x: -500, z: -575, r: 128 }, { x: 465, z: 600, r: 118 }, { x: -300, z: 330, r: 84 }, { x: 300, z: -400, r: 80 }] as const;
 const YARDANGS = [{ x: -1150, z: -420, r: 170 }, { x: -1090, z: 900, r: 150 }, { x: -330, z: -800, r: 120 }, { x: 60, z: 720, r: 105 }] as const;
+const EASED = { x: 793, z: 808 };
 const WIND = 0.3, WX = Math.cos(WIND), WZ = Math.sin(WIND), W2X = Math.cos(WIND + 0.62), W2Z = Math.sin(WIND + 0.62);
 const REPOSE = 0.56;
 const MASK = grid(2304, 16);
@@ -42,6 +43,7 @@ export class Land {
       for (const p of PANS) v *= smooth(p.r * 0.8, p.r * 1.5, Math.hypot(x - p.x, z - p.z));
       v *= smooth(34, 96, Math.hypot(x - GRAVES.x, z - GRAVES.z));
       for (const p of L.wells) v *= smooth(14, 60, Math.hypot(x - p.x, z - p.z));
+      v *= lerp(0.35, 1, smooth(20, 90, Math.hypot(x - EASED.x, z - EASED.z)));
       v *= smooth(30, 150, L.wadi.dist(x, z)) * smooth(0, 60, this.outTown(x, z)) * smooth(0, 70, this.outPlant(x, z));
       this.mask[j * MASK.n + i] = v;
     }
