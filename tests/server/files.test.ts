@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { brotliCompressSync } from 'node:zlib';
+import { staticHandler } from '../../server/static.ts';
+import { MAPS } from '../../src/world/maps/list.ts';
+
+test('every file fetched ahead exists, and every map has a list', () => {
+  const lists = JSON.parse(readFileSync(new URL('../../src/view/prepare/needs.json', import.meta.url), 'utf8')) as Record<string, string[]>, assets = fileURLToPath(new URL('../../public/assets/', import.meta.url));
+  assert.deepEqual(Object.values(lists).flat().filter((f) => !existsSync(join(assets, f))), [], 'run tools/needs.mjs');
+  for (const { id } of MAPS) assert.ok(lists[id]?.length, id);
+});
+test('a file is kept for good only under its own fingerprint, and goes out as the build packed it', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dpoint-static-')), model = Buffer.alloc(5000, 'model'), packed = brotliCompressSync(model);
+  mkdirSync(join(dir, 'assets'));
+  writeFileSync(join(dir, 'assets', 'tank.glb.bin'), model);
+  writeFileSync(join(dir, 'assets', 'tank.glb.bin.br'), packed);
+  const handle = staticHandler(dir), server = createServer((q, r) => { void handle(q, r); });
+  await new Promise<void>((r) => { server.listen(0, '127.0.0.1', r); });
+  const get = async (v: string, coding: string) => { const r = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/assets/tank.glb.bin${v}`, { headers: { 'accept-encoding': coding } }); return { keep: r.headers.get('cache-control')!, size: Number(r.headers.get('content-length')), body: Buffer.from(await r.arrayBuffer()) }; };
+  try {
+    const own = `?v=${createHash('sha1').update(model).digest('base64url').slice(0, 8)}`, a = await get(own, 'br');
+    assert.match(a.keep, /immutable/);
+    assert.equal(a.size, packed.length);
+    for (const [v, coding] of [[own, 'identity'], [own, 'gzip'], ['?v=AAAAAAAA', 'br'], ['', 'br']]) assert.deepEqual((await get(v, coding)).body, model);
+    assert.doesNotMatch((await get('?v=AAAAAAAA', 'br')).keep, /immutable/);
+    assert.doesNotMatch((await get('', 'br')).keep, /immutable/);
+  } finally { server.close(); rmSync(dir, { recursive: true, force: true }); }
+});

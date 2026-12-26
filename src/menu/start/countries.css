@@ -1,0 +1,14 @@
+.modes { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 0 1.6rem; }
+.country { display: inline-flex; align-items: baseline; gap: 0.4em; font-style: normal; white-space: nowrap; }
+.country svg { width: 0.95em; height: 0.95em; flex: none; align-self: center; }
+.lobby-list .lob-side .country { grid-column: 1 / -1; font-weight: 650; font-size: 1rem; color: var(--paper); }
+.lobby-list .lob-side:has(.country) { grid-template: 'side count' auto 'land land' auto 'names names' 1fr / 1fr auto; }
+.lobby-list .lob-side:disabled .country { color: var(--faint); }
+.lobby-list em.mixed-teams { color: var(--signal); }
+.board caption .country { margin-left: 0.9rem; font-weight: 650; font-size: 1.15rem; }
+.sides button .country { font-weight: 650; font-size: 1.05rem; line-height: 1.3; color: var(--paper); }
+.sides button[aria-pressed='true'] .country, .sides section > button:hover:not(:disabled) .country { color: var(--ink); }
+.sides button:disabled:not([aria-pressed='true']) .country { color: var(--faint); }
+.next-side .country { display: flex; justify-content: center; margin-top: 0.25rem; font-family: var(--text); font-weight: 600; font-size: 0.95rem; line-height: 1.2; color: var(--paper); }
+.next-side button[aria-pressed='true'] .country { color: var(--ink); }
+.seating h3 .country { margin-left: 0.8rem; font-family: var(--text); font-weight: 600; font-size: 1rem; color: var(--paper); }

@@ -1,0 +1,94 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { VehicleId } from '../core/types/ids.ts';
+import { GROUND_IDS, fielded, getDef } from '../content/index.ts';
+import { mapInfo } from '../world/maps/list.ts';
+import type { Game } from '../play/Game.ts';
+import { setTeamPalette } from '../play/hud/pen.ts';
+import { shown, store } from '../play/store.ts';
+import { invitedTo, type InviteLink } from '../net/client.ts';
+import { Hangar } from '../view/scenes/hangar.ts';
+import { Battle, EscMenu, Results, Scoreboard } from './battle/Battle.tsx';
+import { Deploy } from './deploy/Deploy.tsx';
+import { Loading } from './start/Loading.tsx';
+import { Menu } from './start/Menu.tsx';
+import { Invited, Online, Solo } from './start/Play.tsx';
+import { bindSound, uiSound, useStore } from './parts.tsx';
+import { Vehicles } from './garage/Vehicles.tsx';
+
+const lastSeen = (): VehicleId => {
+  try { const id = localStorage.getItem('hulldown.vehicle') as VehicleId | null; if (id) { getDef(id); return id; } } catch { }
+  return GROUND_IDS[store.get().solo.era][3];
+};
+const HANGAR_SCREENS = new Set(['menu', 'solo', 'online', 'hangar']);
+const COVERED = new Set(['solo', 'online']);
+const FRAMING: Record<string, { yaw: number; pitch: number; zoom: number; x: number; y: number }> = {
+  menu: { yaw: -50, pitch: 12, zoom: 0.95, x: 0.2, y: 0 },
+  hangar: { yaw: -36, pitch: 6, zoom: 0.93, x: 0, y: 0 },
+};
+
+function Backdrop({ id, page, onReady }: { id: VehicleId; page: string; onReady: (h: Hangar | null) => void }) {
+  const { look, solo } = useStore(), [built, setBuilt] = useState(false), canvas = useRef<HTMLCanvasElement>(null), hangar = useRef<Hangar | null>(null), frame = useRef(FRAMING.menu);
+  useEffect(() => {
+    const h = new Hangar(canvas.current!);
+    hangar.current = h;
+    h.onReady = () => { h.view(frame.current.yaw, frame.current.pitch, frame.current.zoom); setBuilt(true); };
+    h.start();
+    onReady(h);
+    return () => { h.stop(); h.dispose(); hangar.current = null; onReady(null); };
+  }, [onReady]);
+  useEffect(() => { hangar.current?.setLook(look); }, [look]);
+  useEffect(() => { hangar.current?.show(fielded(id, mapInfo(solo.map).climate)); }, [id, solo.map]);
+  useEffect(() => {
+    const h = hangar.current;
+    if (!h) return;
+    if (COVERED.has(page)) { h.stop(); return; }
+    h.start();
+    const f = frame.current = FRAMING[page]!;
+    if (page !== 'hangar') h.setMode('showcase');
+    h.setOffset(f.x, f.y);
+    const t = setTimeout(() => h.view(f.yaw, f.pitch, f.zoom), 60);
+    return () => clearTimeout(t);
+  }, [page]);
+  return <><canvas ref={canvas} className={`backdrop backdrop-${page}`} /><i className={`key-art ${built ? 'gone' : ''}`} /></>;
+}
+function Toast() {
+  const { toast } = useStore();
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => store.set({ toast: null }), 6000); return () => clearTimeout(t); }, [toast]);
+  if (!toast) return null;
+  return <div className="toast" role="alert"><p>{shown(toast)}</p><button type="button" onClick={() => store.set({ toast: null })}>Close</button></div>;
+}
+export function App({ game }: { game: Game }) {
+  const s = useStore(), [shown, setShown] = useState<VehicleId>(lastSeen), [hangar, setHangar] = useState<Hangar | null>(null);
+  const [invite, setInvite] = useState(() => invitedTo(location.search));
+  const follow = (link: InviteLink) => { setInvite(null); void game.joinInvite(link); };
+  useEffect(() => { if (invite && store.get().callsign.trim().length >= 2) follow(invite); }, []);
+  useEffect(() => bindSound(game), [game]);
+  useLayoutEffect(() => { document.documentElement.toggleAttribute('data-rehearsal', s.rehearsal); }, [s.rehearsal]);
+  const before = useRef(s.screen);
+  useEffect(() => { if (before.current === 'loading' && s.screen === 'deploy') uiSound('start'); before.current = s.screen; }, [s.screen]);
+  useLayoutEffect(() => { setTeamPalette(s.settings.teamColours); document.documentElement.dataset.teams = s.settings.teamColours; }, [s.settings.teamColours]);
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => { const { screen, escOpen } = store.get(); if ((screen !== 'battle' || escOpen) && /^(Tab|Space|Arrow|Page)/.test(e.code)) e.stopPropagation(); };
+    addEventListener('keydown', on, true);
+    return () => removeEventListener('keydown', on, true);
+  }, []);
+  useEffect(() => { try { localStorage.setItem('hulldown.vehicle', shown); } catch { } }, [shown]);
+  return (
+    <>
+      {HANGAR_SCREENS.has(s.screen) && <Backdrop id={shown} page={s.screen} onReady={setHangar} />}
+      {s.screen === 'menu' && invite && <Invited onGo={() => follow(invite)} onBack={() => { setInvite(null); history.replaceState(null, '', '/'); }} />}
+      {s.screen === 'menu' && !invite && <Menu game={game} onPage={(screen) => store.set({ screen })} />}
+      {s.screen === 'solo' && <Solo game={game} onEra={(e) => setShown(GROUND_IDS[e][3])} />}
+      {s.screen === 'online' && <Online game={game} />}
+      {s.screen === 'hangar' && <Vehicles hangar={hangar} id={shown} onPick={setShown} onBack={() => store.set({ screen: 'menu' })} />}
+      {s.screen === 'loading' && <Loading rider={shown} />}
+      {(s.screen === 'deploy' || s.rehearsal) && <Deploy key="deploy" game={game} />}
+      {s.screen === 'deploy' && s.scoreboard && <Scoreboard game={game} />}
+      {s.screen === 'deploy' && s.escOpen && <EscMenu game={game} onResume={() => store.set({ escOpen: false })} />}
+      {s.screen === 'results' && <Results game={game} />}
+      {s.screen === 'battle' && <Battle game={game} />}
+      {s.dusk && <i className="dusk" />}
+      <Toast />
+    </>
+  );
+}

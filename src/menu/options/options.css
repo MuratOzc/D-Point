@@ -1,0 +1,17 @@
+.split { position: absolute; inset: 0; display: grid; grid-template-columns: 33.4rem 1fr; background: var(--ink); }
+.split-side { display: flex; flex-direction: column; min-height: 0; padding: 5rem 6rem 5rem 6.25rem; }
+.split-main { min-height: 0; overflow-y: auto; padding: 5rem 6.25rem 5rem 0; }
+.words { display: grid; justify-items: start; margin-top: 2.6rem; }
+.words button { padding: 0.62rem 0 0.52rem; font-family: var(--head); font-weight: 700; font-size: 1.85rem; line-height: 1; color: var(--faint); transition: color 0.12s; }
+.words button:hover { color: var(--signal); }
+.words button.on { color: var(--paper); }
+.options .form { display: grid; gap: 2.2rem; max-width: 34rem; padding-top: 0.4rem; }
+.options .form-wide { max-width: none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.2rem 3.4rem; margin-top: 2.6rem; padding: 0; }
+.options .form-wide section { display: grid; gap: 1.15rem; align-content: start; }
+.options .more { justify-self: start; }
+.options .goal { max-width: 34rem; font-size: 1.35rem; line-height: 1.5; }
+.options .goal h3 { display: none; }
+.options .goal p + p { margin-top: 1.2rem; }
+.options .readout { font-variant-numeric: tabular-nums; }
+.options .keys-page { overflow: visible; margin: 0; padding: 0; }
+.options .keys-page > header { top: -5rem; margin-top: -5rem; padding-top: 5rem; }
