@@ -3,7 +3,7 @@ import { DEG, clamp, damp, smooth, wrapPi } from '../../core/math.ts';
 import type { AirDef } from '../../core/types/vehicles.ts';
 import type { VehicleState } from '../../core/types/state.ts';
 import { climbOut, takingOff } from '../../battle/air/instructor.ts';
-import { AimPath, swing } from '../sights/aimPath.ts';
+import { AimPath, swing } from './aimPath.ts';
 
 const UP = new Vector3(0, 1, 0), RIGHT = new Vector3(1, 0, 0);
 const HALF_TURN = new Quaternion().setFromAxisAngle(UP, Math.PI);

@@ -4,11 +4,17 @@ import type { AirDef } from '../../core/types/vehicles.ts';
 import type { BattleMap } from '../../world/types.ts';
 import type { ControlInput } from '../../core/types/input.ts';
 import type { VehicleState } from '../../core/types/state.ts';
-import { holdStill } from './rotorHands.ts';
 
-const way = new Vector3();
+const way = new Vector3(), nose = new Vector3();
 const AHEAD_S = 14, CLEAR_M = 90;
 
+function holdStill(v: VehicleState, out: ControlInput): void {
+  out.pitch = out.roll = out.yaw = out.steer = 0;
+  out.fire = out.fireSecondary = out.freeLook = false;
+  out.throttle = 0.5;
+  out.brake = true;
+  out.aim.copy(nose.set(0, 0, 1).applyQuaternion(v.quat).setY(0).normalize());
+}
 export function holdCourse(v: VehicleState, def: AirDef, map: BattleMap, throttle: number, out: ControlInput): void {
   if (def.rotor) { holdStill(v, out); return; }
   out.pitch = out.roll = out.yaw = out.steer = 0;
