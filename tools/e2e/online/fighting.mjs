@@ -1,5 +1,7 @@
 import { check, cm, dist, field, motion, note, order, poll, sleep } from '../kit.mjs';
 
+const STEPS_A_SECOND = 60;
+
 export async function shoot(match) {
   const { step, all, a, shooter, victim, wing } = match;
   await step('aim and shoot with real shells', async () => {
@@ -43,11 +45,16 @@ export async function reloadGun(match) {
     await Promise.all([shooter, wing].map((p) => p.clear()));
     const v = (await shooter.state()).vehicle, total = v.weapons[0].total;
     await poll('a loaded gun', async () => (await shooter.state()).vehicle.weapons[0].reload === 0, 30_000);
-    const pulled = await shooter.eval(() => { window.qa.target = null; window.game.input.held.add('Mouse0'); return performance.now(); });
-    await sleep(total * 2000 + 1500);
-    await shooter.eval(() => window.game.input.held.delete('Mouse0'));
+    await shooter.eval(() => {
+      const { predictor } = window.game.session.own, tick = predictor.tick.bind(predictor), count = window.qa.gun = { steps: 0, fired: [] };
+      predictor.tick = (...a) => { const r = tick(...a); count.steps++; if (r.events.some((e) => e.t === 'shot' && e.weapon === 0)) count.fired.push(count.steps); return r; };
+      window.qa.target = null;
+      window.game.input.held.add('Mouse0');
+    });
+    await poll('two reloads', () => shooter.eval((n) => window.qa.gun.steps >= n, (total * 2 + 1.5) * STEPS_A_SECOND), 60_000);
+    const fired = await shooter.eval(() => { window.game.input.held.delete('Mouse0'); delete window.game.session.own.predictor.tick; return window.qa.gun.fired; }), waits = fired.slice(1).map((n, i) => (n - fired[i]) / STEPS_A_SECOND);
     const shots = (await shooter.events('shot')).filter((e) => e.weapon === 0 && e.vehicle === v.id), other = (await wing.events('shot')).filter((e) => e.vehicle === v.id && e.weapon === 0), gap = (l) => l.slice(1).map((e, i) => (e.at - l[i].at) / 1000);
-    check('held trigger fires once per reload', shots.length === 3 && gap(shots).every((g) => Math.abs(g - total) < 0.35), `first ${((shots[0]?.at - pulled) / 1000).toFixed(2)} s after the trigger, gaps ${gap(shots).map((g) => g.toFixed(2)).join(', ')} s for a ${total.toFixed(2)} s reload`);
+    check('held trigger fires once per reload', shots.length === 3 && fired.length === 3 && waits.every((g) => Math.abs(g - total) < 0.35), `first ${(fired[0] / STEPS_A_SECOND).toFixed(2)} s after the trigger, gaps ${waits.map((g) => g.toFixed(2)).join(', ')} s, on the screen ${gap(shots).map((g) => g.toFixed(2)).join(', ')} s, for a ${total.toFixed(2)} s reload`);
     check('others see the same shots', other.length === shots.length, `${other.length}, gaps ${gap(other).map((g) => g.toFixed(2)).join(', ')} s`);
     await poll('the reload to finish', async () => (await shooter.state()).vehicle.weapons[0].reload === 0, 30_000);
   });
