@@ -15,7 +15,7 @@ export async function fetchNeeds(id?: MapId, era?: Era, q?: Quality): Promise<vo
   for (const p of fresh) asked.add(p);
   if (!worker) {
     worker = new Worker(new URL('./needs.worker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = () => { got++; };
+    worker.onmessage = () => { if (++got === asked.size) { worker?.terminate(); worker = null; } };
   }
   worker.postMessage(fresh.map(asset));
 }

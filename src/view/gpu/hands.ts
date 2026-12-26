@@ -1,7 +1,7 @@
 export type Reply<R> = { made: R } | { fault: string };
 interface Ask<J, R> { job: J; done: (r: R) => void; failed: (e: Error) => void; }
 interface Hand<J, R> { worker: Worker; ask: Ask<J, R> | null; }
-const REST_MS = 4000;
+const REST_MS = 500;
 
 /** Workers that come with the first job and leave when none is left. */
 export class Hands<J, R> {

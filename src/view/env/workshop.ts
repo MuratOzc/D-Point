@@ -6,7 +6,7 @@ import type { Heights, Shade } from './terrain/shade.ts';
 
 export type Job = { t: 'grain' } | { t: 'ripples' } | { t: 'light'; core: Heights; coarse: Heights } | { t: 'cuts'; low: boolean; list: { shape: BuildingShape; fittings: readonly Fitting[] }[] };
 export type Made = Uint8Array | Shade | Cut[][];
-const hands = new Hands<Job, Made>(() => new Worker(new URL('./workshop.worker.ts', import.meta.url), { type: 'module' }), 3);
+const hands = new Hands<Job, Made>(() => new Worker(new URL('./workshop.worker.ts', import.meta.url), { type: 'module' }), 2);
 
 export const workshop = {
   grain: () => hands.ask({ t: 'grain' }) as Promise<Uint8Array>,
