@@ -3,7 +3,7 @@ import { Room } from '../../server/room.ts';
 
 const [map = 'city', era = 'modern', seconds = '90', people = '1'] = process.argv.slice(2);
 let bytes = 0;
-const room = new Room({ id: 'load', name: 'Load', official: true, private: false, era, max: 20, bots: 'mixed', map, first: map, origin: null, seeds: [7], warmupS: 0, durationS: 1e6, tickets: 1e6 }, { send: (c, d) => { bytes += d.length * c.length; }, drop() {}, info() {} });
+const room = new Room({ id: 'load', name: 'Load', official: true, private: false, era, max: 20, bots: 'mixed', map, first: map, origin: null, warmupS: 0, durationS: 1e6, tickets: 1e6 }, { send: (c, d) => { bytes += d.length * c.length; }, drop() {}, info() {} });
 for (let i = 1; i <= Number(people); i++) room.join(i, `P${i}`, null, 40, `ip${i}`);
 while (!room.sim) await new Promise((r) => setTimeout(r, 5));
 for (let i = 1; i <= Number(people); i++) room.message(i, { t: 'ready', match: 1 });

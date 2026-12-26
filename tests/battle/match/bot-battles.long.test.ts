@@ -17,7 +17,7 @@ function checkFinite(sim: MatchSim) {
 
 test('ten a side for six minutes: no NaN, tickets fall, sites change hands, nobody is stuck', async () => {
   for (const era of ['ww2', 'modern'] as const) {
-    const sim = new MatchSim({ era, map: await createMap('valley', 7), weather: fixedWeather('clear', 12), seed: 11, warmupS: 1 }), w = sim.world;
+    const sim = new MatchSim({ era, map: await createMap('valley'), weather: fixedWeather('clear', 12), seed: 11, warmupS: 1 }), w = sim.world;
     for (let i = 0; i < 20; i++) sim.addPlayer(`p${i}`, `P${i}`, true);
     const drive = scripted(sim), counts: Record<string, number> = {}, idle = new Map<string, number>();
     for (let k = 0; k < 6 * 60 * 60 && w.phase !== 'ended'; k++) {
@@ -41,7 +41,7 @@ test('ten a side for six minutes: no NaN, tickets fall, sites change hands, nobo
 
 test('the same seed replays the same battle', async () => {
   const play = async (seed: number) => {
-    const sim = new MatchSim({ era: 'ww2', map: await createMap('valley', 7), weather: fixedWeather('fair', 17), seed, warmupS: 1 }), w = sim.world, bots: BotBrain[] = [];
+    const sim = new MatchSim({ era: 'ww2', map: await createMap('valley'), weather: fixedWeather('fair', 17), seed, warmupS: 1 }), w = sim.world, bots: BotBrain[] = [];
     for (let i = 0; i < 12; i++) {
       sim.addPlayer(`b${i}`, `B${i}`, true);
       bots.push(new BotBrain(`b${i}`, 'regular', seed + i));
@@ -73,7 +73,7 @@ test('the same seed replays the same battle', async () => {
 });
 
 test('benchmark: 20 vehicles and 300 shells stay under 2.5 ms per tick', async (ctx) => {
-  const sim = new MatchSim({ era: 'ww2', map: await createMap('valley', 7), weather: fixedWeather('fair', 17), seed: 4, warmupS: 0, tickets: 1e6 });
+  const sim = new MatchSim({ era: 'ww2', map: await createMap('valley'), weather: fixedWeather('fair', 17), seed: 4, warmupS: 0, tickets: 1e6 });
   for (let i = 0; i < 20; i++) sim.addPlayer(`p${i}`, `P${i}`, true);
   const drive = scripted(sim), kinds = (['p51d', 'wirbelwind', 'tiger1'] as const).map((id) => getDef(id).weapons[0].ammo[0].shell);
   const cost: number[] = [], vel = new Vector3(), pos = new Vector3();

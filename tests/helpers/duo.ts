@@ -60,10 +60,10 @@ export class Duo {
       return this.push(ms, go);
     }) as unknown as typeof setTimeout;
     globalThis.clearTimeout = ((j?: Job) => { if (j && 'dead' in j) j.dead = true; else real.clearTimeout(j as never); }) as unknown as typeof clearTimeout;
-    this.runner = runRoom({ id: 'duo', name: 'Duo', official: true, private: false, era, max: 8, map: map.id, first: map.id, origin: null, seeds: [7], warmupS: 0, durationS: 1e6, tickets: 1e6, ...room }, (m) => this.post(m));
+    this.runner = runRoom({ id: 'duo', name: 'Duo', official: true, private: false, era, max: 8, map: map.id, first: map.id, origin: null, warmupS: 0, durationS: 1e6, tickets: 1e6, ...room }, (m) => this.post(m));
   }
   static async open(pingMs: number, names = ['Alpha', 'Bravo'], era: 'ww2' | 'modern' = 'ww2', room: Partial<RoomOptions> = {}, maps: readonly GameMap[] = []) {
-    const map = await createMap('valley', 7), duo = new Duo(map, pingMs / 2, era, room, maps);
+    const map = await createMap('valley'), duo = new Duo(map, pingMs / 2, era, room, maps);
     names.forEach((name, i) => duo.seats.push(new Seat(i + 1, name)));
     for (const s of duo.seats) duo.runner.receive({ k: 'join', cid: s.cid, name: s.name, token: null, ping: pingMs, who: s.name });
     while (!duo.runner.room.sim) { duo.run(5); await new Promise((r) => real.setTimeout(r, 1)); }

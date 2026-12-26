@@ -94,7 +94,7 @@ test('the notice runs down in seconds and a second try does not stack another on
 describe('on a real server', () => {
   let srv: RunningServer, a: Bot, b: Bot;
   before(async () => {
-    srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, seeds: [7], quiet: true });
+    srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, quiet: true });
     [a, b] = await Promise.all(['Ashdown', 'Birch'].map((n) => new Bot(srv.port, n).online())) as [Bot, Bot];
   });
   after(async () => { await a.stop(); await b.stop(); await srv.close(); });

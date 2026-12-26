@@ -14,8 +14,8 @@ import '../menu/styles/styles.css';
 interface Page { game: Game; debug: Debug; ready: boolean; stand?: { close(): void }; standRenderer?: WebGLRenderer; standMap?: GameMap | null; mapsShelved?: boolean; }
 const page = window as unknown as Page;
 
-async function shelf(id: string, seed: number) {
-  const url = `/@maps/${id}-${seed}`, r = await fetch(url), old = r.ok ? await r.arrayBuffer() : null, index: Record<string, [at: number, bytes: number]> = {}, parts: Uint8Array<ArrayBuffer>[] = [];
+async function shelf(id: string) {
+  const url = `/@maps/${id}`, r = await fetch(url), old = r.ok ? await r.arrayBuffer() : null, index: Record<string, [at: number, bytes: number]> = {}, parts: Uint8Array<ArrayBuffer>[] = [];
   let at = 0;
   if (old) { const size = new DataView(old).getUint32(old.byteLength - 4, true); Object.assign(index, JSON.parse(new TextDecoder().decode(new Uint8Array(old, old.byteLength - 4 - size, size)))); }
   const bytes = (a: Numbers) => new Uint8Array(a.buffer as ArrayBuffer, a.byteOffset, a.byteLength);

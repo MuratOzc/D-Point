@@ -24,7 +24,7 @@ const dig = (sim: MatchSim, x: number, z: number) => {
 
 describe('the picture', () => {
   test('what breaks while the tab is hidden or the line is down is shown afterwards', async () => {
-    const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, seeds: [7], quiet: true }), a = await new Bot(srv.port, 'Alpha', { ms: 20, jitter: 5 }).online();
+    const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, quiet: true }), a = await new Bot(srv.port, 'Alpha', { ms: 20, jitter: 5 }).online();
     try {
       await a.join(LOBBY);
       const sim = srv.manager.lobbies.get(LOBBY)!.engine!.runner!.room.sim!, c = core(sim), s = a.session!, props = sim.map.props, draw = s.update.bind(s);
@@ -52,7 +52,7 @@ describe('the picture', () => {
   });
 
   test('nothing burns on a screen that already shows it broken', async () => {
-    const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, seeds: [7], quiet: true }), a = await new Bot(srv.port, 'Alpha', { ms: 20, jitter: 5 }).online();
+    const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, quiet: true }), a = await new Bot(srv.port, 'Alpha', { ms: 20, jitter: 5 }).online();
     try {
       await a.join(LOBBY);
       const sim = srv.manager.lobbies.get(LOBBY)!.engine!.runner!.room.sim!, c = core(sim), w = a.session!.world, id = sim.map.props.find((p) => p.kind === 'hay' || p.kind === 'fence' || p.kind === 'crate')!.id;
@@ -66,7 +66,7 @@ describe('the picture', () => {
   });
 
   test('a fence run down on a dead line stands again on return, for the driver as for the server', async () => {
-    const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, seeds: [7], quiet: true }), a = await new Bot(srv.port, 'Alpha').online();
+    const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, quiet: true }), a = await new Bot(srv.port, 'Alpha').online();
     try {
       await a.join(LOBBY);
       const room = srv.manager.lobbies.get(LOBBY)!.engine!.runner!.room, sim = room.sim!, s = a.session!, n = new Vector3(), near: MapProp[] = [];
@@ -96,7 +96,7 @@ describe('the picture', () => {
 describe('lobbies', () => {
   test('a lobby everybody has left goes away, even when somebody the host removed knocks once more', async (t) => {
     t.mock.timers.enable({ apis: ['Date', 'setInterval'] });
-    const dropped: string[] = [], m = new LobbyManager({ threads: false, maxCustom: 5, perIp: 5, seeds: [7], warmupS: 0 }, { out: () => {}, drop: (_l, _c, why) => { dropped.push(why); }, crashed: () => {}, note: () => {}, changed: () => {} });
+    const dropped: string[] = [], m = new LobbyManager({ threads: false, maxCustom: 5, perIp: 5, warmupS: 0 }, { out: () => {}, drop: (_l, _c, why) => { dropped.push(why); }, crashed: () => {}, note: () => {}, changed: () => {} });
     const l = m.create({ name: '', host: 'Host', hostIp: 'a', era: 'ww2', max: 8, map: 'valley', private: false });
     assert.ok(typeof l !== 'string');
     const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };

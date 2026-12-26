@@ -13,7 +13,7 @@ import { Bot, sleep, until } from '../helpers/netkit.ts';
 const LOBBY = 'official-1';
 
 test('online a message reaches the own team only, in the voice of its sender on every screen', async () => {
-  const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, seeds: [7], quiet: true }), people = await Promise.all(['Ashdown', 'Birch', 'Corrigan'].map((n) => new Bot(srv.port, n, { ms: 20, jitter: 5 }).online()));
+  const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, quiet: true }), people = await Promise.all(['Ashdown', 'Birch', 'Corrigan'].map((n) => new Bot(srv.port, n, { ms: 20, jitter: 5 }).online()));
   try {
     for (const p of people) await p.join(LOBBY);
     await until('all three on every screen', () => people.every((p) => p.session!.world.players.size === 3));

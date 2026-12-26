@@ -15,6 +15,7 @@ const LIVED: Habits = { street: { ladder: 0.025, bicycle: 0.02 }, yard: { ladder
 
 export const recipe: MapRecipe = {
   id: 'desert',
+  seed: 7,
   size: LARGE,
   water: WATER,
   base: 'sand',

@@ -111,7 +111,7 @@ export class Game {
   setSettings(patch: Partial<Settings>) { this.tuning.set(patch); }
   setPreset(p: 'auto' | QualityTier) { this.tuning.setPreset(p); }
   setGraphics(patch: Partial<Graphics>) { this.tuning.setGraphics(patch); }
-  startSolo(id?: MapId, seed?: number, weather?: WeatherPlan) { return this.launch.startSolo(id, seed, weather); }
+  startSolo(id?: MapId, weather?: WeatherPlan) { return this.launch.startSolo(id, weather); }
   leave(toMenu = true) { this.launch.leave(toMenu); }
   goOnline() { this.online.connect(); }
   joinLobby(id: string, side?: Wish) { return this.online.join(id, side); }

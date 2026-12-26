@@ -1,4 +1,4 @@
-// A bot flies or drives the player's seat in a real browser: node tools/play.mjs "era=ww2&veh=t34_85&bots=10&seed=7&q=high" out/prefix 200 20 [mix|chase|sight|cockpit] [1600x900]   (PORT=5173, needs a running dev client)
+// A bot flies or drives the player's seat in a real browser: node tools/play.mjs "era=ww2&veh=t34_85&bots=10&q=high" out/prefix 200 20 [mix|chase|sight|cockpit] [1600x900]   (PORT=5173, needs a running dev client)
 import puppeteer from 'puppeteer-core';
 import { slot } from './slots.mjs';
 const [q, out, secs, every, mode='mix', size='1600x900'] = process.argv.slice(2);

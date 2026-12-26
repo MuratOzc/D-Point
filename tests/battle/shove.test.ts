@@ -14,7 +14,7 @@ import { boundsOf } from '../../src/world/props/shape.ts';
 import { fixedWeather } from '../../src/world/weather.ts';
 import { field, inputOf, run } from '../helpers/match-range.ts';
 
-const map = await createMap('valley', 7), other = await createMap('valley', 7);
+const map = await createMap('valley'), other = await createMap('valley');
 const alone = (p: MapProp) => map.queryProps(p.x, p.z, 14, []).filter((q) => q.solid && q !== p).length === 0 && Math.abs(map.height(p.x + 8, p.z) - map.height(p.x - 8, p.z)) + Math.abs(map.height(p.x, p.z + 8) - map.height(p.x, p.z - 8)) < 1.5;
 const hulk = map.props.find((p) => p.kind === 'hulk' && alone(p))!;
 const box = (p: MapProp) => boundsOf(p, { x: 0, z: 0, hx: 0, hz: 0, y0: 0, y1: 0 });

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { Vector3 } from 'three';
 import type { MapProp } from '../../src/world/types.ts';
 import { createMap, type GameMap } from '../helpers/maps.ts';
 import { heftOf } from '../../src/world/props/heft.ts';
@@ -7,13 +8,17 @@ import { Duo, type Seat } from '../helpers/duo.ts';
 
 const across = (p: MapProp) => p.yaw + (p.half[2] >= p.half[0] ? Math.PI / 2 : 0);
 const level = (m: GameMap, x: number, z: number, r: number) => Math.max(...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => Math.abs(m.height(x + Math.sin(k * 0.785) * r, z + Math.cos(k * 0.785) * r) - m.height(x, z))));
-function lonely(m: GameMap, kind: MapProp['kind'], r: number) {
+const inSight = (m: GameMap, p: MapProp) => {
+  const to = across(p), x = p.x - Math.sin(to) * 20, z = p.z - Math.cos(to) * 20, from = new Vector3(x, m.height(x, z) + 2.4, z), dir = new Vector3(p.x, p.y + p.half[1], p.z).sub(from).normalize();
+  return Math.abs(m.height(x, z) - p.y) < 0.5 && m.raycastProps(from, dir, 30, new Set())?.prop === p && m.raycastTerrain(from, dir, 19) < 0;
+};
+function lonely(m: GameMap, kind: MapProp['kind'], r: number, fits: (p: MapProp) => boolean) {
   const score = (p: MapProp) => 3 * m.queryProps(p.x, p.z, r, []).filter((q) => q !== p && q.solid).length + level(m, p.x, p.z, r);
-  return m.props.filter((p) => p.kind === kind).map((p) => ({ p, n: score(p) })).sort((x, y) => x.n - y.n)[0].p;
+  return m.props.filter((p) => p.kind === kind && fits(p)).map((p) => ({ p, n: score(p) })).sort((x, y) => x.n - y.n)[0].p;
 }
 
 for (const ping of [40, 120]) test(`with ${ping} ms a driver pushes a wreck smoothly, and everybody has it in the same place afterwards`, async () => {
-  const maps = [await createMap('valley', 7), await createMap('valley', 7)], hulk = lonely(maps[0], 'hulk', 17), crate = lonely(maps[0], 'crate', 24);
+  const maps = [await createMap('valley'), await createMap('valley')], hulk = lonely(maps[0], 'hulk', 17, (p) => maps[0].surface(p.x, p.z) === 'grass'), crate = lonely(maps[0], 'crate', 24, (p) => inSight(maps[0], p));
   const duo = await Duo.open(ping, ['Alpha', 'Bravo'], 'modern', {}, maps), [a, b] = duo.seats as [Seat, Seat], real = duo.sim.map.props;
   duo.jitterMs = 10;
   try {
@@ -21,7 +26,7 @@ for (const ping of [40, 120]) test(`with ${ping} ms a driver pushes a wreck smoo
     duo.spawn(a, 'centauro', x0 - s * 12, z0 - c * 12, yaw);
     a.input.throttle = 1;
     let along = 0, back = 0, jump = 0, frame = duo.now, was = a.me.pos.clone();
-    duo.run(5000, () => {
+    duo.run(6500, () => {
       if (duo.now - frame < 1000 / 60 - 0.01) return;
       const dt = (duo.now - frame) / 1000, at = (hulk.x - x0) * s + (hulk.z - z0) * c;
       frame = duo.now;

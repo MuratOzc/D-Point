@@ -33,7 +33,7 @@ async function play(name, query, run) {
     const shot = (file) => page.screenshot({ path: join(OUT, `${file}.png`) });
     const until = async (what, code, ms = 30000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await ev(`return !!(${code})`)) return true; await sleep(40); } await shot(`stuck-${name.split(',')[0].replace(/\W+/g, '-')}`); throw new Error(`waited in vain for ${what}`); };
     await Promise.race([crashed, (async () => {
-      await page.goto(`${base}/?auto=solo&map=${opt('map', 'valley')}&weather=${opt('weather', 'golden')}&seed=7&${query}`, { waitUntil: 'load' });
+      await page.goto(`${base}/?auto=solo&map=${opt('map', 'valley')}&weather=${opt('weather', 'golden')}&${query}`, { waitUntil: 'load' });
       await page.waitForFunction('window.ready === true', { timeout: 150000 });
       await until('the aircraft', 'v && g.hudFrame', 20000);
       await run({ page, ev, until, check, shot });

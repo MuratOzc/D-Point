@@ -6,7 +6,7 @@ import { buildMap, type GameMap } from '../../src/world/map.ts';
 
 const NONE = new Set<number>();
 let made: Promise<GameMap> | null = null;
-const get = (): Promise<GameMap> => (made ??= buildMap('coast', recipe, 7));
+const get = (): Promise<GameMap> => (made ??= buildMap('coast', recipe));
 const length = (from: { x: number; z: number }, path: { x: number; z: number }[]) => {
   let l = 0, p = from;
   for (const q of path) { l += Math.hypot(q.x - p.x, q.z - p.z); p = q; }

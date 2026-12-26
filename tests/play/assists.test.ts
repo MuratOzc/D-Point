@@ -124,7 +124,7 @@ test('in a long line the helper goes before the ammunition', () => {
 });
 
 test('online two helpers each get their own message, and everybody the names', async () => {
-  const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, tickets: 400, seeds: [7], quiet: true }), LOBBY = 'official-1';
+  const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, tickets: 400, quiet: true }), LOBBY = 'official-1';
   const bots = await Promise.all(['Alpha', 'Bravo', 'Carol', 'Delta', 'Echo', 'Foxtrot'].map((n) => new Bot(srv.port, n, { ms: 40, jitter: 10 }).online()));
   try {
     for (const b of bots) await b.join(LOBBY);

@@ -13,7 +13,7 @@ import { mapFiles } from '../../tools/map-files.ts';
 
 export type { GameMap };
 
-export const createMap = (id: MapId, seed: number, onProgress?: (label: string, f: number) => void): Promise<GameMap> => on.run(true, () => build(id, seed, onProgress));
+export const createMap = (id: MapId, onProgress?: (label: string, f: number) => void): Promise<GameMap> => on.run(true, () => build(id, onProgress));
 export const storeEverywhere = (): void => { everywhere = true; };
 
 interface Entry { fd: number; path: string; index: Record<string, [at: number, bytes: number]>; writing: boolean; at: number; id: MapId; key: string; }
@@ -44,10 +44,10 @@ function read(path: string, id: MapId, key: string): Entry | null {
   try { utimesSync(path, new Date(), new Date()); } catch { }
   return { fd, path, index: JSON.parse(text.toString('utf8')) as Entry['index'], writing: false, at: 0, id, key };
 }
-async function open(id: MapId, seed: number): Promise<Entry | null> {
+async function open(id: MapId): Promise<Entry | null> {
   const key = keyOf(id);
   if (!key) return null;
-  const path = join(DIR, `${id}-${seed}-${key}.bin`), lock = `${path}.lock`;
+  const path = join(DIR, `${id}-${key}.bin`), lock = `${path}.lock`;
   mkdirSync(DIR, { recursive: true });
   for (const end = Date.now() + WAIT_MS; Date.now() < end; await nap(60)) {
     const old = read(path, id, key);
@@ -87,7 +87,7 @@ function finish(e: Entry) {
   close(e);
 }
 
-await shelve(async (id, seed) => {
-  const e = everywhere || on.getStore() ? await open(id, seed) : null;
+await shelve(async (id) => {
+  const e = everywhere || on.getStore() ? await open(id) : null;
   return e && { writing: e.writing, save: (name, list) => save(e, name, list), load: (name, list) => load(e, name, list), finish: () => finish(e) };
 });

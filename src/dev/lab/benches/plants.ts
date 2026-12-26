@@ -15,7 +15,7 @@ import { blankWeather, weatherAt, weatherFrom } from '../../../world/weather.ts'
 import type { Bench } from '../main.ts';
 
 export default async function run({ scene, camera, renderer, params, onFrame }: Bench): Promise<void> {
-  const q = QUALITY[(params.get('q') ?? 'high') as QualityTier], id = (params.get('map') ?? 'valley') as MapId, base = await createMap(id, 7);
+  const q = QUALITY[(params.get('q') ?? 'high') as QualityTier], id = (params.get('map') ?? 'valley') as MapId, base = await createMap(id);
   await loadLook(id);
   const own = params.get('kinds') === 'map', kinds = own ? [] : (params.get('kinds') ?? Object.keys(PLANTS).join()).split(',') as PlantKind[], [ox, oz] = (params.get('at') ?? '0,0').split(',').map(Number) as [number, number], props: MapProp[] = [];
   const add = (kind: PlantKind, x: number, z: number, variant: number, scale: number, yaw: number) => {

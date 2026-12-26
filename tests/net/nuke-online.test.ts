@@ -8,7 +8,7 @@ import { core } from '../helpers/match-range.ts';
 import { Bot, until } from '../helpers/netkit.ts';
 
 test('online every player gets the warning, the place of the flash and the time to watch it, with or without a vehicle', async () => {
-  const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, tickets: 400, seeds: [7], quiet: true }), LOBBY = 'official-1';
+  const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, tickets: 400, quiet: true }), LOBBY = 'official-1';
   const bots = await Promise.all(['Alpha', 'Bravo', 'Choosing'].map((n) => new Bot(srv.port, n, { ms: 40, jitter: 10 }).online())), [tank, bomber] = bots as [Bot, Bot, Bot];
   try {
     for (const b of bots) await b.join(LOBBY);

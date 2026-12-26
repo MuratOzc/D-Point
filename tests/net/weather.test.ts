@@ -5,7 +5,7 @@ import { Bot, until } from '../helpers/netkit.ts';
 
 describe('weather', () => {
   test('everyone has the same weather at the same moment, late arrivals and returning players too', async () => {
-    const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, seeds: [7], quiet: true }), lobby = 'official-1';
+    const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, quiet: true }), lobby = 'official-1';
     const bots = await Promise.all(['Alpha', 'Bravo', 'Late'].map((n) => new Bot(srv.port, n).online())), [a, b, late] = bots as [Bot, Bot, Bot];
     try {
       await Promise.all([a.join(lobby), b.join(lobby)]);

@@ -58,7 +58,7 @@ test('the airfield repairs, rearms and refuels in fair time and says how far it 
 });
 
 test('a pilot with unsteady hands can land every aircraft on either field and is served there', async () => {
-  const map = await createMap('valley', 2), rng = new Rng(11);
+  const map = await createMap('valley'), rng = new Rng(11);
   for (const era of ['ww2', 'modern'] as const) for (const id of AIR_IDS[era].filter((i) => !(getDef(i) as AirDef).rotor)) for (const team of ['blue', 'red'] as const) {
     const sim = new MatchSim({ era, map, weather: fixedWeather('fair', 12), seed: 1, warmupS: 0 }), def = getDef(id) as AirDef, f = map.spawns[team].airfield;
     sim.addPlayer('b', 'Blue', false, team);

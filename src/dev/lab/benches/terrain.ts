@@ -20,8 +20,8 @@ export default async function run({ scene, camera, renderer, params, onFrame }: 
   params.set('norender', '1');
   renderer.setPixelRatio(1);
   renderer.setSize(innerWidth, innerHeight, false);
-  const id = params.get('map') ?? 'valley', seed = Number(params.get('seed') ?? 7);
-  const map = id === 'sample' ? await buildMap('coast', (await import('../../../world/maps/sample.ts')).recipe, seed) : await createMap(id as MapId, seed), t1 = performance.now();
+  const id = params.get('map') ?? 'valley';
+  const map = id === 'sample' ? await buildMap('coast', (await import('../../../world/maps/sample.ts')).recipe) : await createMap(id as MapId), t1 = performance.now();
   if (id === 'sample') useLook('coast', (await import('../../../view/env/maps/sample.ts')).look); else await loadLook(map.id);
   const weatherPlan = weatherFrom(params.get('weather') ?? 'golden', map.climate, 1), sky = new SkyView(scene, renderer, camera, { weatherPlan, weather: weatherAt(weatherPlan, 0, blankWeather()) }, q, map);
   const terrain = new TerrainView(map, q), t2 = performance.now();

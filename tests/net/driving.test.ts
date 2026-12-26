@@ -112,7 +112,7 @@ describe('running things down', () => {
     assert.deepEqual(at(60), [3, 4], 'a fence at its own height');
   });
   test('after a drive through the woods every screen and the server agree on what fell', async () => {
-    const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, seeds: [7], quiet: true }), lobby = 'official-1';
+    const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, quiet: true }), lobby = 'official-1';
     const bots = await Promise.all(['Alpha', 'Bravo'].map((n) => new Bot(srv.port, n, { ms: 30, jitter: 10 }).online()));
     try {
       await Promise.all(bots.map((b) => b.join(lobby)));

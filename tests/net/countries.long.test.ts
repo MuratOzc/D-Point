@@ -66,7 +66,7 @@ describe('bots', () => {
   for (const [era, war] of WARS) test(`${era}: ten a side fight with their own vehicles and not all with the same`, async (t) => {
     for (const blocs of [war, traded(war)]) {
       const taken: Record<Team, Map<VehicleId, number>> = { blue: new Map(), red: new Map() }, seen = new Set<number>();
-      runBattle({ map: await createMap('valley', 7), era, blocs, seed: 11, seconds: 150, onTick: ({ world }) => {
+      runBattle({ map: await createMap('valley'), era, blocs, seed: 11, seconds: 150, onTick: ({ world }) => {
         for (const v of world.vehicles.values()) if (!seen.has(v.id)) { seen.add(v.id); taken[v.team].set(v.defId, (taken[v.team].get(v.defId) ?? 0) + 1); }
       } });
       for (const team of TEAMS) {
@@ -91,7 +91,7 @@ describe('bots', () => {
 
 describe('from battle to battle', () => {
   test('alone the seed decides, and then the sides trade countries while everybody stays', async () => {
-    const map = await createMap('valley', 7), solo = (seed: number, o = {}) => new SoloSession({ map, era: 'ww2', weather: fixedWeather('clear', 12), callsign: 'Me', own: 3, foes: 3, difficulty: 'regular', seed, countries: true, ...o });
+    const map = await createMap('valley'), solo = (seed: number, o = {}) => new SoloSession({ map, era: 'ww2', weather: fixedWeather('clear', 12), callsign: 'Me', own: 3, foes: 3, difficulty: 'regular', seed, countries: true, ...o });
     const first = Array.from({ length: 24 }, (_, i) => solo(i).world.blocs!.blue);
     assert.deepEqual([...new Set(first)].sort(), ['allies', 'germany']);
     assert.equal(solo(3).world.blocs!.blue, first[3]);
@@ -107,7 +107,7 @@ describe('from battle to battle', () => {
   });
   test('online too, and the list names the countries of the next battle once one is over', async () => {
     let info: RoomInfo | null = null;
-    const told: ServerMsg[] = [], room = new Room({ id: 't', name: 'T', official: false, private: false, era: 'ww2', max: 8, map: 'valley', first: 'valley', origin: null, seeds: [7], warmupS: 0, bots: 'mixed', blocs: WAR } satisfies RoomOptions, {
+    const told: ServerMsg[] = [], room = new Room({ id: 't', name: 'T', official: false, private: false, era: 'ww2', max: 8, map: 'valley', first: 'valley', origin: null, warmupS: 0, bots: 'mixed', blocs: WAR } satisfies RoomOptions, {
       send(cids, d) { if (typeof d === 'string' && cids.includes(1)) told.push(JSON.parse(d) as ServerMsg); }, drop() {}, info(i) { info = i; },
     });
     const now = (): RoomInfo => info!, match = () => told.filter((m) => m.t === 'match').at(-1)!;

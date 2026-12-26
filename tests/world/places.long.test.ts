@@ -8,20 +8,19 @@ import { isPlant } from '../../src/world/props/plants.ts';
 import { foot, inRow } from '../../src/world/props/stand.ts';
 import { drawn, faults } from '../helpers/places.ts';
 
-const SEEDS = [7, 1];
-const maps = new Map<string, Promise<GameMap>>();
-const map = (id: MapId, seed: number) => { const k = `${id} ${seed}`; if (!maps.has(k)) maps.set(k, createMap(id, seed)); return maps.get(k)!; };
+const maps = new Map<MapId, Promise<GameMap>>();
+const map = (id: MapId) => { if (!maps.has(id)) maps.set(id, createMap(id)); return maps.get(id)!; };
 
-for (const id of ['valley', 'desert', 'snow', 'city', 'coast'] as const) for (const seed of SEEDS) {
-  test(`${id} ${seed}: everything stands on the ground, off the roads, in its own place and climate`, async () => {
-    const m = await map(id, seed), found = faults(m, await drawn(m));
+for (const id of ['valley', 'desert', 'snow', 'city', 'coast'] as const) {
+  test(`${id}: everything stands on the ground, off the roads, in its own place and climate`, async () => {
+    const m = await map(id), found = faults(m, await drawn(m));
     assert.deepEqual(found.map((f) => `${f.fault} ${f.p.kind}${f.with ? ` in ${f.with.kind}` : ''} ${f.much.toFixed(2)} at ${f.p.x.toFixed(0)},${f.p.z.toFixed(0)}`), []);
   });
 }
 
 const BUILT = /railtunnel|stonepier|trestle|tunnel|terrace|quayside|ship/;
 test('the ground a thing is set on is the ground its model covers', async () => {
-  for (const id of ['valley', 'desert', 'snow', 'city', 'coast'] as const) for (const { p, x, z, touch } of await drawn(await map(id, 7))) {
+  for (const id of ['valley', 'desert', 'snow', 'city', 'coast'] as const) for (const { p, x, z, touch } of await drawn(await map(id))) {
     if (inRow(p.kind) || isPlant(p.kind) || BUILT.test(p.kind)) continue;
     const [x0, x1, z0, z1] = foot(p), c = Math.cos(p.yaw), s = Math.sin(p.yaw);
     for (let i = 0; i < x.length; i++) {
@@ -34,7 +33,7 @@ test('the ground a thing is set on is the ground its model covers', async () => 
 
 test('no grass comes up through a deck, and what is behind a wall or over a tunnel is ground for plants', async () => {
   for (const id of ['valley', 'city', 'coast', 'snow'] as const) {
-    const m = await map(id, 7);
+    const m = await map(id);
     let bad = 0, roofs = 0;
     for (const d of m.decks) for (let u = -d.length / 2 + 0.5; u < d.length / 2; u += 1) for (let v = -d.width / 2 + 0.5; v < d.width / 2; v += 1) {
       const x = d.x + u * Math.cos(d.yaw) + v * Math.sin(d.yaw), z = d.z - u * Math.sin(d.yaw) + v * Math.cos(d.yaw), room = d.deckY - m.height(x, z, -Infinity);
@@ -78,11 +77,11 @@ function beaten(m: GameMap, x: number, z: number, reach: number, edge: readonly 
 }
 
 test('graveyards lie level, walled, beside their church or town and on a path', async () => {
-  for (const [id, least] of [['valley', 3], ['desert', 1], ['snow', 1], ['coast', 1], ['city', 0]] as const) for (const seed of SEEDS) {
-    const m = await map(id, seed), all = yards(m);
-    assert.ok(all.length >= least, `${id} ${seed}: ${all.length} graveyards`);
+  for (const [id, least] of [['valley', 3], ['desert', 1], ['snow', 1], ['coast', 1], ['city', 0]] as const) {
+    const m = await map(id), all = yards(m);
+    assert.ok(all.length >= least, `${id}: ${all.length} graveyards`);
     for (const list of all) {
-      const x = list.reduce((s, p) => s + p.x, 0) / list.length, z = list.reduce((s, p) => s + p.z, 0) / list.length, name = `${id} ${seed} graveyard at ${x.toFixed(0)},${z.toFixed(0)}`;
+      const x = list.reduce((s, p) => s + p.x, 0) / list.length, z = list.reduce((s, p) => s + p.z, 0) / list.length, name = `${id} graveyard at ${x.toFixed(0)},${z.toFixed(0)}`;
       const reach = Math.max(...list.map((p) => Math.hypot(p.x - x, p.z - z)));
       for (const p of list) {
         const [x0, x1, z0, z1] = foot(p), c = Math.cos(p.yaw), s = Math.sin(p.yaw), at = (u: number, v: number) => m.height(p.x + u * c + v * s, p.z - u * s + v * c), u = (x0 + x1) / 2, v = (z0 + z1) / 2;
@@ -110,7 +109,7 @@ test('graveyards lie level, walled, beside their church or town and on a path', 
 test('nothing of a household stands at a church, a chapel, a mosque or a tomb, nor beside a grave', async () => {
   const SACRED = /tomb|mosque|minaret|duomo|abbey|chiostro|cappella|chapel|church|nave|steeple/;
   for (const id of ['valley', 'desert', 'snow', 'city', 'coast'] as const) {
-    const m = await map(id, 7), holy = m.buildings!.filter((b) => SACRED.test(b.shape.name)), graves = m.props.filter((p) => p.kind === 'grave');
+    const m = await map(id), holy = m.buildings!.filter((b) => SACRED.test(b.shape.name)), graves = m.props.filter((p) => p.kind === 'grave');
     assert.ok(holy.length, id);
     for (const b of holy) assert.equal(b.shape.kind, 'church', `${id}: ${b.shape.name}`);
     for (const p of m.props) if (p.kind in HOME) {
@@ -124,7 +123,7 @@ test('nothing of a household stands at a church, a chapel, a mosque or a tomb, n
 });
 
 test('the end walls under a round roof reach up to it over their whole width', async () => {
-  const shapes = new Map((await Promise.all((['coast', 'desert', 'valley'] as const).map((id) => map(id, 7)))).flatMap((m) => m.buildings!.map((b) => [b.shape.name, b.shape] as const)));
+  const shapes = new Map((await Promise.all((['coast', 'desert', 'valley'] as const).map((id) => map(id)))).flatMap((m) => m.buildings!.map((b) => [b.shape.name, b.shape] as const)));
   for (const name of ['cappella', 'q_hangar', 'hangar1_170x65x140']) {
     const { walls, cells, planes } = shapes.get(name)!, eave = Math.min(...planes.map((p) => p.o[1])), top = Math.max(...planes.map((p) => p.o[1] + p.rise)), span = Math.max(...planes.map((p) => Math.abs(p.o[0])));
     const roof = planes.filter((p) => p.n[0] > 0.5).map((p) => ({ y: p.o[1], w: Math.abs(p.o[0]) })).concat({ y: top, w: 0 }).sort((a, b) => a.y - b.y), under = roof.slice(1).reduce((a, q, i) => a + (q.y - roof[i].y) * (q.w + roof[i].w), 0);

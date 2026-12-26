@@ -21,7 +21,7 @@ describe('online battle', () => {
   let far = 0;
   const seenAt = new Map<number, Vector3>();
   before(async () => {
-    srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, tickets: 40, seeds: [7, 21], quiet: true });
+    srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, tickets: 40, quiet: true });
     a = await new Bot(srv.port, 'Alpha', { ms: 40, jitter: 10 }).online();
     b = await new Bot(srv.port, 'Bravo', { ms: 40, jitter: 10 }).online();
     scout = setInterval(() => {
@@ -97,7 +97,7 @@ describe('online battle', () => {
   });
 
   test('shots are resolved by the server; kill, score and tickets reach both players', async () => {
-    const room = roomOf(srv, LOBBY), sim = room.sim!, map = await sharedMap(sim.world.mapId, sim.world.mapSeed), from = new Vector3(), to = new Vector3();
+    const room = roomOf(srv, LOBBY), sim = room.sim!, map = await sharedMap(sim.world.mapId), from = new Vector3(), to = new Vector3();
     const vb = sim.world.vehicles.get(b.me!.id)!, va = sim.world.vehicles.get(a.me!.id)!;
     let spot: { ax: number; az: number; bx: number; bz: number } | null = null;
     for (let i = 0; i < 4000 && !spot; i++) {
@@ -227,15 +227,14 @@ describe('online battle', () => {
     assert.ok(sent < 9000, `${sent} characters`);
   });
 
-  test('when tickets run out the next battle starts for everyone on a new map', async () => {
-    const sim = simOf(srv, LOBBY), seed = sim.world.mapSeed, first = a.session!.match;
+  test('when tickets run out the next battle starts for everyone', async () => {
+    const sim = simOf(srv, LOBBY), first = a.session!.match;
     sim.world.tickets.red = 0;
     await until('results', () => a.session!.world.phase === 'ended' && b.session!.world.phase === 'ended');
     assert.equal(a.session!.world.winner, 'blue');
     sim.world.clock = 0.2;
     await until('restart', () => [a, b].every((x) => x.restarts === 1 && x.session!.match > first && x.session!.initialised), 40_000);
     await until('fresh state', () => a.session!.world.phase === 'battle' && a.session!.world.tickets.red === 40);
-    assert.notEqual(a.session!.world.mapSeed, seed);
     assert.notEqual(a.team, b.team);
     assert.equal(a.session!.world.players.get(a.session!.localPlayerId)!.score, 0);
     assert.equal(a.session!.spawn('tiger1', { point: 0 }), null);

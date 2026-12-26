@@ -51,7 +51,7 @@ export async function startServer(o: ServerOptions = {}): Promise<RunningServer>
     tell(c, { t: 'refuse', reason, fatal: true });
     tell(c, { t: 'lobbies', list: manager.list() });
   };
-  const manager = new LobbyManager({ threads: o.threads ?? process.env.THREADS !== '0', maxCustom: o.maxCustom ?? Number(process.env.MAX_LOBBIES ?? 12), perIp: o.perIp ?? 3, bots: o.bots, countries: o.countries, tickets: o.tickets, durationS: o.durationS, warmupS: o.warmupS, seeds: o.seeds, origin: o.origin ?? publicOrigin(process.env.PUBLIC_URL) }, {
+  const manager = new LobbyManager({ threads: o.threads ?? process.env.THREADS !== '0', maxCustom: o.maxCustom ?? Number(process.env.MAX_LOBBIES ?? 12), perIp: o.perIp ?? 3, bots: o.bots, countries: o.countries, tickets: o.tickets, durationS: o.durationS, warmupS: o.warmupS, origin: o.origin ?? publicOrigin(process.env.PUBLIC_URL) }, {
     out(lobby, cids, data) {
       const binary = typeof data !== 'string';
       for (const id of cids) {

@@ -54,7 +54,7 @@ export class MatchSim {
     this.rng = new Rng(o.seed);
     const stakes = o.stakes ?? usualStakes(o.map.id, o.tickets);
     this.world = {
-      time: 0, era: o.era, mapId: o.map.id, mapSeed: o.map.seed, weatherPlan: o.weather, weather: blankWeather(), phase: 'warmup', tickets: { blue: 0, red: 0 }, stake: stakes.tickets, winner: null, endReason: null,
+      time: 0, era: o.era, mapId: o.map.id, weatherPlan: o.weather, weather: blankWeather(), phase: 'warmup', tickets: { blue: 0, red: 0 }, stake: stakes.tickets, winner: null, endReason: null,
       clock: 0, lastsS: o.durationS ?? BATTLE_S, zones: o.map.zones.map((z) => ({ id: z.id, x: z.x, z: z.z, radius: z.radius, control: 0, owner: null, blueIn: 0, redIn: 0 })),
       players: new Map(), vehicles: new Map(), shells: new Map(), smokes: [], craters: [], destroyed: new Set(), burning: new Map(), ...(o.sleds && { sleds: true }), ...(o.blocs && { blocs: o.blocs }),
     };

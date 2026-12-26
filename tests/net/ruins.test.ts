@@ -8,7 +8,7 @@ import { Bot, sleep, until } from '../helpers/netkit.ts';
 
 describe('ruins', () => {
   test('whoever arrives or returns while a town falls ends up in the same ruins', async () => {
-    const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, seeds: [7], quiet: true }), lobby = 'official-1';
+    const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, quiet: true }), lobby = 'official-1';
     const bots = await Promise.all(['Alpha', 'Bravo', 'Late'].map((n) => new Bot(srv.port, n, { ms: 40, jitter: 15 }).online())), [a, b, late] = bots as [Bot, Bot, Bot];
     let falling: ReturnType<typeof setInterval> | undefined;
     try {

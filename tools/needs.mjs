@@ -13,7 +13,7 @@ async function record(map, era) {
   const page = await browser.newPage(), got = new Set();
   await page.setCacheEnabled(false);
   page.on('request', (r) => { const m = /\/assets\/((?:air|buildings|crew|foliage|fx|houses|men|props|terrain|vehicles)\/[^?]+?)(\.bin)?(\?|$)/.exec(r.url()); if (m) got.add(m[1]); });
-  await page.goto(`${address}/?auto=solo&map=${map}&era=${era}&seed=7&bots=2`, { waitUntil: 'load' });
+  await page.goto(`${address}/?auto=solo&map=${map}&era=${era}&bots=2`, { waitUntil: 'load' });
   await page.waitForFunction('window.ready === true', { timeout: 150000 });
   await new Promise((r) => { setTimeout(r, 2500); });
   await page.close();

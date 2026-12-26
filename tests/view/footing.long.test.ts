@@ -14,7 +14,7 @@ const BANKED = new Set(['terrace', 'crag']);
 const ROUGH = { rock: 0.15, crag: 1, stump: 0.15, log: 0.1, iceblock: 0.2 } as const;
 const models = Promise.all((['rock', 'crag', 'stump', 'log', 'iceblock'] as const).map(async (kind) => [kind, await shells(kind)] as const));
 let coast: GameMap | undefined;
-const get = async (id: MapId) => (id === 'coast' ? (coast ??= await createMap(id, 7)) : createMap(id, 7));
+const get = async (id: MapId) => (id === 'coast' ? (coast ??= await createMap(id)) : createMap(id));
 const at = (v: { x: number; z: number }) => `${v.x.toFixed(0)},${v.z.toFixed(0)}`;
 
 for (const id of MAPS) test(`${id}: no gutters beside walls and houses, nothing floats or sinks, floors are level`, async () => {

@@ -90,7 +90,7 @@ test('a player who leaves takes the vehicle out of the battle', () => {
 });
 
 test('the next battle starts on whole ground', async () => {
-  const map = await createMap('valley', 7), sim = new MatchSim({ era: 'ww2', map, weather: fixedWeather('fair', 17), seed: 1, warmupS: 0 }), spots = [[100, 100], [106, 103], [-340, 220]] as const;
+  const map = await createMap('valley'), sim = new MatchSim({ era: 'ww2', map, weather: fixedWeather('fair', 17), seed: 1, warmupS: 0 }), spots = [[100, 100], [106, 103], [-340, 220]] as const;
   const by = { playerId: 'b', vehicleId: 0, name: 'Blue', team: 'blue', defId: 'tiger1', weapon: 'x' } as const;
   const heights = () => spots.flatMap(([x, z]) => [map.height(x, z), map.height(x + 1.5, z - 1)]), before = heights();
   for (const [x, z] of spots) explode(core(sim), new Vector3(x, map.height(x, z), z), { tntKg: 250, surface: 'dirt', by, shell: null, skip: -1, dist: 0 });

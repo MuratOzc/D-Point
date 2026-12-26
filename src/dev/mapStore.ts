@@ -10,7 +10,7 @@ export type Numbers = Float32Array | Uint8Array | Uint32Array;
 export interface Shelf { readonly writing: boolean; save(name: string, list: readonly Numbers[]): void; load(name: string, list: readonly Numbers[]): void; finish(): void; }
 
 /** From now on the slow parts of every map come from what `open` finds, or go there. */
-export async function shelve(open: (id: MapId, seed: number) => Promise<Shelf | null>): Promise<void> {
+export async function shelve(open: (id: MapId) => Promise<Shelf | null>): Promise<void> {
   const ids = new WeakMap<MapDesign, MapId>(), entries = new WeakMap<Float32Array, Shelf>();
   for (const { id } of MAPS) {
     const recipe = await loadRecipe(id), { design } = recipe;
@@ -23,7 +23,7 @@ export async function shelve(open: (id: MapId, seed: number) => Promise<Shelf | 
   const stored = (at: Float32Array): Shelf | null => { const e = entries.get(at); return e && !e.writing ? e : null; };
 
   T['buildCoarse'] = async function (this: Terrain, ...a) {
-    const id = ids.get(this['D']), e = id ? await open(id, this.plan.seed) : null;
+    const id = ids.get(this['D']), e = id ? await open(id) : null;
     if (!e) return far.apply(this, a);
     entries.set(this.core, e);
     if (e.writing) { await far.apply(this, a); e.save('far', [this.coarse]); e.save('far-rng', [state(this)]); } else { e.load('far', [this.coarse]); resume(this, e, 'far'); }

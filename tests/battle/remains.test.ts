@@ -13,7 +13,7 @@ import { fixedWeather } from '../../src/world/weather.ts';
 import { FIT, makeVehicle, testMap } from '../helpers/dynamics.ts';
 
 const DT = 1 / 60, TANKS = (['m18', 't34_85', 'kv2'] as const).map((id) => getGround(id));
-const [snow, valley, coast] = await Promise.all((['snow', 'valley', 'coast'] as const).map((id): Promise<BattleMap> => createMap(id, 7))) as [BattleMap, BattleMap, BattleMap];
+const [snow, valley, coast] = await Promise.all((['snow', 'valley', 'coast'] as const).map((id): Promise<BattleMap> => createMap(id))) as [BattleMap, BattleMap, BattleMap];
 const arches = snow.props.filter((p) => p.kind === 'stonearch').sort((a, b) => a.x - b.x), top = (p: MapProp) => p.y + 2 * p.half[1];
 const arch = arches.reduce((a, b) => (top(b) - snow.height(b.x, b.z, -Infinity) > top(a) - snow.height(a.x, a.z, -Infinity) ? b : a)), DECK = top(arch), HALF = arch.half[0];
 

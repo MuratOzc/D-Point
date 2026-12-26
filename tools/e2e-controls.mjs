@@ -24,7 +24,7 @@ if (!(await up())) {
 let failed = 0;
 const DEG = 180 / Math.PI;
 
-async function open(name, { era, veh, point = 1, seed = 7, map = 'valley', settings = {}, online = false }) {
+async function open(name, { era, veh, point = 1, map = 'valley', settings = {}, online = false }) {
   const free = await slot('browser', 2);
   const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, protocolTimeout: 240000, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--force_high_performance_gpu', '--autoplay-policy=no-user-gesture-required'] });
   const page = await browser.newPage(), log = [];
@@ -53,7 +53,7 @@ async function open(name, { era, veh, point = 1, seed = 7, map = 'valley', setti
   await page.goto(base, { waitUntil: 'load', timeout: 60000 });
   await page.waitForFunction('window.ready === true', { timeout: 60000 });
   if (veh) {
-    await page.evaluate(async ({ era, map, seed, online }) => { const { store } = await import('/src/play/store.ts'); window.store = store; store.set({ solo: { ...store.get().solo, era, own: 1, foes: 0 } }); if (!online) { void window.game.startSolo(map, seed); return; } window.game.goOnline(); await window.game.lobby.whenOnline(); void window.game.createLobby({ name: 'Keys', era, max: 4, map, private: true, bots: 'off' }); }, { era, map, seed, online });
+    await page.evaluate(async ({ era, map, online }) => { const { store } = await import('/src/play/store.ts'); window.store = store; store.set({ solo: { ...store.get().solo, era, own: 1, foes: 0 } }); if (!online) { void window.game.startSolo(map); return; } window.game.goOnline(); await window.game.lobby.whenOnline(); void window.game.createLobby({ name: 'Keys', era, max: 4, map, private: true, bots: 'off' }); }, { era, map, online });
     await page.waitForSelector('html:not([data-rehearsal]) main.deploy', { timeout: 60000 });
     const err = await page.evaluate(({ veh, point }) => { const s = window.game.session; if (s.mode === 'solo') s.world.players.get(s.localPlayerId).sp = 3000; return window.game.spawn(veh, { point }); }, { veh, point });
     if (err) throw new Error(err);

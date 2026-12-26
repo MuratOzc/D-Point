@@ -8,7 +8,7 @@ import type { BotTask } from '../../battle/bots/index.ts';
 import type { Wish } from '../sides.ts';
 import type { PoseArray } from './pose.ts';
 
-export const PROTOCOL = 12;
+export const PROTOCOL = 13;
 export const SNAP_HZ = 30;
 export const INPUT_HZ = 30;
 export const RESUME_S = 30;
@@ -90,7 +90,7 @@ export type ServerMsg =
   | { t: 'lobbies'; list: LobbyInfo[] }
   | { t: 'lobby'; l: LobbySeat }
   | { t: 'ballot'; b: Ballot }
-  | { t: 'match'; match: number; lobby: string; me: string; token: string; map: MapId; seed: number; era: Era; sleds?: boolean; blocs?: Blocs; weather: WeatherPlan; stake: number; lastsS: number; resumed: boolean }
+  | { t: 'match'; match: number; lobby: string; me: string; token: string; map: MapId; era: Era; sleds?: boolean; blocs?: Blocs; weather: WeatherPlan; stake: number; lastsS: number; resumed: boolean }
   | {
     t: 'init'; at: number; match: number; world: WorldWire; players: PlayerWire[]; vehicles: VehicleWire[]; shells: ShellWire[];
     smokes: SmokeCloud[]; craters: Crater[]; destroyed: string; burning: [number, number][]; defs: [number, ShellDef][];

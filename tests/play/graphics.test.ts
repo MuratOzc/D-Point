@@ -96,7 +96,7 @@ test('the effects of an old scene leave no geometry and no material behind', () 
 
 test('kerbs, rails and ballast turn their upper sides to the sky', async () => {
   for (const id of ['valley', 'snow', 'city', 'coast'] as const) {
-    const bars = new RoadTrim(await createMap(id, 7)).group.children.filter((m): m is THREE.Mesh => m instanceof THREE.Mesh && !(m instanceof THREE.InstancedMesh)), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+    const bars = new RoadTrim(await createMap(id)).group.children.filter((m): m is THREE.Mesh => m instanceof THREE.Mesh && !(m instanceof THREE.InstancedMesh)), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
     assert.ok(bars.length > 0, id);
     let wrong = 0, inward = 0, flat = 0;
     for (const { geometry: g } of bars) for (let i = 0, p = g.getAttribute('position'), q = g.getAttribute('normal'), x = g.getIndex()!; i < x.count; i += 3) {

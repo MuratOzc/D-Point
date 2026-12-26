@@ -32,7 +32,7 @@ function pick(c: Ctx<GroundDef>, sly: number, haste: number) {
 }
 
 for (const { id } of MAPS) test(`${id}: at least three really different ways from every spawn to every site`, async () => {
-  const map = await createMap(id, 7), ways = new Ways(map);
+  const map = await createMap(id), ways = new Ways(map);
   ways.grow(1e6);
   for (const team of ['blue', 'red'] as const) for (const s of map.spawns[team].ground) for (const z of map.zones) {
     const list = ways.between(s, z);

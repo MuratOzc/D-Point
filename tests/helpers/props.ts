@@ -22,7 +22,7 @@ export const { TREE_KINDS } = await import('../../src/view/env/plants/treeGeom.t
 
 export interface Placed { p: MapProp; id: number[]; pane: number[] | null; gone: boolean; wreck: object | null; wreckSize: V3; model: { batch: { mesh: THREE.BatchedMesh; flat: { value: THREE.DataTexture } }; at: number[]; steps: number[]; high: number }; }
 export interface Raised { map: GameMap; view: InstanceType<typeof Structures>; items: Placed[]; meshes: THREE.BatchedMesh[]; megabytes: number; look(cam: THREE.PerspectiveCamera, vehicles?: VehicleState[], dt?: number): void; }
-export const raise = async (id: MapId): Promise<Raised> => build(await createMap(id, 7));
+export const raise = async (id: MapId): Promise<Raised> => build(await createMap(id));
 export async function build(map: GameMap): Promise<Raised> {
   const meshes: THREE.BatchedMesh[] = [];
   await loadLook(map.id);

@@ -17,7 +17,6 @@ import { fixedWeather } from '../../src/world/weather.ts';
 export class Range implements BattleMap {
   readonly id = 'valley';
   readonly climate = 'temperate';
-  readonly seed = 1;
   readonly airHalf = 8000;
   readonly groundHalf = 1900;
   readonly waterLevel = -20;

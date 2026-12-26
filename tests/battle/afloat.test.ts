@@ -11,7 +11,7 @@ import type { BuildingShape, Cell } from '../../src/world/structures/types.ts';
 
 const MAPS: readonly MapId[] = ['city', 'valley', 'snow', 'coast', 'desert'];
 const shapes = new Map<string, BuildingShape>();
-for (const m of await Promise.all(MAPS.map((id) => createMap(id, 7)))) for (const b of m.buildings ?? []) shapes.set(b.shape.name, b.shape);
+for (const m of await Promise.all(MAPS.map((id) => createMap(id)))) for (const b of m.buildings ?? []) shapes.set(b.shape.name, b.shape);
 
 function touching(shape: BuildingShape): { next: number[][]; ground: Uint8Array } {
   const props: MapProp[] = [];

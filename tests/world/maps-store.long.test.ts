@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { MapId } from '../../src/core/types/ids.ts';
 import { MAPS } from '../../src/world/maps/list.ts';
 import { createMap as build } from '../../src/world/map.ts';
 import { createMap } from '../helpers/maps.ts';
@@ -26,9 +25,8 @@ function differences(a: unknown, b: unknown) {
 
 const only = process.env.MAPS?.split(',') ?? ['snow'];
 for (const { id } of MAPS) if (only.includes(id)) test(`${id}: a map from the store of the tests is the same as a built one`, async () => {
-  const seed = 7 as number, one = (f: typeof build) => f(id as MapId, seed);
-  await one(createMap);
-  const { found, numbers } = differences(await one(createMap), await one(build));
+  await createMap(id);
+  const { found, numbers } = differences(await createMap(id), await build(id));
   assert.deepEqual(found.slice(0, 20), []);
   assert.ok(numbers > 1e7, `${numbers} numbers compared`);
 });

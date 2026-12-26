@@ -13,7 +13,7 @@ export async function playOn(match) {
     await all((p) => p.page.waitForFunction((m) => document.querySelector('html:not([data-rehearsal]) main.deploy') && window.game.session?.match > m, { timeout: 90_000 }, before[0].match));
     const s = await all((p) => p.state());
     note('next battle ready after', `${((Date.now() - t0) / 1000).toFixed(1)} s`);
-    check('a new map with fresh scores and four players', s.every((x) => x.seed !== before[0].seed && x.players.length === 4 && x.players.every((q) => q.score === 0 && q.kills === 0)), `seed ${before[0].seed} then ${s[0].seed}`);
+    check('a new battle with fresh scores and four players', s.every((x) => x.match > before[0].match && x.players.length === 4 && x.players.every((q) => q.score === 0 && q.kills === 0)), `battle ${before[0].match} then ${s[0].match}`);
     check('teams are balanced again', s[0].players.filter((x) => x.team === 'blue').length === 2);
     await Promise.all([shooter.deploy('Panther', '2'), wing.deploy('T-34-85', '2')]);
     check('deploying works in the next battle', (await shooter.state()).vehicle.alive);

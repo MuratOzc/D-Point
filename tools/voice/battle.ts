@@ -14,7 +14,7 @@ import { planWeather } from '../../src/world/weather.ts';
 const [mapId = 'valley', era = 'ww2', seedText = '7', side = '10'] = process.argv.slice(2), seed = Number(seedText), per = Number(side), ME = 'local';
 const texts = new Map([...readFileSync(new URL('lines.py', import.meta.url), 'utf8').matchAll(/^ {4}"(\w+)": (\[.*\]),$/gm)].map((m) => [m[1] as LineId, JSON.parse(m[2]!) as string[]]));
 const rng = new Rng(seed), taste = new Rng(seed + 1), pick = new Rng(seed + 2);
-const map = await createMap(mapId as MapId, seed), sim = new MatchSim({ era: era as Era, map, weather: planWeather(map.climate, seed), seed, stakes: stakesFor(map.id, per, per) }), w = sim.world;
+const map = await createMap(mapId as MapId), sim = new MatchSim({ era: era as Era, map, weather: planWeather(map.climate, seed), seed, stakes: stakesFor(map.id, per, per) }), w = sim.world;
 const hands = Array.from({ length: per * 2 }, (_, i) => {
   const id = i ? `bot${i}` : ME;
   sim.addPlayer(id, i ? BOT_NAMES[i % BOT_NAMES.length]! : 'Murat', i > 0, i % 2 ? 'red' : 'blue');

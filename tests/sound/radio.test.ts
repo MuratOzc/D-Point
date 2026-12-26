@@ -143,7 +143,7 @@ function tank(id: number, def: VehicleState['defId'], team: 'blue' | 'red', x = 
 function battle(own: VehicleState['defId'] = 'tiger1', others: VehicleState[] = []) {
   const me = tank(1, own, 'blue'), all = [me, ...others], asked: { line: LineId; by: Speaker }[] = [];
   const w = {
-    phase: 'battle', mapSeed: 7, stake: 1000, tickets: { blue: 1000, red: 1000 }, clock: 900, time: 0, winner: null, endReason: null, shells: new Map(), vehicles: new Map(all.map((v) => [v.id, v])),
+    phase: 'battle', weatherPlan: { seed: 7 }, stake: 1000, tickets: { blue: 1000, red: 1000 }, clock: 900, time: 0, winner: null, endReason: null, shells: new Map(), vehicles: new Map(all.map((v) => [v.id, v])),
     players: new Map(all.map((v) => [v.playerId, { id: v.playerId, name: v.name, team: v.team, bot: v !== me, vehicleId: v.id }])),
     zones: (['A', 'B', 'D'] as const).map((id) => ({ id, owner: null, control: 0, blueIn: 0, redIn: 0, x: 0, z: 0, radius: 50 })),
   } as unknown as WorldState;
@@ -274,7 +274,7 @@ test('messages are for the own team only, bots count for less, and the choice in
   assert.equal(radio('P2', 'blue'), false);
 });
 test('bots name the site: the one they hold is to be defended, any other attacked', async () => {
-  const seed = 7, map = await createMap('valley', seed), sim = new MatchSim({ era: 'ww2', map, weather: planWeather(map.climate, seed), seed, stakes: stakesFor(map.id, 4, 4) }), rng = new Rng(seed), taste = new Rng(8);
+  const seed = 7, map = await createMap('valley'), sim = new MatchSim({ era: 'ww2', map, weather: planWeather(map.climate, seed), seed, stakes: stakesFor(map.id, 4, 4) }), rng = new Rng(seed), taste = new Rng(8);
   const hands = Array.from({ length: 8 }, (_, i) => { sim.addPlayer(`bot${i}`, BOT_NAMES[i], true, i % 2 ? 'red' : 'blue'); return { brain: new BotBrain(`bot${i}`, 'regular', i), spawnAt: 0.3 + i * 0.1 }; });
   const calls: string[] = [];
   for (let n = 0; sim.world.time < 900 && !['attack', 'defend'].every((o) => calls.some((c) => c.startsWith(o))); n++) {

@@ -29,7 +29,7 @@ test('a site shows no more than its letter or the line on the screen tells', () 
 });
 
 for (const { id } of MAPS as readonly { id: MapId }[]) test(`${id}: the drawn edge is the edge that counts and lies where a tank drives`, async () => {
-  const map = await createMap(id, 7), b = new SiteBorder(map, makeUniforms()), v = makeVehicle(getDef('tiger1')), zones = map.zones.map((z) => zone({ ...z }));
+  const map = await createMap(id), b = new SiteBorder(map, makeUniforms()), v = makeVehicle(getDef('tiger1')), zones = map.zones.map((z) => zone({ ...z }));
   const core = { world: { zones, phase: 'warmup' }, vehs: new Map([[1, { v, def: { kind: 'ground' }, dead: false } as unknown as VehRt]]) } as unknown as Core;
   zones.forEach((z, k) => {
     const [x, y, r] = site(b, k);
@@ -46,7 +46,7 @@ for (const { id } of MAPS as readonly { id: MapId }[]) test(`${id}: the drawn ed
 });
 
 test('the ring sinks into a crater within two seconds and takes the colour of the owner', async () => {
-  const map = await createMap('snow', 7), b = new SiteBorder(map, makeUniforms()), zones = map.zones.map((z) => zone({ ...z })), world = { zones, phase: 'battle' } as unknown as WorldState;
+  const map = await createMap('snow'), b = new SiteBorder(map, makeUniforms()), zones = map.zones.map((z) => zone({ ...z })), world = { zones, phase: 'battle' } as unknown as WorldState;
   const run = (s: number) => { for (let t = 0; t < s; t += 1 / 60) b.update(1 / 60, world, null, 0); };
   run(0.1);
   const tint = (b.mesh.material.uniforms.uTint.value as { x: number; z: number }[])[0], white = tint.x / tint.z, before = b.lie[0], [x, z] = place(b, 0);

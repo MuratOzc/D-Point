@@ -16,25 +16,21 @@ import { natureOf } from '../../../src/battle/bots/nature.ts';
 import { SKILLS } from '../../../src/battle/bots/skill.ts';
 import { MatchSim, TICK, neutralInput } from '../../../src/battle/match/index.ts';
 import { createMap } from '../../helpers/maps.ts';
+import { mapOf } from '../../helpers/survey.ts';
 import { describe as summary, runBattle, type BattleStats } from '../../helpers/battle.ts';
 import { fixedWeather } from '../../../src/world/weather.ts';
 import { duel, field } from '../../helpers/match-range.ts';
 
 const THINK = 3;
 const EIGHT_MINUTES = 480;
-const maps = new Map<number, ReturnType<typeof createMap>>();
-const mapOf = (seed: number) => {
-  let m = maps.get(seed);
-  if (!m) maps.set(seed, (m = createMap('valley', seed)));
-  return m;
-};
+const valleyMap = mapOf('valley');
 const total = (list: BattleStats[], f: (s: BattleStats) => number) => list.reduce((a, s) => a + f(s), 0);
 
 for (const era of ['ww2', 'modern'] as const) {
   test(`${era}: bots fight a believable eight minutes`, async (t) => {
     const runs: BattleStats[] = [];
     for (const seed of [5, 7]) {
-      const s = runBattle({ map: await mapOf(seed), era, seed, seconds: EIGHT_MINUTES });
+      const s = runBattle({ map: await valleyMap(), era, seed, seconds: EIGHT_MINUTES });
       t.diagnostic(`\n${summary(`${era} seed ${seed}`, s)}`);
       assert.ok(s.shooters >= s.bots * 0.7, `only ${s.shooters}/${s.bots} bots fired`);
       assert.ok(s.kills.blue > 0 && s.kills.red > 0, `kills ${s.kills.blue}/${s.kills.red}`);
@@ -50,7 +46,7 @@ for (const era of ['ww2', 'modern'] as const) {
 }
 
 async function gunnery(level: Difficulty, era: Era, shooter: VehicleId, target: VehicleId, range: number, trials: number, weather: WeatherKind = 'clear') {
-  const map = await mapOf(2), eye = new Vector3(), mark = new Vector3();
+  const map = await valleyMap(), eye = new Vector3(), mark = new Vector3();
   let first = 0, hits = 0, shots = 0, opened = 0;
   for (let k = 0; k < trials; k++) {
     const sim = new MatchSim({ era, map, weather: fixedWeather(weather, 12), seed: k + 1, warmupS: 0 }), w = sim.world, up = new Vector3();
@@ -113,7 +109,7 @@ test('snow hides a tank from bots, less so from thermal sights', async (t) => {
 });
 
 test('bots do not gang up on a human', async (t) => {
-  const map = await mapOf(5), sim = new MatchSim({ era: 'modern', map, weather: fixedWeather('clear', 12), seed: 5 }), w = sim.world, brains: BotBrain[] = [];
+  const map = await valleyMap(), sim = new MatchSim({ era: 'modern', map, weather: fixedWeather('clear', 12), seed: 5 }), w = sim.world, brains: BotBrain[] = [];
   for (let i = 0; i < 20; i++) {
     sim.addPlayer(`p${i}`, `P ${i}`, i !== 0, i % 2 ? 'red' : 'blue');
     brains.push(new BotBrain(`p${i}`, 'regular', 500 + i));
@@ -147,7 +143,7 @@ test('line-ups open with tanks only; later the sky is neither empty nor full', a
     const seen = new Set<string>();
     let ground = 0, air = 0, wave = 0;
     for (let seed = 1; seed <= 12; seed++) {
-      const sim = new MatchSim({ era, map: await mapOf(2), weather: fixedWeather('clear', 12), seed }), w = sim.world;
+      const sim = new MatchSim({ era, map: await valleyMap(), weather: fixedWeather('clear', 12), seed }), w = sim.world;
       for (let i = 0; i < 20; i++) { sim.addPlayer(`b${i}`, `B ${i}`, true, i % 2 ? 'red' : 'blue'); if (rich) w.players.get(`b${i}`)!.sp = 1500; }
       for (let i = 0; i < 20; i++) {
         const c = new BotBrain(`b${i}`, 'veteran', seed * 50 + i).chooseSpawn(sim);
@@ -171,14 +167,14 @@ test('line-ups open with tanks only; later the sky is neither empty nor full', a
 
 test('same seeds, same battle', async () => {
   const run = async () => {
-    const s = runBattle({ map: await createMap('valley', 3), era: 'modern', seed: 3, seconds: 90 });
+    const s = runBattle({ map: await valleyMap(), era: 'modern', seed: 3, seconds: 90 });
     return JSON.stringify([s.shots, s.kills, s.gunHits, s.spawns, s.captures, s.tickets]);
   };
   assert.equal(await run(), await run());
 });
 
 test('a battle leaves nothing behind for the next one on the same map', async () => {
-  const map = await createMap('valley', 3);
+  const map = await valleyMap();
   const run = (era: Era, seconds: number): string[] => {
     const seen: string[] = [];
     runBattle({ map, era, seed: 3, seconds, onTick: ({ world: w }) => { if (seen.length < Math.floor(w.time)) seen.push(JSON.stringify([...w.vehicles.values()].map((v) => [v.id, v.defId, v.pos, v.vel, v.quat, v.turretYaw, v.gunPitch]))); } });
@@ -193,7 +189,7 @@ test('a battle leaves nothing behind for the next one on the same map', async ()
 test('every aircraft, once empty, lands on its own field, is served and takes off again', async () => {
   let n = 0;
   for (const era of ['ww2', 'modern'] as const) for (const id of AIR_IDS[era]) {
-    const sim = new MatchSim({ era, map: await mapOf(2), weather: fixedWeather('clear', 12), seed: 1, warmupS: 0 }), w = sim.world, brain = new BotBrain('pilot', 'regular', 5);
+    const sim = new MatchSim({ era, map: await valleyMap(), weather: fixedWeather('clear', 12), seed: 1, warmupS: 0 }), w = sim.world, brain = new BotBrain('pilot', 'regular', 5);
     sim.addPlayer('pilot', 'Pilot', true, n++ % 2 ? 'red' : 'blue');
     w.players.get('pilot')!.sp = 3000;
     assert.equal(sim.spawn('pilot', id, { point: getAir(id).rotor ? 1 : 'air' }), null);
@@ -258,7 +254,7 @@ test('bots find their way from the front of a house to its back', async (t) => {
   const missed: string[] = [];
   let tried = 0;
   for (const [id, defId] of [['valley', 'm1a2'], ['city', 'sherman76']] as const) {
-    const map = await createMap(id, 7);
+    const map = await createMap(id);
     for (const [n, b] of map.buildings!.entries()) {
       if (b.shape.open || Math.min(b.shape.half[0], b.shape.half[2]) < 4 || Math.max(Math.abs(b.x), Math.abs(b.z)) > map.groundHalf - 80 || n % 3) continue;
       const at = (k: number) => ({ x: b.x + Math.sin(b.yaw) * k, z: b.z + Math.cos(b.yaw) * k }), from = at(b.shape.half[2] + 6), to = at(-b.shape.half[2] - 14);
@@ -275,13 +271,13 @@ test('bots find their way from the front of a house to its back', async (t) => {
 });
 
 test('bots drive round banks of sand they cannot climb and through water that carries them', async () => {
-  const desert = await createMap('desert', 7), valley = await createMap('valley', 7);
+  const desert = await createMap('desert'), valley = await valleyMap();
   assert.ok(arrives(desert, 't90m', { x: -155.1, z: 933.6 }, { x: -281.3, z: 1161 }, 1.07, 159, 13), 'desert, bank of 2.7 m');
   assert.ok(arrives(desert, 't90m', { x: -341.7, z: 1.7 }, { x: -500.3, z: -97.4 }, 5.72, 125, 85), 'desert, bank west of the middle');
   assert.ok(arrives(valley, 'm1a2', { x: -699.2, z: -188 }, { x: -812.3, z: 123.7 }, 1.23, 280, 75), 'valley, river');
 });
 
 test('a bot whose way leads back from the middle of a narrow bridge backs off it', async () => {
-  const valley = await createMap('valley', 7);
+  const valley = await valleyMap();
   for (const id of ['su100', 't34_85', 'stug3g', 'tiger1'] as const) assert.ok(arrives(valley, id, { x: -838, z: -639 }, { x: -760, z: -626 }, -Math.PI / 2, 60, 5), id);
 });

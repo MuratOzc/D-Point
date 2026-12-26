@@ -7,7 +7,7 @@ import { GROUND, of, vehicleOf, total } from '../../helpers/match-range.ts';
 import { fixedWeather } from '../../../src/world/weather.ts';
 
 test('solo session: smooth between ticks, survives stalls, rolls into the next battle', async () => {
-  const s = new SoloSession({ map: await createMap('valley', 7), era: 'ww2', weather: fixedWeather('fair', 17), callsign: 'Me', own: 4, foes: 4, difficulty: 'regular', seed: 9 });
+  const s = new SoloSession({ map: await createMap('valley'), era: 'ww2', weather: fixedWeather('fair', 17), callsign: 'Me', own: 4, foes: 4, difficulty: 'regular', seed: 9 });
   assert.equal(s.world.players.size, 8);
   assert.equal(s.spawn('t34_85', GROUND), null);
   const v = vehicleOf(s.sim, 'local'), input = neutralInput();
@@ -39,7 +39,7 @@ test('solo session: smooth between ticks, survives stalls, rolls into the next b
 });
 
 test('no bot carries the callsign of the player', async () => {
-  const map = await createMap('valley', 7);
+  const map = await createMap('valley');
   for (const callsign of ['Kestrel', ' kestrel ']) {
     const s = new SoloSession({ map, era: 'ww2', weather: fixedWeather('fair', 17), callsign, own: 10, foes: 10, difficulty: 'regular', seed: 9 }), names = [...s.world.players.values()].map((p) => p.name.trim().toLowerCase());
     assert.equal(new Set(names).size, names.length);
@@ -47,7 +47,7 @@ test('no bot carries the callsign of the player', async () => {
 });
 
 test('a one-frame trigger pull is not lost between ticks', async () => {
-  const s = new SoloSession({ map: await createMap('valley', 7), era: 'ww2', weather: fixedWeather('fair', 17), callsign: 'Me', own: 1, foes: 0, difficulty: 'regular', seed: 9 });
+  const s = new SoloSession({ map: await createMap('valley'), era: 'ww2', weather: fixedWeather('fair', 17), callsign: 'Me', own: 1, foes: 0, difficulty: 'regular', seed: 9 });
   assert.equal(s.spawn('t34_85', GROUND), null);
   for (let i = 0; i < 600; i++) s.update(TICK);
   s.drainEvents();

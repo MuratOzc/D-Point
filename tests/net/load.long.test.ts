@@ -8,7 +8,7 @@ import { Bot, sleep, until } from '../helpers/netkit.ts';
 
 describe('load', () => {
   test('16 players stay under 40 KB/s each and well inside the tick budget', { timeout: 120_000 }, async () => {
-    const srv = await startServer({ port: 0, bots: 'off', countries: false, warmupS: 0, seeds: [7], quiet: true }), n = 16, bots: Bot[] = [];
+    const srv = await startServer({ port: 0, bots: 'off', countries: false, warmupS: 0, quiet: true }), n = 16, bots: Bot[] = [];
     try {
       for (let i = 0; i < n; i++) bots.push(await new Bot(srv.port, `Player ${i + 1}`).online());
       await Promise.all(bots.map((b) => b.join('official-1')));

@@ -96,7 +96,7 @@ const scenes: Record<string, (add: Add, rng: Rng, p: URLSearchParams) => void> =
 
 export default async function run({ scene, camera, renderer, params, onFrame }: Bench): Promise<void> {
   const name = params.get('scene') ?? 'one', q = QUALITY[(params.get('q') ?? 'high') as QualityTier];
-  const real = name === 'map' ? await createMap((params.get('map') ?? 'valley') as MapId, Number(params.get('seed') ?? 7)) : null;
+  const real = name === 'map' ? await createMap((params.get('map') ?? 'valley') as MapId) : null;
   const map = real ?? (new TestMap(name === 'one', (add, rng) => (scenes[name] ?? scenes.one!)(add, rng, params)) as unknown as GameMap);
   const weatherPlan = weatherFrom(params.get('weather') ?? 'clear', 'temperate', 1), weather = weatherAt(weatherPlan, 0, blankWeather());
   const sky = new SkyView(scene, renderer, camera, { weatherPlan, weather }, q);

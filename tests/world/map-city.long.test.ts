@@ -1,47 +1,42 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Vector3 } from 'three';
-import { createMap, type GameMap } from '../../src/world/map.ts';
-import { fairWays, goodStarts, hiddenStarts, long, mapsOf, repeats, type Pt } from '../helpers/survey.ts';
+import { createMap } from '../../src/world/map.ts';
+import { fairWays, goodStarts, hiddenStarts, long, mapOf, repeats, type Pt } from '../helpers/survey.ts';
 import { Canal } from '../../src/world/maps/city/layout.ts';
 import { runBattle } from '../helpers/battle.ts';
 
-const SEEDS = [7, 42, 1234], get = mapsOf('city');
+const get = mapOf('city');
 
-test('same seed gives the same city; the streets do not change with the seed', async () => {
-  const a = await get(7), b = await createMap('city', 7), c = await get(42), town = (m: GameMap): unknown => m.buildings!.map((h) => [h.shape.name, h.x, h.z, h.yaw]);
-  repeats(a, b, c);
-  assert.deepEqual(town(a), town(c));
+test('every making gives the same city', async () => {
+  const a = await get(), b = await createMap('city');
+  repeats(a, b);
 });
 
 test('layout: sites west to east, landmarks, the load of the buildings', async () => {
-  for (const s of SEEDS) {
-    const m = await get(s), [a, b, d] = m.zones;
-    assert.deepEqual([a.id, b.id, d.id], ['A', 'B', 'D']);
-    assert.ok(a.x < b.x - 350 && b.x < d.x - 350 && m.zones.every((z) => Math.abs(z.z) < 60));
-    assert.ok(m.airHalf >= 7000 && m.groundHalf === 660);
-    for (const k of ['shedD', 'clock', 'steeple', 'bazaar', 'hotel', 'casting', 'rolling', 'chimneyA', 'watertower']) assert.ok(m.buildings!.some((h) => h.shape.name === k), `${s}: no ${k}`);
-    for (const k of ['shard', 'stubwall', 'tram', 'mast', 'adpillar', 'barge', 'quaycrane', 'steamer', 'statue', 'bufferstop', 'signal', 'rebar', 'wagon', 'car', 'lamp', 'barricade'] as const) assert.ok(m.props.some((p) => p.kind === k), `${s}: no ${k}`);
-    const cells = m.props.filter((p) => p.part).length;
-    assert.ok(cells <= 18000, `building cells ${cells}`);
-    assert.equal(m.bridges.length, 5);
-  }
+  const m = await get(), [a, b, d] = m.zones;
+  assert.deepEqual([a.id, b.id, d.id], ['A', 'B', 'D']);
+  assert.ok(a.x < b.x - 350 && b.x < d.x - 350 && m.zones.every((z) => Math.abs(z.z) < 60));
+  assert.ok(m.airHalf >= 7000 && m.groundHalf === 660);
+  for (const k of ['shedD', 'clock', 'steeple', 'bazaar', 'hotel', 'casting', 'rolling', 'chimneyA', 'watertower']) assert.ok(m.buildings!.some((h) => h.shape.name === k), `no ${k}`);
+  for (const k of ['shard', 'stubwall', 'tram', 'mast', 'adpillar', 'barge', 'quaycrane', 'steamer', 'statue', 'bufferstop', 'signal', 'rebar', 'wagon', 'car', 'lamp', 'barricade'] as const) assert.ok(m.props.some((p) => p.kind === k), `no ${k}`);
+  const cells = m.props.filter((p) => p.part).length;
+  assert.ok(cells <= 18000, `building cells ${cells}`);
+  assert.equal(m.bridges.length, 5);
 });
 
 test('spawns are flat, dry, clear and out of sight', async () => {
-  for (const s of SEEDS) {
-    const m = await get(s);
-    goodStarts(m, `seed ${s}`, m.waterLevel + 1.5, 18);
-    hiddenStarts(m, `seed ${s}`);
-  }
+  const m = await get();
+  goodStarts(m, 'city', m.waterLevel + 1.5, 18);
+  hiddenStarts(m, 'city');
 });
 
 test('both teams reach every site, and equally fast', async () => {
-  for (const s of SEEDS) fairWays(await get(s), `seed ${s}`, [0.92, 1.087], { of: (times) => times.reduce((a, b) => a + b) / 3 });
+  fairWays(await get(), 'city', [0.92, 1.087], { of: (times) => times.reduce((a, b) => a + b) / 3 });
 });
 
 test('every street is open from end to end', async () => {
-  const m = await get(7);
+  const m = await get();
   for (const r of m.roads) {
     if (r.kind === 'rail') continue;
     for (let i = 0; i + 12 < r.pts.length; i += 6) {
@@ -52,7 +47,7 @@ test('every street is open from end to end', async () => {
 });
 
 test('both ways over the canal: five bridges, and two slipways once they are down', async () => {
-  const m = await get(7), n = new Vector3();
+  const m = await get(), n = new Vector3();
   for (const p of m.bridges) assert.ok(m.height(p.x, p.z) > 5, 'deck');
   for (const r of m.roads.filter((q) => q.width === 6 && q.kind === 'street')) for (const p of r.pts) {
     assert.ok(m.height(p.x, p.z) > m.waterLevel - 1.1, `slipway too deep at ${p.x.toFixed(0)},${p.z.toFixed(0)}`);
@@ -61,7 +56,7 @@ test('both ways over the canal: five bridges, and two slipways once they are dow
 });
 
 test('bots fight in the streets without getting stuck', async () => {
-  const m = await get(7), s = runBattle({ map: m, era: 'modern', seed: 3, seconds: 240 });
+  const m = await get(), s = runBattle({ map: m, era: 'modern', seed: 3, seconds: 240 });
   console.log(`shooters ${s.shooters}/${s.bots}, kills ${s.kills.blue}:${s.kills.red}, worst stuck ${s.worstStuck.toFixed(0)} s, step ${s.stepMs.toFixed(3)} ms, think ${s.thinkMs.toFixed(3)} ms`);
   assert.ok(s.shooters >= 14);
   assert.equal(s.stuckBots, 0);
@@ -69,7 +64,7 @@ test('bots fight in the streets without getting stuck', async () => {
 });
 
 test('whoever lands in the canal finds a way out', async () => {
-  const m = await get(7), canal = new Canal(), goal = m.zones[1];
+  const m = await get(), canal = new Canal(), goal = m.zones[1];
   for (let z = -600; z <= 600; z += 15) {
     const from = canal.beside(z, 0), path = m.findPath(from.x, from.z, goal.x, goal.z), end = path.at(-1);
     let p = from, way = 0;
@@ -80,7 +75,7 @@ test('whoever lands in the canal finds a way out', async () => {
 });
 
 test('under a bridge the route starts in the canal, not on the deck above', async () => {
-  const m = await get(7), goal = m.zones[1];
+  const m = await get(), goal = m.zones[1];
   const wall = (from: Pt, y0: number, path: readonly Pt[]) => {
     let p = from, y = y0;
     for (const q of path) {

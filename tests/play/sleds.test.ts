@@ -164,7 +164,7 @@ test('others see how many rockets still hang', async () => {
 
 test('twenty sled bots fight a whole battle, and next to none of them stays stuck', async (t) => {
   for (const [id, seed] of [['snow', 3], ['valley', 5]] as const) {
-    const s = runBattle({ map: await createMap(id, 7), era: 'ww2', sleds: true, seed, seconds: 300 });
+    const s = runBattle({ map: await createMap(id), era: 'ww2', sleds: true, seed, seconds: 300 });
     t.diagnostic(`${id}: kills ${s.kills.blue}/${s.kills.red}, sites ${s.sitesTaken}, stuck ${s.stuckBots}, worst ${s.worstStuck.toFixed(0)} s, spawned ${JSON.stringify(s.spawns)}`);
     assert.deepEqual([Object.keys(s.spawns), s.airSpawns], [['light'], 0]);
     assert.ok(s.stuckBots <= 1, `${s.stuckBots} stuck for more than 20 s`);

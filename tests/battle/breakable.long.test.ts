@@ -28,7 +28,7 @@ function passes(p: MapProp) {
 }
 
 for (const id of MAPS.map((m) => m.id) as MapId[]) test(`${id}: whatever people made and a tank can look over breaks`, async (t) => {
-  const map = await createMap(id, 7), kinds = new Map<string, MapProp>(), cells = new Map<string, number>(), firm = new Map<string, number>();
+  const map = await createMap(id), kinds = new Map<string, MapProp>(), cells = new Map<string, number>(), firm = new Map<string, number>();
   let looked = 0;
   for (const p of map.props) {
     if (!p.solid) continue;

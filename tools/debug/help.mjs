@@ -17,7 +17,7 @@ export const ALL = `node tools/debug.mjs [--size 1600x900] [--out dir] [--quiet]
 The battle stands on held time: it moves only when an order says so, and then as fast as the processor allows.
 
 Scene
-map <id> [seed=7 veh=tiger1 at=<place> weather=storm@17.5 era=ww2 bots=0 foes=0 q=low|medium|high|ultra view=chase countries=1]   same map and seed again: a fresh battle in 1 to 2 s; anew=1 builds it again
+map <id> [veh=tiger1 at=<place> weather=storm@17.5 era=ww2 bots=0 foes=0 q=low|medium|high|ultra view=chase countries=1]   same map again: a fresh battle in 1 to 2 s; anew=1 builds it again
      countries: 1 as it is played (your side fits veh), or your side: germany allies nato russia
 veh <id> [at=<place> kmh= up= view= foliage=3 decal=]  your vehicle              foe | friend <id> [as=T1 at=<place> up=<m higher>]      others; they stand still, aircraft fly on straight
 put <me|T1> <place> [kmh=40]                           weather <kind[@hour]>    hour 21

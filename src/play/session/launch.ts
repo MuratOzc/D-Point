@@ -42,19 +42,19 @@ export class Launch {
 
   constructor(parts: LaunchParts) { this.parts = parts; }
 
-  readonly loadMap = async (id: MapId, seed: number, era: Era) => {
+  readonly loadMap = async (id: MapId, era: Era) => {
     void fetchNeeds(id, era);
     this.progress.begin();
     store.set({ screen: 'loading', battlefield: id });
-    const map = await createMap(id, seed, (label, f) => this.progress.map(label, f));
+    const map = await createMap(id, (label, f) => this.progress.map(label, f));
     this.progress.set('map', 1);
     return map;
   };
-  async startSolo(id: MapId = store.get().solo.map, seed = Math.floor(Math.random() * 1e6), weather?: WeatherPlan): Promise<void> {
+  async startSolo(id: MapId = store.get().solo.map, weather?: WeatherPlan): Promise<void> {
     this.leave(false);
     const { picture } = this.parts, { solo, callsign } = store.get();
     prime(picture.renderer, picture.quality, canSnow(mapInfo(id).climate));
-    const map = await this.loadMap(id, seed, solo.sleds ? 'ww2' : solo.era);
+    const seed = Math.floor(Math.random() * 1e6), map = await this.loadMap(id, solo.sleds ? 'ww2' : solo.era);
     await this.begin(new SoloSession({ map, era: solo.sleds ? 'ww2' : solo.era, weather: weather ?? chosenWeather(solo.weather, solo.daytime, map.climate, seed), callsign: callsign || 'Commander', own: solo.own, foes: solo.foes, difficulty: solo.difficulty, seed, sleds: solo.sleds, countries: solo.countries }));
   }
 

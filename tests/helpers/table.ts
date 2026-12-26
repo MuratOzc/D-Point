@@ -14,7 +14,7 @@ export const UP = new Vector3(0, 1, 0);
 export interface Table { room: Room; sim: MatchSim; told: ServerMsg[][]; tick(s: number): void; spawn(i: number, def: VehicleId, opts?: Partial<SpawnOptions>): string | null; tank(i: number): VehicleState; }
 export async function table(n: number, era: 'ww2' | 'modern' = 'ww2', map: MapId | null = 'valley'): Promise<Table> {
   const told: ServerMsg[][] = Array.from({ length: n }, () => []);
-  const room = new Room({ id: 'test', name: 'Test', official: true, private: false, era, max: 8, map, first: 'valley', origin: null, seeds: [7], warmupS: 0 }, {
+  const room = new Room({ id: 'test', name: 'Test', official: true, private: false, era, max: 8, map, first: 'valley', origin: null, warmupS: 0 }, {
     send: (cids, d) => { for (const c of cids) if (typeof d === 'string') told[c - 1].push(JSON.parse(d) as ServerMsg); }, drop: () => {}, info: () => {},
   });
   told.forEach((_, i) => room.join(i + 1, `P${i}`, null, 40, `ip${i}`));

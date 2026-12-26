@@ -15,12 +15,12 @@ import type { Launch } from './launch.ts';
 export async function autoplay(p: URLSearchParams, { battle, picture, launch, life, station }: { battle: Battle; picture: Picture; launch: Launch; life: Life; station: Station }): Promise<void> {
   battle.autoplay = picture.pace.off = true;
   if (p.has('q')) picture.quality = QUALITY[p.get('q') as keyof typeof QUALITY];
-  const id = isMapId(p.get('map')) ? p.get('map') as MapId : 'valley', seed = Number(p.get('seed') ?? 7);
+  const id = isMapId(p.get('map')) ? p.get('map') as MapId : 'valley';
   store.set({
     callsign: store.get().callsign || 'Commander',
     solo: { map: id, era: (p.get('era') as Era) ?? 'ww2', sleds: p.has('sleds'), countries: p.has('countries'), difficulty: 'regular', own: Math.max(1, Number(p.get('bots') ?? 8)), foes: Number(p.get('foes') ?? p.get('bots') ?? 8), weather: 'changing', daytime: 'afternoon' },
   });
-  await launch.startSolo(id, seed, weatherFrom(p.get('weather') ?? 'golden', mapInfo(id).climate, seed));
+  await launch.startSolo(id, weatherFrom(p.get('weather') ?? 'golden', mapInfo(id).climate, 7));
   const veh = p.get('veh') as VehicleId | null;
   if (!veh) return;
   station.startView = p.get('view') as ViewMode | null;

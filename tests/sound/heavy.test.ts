@@ -55,7 +55,7 @@ test('whoever joins or comes back hears nothing of what was shoved before', () =
   assert.deepEqual([g.names(), g.loops], [[], []]);
 });
 test('in a real battle: a tank runs into a wreck and pushes it, a charge throws it over', async () => {
-  const map = await createMap('valley', 7), flat = (p: MapProp) => map.queryProps(p.x, p.z, 14, []).filter((q) => q.solid && q !== p).length === 0 && Math.abs(map.height(p.x + 8, p.z) - map.height(p.x - 8, p.z)) + Math.abs(map.height(p.x, p.z + 8) - map.height(p.x, p.z - 8)) < 2;
+  const map = await createMap('valley'), flat = (p: MapProp) => map.queryProps(p.x, p.z, 14, []).filter((q) => q.solid && q !== p).length === 0 && Math.abs(map.height(p.x + 8, p.z) - map.height(p.x - 8, p.z)) + Math.abs(map.height(p.x, p.z + 8) - map.height(p.x, p.z - 8)) < 2;
   const hulk = map.props.find((p) => p.kind === 'hulk' && flat(p))!, yaw = hulk.yaw + (hulk.half[2] >= hulk.half[0] ? Math.PI / 2 : 0);
   const listen = (sec: number, begin: (sim: MatchSim) => void, drive: (sim: MatchSim) => void) => {
     map.clearCraters!();

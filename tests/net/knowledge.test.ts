@@ -159,7 +159,7 @@ describe('what each client is told', () => {
   });
 
   test('spent ERA and dropped stores reach the other screen', async () => {
-    const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, seeds: [7], quiet: true }), lobby = 'official-2';
+    const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, quiet: true }), lobby = 'official-2';
     const a = await new Bot(srv.port, 'Alpha').online(), b = await new Bot(srv.port, 'Bravo').online();
     try {
       await Promise.all([a.join(lobby), b.join(lobby)]);

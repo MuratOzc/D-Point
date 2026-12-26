@@ -134,7 +134,6 @@ export interface WorldState {
   time: number;
   era: Era;
   mapId: MapId;
-  mapSeed: number;
   weatherPlan: WeatherPlan;
   weather: WeatherNow;
   phase: MatchPhase;

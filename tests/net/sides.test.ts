@@ -16,7 +16,7 @@ const teams = (list: Sided[]) => list.map((s) => `${s.id}${s.team[0]}`).join(' '
 interface Table { room: Room; told: Map<number, ServerMsg[]>; tick(s: number): void; seat(cid: number): LobbySeat; team(name: string): Team | undefined; }
 async function table(o: Partial<RoomOptions>, joins: [name: string, side?: Sided['wish'], by?: string][]): Promise<Table> {
   const told = new Map<number, ServerMsg[]>();
-  const room = new Room({ id: 't', name: 'T', official: false, private: false, era: 'ww2', max: 8, map: 'valley', first: 'valley', origin: null, seeds: [7], warmupS: 0, ...o }, {
+  const room = new Room({ id: 't', name: 'T', official: false, private: false, era: 'ww2', max: 8, map: 'valley', first: 'valley', origin: null, warmupS: 0, ...o }, {
     send(cids, d) { if (typeof d === 'string') for (const c of cids) (told.get(c) ?? told.set(c, []).get(c)!).push(JSON.parse(d) as ServerMsg); }, drop() {}, info() {},
   });
   joins.forEach(([name, side, by], i) => room.join(i + 1, name, null, 40, `ip${i}`, side, by ?? null));

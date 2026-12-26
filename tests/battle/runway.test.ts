@@ -7,7 +7,7 @@ import { MatchSim, TICK, neutralInput } from '../../src/battle/match/index.ts';
 import { createMap } from '../helpers/maps.ts';
 import { fixedWeather } from '../../src/world/weather.ts';
 
-const map = await createMap('valley', 5), field = map.spawns.blue.airfield;
+const map = await createMap('valley'), field = map.spawns.blue.airfield;
 const along = (v: VehicleState) => (v.pos.x - field.x) * Math.sin(field.yaw) + (v.pos.z - field.z) * Math.cos(field.yaw);
 function strip(...names: string[]) {
   const sim = new MatchSim({ era: 'modern', map, weather: fixedWeather('clear', 12), seed: 5, warmupS: 0 });

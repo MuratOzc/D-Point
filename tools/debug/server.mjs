@@ -79,9 +79,9 @@ export class PageServer {
     return k;
   }
   maps(q, r) {
-    const name = /^\/?(\w+)-(\d+)$/.exec(q.url ?? ''), none = (code) => { r.statusCode = code; r.end(); };
+    const name = /^\/?(\w+)$/.exec(q.url ?? ''), none = (code) => { r.statusCode = code; r.end(); };
     if (!name || this.news().some((f) => f.includes('/src/'))) { q.resume(); q.once('end', () => none(404)); if (q.method === 'GET') none(404); return; }
-    const file = join(MAPS, `${name[1]}-${name[2]}-page-${this.keyOf(name[1], q.headers['user-agent'] ?? '')}.bin`);
+    const file = join(MAPS, `${name[1]}-page-${this.keyOf(name[1], q.headers['user-agent'] ?? '')}.bin`);
     if (q.method === 'GET') {
       if (!isFile(file)) { none(404); return; }
       utimesSync(file, new Date(), new Date());

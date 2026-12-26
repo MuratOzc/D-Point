@@ -218,7 +218,7 @@ test('survives wild hands without a broken number', () => {
 });
 
 test('the gun under the nose hits what the ring lies on, also in flight', async () => {
-  const map = await createMap('valley', 7);
+  const map = await createMap('valley');
   for (const d of ALL.filter((x) => x.rotor!.chin)) for (const speed of [0, 50]) {
     const sim = new MatchSim({ era: d.era, map, weather: fixedWeather('clear', 12), seed: 1, warmupS: 0, stakes: stakesFor('valley', 1, 0) });
     sim.addPlayer('p', 'P', false, 'blue');
@@ -246,7 +246,7 @@ test('the gun under the nose hits what the ring lies on, also in flight', async 
 });
 
 test('the gun under the nose takes the range of the aircraft it leads, not of the ground behind', async () => {
-  const map = await createMap('valley', 7);
+  const map = await createMap('valley');
   for (const d of ALL.filter((x) => x.rotor!.chin)) {
     const sim = new MatchSim({ era: d.era, map, weather: fixedWeather('clear', 12), seed: 1, warmupS: 0, stakes: stakesFor('valley', 1, 0) });
     const [a, b] = (['blue', 'red'] as const).map((team) => {
@@ -270,7 +270,7 @@ test('the gun under the nose takes the range of the aircraft it leads, not of th
 });
 
 test('starts at the front line and is served there, each country with its own', async () => {
-  const map = await createMap('valley', 7), modern = ALL.filter((d) => d.era === 'modern');
+  const map = await createMap('valley'), modern = ALL.filter((d) => d.era === 'modern');
   for (const d of modern) {
     const blocs = { blue: 'nato', red: 'russia' } as const, ours = d.nation === 'Russia' ? 'red' : 'blue';
     assert.ok(enlisted({ era: 'modern', blocs }, ours).includes(d) && !enlisted({ era: 'modern', blocs }, ours === 'red' ? 'blue' : 'red').includes(d));

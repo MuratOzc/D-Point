@@ -74,7 +74,7 @@ test('ice: a shell leaves a round hole of its size, and two holes join', () => {
 });
 
 let made: Promise<GameMap> | null = null;
-const get = (): Promise<GameMap> => (made ??= buildMap('valley', recipe, 5));
+const get = (): Promise<GameMap> => (made ??= buildMap('valley', recipe));
 const X = -122, Z = 373;
 const battle = (map: GameMap) => {
   map.clearCraters!();
@@ -105,7 +105,7 @@ test('ice: whoever joins later stands on the same ice', async () => {
   for (let dx = -30; dx <= 30; dx += 0.5) for (let dz = -24; dz <= 24; dz += 0.5) spots.push([X + dx, Z + dz]);
   for (const [x, z] of spots) at.push(map.surface(x, z, 1));
   assert.ok(craters.length === 5 && destroyed.size > 3 && at.includes('water') && at.includes('ice'), `${craters.length} holes, ${destroyed.size} floes`);
-  const late = await buildMap('valley', recipe, 5);
+  const late = await buildMap('valley', recipe);
   late.bind(new Set(JSON.parse(JSON.stringify([...destroyed])) as number[]));
   for (const k of JSON.parse(JSON.stringify(craters)) as Crater[]) late.applyCrater(k);
   spots.forEach(([x, z], i) => assert.equal(late.surface(x, z, 1), at[i], `${x},${z}`));

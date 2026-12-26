@@ -11,7 +11,7 @@ const FAR_AWAY: BattleMap['spawns']['blue'] = { ground: [], air: { x: 0, z: 9e5,
 export function testMap(o: TestMapOptions = {}): BattleMap {
   const height = o.height ?? (() => 0), props = o.props ?? [];
   return {
-    id: 'valley', climate: 'temperate', seed: 1, airHalf: 1e6, groundHalf: 1e6, waterLevel: o.water ?? -1e4, zones: [], props, height,
+    id: 'valley', climate: 'temperate', airHalf: 1e6, groundHalf: 1e6, waterLevel: o.water ?? -1e4, zones: [], props, height,
     spawns: { blue: FAR_AWAY, red: FAR_AWAY },
     normal: (x, z, out) => out.set(height(x - 0.5, z) - height(x + 0.5, z), 1, height(x, z - 0.5) - height(x, z + 0.5)).normalize(),
     surface: () => o.surface ?? 'grass',

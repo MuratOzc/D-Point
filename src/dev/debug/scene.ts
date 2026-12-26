@@ -18,7 +18,7 @@ import type { Camera } from './camera.ts';
 import type { Units } from './units.ts';
 import type { Bots } from './bots.ts';
 
-const LOG = 5000;
+const LOG = 5000, SEED = 7;
 const sky = (text: string, climate: Climate, seed: number) => {
   const [kind = '', hour] = text.split('@'), kinds: readonly string[] = [...weatherKinds(climate), 'golden', 'dawn', 'changing'];
   if (!kinds.includes(kind) || (hour !== undefined && !Number.isFinite(Number(hour)))) throw new Error(`no weather "${text}" here, only ${kinds.join(' ')}, with @hour`);
@@ -35,12 +35,12 @@ export class Scene {
   constructor(held: Held, places: Places, camera: Camera, units: Units, bots: Bots) { this.held = held; this.places = places; this.camera = camera; this.units = units; this.bots = bots; }
 
   private async load(id: string, o: Opts): Promise<object> {
-    const { game } = this.held, seed = num(o.seed, 7), veh = o.veh as VehicleId | undefined, era = (o.era ?? (veh ? getDef(veh).era : 'ww2')) as Era, shared = window as { standMap?: GameMap | null }, was = (game.session?.map ?? shared.standMap) as GameMap | undefined;
+    const { game } = this.held, veh = o.veh as VehicleId | undefined, era = (o.era ?? (veh ? getDef(veh).era : 'ww2')) as Era, shared = window as { standMap?: GameMap | null }, was = (game.session?.map ?? shared.standMap) as GameMap | undefined;
     if (!isMapId(id)) throw new Error(`no map "${id}"`);
     if (o.q) { game.picture.quality = need(QUALITY[o.q as QualityTier], `no quality "${o.q}"`); this.camera.sharp(); }
     const { climate } = mapInfo(id), difficulty = (o.level ?? 'regular') as Difficulty, own = Math.max(1, num(o.bots, 0)), foes = num(o.foes ?? o.bots, 0), t0 = this.held.clock.wall();
-    const weather = sky(o.weather ?? 'fair@14', climate, seed);
-    this.held.dice = new Rng(this.held.seed = seed);
+    const weather = sky(o.weather ?? 'fair@14', climate, SEED);
+    this.held.dice = new Rng(this.held.seed = SEED);
     Math.random = () => this.held.dice.next();
     this.held.film = this.held.goal = this.held.helm = this.held.head = this.bots.director = null;
     this.bots.minds.clear();
@@ -59,9 +59,9 @@ export class Scene {
     this.held.clock.go();
     game.leave(false);
     prime(game.picture.renderer, game.picture.quality, canSnow(climate));
-    const kept = was?.id === id && was.seed === seed && !o.anew ? was : null;
-    const map = kept ?? await game.launch.loadMap(id as MapId, seed, era), built = this.held.clock.wall();
-    const s = new SoloSession({ map, era, weather, callsign: 'Commander', own, foes, difficulty, seed, sleds: !!o.sleds });
+    const kept = was?.id === id && !o.anew ? was : null;
+    const map = kept ?? await game.launch.loadMap(id as MapId, era), built = this.held.clock.wall();
+    const s = new SoloSession({ map, era, weather, callsign: 'Commander', own, foes, difficulty, seed: SEED, sleds: !!o.sleds });
     if (o.countries) this.sides(s, o.countries, veh);
     const update = s.update.bind(s), drain = s.drainEvents.bind(s);
     s.update = (dt) => { const t = this.held.clock.wall(); this.bots.crews(); update(this.held.clock.held ? TICK : dt); this.held.simMs += this.held.clock.wall() - t; };
@@ -70,8 +70,8 @@ export class Scene {
     try { await game.launch.begin(s); } finally { delete (document as { hidden?: boolean }).hidden; }
     this.held.stop();
     Object.assign(game.battle.stage!.sky, { time: 0, bgTick: 0, bgDt: 0 });
-    this.held.dice = new Rng(seed);
-    return { map: id, seed, props: map.props.length, mapS: kept ? 'kept' : n1((built - t0) / 1000), loadS: n1((this.held.clock.wall() - t0) / 1000), ...(veh && { me: this.units.veh(veh, o) }) };
+    this.held.dice = new Rng(SEED);
+    return { map: id, ...(o.seed !== undefined && { note: `seed=${o.seed} is ignored: every map has one fixed version` }), props: map.props.length, mapS: kept ? 'kept' : n1((built - t0) / 1000), loadS: n1((this.held.clock.wall() - t0) / 1000), ...(veh && { me: this.units.veh(veh, o) }) };
   }
   private sides(s: SoloSession, own: string, veh: VehicleId | undefined) {
     const { world: w } = s, { team } = w.players.get(s.localPlayerId)!, pair = BLOCS[w.era], other = team === 'blue' ? 'red' : 'blue';
@@ -81,7 +81,7 @@ export class Scene {
   }
   private weather(text: string): object {
     const w = this.held.solo.world, st = need(this.held.game.battle.stage, 'no battle');
-    w.weatherPlan = { ...sky(text, this.held.map.climate, this.held.map.seed), start: w.weatherPlan.start };
+    w.weatherPlan = { ...sky(text, this.held.map.climate, SEED), start: w.weatherPlan.start };
     this.held.solo.sim.world.weather.age = -1;
     st.sky['age'] = -1e9;
     return { name: w.weatherPlan.name, hours: w.weatherPlan.hours };

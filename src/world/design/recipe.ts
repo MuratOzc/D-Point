@@ -7,9 +7,10 @@ import type { Plan } from './plan.ts';
 import type { Scatter } from './scatter.ts';
 import type { Terrain } from '../terrain/relief.ts';
 
-/** One battlefield. `design` runs once per map; everything random comes from the seed, never from Math.random. */
+/** One battlefield. `design` runs once per map; everything random comes from `seed`, never from Math.random. */
 export interface MapRecipe {
   id: MapId;
+  seed: number;
   size: MapSize;
   water: number;
   base?: SurfaceKind;

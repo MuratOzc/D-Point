@@ -12,7 +12,6 @@ import { stakesOf, type FromRoom, type Payload, type RoomInfo, type RoomOptions,
 
 setFlagsFromString('--expose-gc');
 
-const SEEDS = [7, 21, 44, 90];
 /** How long a lobby outlives its last player: long enough for an invite link to a private one to stay useful. */
 const IDLE_MS = 120_000, EMPTY_MS = 5_000, PRIVATE_MS = 300_000;
 
@@ -42,7 +41,7 @@ export interface LobbyHooks {
   note(lobby: Lobby, n: BattleNote | null): void;
   changed(): void;
 }
-export interface LobbyConfig { threads: boolean; maxCustom: number; perIp: number; bots?: BotFill; countries?: boolean; tickets?: number; durationS?: number; warmupS?: number; seeds?: number[]; origin?: string; }
+export interface LobbyConfig { threads: boolean; maxCustom: number; perIp: number; bots?: BotFill; countries?: boolean; tickets?: number; durationS?: number; warmupS?: number; origin?: string; }
 
 const anyMap = () => MAPS[randomInt(MAPS.length)].id;
 const OFFICIAL: { name: string; era: Era; max: number }[] = [
@@ -92,8 +91,8 @@ export class LobbyManager {
     l.engine.post(m);
   }
   private start(l: Lobby) {
-    const { seeds = SEEDS, tickets, durationS, warmupS, origin = null } = this.cfg;
-    const options: RoomOptions = { id: l.id, name: l.name, official: l.official, private: l.private, era: l.era, sleds: l.sleds, blocs: l.info.blocs, max: l.max, bots: l.bots, map: l.map, first: l.info.map, origin, seeds, tickets, durationS, warmupS };
+    const { tickets, durationS, warmupS, origin = null } = this.cfg;
+    const options: RoomOptions = { id: l.id, name: l.name, official: l.official, private: l.private, era: l.era, sleds: l.sleds, blocs: l.info.blocs, max: l.max, bots: l.bots, map: l.map, first: l.info.map, origin, tickets, durationS, warmupS };
     const receive = (m: FromRoom) => {
       if (l.engine !== engine) return;
       if (m.k === 'out') for (const [cids, data] of m.list) this.hooks.out(l, cids, data);

@@ -8,21 +8,16 @@ import { createMap, type GameMap } from './maps.ts';
 export interface Pt { x: number; z: number; }
 export const TEAMS: readonly Team[] = ['blue', 'red'], NONE: ReadonlySet<number> = new Set<number>();
 
-export function mapsOf(id: MapId): (seed: number) => Promise<GameMap> {
-  const maps = new Map<number, Promise<GameMap>>();
-  return (s) => {
-    let m = maps.get(s);
-    if (!m) maps.set(s, (m = createMap(id, s)));
-    return m;
-  };
+export function mapOf(id: MapId): () => Promise<GameMap> {
+  let map: Promise<GameMap> | undefined;
+  return () => (map ??= createMap(id));
 }
 const digest = (a: ArrayLike<number>) => { let h = 2166136261; for (let i = 0; i < a.length; i += 7) h = Math.imul(h ^ Math.round(a[i] * 1000), 16777619); return h >>> 0; };
-export function repeats(a: GameMap, b: GameMap, other?: GameMap): void {
+export function repeats(a: GameMap, b: GameMap): void {
   const placed = (m: GameMap) => m.props.map((p) => [p.kind, p.x, p.y, p.z, p.yaw]);
   for (const k of ['core', 'coarse'] as const) assert.equal(digest(a[k].data), digest(b[k].data), k);
   assert.equal(digest(a.roadMap), digest(b.roadMap));
   assert.deepEqual(placed(a), placed(b));
-  if (other) assert.notEqual(digest(a.core.data), digest(other.core.data));
 }
 
 export const long = (path: readonly Pt[]): number => path.reduce((l, q, i) => (i ? l + Math.hypot(q.x - path[i - 1].x, q.z - path[i - 1].z) : 0), 0);

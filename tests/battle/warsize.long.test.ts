@@ -13,7 +13,7 @@ import { createMap } from '../helpers/maps.ts';
 import { fixedWeather } from '../../src/world/weather.ts';
 
 const solo = async (o: Partial<SoloOptions> & { own: number; foes: number }, id: MapId = 'valley') =>
-  new SoloSession({ map: await createMap(id, 7), era: 'ww2', weather: fixedWeather('clear', 12), callsign: 'Me', difficulty: 'regular', seed: 9, ...o });
+  new SoloSession({ map: await createMap(id), era: 'ww2', weather: fixedWeather('clear', 12), callsign: 'Me', difficulty: 'regular', seed: 9, ...o });
 const count = (s: SoloSession) => { const n = { blue: 0, red: 0 }; for (const p of s.world.players.values()) n[p.team]++; return n; };
 const sideOf = (s: SoloSession) => s.world.players.get('local')!.team;
 const other = (t: Team) => (t === 'blue' ? 'red' : 'blue');

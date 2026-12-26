@@ -78,13 +78,13 @@ export class Watch {
       case 'hit': {
         const r = e.report;
         if (!own?.alive || r.victimId !== own.id || r.shooterId === own.id || r.shellType === 'MG' || r.spawnProtected) return false;
-        if (r.outcome === 'pen') return this.crew('through', own, w.mapSeed, now);
-        return (r.outcome === 'nopen' || r.outcome === 'ricochet') && this.crew('held', own, w.mapSeed, now);
+        if (r.outcome === 'pen') return this.crew('through', own, w.weatherPlan.seed, now);
+        return (r.outcome === 'nopen' || r.outcome === 'ricochet') && this.crew('held', own, w.weatherPlan.seed, now);
       }
-      case 'kill': return !!own?.alive && e.killerId === own.id && e.victimTeam !== team && this.crew('kill', own, w.mapSeed, now);
+      case 'kill': return !!own?.alive && e.killerId === own.id && e.victimTeam !== team && this.crew('kill', own, w.weatherPlan.seed, now);
       case 'reloaded': {
         const k = own && getDef(own.defId).weapons[e.weapon];
-        if (own?.alive && e.vehicleId === own.id && k?.kind === 'cannon' && own.weapons[e.weapon].reloadTotal >= LOADED_S) this.crew('loaded', own, w.mapSeed, now);
+        if (own?.alive && e.vehicleId === own.id && k?.kind === 'cannon' && own.weapons[e.weapon].reloadTotal >= LOADED_S) this.crew('loaded', own, w.weatherPlan.seed, now);
         return false;
       }
       default: return false;
@@ -158,7 +158,7 @@ export class Watch {
     const a = this.before, b = this.look(w, v), def = getDef(v.defId);
     this.before = b;
     if (!a || a.id !== v.id) return;
-    const say = (line: LineId) => this.crew(line, v, w.mapSeed, now);
+    const say = (line: LineId) => this.crew(line, v, w.weatherPlan.seed, now);
     if (def.kind === 'ground' && def.era === 'modern') this.incoming(w, v, say);
     if (b.fire && !a.fire) say('fire');
     def.crew.forEach((c, i) => { if (a.crew[i] > 0 && b.crew[i] <= 0 && (c.role === 'gunner' || c.role === 'driver')) say(`${c.role}Out`); });

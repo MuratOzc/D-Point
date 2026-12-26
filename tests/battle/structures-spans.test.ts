@@ -10,7 +10,7 @@ import type { Core } from '../../src/battle/match/core.ts';
 import { createMap } from '../helpers/maps.ts';
 import { fixedWeather } from '../../src/world/weather.ts';
 
-const map: BattleMap = await createMap('valley', 7);
+const map: BattleMap = await createMap('valley');
 const spans = map.props.filter((p) => p.kind === 'bridge');
 const fresh = (): { sim: MatchSim; bomb(at: V3, tntKg: number): SimEvent[] } => {
   const sim = new MatchSim({ era: 'ww2', map, weather: fixedWeather('fair', 17), seed: 4, warmupS: 0 }), c = (sim as unknown as { c: Core }).c;

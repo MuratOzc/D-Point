@@ -15,7 +15,7 @@ const corners = (e: Edges, wider: number): [number, number][] => {
 test('an outline widened by half a tank grows no spikes', async () => {
   const wider = 2, most = wider * Math.SQRT2 + 0.05;
   for (const id of ['city', 'snow'] as const) {
-    const m = await createMap(id, 7);
+    const m = await createMap(id);
     let sharp = 0, worst = 0;
     for (const p of m.props) {
       if (p.part || !p.solid || p.crushT < 16) continue;

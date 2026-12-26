@@ -39,10 +39,10 @@ export class NetLab {
     performance.now = () => this.now;
     globalThis.setTimeout = ((run: () => void, ms = 0) => this.push(this.side, ms, 0, run)) as unknown as typeof setTimeout;
     globalThis.clearTimeout = ((j?: Job) => { if (j && 'dead' in j) j.dead = true; else real.clearTimeout(j as never); }) as unknown as typeof clearTimeout;
-    this.runner = runRoom({ id: 'lab', name: 'Lab', official: true, private: false, era, max: 8, map: 'valley', first: 'valley', origin: null, seeds: [7], warmupS: 0, durationS: 1e6, tickets: 1e6 }, (m) => this.post(m));
+    this.runner = runRoom({ id: 'lab', name: 'Lab', official: true, private: false, era, max: 8, map: 'valley', first: 'valley', origin: null, warmupS: 0, durationS: 1e6, tickets: 1e6 }, (m) => this.post(m));
   }
   static async open(era: 'ww2' | 'modern' = 'ww2') {
-    const map = await createMap('valley', 7), lab = new NetLab(era), inbox: string[] = [];
+    const map = await createMap('valley'), lab = new NetLab(era), inbox: string[] = [];
     let match: MatchMsg | null = null;
     lab.deliver = (d) => {
       const m = typeof d === 'string' ? JSON.parse(d) : null;

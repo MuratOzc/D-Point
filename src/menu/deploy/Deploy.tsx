@@ -133,7 +133,7 @@ function Desk({ game }: { game: Game }) {
   };
   const blocked = wait > 0 || !!why, reason = plain(error ?? why);
   go.current = blocked ? null : deploy;
-  const battle = `${session.mode} ${w.mapSeed}`;
+  const battle = `${session.mode} ${w.weatherPlan.seed}`;
   if (opened.battle !== battle) { opened.battle = battle; opened.cards.clear(); }
   const open = (s: Step) => { opened.cards.add(s); setPeek(null); setStep(s); };
   openRef.current = open;

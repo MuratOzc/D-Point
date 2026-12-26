@@ -9,6 +9,7 @@ const HOUSE = defineBuilding({ name: 'house', size: [11, 9], storeys: 2, wall: '
 
 export const recipe: MapRecipe = {
   id: 'coast',
+  seed: 7,
   size: SMALL,
   water: 0,
   design(plan) {

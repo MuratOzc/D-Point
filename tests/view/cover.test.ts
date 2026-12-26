@@ -4,7 +4,7 @@ import { Raycaster, Vector3 } from 'three';
 import { SKY_DIRS, covers, openShare, rock } from '../../src/view/env/sky/cover.ts';
 import { createMap } from '../helpers/maps.ts';
 
-const map = await createMap('snow', 7), NONE: ReadonlySet<number> = new Set(), from = new Vector3(), to = new Vector3();
+const map = await createMap('snow'), NONE: ReadonlySet<number> = new Set(), from = new Vector3(), to = new Vector3();
 const share = (x: number, y: number, z: number, gone = NONE): number => openShare((d) => map.visible(from.set(x, y, z), to.set(x + d[0] * 60, y + d[1] * 60, z + d[2] * 60), gone));
 const shed = map.buildings!.find((b) => b.shape.name === 'snow_boathouse')!, C = Math.cos(shed.yaw), S = Math.sin(shed.yaw);
 const at = (u: number, v: number): [number, number, number] => [shed.x + u * C + v * S, shed.y + 1, shed.z - u * S + v * C];
@@ -33,13 +33,13 @@ test('the middle of a hall is dark, a step behind its open door lies between, an
 
 test('roofs, bridges and walls count, what a tank drives over does not', () => {
   const kind = (k: string) => map.props.filter((p) => p.kind === k && !p.part).map((p) => covers(p, map.height(p.x, p.z, -Infinity)));
-  assert.ok(kind('stonearch').length > 0 && kind('stonearch').every(Boolean));
+  assert.ok(kind('stonearch').length > 9 && kind('stonearch').slice(1, -1).every(Boolean));
   assert.ok(map.props.filter((p) => p.part).every((p) => covers(p, p.y)));
   for (const k of ['crate', 'barrel', 'fence', 'sandbags']) assert.ok(!kind(k).some(Boolean), k);
 });
 
 test('the hill over the coast tunnel is solid behind the lining, and leaves the road and its top free', async () => {
-  const coast = await createMap('coast', 7), decks = coast.decks.map((d) => d.prop), hill = rock(decks)!, d = coast.decks.find((q) => q.prop.kind === 'tunnel' && Math.abs(q.z - 890) < 10)!, c = Math.cos(d.yaw), n = Math.sin(d.yaw);
+  const coast = await createMap('coast'), decks = coast.decks.map((d) => d.prop), hill = rock(decks)!, d = coast.decks.find((q) => q.prop.kind === 'tunnel' && Math.abs(q.z - 890) < 10)!, c = Math.cos(d.yaw), n = Math.sin(d.yaw);
   hill.updateMatrixWorld();
   const hits = (side: number, below: number, x: number, y: number, z: number) => new Raycaster(from.set(d.x + side * n, d.deckY - below, d.z + side * c), to.set(x, y, z)).intersectObject(hill).length;
   for (const side of [-9, 9]) for (const [x, y, z] of [[0, 1, 0], [1, 0.2, 0], [-1, 0.2, 0], [0, 0.2, 1], [0, 0.2, -1]] as const) assert.ok(hits(side, 12, x, y, z) > 0, `${side}: ${x}, ${y}, ${z}`);

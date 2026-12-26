@@ -11,6 +11,7 @@ const LIVED: Habits = { street: { churns: 0.009, bicycle: 0.005, dustbin: 0.01, 
 
 export const recipe: MapRecipe = {
   id: 'snow',
+  seed: 21,
   size: LARGE,
   water: 0,
   base: 'snow',

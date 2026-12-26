@@ -95,7 +95,7 @@ test('blasts too weak to break a wall add up, faint ones never do, and a new bat
 });
 
 test('shells fly under bridges', async () => {
-  const map = await createMap('valley', 7), deck = map.props.find((p) => p.kind === 'bridge')!, sim = new MatchSim({ era: 'ww2', map, weather: fixedWeather('fair', 17), seed: 1, warmupS: 0 });
+  const map = await createMap('valley'), deck = map.props.find((p) => p.kind === 'bridge')!, sim = new MatchSim({ era: 'ww2', map, weather: fixedWeather('fair', 17), seed: 1, warmupS: 0 });
   sim.addPlayer('b', 'Blue', false, 'blue');
   const v = field(sim, 'b', 'tiger1', 0, 0, 0), top = map.height(deck.x, deck.z), y = Math.max(map.waterLevel, top - map.raycastTerrain(new Vector3(deck.x, top - 1.5, deck.z), new Vector3(0, -1, 0), 50) - 1.5) + 0.9;
   assert.ok(top - y > 1.5, `deck at ${top}, shell at ${y}`);

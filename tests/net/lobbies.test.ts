@@ -29,7 +29,7 @@ describe('maps', () => {
 
 describe('lobbies and abuse', () => {
   let srv: RunningServer;
-  before(async () => { srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, seeds: [7], quiet: true }); });
+  before(async () => { srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, quiet: true }); });
   after(() => srv.close());
 
   test('the list is pushed live as lobbies appear, fill and disappear', async () => {

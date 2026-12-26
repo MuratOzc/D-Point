@@ -109,7 +109,7 @@ test('nothing grows in water, on paving or in rock; reeds line fresh water only'
 });
 
 test('undergrowth of a real map keeps off its runways and roads and is quick to plant', async () => {
-  const m = await buildMap('coast', recipe, 7), h = Math.floor(recipe.size.ground / 16);
+  const m = await buildMap('coast', recipe), h = Math.floor(recipe.size.ground / 16);
   let n = 0, onRoad = 0, squares = 0, t = 0;
   for (let j = -h; j < h; j += 5) for (let i = -h; i < h; i += 5) {
     const t0 = performance.now(), s = plantSquare(m, 'meadow', false, 1, i, j);

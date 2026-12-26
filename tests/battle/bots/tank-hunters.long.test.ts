@@ -17,7 +17,7 @@ const shellOf = (id: VehicleId) => getDef(id).weapons[0].ammo[0].shell;
 interface Range { sim: MatchSim; me: VehicleState; tanks: VehicleState[]; brain: BotBrain; add: (id: VehicleId, x: number, y: number, z: number, yaw: number) => VehicleState; run: (seconds: number, each?: () => boolean | void) => void; kills: () => number; firing: () => boolean; }
 
 async function range(id: VehicleId, tank: VehicleId, spots: [x: number, z: number][], o: { seed?: number; level?: Difficulty; drive?: number; y?: number; z?: number } = {}): Promise<Range> {
-  const seed = o.seed ?? 1, map = await createMap('desert', 42), sim = new MatchSim({ era: getDef(id).era, map, weather: fixedWeather('clear', 12), seed, warmupS: 0, tickets: 100_000 }), w = sim.world, z = w.zones[1];
+  const seed = o.seed ?? 1, map = await createMap('desert'), sim = new MatchSim({ era: getDef(id).era, map, weather: fixedWeather('clear', 12), seed, warmupS: 0, tickets: 100_000 }), w = sim.world, z = w.zones[1];
   const add = (what: VehicleId, x: number, y: number, at: number, yaw: number, name = 'p', team: 'blue' | 'red' = 'blue') => {
     sim.addPlayer(name, name, true, team);
     w.players.get(name)!.sp = 5000;

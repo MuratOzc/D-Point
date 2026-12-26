@@ -213,7 +213,7 @@ class Player {
     return this.eval(() => {
       const s = window.game.session, w = s?.world, v = window.qa.me();
       return s && {
-        me: s.localPlayerId, team: w.players.get(s.localPlayerId)?.team, players: [...w.players.values()].map((p) => ({ ...p })), phase: w.phase, seed: w.mapSeed, tickets: { ...w.tickets }, time: w.time, clock: w.clock,
+        me: s.localPlayerId, team: w.players.get(s.localPlayerId)?.team, players: [...w.players.values()].map((p) => ({ ...p })), phase: w.phase, tickets: { ...w.tickets }, time: w.time, clock: w.clock,
         vehicle: v && { id: v.id, def: v.defId, alive: v.alive, pos: v.pos.toArray(), speed: v.vel.length(), weapons: v.weapons.map((x) => ({ ammo: x.ammo.reduce((a, b) => a + b, 0), reload: x.reload, total: x.reloadTotal })) },
         others: [...w.vehicles.values()].filter((x) => x !== v).map((x) => ({ id: x.id, def: x.defId, alive: x.alive, name: x.name, team: x.team, pos: x.pos.toArray() })),
         corrections: s.corrections, rtt: s.rtt, delay: s.clock?.delay, view: window.game.station.view, reconnecting: s.reconnecting, match: s.match, stuck: window.qa.stuckMax ?? 0,

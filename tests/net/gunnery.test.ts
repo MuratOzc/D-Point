@@ -9,7 +9,7 @@ import { UP, table, plain } from '../helpers/table.ts';
 
 describe('gunnery', () => {
   test('a round leaves the way the gun pointed on the shooter\'s screen, not the way the recoil threw it', async () => {
-    const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, seeds: [7], quiet: true }), a = await new Bot(srv.port, 'Alpha', { ms: 40, jitter: 10 }).online();
+    const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, quiet: true }), a = await new Bot(srv.port, 'Alpha', { ms: 40, jitter: 10 }).online();
     try {
       await a.join('official-1');
       const sim = srv.manager.lobbies.get('official-1')!.engine!.runner!.room.sim!, off: number[] = [], drain = sim.drainEvents.bind(sim);
@@ -30,7 +30,7 @@ describe('gunnery', () => {
     } finally { await a.stop(); await srv.close(); }
   });
   test('a shot is seen once on the shooter\'s screen, however late the server answers', async () => {
-    const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, seeds: [7], quiet: true }), a = await new Bot(srv.port, 'Alpha', { ms: 20, jitter: 5 }).online();
+    const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, quiet: true }), a = await new Bot(srv.port, 'Alpha', { ms: 20, jitter: 5 }).online();
     try {
       await a.join('official-1');
       const sim = srv.manager.lobbies.get('official-1')!.engine!.runner!.room.sim!, drain = sim.drainEvents.bind(sim), main = (e: SimEvent) => e.t === 'shot' && e.weapon === 0;
@@ -53,7 +53,7 @@ describe('gunnery', () => {
     } finally { await a.stop(); await srv.close(); }
   });
   test('a server that stalls for a moment makes up the lost time, so guns stay in step', async () => {
-    const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, seeds: [7], quiet: true }), a = await new Bot(srv.port, 'Alpha').online();
+    const srv = await startServer({ port: 0, bots: 'off', countries: false, threads: false, warmupS: 0, quiet: true }), a = await new Bot(srv.port, 'Alpha').online();
     try {
       await a.join('official-1');
       const w = srv.manager.lobbies.get('official-1')!.engine!.runner!.room.sim!.world;

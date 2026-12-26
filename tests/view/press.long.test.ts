@@ -36,7 +36,7 @@ function inside(it: Placed, v: ReturnType<typeof makeVehicle>, def: GroundDef) {
 }
 
 for (const id of ['desert', 'city', 'coast', 'snow', 'valley'] as MapId[]) test(`${id}: every wreck has its height in the simulation and gives way under a hull`, async (t) => {
-  const real = await createMap(id, 7), one = new Map<PropKind, MapProp>(), missing: string[] = [], held: string[] = [], said: string[] = [];
+  const real = await createMap(id), one = new Map<PropKind, MapProp>(), missing: string[] = [], held: string[] = [], said: string[] = [];
   for (const p of real.props) if (!p.part && !p.deck && !TREE_KINDS.has(p.kind) && !one.has(p.kind)) one.set(p.kind, p);
   const props = [...one.values()].map((p, i): MapProp => ({ ...p, id: i, x: (i - one.size / 2) * GAP, y: 0, z: 0, yaw: 0.4, lean: undefined }));
   const map = testMap({ props }), { view, items, look } = await build(Object.assign(map, { id, climate: real.climate, origin: (p: MapProp) => p }) as unknown as GameMap), cam = new THREE.PerspectiveCamera(62, 16 / 9, 0.1, 9000), gone = new Set(props.map((p) => p.id));

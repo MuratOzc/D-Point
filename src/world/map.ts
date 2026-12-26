@@ -67,7 +67,6 @@ const STILL: Pt = { x: 0, z: 0 };
 class World implements BattleMap, TerrainSource {
   readonly id: MapId;
   readonly climate: Climate;
-  readonly seed: number;
   readonly airHalf: number;
   readonly groundHalf: number;
   readonly waterLevel: number;
@@ -111,7 +110,6 @@ class World implements BattleMap, TerrainSource {
   constructor(id: MapId, recipe: MapRecipe, plan: Plan, D: MapDesign, t: Terrain, ground: Ground, s: Scatter, scenery: Float32Array) {
     this.id = id;
     this.climate = mapInfo(id).climate;
-    this.seed = plan.seed;
     this.airHalf = plan.size.air;
     this.groundHalf = plan.size.ground;
     this.waterLevel = recipe.water;
@@ -145,7 +143,7 @@ class World implements BattleMap, TerrainSource {
     this.ground = ground;
     this.rays = new TerrainRay(t.core, t.g, t.coarse);
     this.deckGrid = new DeckGrid(this.decks, this.half);
-    this.craters = new Craters(this.h, this.roadMap, t.g, this.seed, this.banks, this.rays);
+    this.craters = new Craters(this.h, this.roadMap, t.g, plan.seed, this.banks, this.rays);
     for (const p of this.props) if (p.kind === 'rock') p.variant = (p.variant % 5) + (this.surface(p.x, p.z) === 'grass' ? 5 : 0);
     this.grid = new PropGrid(this.props);
     this.shoved = new ShovedProps(this.grid);
@@ -335,15 +333,15 @@ function soilOf({ n, data: d }: Splat) {
   return out;
 }
 
-/** Same id and seed, same map, in the browser and in Node. */
-export async function createMap(id: MapId, seed: number, onProgress?: (label: string, f: number) => void): Promise<GameMap> {
-  return buildMap(id, await loadRecipe(id), seed, onProgress);
+/** Same id, same map, in the browser and in Node. */
+export async function createMap(id: MapId, onProgress?: (label: string, f: number) => void): Promise<GameMap> {
+  return buildMap(id, await loadRecipe(id), onProgress);
 }
-export async function buildMap(id: MapId, recipe: MapRecipe, seed: number, onProgress?: (label: string, f: number) => void): Promise<GameMap> {
+export async function buildMap(id: MapId, recipe: MapRecipe, onProgress?: (label: string, f: number) => void): Promise<GameMap> {
   const tick = (): Promise<void> => new Promise((r) => { setTimeout(r, 0); });
   const step = async (label: string, f: number) => { onProgress?.(label, f); await tick(); };
   await step('Surveying terrain', 0.02);
-  const plan = new Plan(seed, recipe.size), D = recipe.design(plan), t = new Terrain(plan, D, recipe.water);
+  const plan = new Plan(recipe.seed, recipe.size), D = recipe.design(plan), t = new Terrain(plan, D, recipe.water);
   await t.build(tick, (f) => onProgress?.(f < 0.5 ? 'Raising the land' : 'Laying the roads', f));
   const s = new Scatter(plan, D, t);
   await step('Building', 0.72);

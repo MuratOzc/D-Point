@@ -14,6 +14,7 @@ const SIZE: MapSize = { ground: 660, air: 7000, core: 896, cell: 1, cover: 2, na
 
 export const recipe: MapRecipe = {
   id: 'city',
+  seed: 21,
   size: SIZE,
   water: WATER,
   design(plan) {

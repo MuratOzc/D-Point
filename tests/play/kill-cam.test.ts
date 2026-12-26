@@ -73,7 +73,7 @@ function watch(cam: KillCam, map: GameMap): Report {
 }
 
 for (const id of ['valley', 'city', 'snow', 'coast', 'desert'] as MapId[]) test(`one flowing camera from the gun to the tank, never in the ground or in a tree: ${id}`, async () => {
-  const map = await createMap(id, 7), list = duels(map, 24), sum = { under: 0, inside: 0, lost: 0, frames: 0 };
+  const map = await createMap(id), list = duels(map, 24), sum = { under: 0, inside: 0, lost: 0, frames: 0 };
   assert.ok(list.length >= 12, `${list.length} duels`);
   for (const [a, b] of list) {
     const from = a.clone().setY(a.y + 2.1).lerp(b, 4 / a.distanceTo(b)), victim = stance([b.x, b.y, b.z], new Vector3(b.x + 50, 0, b.z));
@@ -93,7 +93,7 @@ for (const id of ['valley', 'city', 'snow', 'coast', 'desert'] as MapId[]) test(
 });
 
 test('aircraft, falling shells, short ways and collisions have their own films', async () => {
-  const map = await createMap('valley', 7), g = (x: number, z: number) => map.height(x, z), tank = stance([0, g(0, 900), 900], new Vector3(40, 0, 900));
+  const map = await createMap('valley'), g = (x: number, z: number) => map.height(x, z), tank = stance([0, g(0, 900), 900], new Vector3(40, 0, 900));
   const air: V3 = [300, g(0, 900) + 260, 500], dive = new Vector3(0, tank.pos[1] + 1, 900).sub(V(air)).normalize().multiplyScalar(150);
   const strafe = new KillCam(shot(V(air).addScaledVector(dive, 0.02), new Vector3(0, tank.pos[1] + 1, 900), 'p51d', tank, { ...stance(air, V(tank.pos), [dive.x, dive.y, dive.z]), weapon: 0 }), 't34_85', map, NONE);
   assert.equal(strafe.kind, 'shot');
@@ -120,7 +120,7 @@ test('aircraft, falling shells, short ways and collisions have their own films',
 });
 
 test('a moving tank is where it was hit when the shell arrives', async () => {
-  const map = await createMap('valley', 7), y = map.height(0, 900), v = { ...stance([0, y, 900], new Vector3(100, 0, 900)), vel: [12, 0, 0] as V3 }, a = new Vector3(0, y + 60, 100);
+  const map = await createMap('valley'), y = map.height(0, 900), v = { ...stance([0, y, 900], new Vector3(100, 0, 900)), vel: [12, 0, 0] as V3 }, a = new Vector3(0, y + 60, 100);
   const cam = new KillCam(shot(a, new Vector3(0, y + 1, 900), 'tiger1', v, { ...stance([a.x, a.y, a.z], V(v.pos)), weapon: 0 }), 't34_85', map, NONE), at = { pos: new Vector3(), quat: new Quaternion() };
   cam.victim(cam.fireAt, at);
   assert.ok(at.pos.x < -8, `${at.pos.x} m`);

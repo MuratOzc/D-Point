@@ -10,7 +10,7 @@ import { OnlineSession } from './session.ts';
 
 export { NetSession, inviteQuery, invitedTo, type InviteLink };
 export type NetStatus = 'offline' | 'connecting' | 'online' | 'lost';
-export type MapLoader = (id: MapId, seed: number, era: Era) => Promise<GameMap>;
+export type MapLoader = (id: MapId, era: Era) => Promise<GameMap>;
 
 export interface SocketLike {
   binaryType: string;
@@ -125,7 +125,7 @@ export class LobbyClient {
     for (;;) {
       const m = this.match;
       if (!m || !this.loadMap) throw new Error(this.lastError ?? 'Left the lobby');
-      const map = await this.loadMap(m.map, m.seed, m.era);
+      const map = await this.loadMap(m.map, m.era);
       if (this.match !== m) continue;
       const s = new OnlineSession(map, m, this.link);
       this.session = s;
@@ -261,7 +261,7 @@ export class LobbyClient {
     seatStore.set(this.seat);
     this.lostAt = 0;
     if (this.joining) { this.match = m; this.joining.ok(m); return; }
-    if (resuming && before && m.resumed && before.match === m.match && before.me === m.me && before.map === m.map && before.seed === m.seed) {
+    if (resuming && before && m.resumed && before.match === m.match && before.me === m.me && before.map === m.map) {
       if (s) { this.send({ t: 'ready', match: m.match }); s.notice('Reconnected', 'good'); }
       return;
     }

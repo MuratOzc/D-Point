@@ -5,7 +5,7 @@ import { plantSquare } from '../../src/view/env/plants/undergrowth.ts';
 import { createMap } from '../helpers/maps.ts';
 
 for (const { id } of MAPS) test(`${id}: no crops, grass or wild plants on any road or track`, async () => {
-  const m = await createMap(id, 7), H = m.groundHalf - 10, R = Math.floor(H / 16), squares = new Set<string>();
+  const m = await createMap(id), H = m.groundHalf - 10, R = Math.floor(H / 16), squares = new Set<string>();
   let road = 0, sown = 0, green = 0, wild = 0;
   for (let x = -H; x < H; x += 1.5) for (let z = -H; z < H; z += 1.5) {
     if (!m.road(x, z)) continue;

@@ -35,7 +35,7 @@ async function pieces(name: string): Promise<Fitting[]> {
 let known: Promise<Map<string, BuildingShape>> | undefined;
 const shapes = () => known ??= (async () => {
   const out = new Map<string, BuildingShape>();
-  for (const id of ['valley', 'city', 'coast', 'desert', 'snow'] as const) for (const b of (await createMap(id, 7)).buildings!) out.set(b.shape.name, b.shape);
+  for (const id of ['valley', 'city', 'coast', 'desert', 'snow'] as const) for (const b of (await createMap(id)).buildings!) out.set(b.shape.name, b.shape);
   return out;
 })();
 const solidsOf = (shape: BuildingShape) => shape.cells.flatMap((q, i) => (q.form.t === 'block' && q.form.look === 'fitted' ? [i] : []));

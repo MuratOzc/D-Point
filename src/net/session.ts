@@ -21,8 +21,8 @@ import { OwnVehicle } from './own-vehicle.ts';
 type InitMsg = Extract<ServerMsg, { t: 'init' }>;
 
 const SPAWN_WAIT_S = 6;
-const blankWorld = (m: { era: Era; sleds?: boolean; blocs?: Blocs; map: MapId; seed: number; weather: WeatherPlan; stake: number; lastsS: number }): WorldState => ({
-  time: 0, era: m.era, ...(m.sleds && { sleds: true }), ...(m.blocs && { blocs: m.blocs }), mapId: m.map, mapSeed: m.seed, weatherPlan: m.weather, weather: weatherAt(m.weather, 0, blankWeather()), phase: 'warmup', tickets: { blue: 1000, red: 1000 }, stake: m.stake, winner: null, endReason: null, clock: 0, lastsS: m.lastsS,
+const blankWorld = (m: { era: Era; sleds?: boolean; blocs?: Blocs; map: MapId; weather: WeatherPlan; stake: number; lastsS: number }): WorldState => ({
+  time: 0, era: m.era, ...(m.sleds && { sleds: true }), ...(m.blocs && { blocs: m.blocs }), mapId: m.map, weatherPlan: m.weather, weather: weatherAt(m.weather, 0, blankWeather()), phase: 'warmup', tickets: { blue: 1000, red: 1000 }, stake: m.stake, winner: null, endReason: null, clock: 0, lastsS: m.lastsS,
   zones: [], players: new Map(), vehicles: new Map(), shells: new Map(), smokes: [], craters: [], destroyed: new Set(), burning: new Map(),
 });
 

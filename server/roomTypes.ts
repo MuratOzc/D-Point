@@ -19,7 +19,6 @@ export interface RoomOptions {
   map: MapId | null;
   first: MapId;
   origin: string | null;
-  seeds: number[];
   tickets?: number;
   durationS?: number;
   warmupS?: number;

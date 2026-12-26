@@ -100,7 +100,7 @@ test('a pilot who only follows the guide lands every aircraft and stops on the a
 });
 
 for (const [id, craft] of [['valley', 'il2m'], ['desert', 'a10c'], ['snow', 'p51d'], ['city', 'f16c'], ['coast', 'bf109k']] as const) test(`${id}: the guide brings an aircraft home over the real ground, also after a missed landing`, async () => {
-  const map = await createMap(id, 45), d = getAir(craft);
+  const map = await createMap(id), d = getAir(craft);
   for (const team of ['blue', 'red'] as const) {
     const f = map.spawns[team].airfield, fx = Math.sin(f.yaw), fz = Math.cos(f.yaw);
     for (const s of [{ name: 'from the battle', from: 4600, yaw: f.yaw + Math.PI }, { name: 'after a missed landing', from: 0, yaw: f.yaw + Math.PI }]) {

@@ -11,6 +11,7 @@ const LIVED: Habits = { street: { flowerbox: 0.12, bicycle: 0.06, dustbin: 0.03,
 
 export const recipe: MapRecipe = {
   id: 'valley',
+  seed: 44,
   size: LARGE,
   water: 0,
   design(plan) {

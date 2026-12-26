@@ -1,4 +1,4 @@
-// Drives a finished build with key presses: PORT=8788 node tools/prod.mjs "map=city&seed=7" out/prefix [1600x900]
+// Drives a finished build with key presses: PORT=8788 node tools/prod.mjs "map=city" out/prefix [1600x900]
 import puppeteer from 'puppeteer-core';
 import { slot } from './slots.mjs';
 const [q, out, size = '1600x900'] = process.argv.slice(2), [width, height] = size.split('x').map(Number);

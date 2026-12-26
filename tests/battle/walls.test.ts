@@ -23,7 +23,7 @@ import { Range, core, field, run } from '../helpers/match-range.ts';
 
 const MAPS: readonly MapId[] = ['city', 'valley', 'snow', 'coast', 'desert'];
 const shapes = new Map<string, BuildingShape>();
-for (const m of await Promise.all(MAPS.map((id) => createMap(id, 7)))) for (const b of m.buildings ?? []) shapes.set(b.shape.name, b.shape);
+for (const m of await Promise.all(MAPS.map((id) => createMap(id)))) for (const b of m.buildings ?? []) shapes.set(b.shape.name, b.shape);
 const bunker = (s: BuildingShape): boolean => /bunker/.test(s.name);
 const thick = (q: Cell) => 2 * Math.min(...q.h);
 const walls = (s: BuildingShape) => s.cells.map((q, k) => ({ q, k })).filter(({ q }) => q.part === 'wall' || q.part === 'gable');
@@ -112,7 +112,7 @@ test('the first round of a main gun breaks a crater out of everything solid, on 
 
 test('the rubble of a fallen house is ground to stand on, until the next battle', async () => {
   for (const id of ['desert', 'city'] as const) {
-    const map = await createMap(id, 7), houses = (map.buildings ?? []).filter((b) => !b.rubble && b.shape.grounds.some((g) => !g.round && g.w > 9 && g.d > 8)).slice(0, 25);
+    const map = await createMap(id), houses = (map.buildings ?? []).filter((b) => !b.rubble && b.shape.grounds.some((g) => !g.round && g.w > 9 && g.d > 8)).slice(0, 25);
     assert.ok(houses.length > 15, `${id}: ${houses.length} houses`);
     for (const b of houses) {
       const g = b.shape.grounds.find((o) => !o.round && o.w > 9 && o.d > 8)!, [x, z] = toWorld(b, g.x, g.z), from = new Vector3(x, b.y + 3, z);

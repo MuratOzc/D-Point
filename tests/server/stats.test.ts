@@ -179,7 +179,7 @@ describe('the door', () => {
 const PASSWORD = 'a test password';
 interface Client { ws: WebSocket; told: ServerMsg[]; say(m: object): void; }
 async function serve(o: ServerOptions): Promise<{ s: RunningServer; url: string; cookie(): Promise<string>; json<T>(path: string, cookie: string): Promise<T> }> {
-  const s = await startServer({ port: 0, host: '127.0.0.1', quiet: true, statsPassword: PASSWORD, seeds: [7], warmupS: 0, ...o });
+  const s = await startServer({ port: 0, host: '127.0.0.1', quiet: true, statsPassword: PASSWORD, warmupS: 0, ...o });
   running.push(s);
   const url = `http://127.0.0.1:${s.port}`;
   return {

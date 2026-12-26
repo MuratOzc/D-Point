@@ -48,8 +48,7 @@ export class Room {
   private readonly vote: MapVote;
   private battle: Battle | null = null;
   private match = 0;
-  private stage: { map: MapId; seed: number; weather: WeatherPlan };
-  private seedAt: number;
+  private stage: { map: MapId; weather: WeatherPlan };
   private blocs: Blocs | undefined;
   private hostId: string | null = null;
   private readonly bans = new Map<string, number>();
@@ -65,8 +64,7 @@ export class Room {
     this.post = new Post(host, this.seats);
     this.vote = new MapVote(o.map, o.first);
     this.blocs = o.blocs;
-    this.seedAt = randomInt(o.seeds.length);
-    this.stage = this.plan(o.map ?? o.first, 0);
+    this.stage = this.plan(o.map ?? o.first);
   }
   get sim(): MatchSim | null { return this.battle?.sim ?? null; }
   get empty(): boolean { return this.seats.size === 0; }
@@ -189,21 +187,20 @@ export class Room {
     return i;
   }
 
-  private plan(map: MapId, seed: number) { return { map, seed, weather: planWeather(mapInfo(map).climate, randomInt(2 ** 31)) }; }
+  private plan(map: MapId) { return { map, weather: planWeather(mapInfo(map).climate, randomInt(2 ** 31)) }; }
   private async startMatch() {
     if (this.loading) return;
     this.loading = true;
-    const seed = this.o.seeds[this.seedAt % this.o.seeds.length], id = this.vote.next(this.stage.map);
+    const id = this.vote.next(this.stage.map);
     this.match++;
-    this.seedAt++;
     if (this.sim && this.blocs) this.blocs = traded(this.blocs);
     this.battle = null;
     if (this.o.bots === 'off' && !this.o.private) for (const s of evenOut([...this.seats.values()])) this.describe(s, 'You changed sides so that both have the same number of players');
-    const { weather } = this.stage = this.plan(id, seed);
+    const { weather } = this.stage = this.plan(id);
     for (const s of this.seats.values()) { forget(s); this.invite(s, false); }
     try {
       tidy();
-      const map = await createMap(id, seed);
+      const map = await createMap(id);
       map.undress();
       tidy();
       const sim = new MatchSim({

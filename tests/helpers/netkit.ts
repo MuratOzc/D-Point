@@ -23,7 +23,7 @@ export async function until<T>(what: string, f: () => T | null | undefined | fal
     await sleep(15);
   }
 }
-const maps = new Map<string, Promise<GameMap>>();
+const maps = new Map<MapId, Promise<GameMap>>();
 let beat = performance.now(), stalledAt = 0;
 setInterval(() => { const n = performance.now(); if (n - beat > 70) stalledAt = n; beat = n; }, 10).unref();
 export const calm = (s = 1.5): Promise<unknown> => (performance.now() - stalledAt > s * 1000 ? Promise.resolve() : until('the machine to run smoothly', () => performance.now() - stalledAt > s * 1000, 40_000));
@@ -36,10 +36,9 @@ export async function undisturbed(ms: number, take: () => void): Promise<void> {
     if (stalledAt < from) return;
   }
 }
-export async function sharedMap(id: MapId, seed: number): Promise<GameMap> {
-  const key = `${id}${seed}`;
-  if (!maps.has(key)) maps.set(key, createMap(id, seed));
-  const real = await maps.get(key)!, seen = new Set<string>();
+export async function sharedMap(id: MapId): Promise<GameMap> {
+  if (!maps.has(id)) maps.set(id, createMap(id));
+  const real = await maps.get(id)!, seen = new Set<string>();
   return Object.create(real, { applyCrater: { value: (c: Crater) => { const k = `${c.x},${c.z},${c.depth}`; if (!seen.has(k)) seen.add(k); } } }) as GameMap;
 }
 

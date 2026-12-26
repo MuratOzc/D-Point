@@ -16,7 +16,7 @@ interface Seat { id: VehicleId; team: Team; x: number; y: number; z: number; yaw
 interface Air { sim: MatchSim; v: VehicleState[]; brains: BotBrain[]; run: (seconds: number, each?: () => boolean | void) => void; }
 
 async function air(seats: Seat[], seed: number): Promise<Air> {
-  const map = await createMap('valley', 7), sim = new MatchSim({ era: getDef(seats[0].id).era, map, weather: fixedWeather('clear', 12), seed, warmupS: 0, tickets: 100_000 }), w = sim.world;
+  const map = await createMap('valley'), sim = new MatchSim({ era: getDef(seats[0].id).era, map, weather: fixedWeather('clear', 12), seed, warmupS: 0, tickets: 100_000 }), w = sim.world;
   const v = seats.map((s, i) => {
     sim.addPlayer(`p${i}`, `P${i}`, true, s.team);
     w.players.get(`p${i}`)!.sp = 5000;
