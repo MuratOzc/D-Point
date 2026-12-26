@@ -1,7 +1,7 @@
 import { flyer } from '../../../men/seats.ts';
+import { hands } from '../../air/moves.ts';
 import type { AirDef } from '../../../../core/types/vehicles.ts';
 import type { V3 } from '../../../../core/types/ids.ts';
-import type { VehicleState } from '../../../../core/types/state.ts';
 import { HS129_LINES as L } from '../../../../content/ww2/germany/hs129.ts';
 import { body, wing } from '../../../../content/air/lines.ts';
 import { bodyBays } from '../../air/bays.ts';
@@ -9,7 +9,7 @@ import { AirBuilder, type AirModel, bodySide, finFace, roundTip, sub, wingFace, 
 import { pane, tub } from '../../air/cockpit.ts';
 import { barrel, c, controls, canopy, type CanopySpec, duct, gearLeg, HOT, light, pitot, propeller, pylon, seat, store, wheel } from '../../air/details.ts';
 import { DE } from '../../air/dials.ts';
-import { fold, leg } from '../../air/live.ts';
+import { fold, leg, outside } from '../../air/live.ts';
 import { facing, gauge } from '../../air/panel.ts';
 
 const GREY = 0x4f5658, BAY = 0x8a9186, GREEN = 0x232a24, X = 1.9;
@@ -118,7 +118,7 @@ export function buildHs129(def: AirDef): AirModel {
     b.both(() => b.rod({ mat: 'steel' }, [0.065, -0.64, -5.78], [0.065, hub[1], hub[2]], 0.013));
     wheel(b, hub, 0.175, 0.1);
   }, 'gear');
-  b.own((o, m) => { o.visible = !m.first; }, [0, 0, 0], [0, 1, 0], () => {
+  b.own(outside, [0, 0, 0], [0, 1, 0], () => {
     b.rod({ mat: 'steel' }, [0, 0.58, -1.98], [0, 1.6, -1.95], 0.035, 0.012, 8);
     b.rod({ mat: 'dark' }, [0, 1.59, -1.95], [0, 1.7, -5.8], 0.004, 0.004, 4);
   }, 'flush');
@@ -137,14 +137,8 @@ function cockpit(b: AirBuilder, def: AirDef) {
   for (const [d, x, y, r] of dials) gauge(b, s, x, y, r, d, null);
   pane(b, [0, 0.51, 1.683], 0.079, 0.115);
   instrumentsOutside(b, eye);
-  const levers = (m: VehicleState): V3 => [-0.5 + Math.min(1.1, m.throttle) * 0.85, 0, 0];
   b.cabin = {
     id: 'hs129', shape: { fuselage: L.fuselage, glass: L.hood, panel: { o, n: s(0, 0).n } }, dials: dials.map(([, x, y, r]) => ({ p: s(x, y).p, r })),
-    moves: {
-      stick: (m) => [-m.stick.x * 0.2, 0, m.stick.z * 0.22],
-      throttle: levers,
-      pedal_l: (m) => [-m.stick.y * 0.28, 0, 0],
-      pedal_r: (m) => [m.stick.y * 0.28, 0, 0],
-    },
+    moves: hands(0.2, 0.22, [-0.5, 0.85], 0.28),
   };
 }

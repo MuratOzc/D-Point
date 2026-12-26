@@ -6,7 +6,8 @@ import { HE177_LINES as L } from '../../../../content/ww2/germany/he177.ts';
 import { body, secAt } from '../../../../content/air/lines.ts';
 import { type Bay, bodyBays, wingBays } from '../../air/bays.ts';
 import { AirBuilder, type AirModel, bodySide, finFace, roundTip, sub, wingFace } from '../../air/build.ts';
-import { hands, tub } from '../../air/cockpit.ts';
+import { tub } from '../../air/cockpit.ts';
+import { hands, wheel as yokeWheel } from '../../air/moves.ts';
 import { barrel, c, controls, duct, gearLeg, HOT, light, pitot, propeller, seat, store, wheel } from '../../air/details.ts';
 import { DE } from '../../air/dials.ts';
 import { fold, leg, racked } from '../../air/live.ts';
@@ -169,6 +170,6 @@ function cockpit(b: AirBuilder, def: AirDef) {
   for (const [d, x, y, r] of dials) gauge(b, s, x, y, r, d, null);
   b.cabin = {
     id: 'he177', shape: { fuselage: L.fuselage, glass: L.fuselage, panel: { o, n: s(0, 0).n } }, dials: dials.map(([, x, y, r]) => ({ p: s(x, y).p, r })), reach: 1.6, rides: { wheel: 'stick' },
-    moves: { ...hands(0.13, 0, [-0.5, 0.85], 0.28), wheel: (m) => [0, 0, m.stick.z * 0.6] },
+    moves: { ...hands(0.13, 0, [-0.5, 0.85], 0.28), wheel: yokeWheel(0.6) },
   };
 }

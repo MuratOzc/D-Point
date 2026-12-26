@@ -3,6 +3,7 @@ import type { V3 } from '../../../../core/types/ids.ts';
 import { ringOf } from '../../../../content/ww2/shape.ts';
 import { FLAK_BARRELS, WIRBEL_TURRET } from '../../../../content/ww2/germany/wirbelwind.ts';
 import type { Seat } from '../../../men/man.ts';
+import { nods } from '../../../men/seats.ts';
 import type { VehicleModel } from '../../kit.ts';
 import { linkRack, notek, paste } from '../german.ts';
 import { crossBars, digits, stamp } from '../marks.ts';
@@ -108,7 +109,7 @@ const MEN: readonly Seat[] = [
   {
     group: 'turret', tag: 'gunner', at: [0, -0.02, -0.54], face: 'brandt', outfit: 'gunner',
     pose: { left: { at: [0.47, 0.5, 0.24], along: [-0.1, 0.45, 1], palm: [0, -1, 0.45], around: 0.018 }, right: { at: [-0.13, 0.13, 0.33], along: [0.15, -0.1, 1], palm: [0, -1, -0.1] }, feet: [[0.18, -0.4, 0.33], [-0.18, -0.4, 0.33]] },
-    follow: (p, s) => { p.nod = (p.nod ?? 0) - s.gunPitch * 0.55; p.lean = -s.gunPitch * 0.12; },
+    follow: nods(0.55, 0.12),
   },
   { group: 'turret', tag: 'loader', at: [0.6, 0.0, -0.16], yaw: -0.35, face: 'hale', outfit: 'gunner', pose: { look: -0.1, nod: 0.18, left: { at: [0.12, 0.36, 0.36], along: [-0.4, 0.1, 1], palm: [-1, 0.1, 0], around: 0.03 }, right: { at: [-0.16, 0.3, 0.36], along: [0.4, 0.1, 1], palm: [1, 0.1, 0], around: 0.03 }, feet: standing } },
   { group: 'turret', tag: 'loader2', at: [-0.6, 0.0, -0.16], yaw: 0.35, face: 'veit', outfit: 'loader', pose: { look: 0.35, left: { at: [0.14, 0.26, 0.36], along: [-0.4, 0.1, 1], palm: [-1, 0.1, 0], around: 0.03 }, right: { at: [-0.12, 0.36, 0.34], along: [0.4, 0.1, 1], palm: [1, 0.1, 0], around: 0.03 }, feet: standing } },

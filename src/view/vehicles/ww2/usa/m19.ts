@@ -1,4 +1,5 @@
 import type { Seat } from '../../../men/man.ts';
+import { nods } from '../../../men/seats.ts';
 import * as THREE from 'three';
 import type { GroundDef } from '../../../../core/types/vehicles.ts';
 import type { V3 } from '../../../../core/types/ids.ts';
@@ -155,8 +156,8 @@ function clip(s: Shop, c: V3) {
 const SEATED: Seat['pose']['feet'] = [[0.15, -0.4, 0.4], [-0.15, -0.4, 0.4]], STANDING: Seat['pose']['feet'] = [[0.12, -0.78, 0.0], [-0.13, -0.78, -0.04]];
 const laying = (k: number): Seat['pose'] => ({ lean: 0.04, left: { at: [k * 0.02 + 0.11, 0.42, 0.4], along: [-0.3, 0.3, 1], palm: [-0.5, -1, 0.2], around: 0.016 }, right: { at: [k * 0.02 - 0.11, 0.42, 0.4], along: [0.3, 0.3, 1], palm: [0.5, -1, 0.2], around: 0.016 }, feet: SEATED });
 const MEN: readonly Seat[] = [
-  { group: 'turret', tag: 'gunner', at: [0.6, -0.06, 0.16], face: 'hale', outfit: 'american', pose: laying(1), follow: (p, s) => { p.nod = (p.nod ?? 0) - s.gunPitch * 0.55; } },
-  { group: 'turret', tag: 'commander', at: [-0.6, -0.06, 0.16], face: 'brandt', outfit: 'american', pose: { ...laying(-1), look: -0.3 }, follow: (p, s) => { p.nod = (p.nod ?? 0) - s.gunPitch * 0.55; } },
+  { group: 'turret', tag: 'gunner', at: [0.6, -0.06, 0.16], face: 'hale', outfit: 'american', pose: laying(1), follow: nods(0.55) },
+  { group: 'turret', tag: 'commander', at: [-0.6, -0.06, 0.16], face: 'brandt', outfit: 'american', pose: { ...laying(-1), look: -0.3 }, follow: nods(0.55) },
   { group: 'turret', tag: 'loader', at: [0.54, -0.08, -0.45], yaw: -0.75, face: 'veit', outfit: 'american', pose: { nod: 0.2, left: { at: [0.13, 0.42, 0.34], along: [-0.4, 0.2, 1], palm: [-1, 0.2, 0], around: 0.03 }, right: { at: [-0.13, 0.36, 0.36], along: [0.4, 0.2, 1], palm: [1, 0.2, 0], around: 0.03 }, feet: STANDING } },
   { group: 'turret', tag: 'loader2', at: [-0.54, -0.08, -0.45], yaw: 0.75, face: 'hale', outfit: 'americanGoggles', pose: { nod: 0.1, look: 0.3, left: { at: [0.13, 0.36, 0.36], along: [-0.4, 0.2, 1], palm: [-1, 0.2, 0], around: 0.03 }, right: { at: [-0.13, 0.42, 0.34], along: [0.4, 0.2, 1], palm: [1, 0.2, 0], around: 0.03 }, feet: STANDING } },
 ];

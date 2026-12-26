@@ -1,6 +1,6 @@
 import type { AirDef } from '../../../../core/types/vehicles.ts';
+import { pedal, stick, throttle, wheel as yokeWheel } from '../../air/moves.ts';
 import type { V3 } from '../../../../core/types/ids.ts';
-import type { VehicleState } from '../../../../core/types/state.ts';
 import { B29_LINES as L } from '../../../../content/ww2/usa/b29.ts';
 import { body, fin, secAt, secPoint, wing, type Body } from '../../../../content/air/lines.ts';
 import { type Bay, bodyBays } from '../../air/bays.ts';
@@ -89,7 +89,7 @@ function markings(b: AirBuilder) {
   });
   b.both(() => { for (const z of [7.95, 7.35]) b.decal(bodySide(L.fuselage, z, 0.45, 1), [{ ...rectShape(0, 0, 0.42, 0.36, 0x141c20), a: 0 }], 1, 0.006); });
 }
-const YOKE = { stick: (s: VehicleState): V3 => [-s.stick.x * 0.14, 0, 0], wheel: (s: VehicleState): V3 => [0, 0, s.stick.z * 1.1] };
+const YOKE = { stick: stick(0.14, 0), wheel: yokeWheel(1.1) };
 const FLOOR = -0.52, HIPS: V3 = [-0.62, -0.165, 7.965], WHEEL: V3 = [-0.62, -0.005, 8.56];
 const flying = (x: number): Seat['pose'] => {
   const rim = (a: number): V3 => [WHEEL[0] - HIPS[0] + Math.cos(a) * 0.172, WHEEL[1] - HIPS[1] + Math.sin(a) * 0.158, WHEEL[2] - HIPS[2]], hand = (k: number): Seat['pose']['left'] => ({ at: rim(k > 0 ? 0.3 : Math.PI - 0.3), along: [-0.25 * k, 0.35, 1], palm: [-k, 0, 0.35], around: 0.017 });
@@ -100,7 +100,7 @@ const MEN: readonly Seat[] = [
   sitter({ ...AIMER, seen: 'inside' }), sitter({ ...AIMER, seen: 'outside' }),
   sitter({ tag: 'central_fire_control', face: 'hale', outfit: 'flyer', seen: 'outside', yaw: Math.PI, eye: [0, 1.52, -5.5], lean: 0, ...holding(0.56, 0.34), feet: CROUCHED }),
   sitter({ tag: 'tail_gunner', face: 'veit', outfit: 'flyer', seen: 'outside', yaw: Math.PI, eye: [0, 1.09, -18.72], lean: 0, ...holding(0.42, 0.36), feet: [[0.1, 0.1, 0.5], [-0.1, 0.1, 0.5]] }),
-  { group: 'hull', tag: 'co_pilot', at: HIPS, face: 'hale', outfit: 'flyer', pose: flying(0), seen: 'inside', follow: onWheel(HIPS, WHEEL, [WHEEL[0], FLOOR, 8.64], (s) => YOKE.wheel(s)[2], (s) => YOKE.stick(s)[0]) },
+  { group: 'hull', tag: 'co_pilot', at: HIPS, face: 'hale', outfit: 'flyer', pose: flying(0), seen: 'inside', follow: onWheel(HIPS, WHEEL, [WHEEL[0], FLOOR, 8.64], YOKE.wheel, YOKE.stick) },
   { group: 'hull', tag: 'co_pilot', at: HIPS, face: 'hale', outfit: 'flyer', pose: flying(0), seen: 'outside' },
   { group: 'hull', tag: 'pilot', at: [-HIPS[0], HIPS[1], HIPS[2]], face: 'veit', outfit: 'flyer', pose: flying(0.1), seen: 'outside' },
 ];
@@ -166,9 +166,9 @@ function cockpit(b: AirBuilder, def: AirDef): void {
     id: 'b29', reach: 2.2, shape: { fuselage: L.fuselage, glass: L.fuselage, panel: { o: own.o, n: own.s(0, 0).n } }, dials: rows.map(([, x, y, r]) => ({ p: own.s(x, y).p, r })),
     moves: {
       stick: YOKE.stick, wheel: YOKE.wheel, stick_r: YOKE.stick, wheel_r: YOKE.wheel,
-      throttle: (s) => [-0.5 + Math.min(1.1, s.throttle) * 0.9, 0, 0],
-      pedal_l: (s) => [-s.stick.y * 0.28, 0, 0],
-      pedal_r: (s) => [s.stick.y * 0.28, 0, 0],
+      throttle: throttle(-0.5, 0.9),
+      pedal_l: pedal(-0.28),
+      pedal_r: pedal(0.28),
     },
     rides: { wheel: 'stick', wheel_r: 'stick_r' },
   };

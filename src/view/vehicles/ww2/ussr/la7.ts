@@ -5,9 +5,10 @@ import { LA7_LINES as L } from '../../../../content/ww2/ussr/la7.ts';
 import { body, wing } from '../../../../content/air/lines.ts';
 import { bodyBays, wingBays } from '../../air/bays.ts';
 import { AirBuilder, type AirModel, bodySide, finFace, roundTip, sub, wingFace, type Style } from '../../air/build.ts';
-import { hands, pane, reflector, sill, tub } from '../../air/cockpit.ts';
+import { pane, reflector, sill, tub } from '../../air/cockpit.ts';
+import { gearLever, hands } from '../../air/moves.ts';
 import { barrel, c, controls, canopy, type CanopySpec, duct, gearLeg, HOT, light, pitot, propeller, pylon, seat, store, wheel } from '../../air/details.ts';
-import { type Dial, type Readings, RU } from '../../air/dials.ts';
+import { type Dial, RADIAL, RU } from '../../air/dials.ts';
 import { fold, leg } from '../../air/live.ts';
 import { facing, gauge } from '../../air/panel.ts';
 
@@ -16,9 +17,6 @@ const glass = body([[-0.33, 0.446, 0.21, 0.19, 0.1, 2.2], [-0.5, 0.446, 0.29, 0.
 const FRAMES: CanopySpec = { bows: [[-0.82, 0.045], [-1.45, 0.045], [-1.93, 0.03], [-0.36, 0.04]], rails: [[0.62, 0.032, -0.8, -0.36], [0.56, 0.028, -1.43, -0.84]], sill: 0.055 };
 const spinner: [number, number][] = [[0, 0.41], [0.022, 0.405], [0.026, 0.375], [0.07, 0.345], [0.14, 0.26], [0.205, 0.14], [0.25, 0.01], [0.275, -0.09], [0.273, -0.12]];
 const WING = [...wing([[0, -0.44, 0.9, 2.66, 0.155, 1.5]]), ...roundTip(L.wing, 2, 0.35, 0.62)];
-const RED = '#d0402f', REVS: Dial['face']['scale'] = [[0, -150], [3000, 150]];
-const RPM: Dial = { face: { ...RU.rpm.face, scale: REVS, arcs: [[2485, 2515, RED]] }, hands: [{ of: (r: Readings) => r.rpm * 2500, scale: REVS, shape: 'long' }] };
-const HEAD: Dial = { face: { ...RU.coolant.face, title: 'ЦИЛИНДРЫ', scale: [[0, -140], [350, 140]], major: 50, minor: 10, arcs: [[215, 220, RED]] }, hands: [{ of: (r: Readings) => 40 + r.heat * 165, scale: [[0, -140], [350, 140]], shape: 'long' }] };
 
 function airframe(b: AirBuilder, top: V3, axis: V3, angle: number) {
   const tail = bodyBays(b, L.fuselage, [{ at: [-4.86, -4.28], over: [2.72, 3], open: -1.4 }, { at: [-4.86, -4.28], over: [3, 3.28], open: 1.4 }], BAY);
@@ -113,7 +111,7 @@ function cockpit(b: AirBuilder, def: AirDef) {
   const panel = facing(def.cockpit, 0.53, 0.36, 0.6), dials: [Dial, x: number, y: number, r: number][] = [
     [RU.speed(def.vne), -0.104, 0.084, 0.041], [RU.horizon, 0, 0.084, 0.043], [RU.climb, 0.104, 0.084, 0.041],
     [RU.alt, -0.104, -0.018, 0.041], [RU.turn, 0, -0.018, 0.041], [RU.compass, 0.104, -0.018, 0.041],
-    [RU.boost, -0.225, 0.054, 0.037], [RPM, 0.225, 0.054, 0.037], [RU.clock, -0.225, -0.041, 0.036], [HEAD, 0.225, -0.041, 0.036],
+    [RU.boost, -0.225, 0.054, 0.037], [RADIAL.rpm, 0.225, 0.054, 0.037], [RU.clock, -0.225, -0.041, 0.036], [RADIAL.heads, 0.225, -0.041, 0.036],
     [RU.fuel(464, 100), -0.155, -0.127, 0.0265], [RU.oilTemp, -0.052, -0.127, 0.0265], [RU.oil, 0.052, -0.127, 0.0265], [RU.air, 0.155, -0.127, 0.0265],
   ];
   for (const [d, x, y, r] of dials) gauge(b, panel.s, x, y, r, d, null);
@@ -121,6 +119,6 @@ function cockpit(b: AirBuilder, def: AirDef) {
   b.box({ mat: 'blur', color: 0xa8cbbb, a: 0.16 }, [0, 0.7, -1.476], [0.37, 0.3, 0.04]);
   b.cabin = {
     id: 'la7', shape: { fuselage: L.fuselage, glass, panel: { o: panel.o, n: panel.s(0, 0).n } }, dials: dials.map(([, x, y, r]) => ({ p: panel.s(x, y).p, r })),
-    moves: { ...hands(0.2, 0.22, [-0.55, 0.95], -0.3), gear: (_, lever) => [-0.45 + lever * 0.9, 0, 0] },
+    moves: { ...hands(0.2, 0.22, [-0.55, 0.95], -0.3), gear: gearLever(-0.45, 0.9) },
   };
 }

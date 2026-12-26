@@ -3,7 +3,8 @@ import type { AirDef } from '../../../../core/types/vehicles.ts';
 import { P51_LINES as L } from '../../../../content/ww2/usa/p51d.ts';
 import { body, fin, wing } from '../../../../content/air/lines.ts';
 import { AirBuilder, type AirModel, bodyRim, bodySide, finFace, foilRim, roundTip, wingFace, type Style } from '../../air/build.ts';
-import { hands, pane, reflector, tub } from '../../air/cockpit.ts';
+import { pane, reflector, tub } from '../../air/cockpit.ts';
+import { gearLever, hands } from '../../air/moves.ts';
 import { barrel, c, controls, canopy, type CanopySpec, duct, gearLeg, HOT, light, pitot, propeller, pylon, seat, store, wheel } from '../../air/details.ts';
 import { type Dial, US } from '../../air/dials.ts';
 import { leg, swing } from '../../air/live.ts';
@@ -112,6 +113,6 @@ function cockpit(b: AirBuilder, def: AirDef) {
   pane(b, [0, 0.858, 0.27], 0.1, 0.1);
   b.cabin = {
     id: 'p51d', shape: { fuselage: L.fuselage, glass, panel: { o: panel.o, n: panel.s(0, 0).n } }, dials: dials.map(([, x, y, r]) => ({ p: panel.s(x, y).p, r })),
-    moves: { ...hands(0.2, 0.22, [-0.55, 0.95], 0.28), gear: (_, lever) => [-0.35 + lever * 0.7, 0, 0] },
+    moves: { ...hands(0.2, 0.22, [-0.55, 0.95], 0.28), gear: gearLever(-0.35, 0.7) },
   };
 }

@@ -5,11 +5,13 @@ import type { V3 } from '../../../../core/types/ids.ts';
 import { AH64_LINES as L } from '../../../../content/modern/nato/ah64d.ts';
 import { body, secAt, secPoint } from '../../../../content/air/lines.ts';
 import { add, AirBuilder, type AirModel, bodySide, cross, finFace, mix, norm, ringAngle, type Style, sub } from '../../air/build.ts';
-import { hands, tub } from '../../air/cockpit.ts';
+import { tub } from '../../air/cockpit.ts';
+import { hands } from '../../air/moves.ts';
 import { c, darken, HOT, light, pod, pylon, controls, seat, wheel } from '../../air/details.ts';
 import { NATO, type Dial } from '../../air/dials.ts';
 import { facing, gauge, screen } from '../../air/panel.ts';
-import { aimed, mainRotor, rotorOf, tailRotor, type Turret } from '../../air/rotor.ts';
+import { mainRotor, rotorOf, tailRotor } from '../../air/rotor.ts';
+import { aimed } from '../../air/spin.ts';
 
 type P2 = [z: number, y: number];
 const GREY = 0x3b3f3e, DRAB = 0x43473a, BLACK = 0x1d1f1d, TAU = Math.PI * 2, EDGE = 0.36, OPEN = [1.15, 3.84] as const;
@@ -99,8 +101,7 @@ function nose(b: AirBuilder): void {
   b.loft(body([[4.9, 0.12, 0.2, 0.16, 0.1, 3], [4.78, 0.12, 0.26, 0.2, 0.14, 3.4], [4.42, 0.1, 0.33, 0.24, 0.2, 3]]), { seg: 8, capF: {} });
   b.poly(Array.from({ length: 30 }, (_, i) => secPoint(secAt(L.fuselage, 4.56), (i / 30) * TAU)), [0, 0, 9], c(BLACK));
   b.cyl(st, [0, at[1], 4.64], 0.2, 0.2, 0.36, 20);
-  const look: Turret = (m) => [m.s.turretYaw, m.s.gunPitch];
-  b.own(aimed(look), at, [0, 1, 0], () => {
+  b.own(aimed(), at, [0, 1, 0], () => {
     b.prim(new THREE.CylinderGeometry(0.235, 0.235, 0.74, 28).rotateZ(Math.PI / 2), st, at);
     b.box(st, add(at, [0, 0, 0.13]), [0.73, 0.42, 0.22], 0.07);
     b.box(c(0x0c1114, 0), add(at, [0.2, 0.01, 0.235]), [0.24, 0.31, 0.02], 0.03);
@@ -110,21 +111,20 @@ function nose(b: AirBuilder): void {
   });
   const eye: V3 = [0, 0.4, 4.86];
   b.cyl(st, [0, 0.3, 4.86], 0.11, 0.11, 0.08, [Math.PI / 2, 0, 0], 18);
-  b.own(aimed(look), eye, [0, 1, 0], () => {
+  b.own(aimed(), eye, [0, 1, 0], () => {
     b.box(st, eye, [0.24, 0.2, 0.24], 0.05);
     b.box(c(0x0c1114, 0), add(eye, [0.02, 0.01, 0.122]), [0.13, 0.12, 0.012], 0.02);
   });
 }
 function gun(b: AirBuilder, def: AirDef): void {
   const foot: V3 = [0, -0.92, 2.62], tip = def.weapons[0].muzzles[0], y = tip[1], steel: Style = { mat: 'steel' }, dark = c(0x2a2c2a, 0.5);
-  const look: Turret = (m) => [m.s.turretYaw, m.s.gunPitch];
   b.cyl(c(DRAB), add(foot, [0, 0.02, 0]), 0.26, 0.22, 0.12, [Math.PI / 2, 0, 0], 20);
-  b.own(aimed(look, 'yaw'), foot, [0, 1, 0], () => {
+  b.own(aimed('yaw'), foot, [0, 1, 0], () => {
     b.both(() => { b.slab([add(foot, [0.15, 0.02, 0.18]), add(foot, [0.15, 0.02, -0.2]), add(foot, [0.13, -0.34, -0.12]), add(foot, [0.13, -0.34, 0.1])], 0.03, c(DRAB)); });
     b.tube(c(0x23251f), [add(foot, [0.16, 0, -0.22]), add(foot, [0.22, -0.16, -0.34]), add(foot, [0.12, -0.27, -0.28])], 0.05, 8);
   });
   const p: V3 = [0, y, 2.62];
-  b.own(aimed(look), [0, y, 2.62], [0, 1, 0], () => {
+  b.own(aimed(), [0, y, 2.62], [0, 1, 0], () => {
     b.box(dark, add(p, [0, 0, -0.06]), [0.17, 0.2, 0.86], 0.03);
     b.box(dark, add(p, [0, 0.09, 0.05]), [0.1, 0.09, 0.5], 0.02);
     b.box(c(DRAB), add(p, [0, -0.13, -0.05]), [0.24, 0.05, 0.98], [0.03, 0, 0], 0.02);

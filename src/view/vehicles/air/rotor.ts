@@ -3,22 +3,9 @@ import type { AirDef } from '../../../core/types/vehicles.ts';
 import type { V3 } from '../../../core/types/ids.ts';
 import type { AirBuilder, Style } from './build.ts';
 import { c } from './details.ts';
-import type { Motion, Pose } from './live.ts';
+import { mainBlade, mainBlur, mast, stubs, tailBlades, tailBlur, tailHub } from './spin.ts';
 
-const TAU = Math.PI * 2, BLUR_FROM = 0.3, BLADES_TO = 0.5, REST = -0.066, LIFTED = 0.075;
-const _u = new THREE.Vector3(), _t = new THREE.Quaternion(), _s = new THREE.Quaternion(), _f = new THREE.Quaternion(), _w = new THREE.Vector3();
-
-type Part = 'rotor' | 'tail_rotor';
-const whole = (m: Motion, part: Part) => m.def.modules.every((x, i) => x.type !== part || (m.s.modules[i]?.hp ?? 1) > 0);
-const turnOf = (o: THREE.Object3D, m: Motion, rate: number) => (o.userData.turn = ((o.userData.turn as number | undefined) ?? 0) + rate * m.dt) as number;
-const speed = (m: Motion) => (m.s.alive || !m.s.grounded ? m.s.rpm : 0);
-const bladed = (m: Motion) => whole(m, 'rotor') && (m.s.alive || !m.s.grounded);
-
-function lean(m: Motion) {
-  const st = m.s.stick;
-  return _t.setFromAxisAngle(_u.set(st.x * 0.1, 0, st.z * 0.1), Math.min(1, m.s.rpm));
-}
-const cone = (m: Motion) => REST + (LIFTED - REST) * Math.min(1, speed(m)) ** 2 * (0.55 + 0.45 * Math.min(1.6, Math.max(0, m.s.gLoad ?? 1)));
+const TAU = Math.PI * 2;
 
 export interface RotorLook { hub: V3; radius: number; blades: number; chord: number; root: number; dir: 1 | -1; colour: number; tip?: number; sweep?: number; }
 
@@ -65,27 +52,13 @@ function veil(b: AirBuilder, o: RotorLook, lift: number, tip: number): void {
 }
 
 export function mainRotor(b: AirBuilder, o: RotorLook, head: () => void): void {
-  const rate = (m: Motion): number => o.dir * speed(m) * ((m.def.rotor!.rpm * TAU) / 60);
-  b.own((obj, m) => { obj.quaternion.setFromAxisAngle(_u.set(0, 1, 0), turnOf(obj, m, rate(m))); }, o.hub, [0, 1, 0], head);
+  b.own(mast(o.dir), o.hub, [0, 1, 0], head);
   for (let i = 0; i < o.blades; i++) {
-    const at = (i / o.blades) * TAU + 0.42;
-    b.own((obj, m) => {
-      obj.visible = bladed(m) && speed(m) < BLADES_TO;
-      const a = at + turnOf(obj, m, rate(m));
-      if (obj.visible) obj.quaternion.copy(lean(m)).multiply(_s.setFromAxisAngle(_u.set(0, 1, 0), a)).multiply(_f.setFromAxisAngle(_w.set(0, 0, 1), cone(m)));
-    }, o.hub, [0, 1, 0], () => blade(b, o));
+    b.own(mainBlade(o.dir, (i / o.blades) * TAU + 0.42), o.hub, [0, 1, 0], () => blade(b, o));
   }
-  b.own((obj, m) => {
-    obj.visible = !bladed(m);
-    if (obj.visible) obj.quaternion.setFromAxisAngle(_u.set(0, 1, 0), turnOf(obj, m, rate(m)));
-  }, o.hub, [0, 1, 0], () => { for (let i = 0; i < o.blades; i++) stub(b, o, (i / o.blades) * TAU + 0.42, i); });
+  b.own(stubs(o.dir), o.hub, [0, 1, 0], () => { for (let i = 0; i < o.blades; i++) stub(b, o, (i / o.blades) * TAU + 0.42, i); });
   const drawn = 0.09;
-  b.own((obj, m) => {
-    obj.visible = bladed(m) && speed(m) > BLUR_FROM;
-    if (!obj.visible) return;
-    obj.scale.set(1, Math.tan(cone(m)) / drawn, 1);
-    obj.quaternion.copy(lean(m)).multiply(_s.setFromAxisAngle(_u.set(0, 1, 0), turnOf(obj, m, o.dir * 16)));
-  }, o.hub, [0, 1, 0], () => veil(b, o, drawn, o.tip ?? o.colour));
+  b.own(mainBlur(o.dir, drawn), o.hub, [0, 1, 0], () => veil(b, o, drawn, o.tip ?? o.colour));
 }
 
 export function tailRotor(b: AirBuilder, o: { hub: V3; radius: number; chord: number; angle: number; gap: number; colour: number; hubStyle: Style }): void {
@@ -97,20 +70,13 @@ export function tailRotor(b: AirBuilder, o: { hub: V3; radius: number; chord: nu
     }
     b.rings(rows, c(o.colour));
   };
-  const rate = (m: Motion): number => (whole(m, 'tail_rotor') ? speed(m) : 0) * ((m.def.rotor!.tail!.rpm * TAU) / 60);
   const pairs = () => { [0.5, 0.5 + o.angle].forEach((a, i) => { for (const q of [a, a + Math.PI]) paddle(q, (i - 0.5) * o.gap); }); };
-  b.own((obj, m, axis) => { obj.quaternion.setFromAxisAngle(_u.set(...axis), turnOf(obj, m, rate(m))); }, o.hub, [1, 0, 0], () => {
+  b.own(tailHub, o.hub, [1, 0, 0], () => {
     b.rod(o.hubStyle, [o.hub[0] - 0.14, o.hub[1], o.hub[2]], [o.hub[0] + 0.12, o.hub[1], o.hub[2]], 0.06, 0.05, 12);
     [0.5, 0.5 + o.angle].forEach((a, i) => { const x = o.hub[0] + (i - 0.5) * o.gap, y = Math.sin(a) * 0.3, z = Math.cos(a) * 0.3; b.rod(o.hubStyle, [x, o.hub[1] - y, o.hub[2] - z], [x, o.hub[1] + y, o.hub[2] + z], 0.035, 0.035, 8); });
   });
-  b.own((obj, m, axis) => {
-    obj.visible = whole(m, 'tail_rotor') && speed(m) < BLADES_TO;
-    obj.quaternion.setFromAxisAngle(_u.set(...axis), turnOf(obj, m, rate(m)));
-  }, o.hub, [1, 0, 0], pairs);
-  b.own((obj, m, axis) => {
-    obj.visible = whole(m, 'tail_rotor') && speed(m) > BLUR_FROM;
-    obj.quaternion.setFromAxisAngle(_u.set(...axis), turnOf(obj, m, 9));
-  }, o.hub, [1, 0, 0], () => {
+  b.own(tailBlades, o.hub, [1, 0, 0], pairs);
+  b.own(tailBlur, o.hub, [1, 0, 0], () => {
     const n = 48, pos: number[] = [], nor: number[] = [], col: number[] = [], idx: number[] = [], rs = [0.2, 0.5, o.radius * 0.93, o.radius];
     rs.forEach((r, i) => { for (let j = 0; j <= n; j++) {
       const a = (j / n) * TAU, u = ((j / 12) % 1) - 0.5;
@@ -122,10 +88,4 @@ export function tailRotor(b: AirBuilder, o: { hub: V3; radius: number; chord: nu
   });
 }
 
-export type Turret = (m: Motion) => [yaw: number, pitch: number];
-export const aimed = (at: Turret, part: 'yaw' | 'both' = 'both'): Pose => (obj, m) => {
-  const [y, p] = at(m);
-  obj.quaternion.setFromAxisAngle(_u.set(0, 1, 0), y);
-  if (part === 'both') obj.quaternion.multiply(_s.setFromAxisAngle(_w.set(1, 0, 0), -p));
-};
 export const rotorOf = (def: AirDef): NonNullable<AirDef['rotor']> => { if (!def.rotor) throw new Error(`${def.id} has no rotor`); return def.rotor; };

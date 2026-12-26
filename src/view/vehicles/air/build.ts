@@ -6,7 +6,7 @@ import type { AnimatedNode, PartGeo, VehicleModel } from '../model.ts';
 import type { Panel } from './cabin.ts';
 import { drawDecal, drawMark, type MarkOpts, type Shape } from './decals.ts';
 import type { CabinSpec } from './interior.ts';
-import { type Drive, fullLoad, live, load, outside, shut, type Pose, whileOpen } from './live.ts';
+import { behindDoor, type Drive, fullLoad, live, load, outside, shut, type Pose } from './live.ts';
 import { bowRings, railRings, skinLoft, type BowOpts, type LoftOpts, type RailOpts } from './loft.ts';
 import type { MarkName } from './marks.ts';
 import { airMaterials } from './materials.ts';
@@ -67,7 +67,7 @@ export class AirBuilder {
     return this;
   }
   door(pose: Pose, pivot: V3, axis: V3, by: Drive = 'gear') {
-    const seen = whileOpen(by), id = this.slotFor((o, m, a) => { seen(o, m, a); if (o.visible) pose(o, m, a); }, pivot, axis, 'own');
+    const id = this.slotFor(behindDoor(by, pose), pivot, axis, 'own');
     this.doors.push({ id, by });
     return id;
   }

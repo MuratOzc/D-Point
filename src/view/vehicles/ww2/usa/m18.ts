@@ -1,5 +1,5 @@
 import type { Seat } from '../../../men/man.ts';
-import { onGun } from '../../../men/seats.ts';
+import { rightOnGun } from '../../../men/seats.ts';
 import type { GroundDef } from '../../../../core/types/vehicles.ts';
 import type { V3 } from '../../../../core/types/ids.ts';
 import { M18_MANTLET, M18_TURRET, m18HalfW } from '../../../../content/ww2/usa/m18.ts';
@@ -102,11 +102,10 @@ function turret(s: Shop) {
 }
 
 const STANDING: Seat['pose']['feet'] = [[0.12, -0.8, 0.0], [-0.13, -0.8, -0.04]];
-const COMMANDER: V3 = [0.41, -0.06, -0.36], guard = onGun(COMMANDER, [0, 0.42, 0.92]);
-const onGuard: NonNullable<Seat['follow']> = (p, v) => { const q = { ...p, left: { ...p.left } }; guard(q, v); p.right = q.right; };
+const COMMANDER: V3 = [0.41, -0.06, -0.36];
 const MEN: readonly Seat[] = [
   { group: 'turret', tag: 'gunner', at: [0.42, -0.3, 0.22], face: 'brandt', outfit: 'americanGoggles', pose: { lean: 0.08, nod: 0.1, left: { at: [0.13, 0.26, 0.4], along: [-0.2, 0.2, 1], palm: [-0.4, -1, 0], around: 0.02 }, right: { at: [-0.16, 0.3, 0.38], along: [0.1, 0.2, 1], palm: [0.4, -1, 0], around: 0.02 }, feet: [[0.14, -0.38, 0.4], [-0.14, -0.38, 0.4]] } },
-  { group: 'turret', tag: 'commander', at: COMMANDER, yaw: 0.15, face: 'hale', outfit: 'american', pose: { look: 0.35, left: { at: [0.245, 0.95, 0.25], along: [0.9, 0.1, 0.5], palm: [0, -1, 0], around: 0.02 }, right: { at: [-0.276, 0.62, 0.42], along: [0.1, -0.35, 1], palm: [0, -1, -0.35], around: 0.009 }, feet: STANDING }, follow: onGuard },
+  { group: 'turret', tag: 'commander', at: COMMANDER, yaw: 0.15, face: 'hale', outfit: 'american', pose: { look: 0.35, left: { at: [0.245, 0.95, 0.25], along: [0.9, 0.1, 0.5], palm: [0, -1, 0], around: 0.02 }, right: { at: [-0.276, 0.62, 0.42], along: [0.1, -0.35, 1], palm: [0, -1, -0.35], around: 0.009 }, feet: STANDING }, follow: rightOnGun(COMMANDER, [0, 0.42, 0.92]) },
   { group: 'turret', tag: 'loader', at: [-0.44, -0.16, -0.02], yaw: -0.5, face: 'veit', outfit: 'americanGoggles', pose: { look: -0.3, nod: 0.2, left: { at: [0.14, 0.2, 0.34], along: [-0.4, 0.1, 1], palm: [-1, 0.2, 0], around: 0.034 }, right: { at: [-0.14, 0.2, 0.36], along: [0.4, 0.1, 1], palm: [1, 0.2, 0], around: 0.034 }, feet: STANDING } },
 ];
 

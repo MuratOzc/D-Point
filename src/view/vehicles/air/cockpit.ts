@@ -2,15 +2,8 @@ import type { V3 } from '../../../core/types/ids.ts';
 import { secAt, secPoint, type Body } from '../../../content/air/lines.ts';
 import { ringAngle, type AirBuilder, type Style } from './build.ts';
 import { c, darken } from './details.ts';
-import type { CabinPose } from './interior.ts';
 
 const DARK: Style = { mat: 'dark' };
-export const hands = (pull: number, lean: number, [closed, travel]: [closed: number, travel: number], push: number): Record<'stick' | 'throttle' | 'pedal_l' | 'pedal_r', CabinPose> => ({
-  stick: (s) => [-s.stick.x * pull, 0, s.stick.z * lean],
-  throttle: (s) => [closed + Math.min(1.1, s.throttle) * travel, 0, 0],
-  pedal_l: (s) => [-s.stick.y * push, 0, 0],
-  pedal_r: (s) => [s.stick.y * push, 0, 0],
-});
 export function tub(b: AirBuilder, body: Body, zF: number, zR: number, open: number, color: number, o: { floor?: number; ribs?: number; bulkF?: boolean } = {}): void {
   const inset = -0.025, mid = secAt(body, (zF + zR) / 2);
   b.loft(body, { z0: zR, z1: zF, mat: 'decal', color, inside: true, offset: inset, step: 0.2, seg: 12, skip: (_z, s) => s > open && s < 2 - open });

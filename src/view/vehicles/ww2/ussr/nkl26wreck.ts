@@ -1,8 +1,6 @@
 import * as THREE from 'three';
-import type { GroundDef } from '../../../../core/types/vehicles.ts';
 import type { V3 } from '../../../../core/types/ids.ts';
-import type { VehicleState } from '../../../../core/types/state.ts';
-import { SAG, slump } from '../../slump.ts';
+import { SAG } from '../../slump.ts';
 import { engine, HUB } from './nkl26engine.ts';
 import { blade } from './nkl26gear.ts';
 import type { Shop } from '../shop.ts';
@@ -74,13 +72,3 @@ function toppled(s: Shop) {
   s.path('tin', [at(-1.06, -1.1, 0.014), at(-0.98, -1.42, 0.03), at(-1.1, -1.72, 0.014)], 0.0125, 8, 0.4);
 }
 export function wreckage(s: Shop, section: Section): void { ribs(s, section); tank(s); toppled(s); }
-
-interface Foot { side: 1 | -1; end: 1 | -1; pivot: V3; }
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3();
-export function lying(foot: THREE.Object3D, { side, end, pivot }: Foot, s: VehicleState, def: GroundDef): boolean {
-  const off = (side > 0 ? 0 : 1) + (end > 0 ? 0 : 2) === s.id % 4, flat = off && !def.skis;
-  _p.set(pivot[0] + (off ? side * (def.skis ? 0.5 : 0.62) : side * 0.05), flat ? 0.075 : pivot[1], pivot[2] + (off ? end * 0.28 : 0));
-  _q.setFromEuler(_e.set(0, off ? side * end * 0.55 : side * end * 0.12, flat ? side * (Math.PI / 2) : side * -0.05, 'YXZ'));
-  _m.compose(_p, _q, _s).premultiply(new THREE.Matrix4().copy(slump(s, def, s.deathCause ?? 'crew').hull).invert()).decompose(foot.position, foot.quaternion, _p);
-  return off;
-}

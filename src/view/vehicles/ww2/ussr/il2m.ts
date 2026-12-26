@@ -5,7 +5,8 @@ import { IL2_LINES as L } from '../../../../content/ww2/ussr/il2m.ts';
 import { body, wing } from '../../../../content/air/lines.ts';
 import { bodyBays } from '../../air/bays.ts';
 import { AirBuilder, type AirModel, bodySide, finFace, roundTip, sub, wingFace, type Style } from '../../air/build.ts';
-import { hands, pane, reflector, tub } from '../../air/cockpit.ts';
+import { pane, reflector, tub } from '../../air/cockpit.ts';
+import { gearLever, hands } from '../../air/moves.ts';
 import { barrel, c, controls, canopy, type CanopySpec, duct, HOT, light, pitot, propeller, seat, store, wheel } from '../../air/details.ts';
 import { type Dial, RU } from '../../air/dials.ts';
 import { fold, leg } from '../../air/live.ts';
@@ -132,6 +133,6 @@ function cockpit(b: AirBuilder, def: AirDef) {
   pane(b, [0, 0.865, 0.36], 0.092, 0.105);
   b.cabin = {
     id: 'il2m', shape: { fuselage: L.fuselage, glass, panel: { o: panel.o, n: panel.s(0, 0).n } }, dials: dials.map(([, x, y, r]) => ({ p: panel.s(x, y).p, r })),
-    moves: { ...hands(0.18, 0.2, [-0.55, 0.95], -0.3), gear: (_, lever) => [-0.5 + lever * 1.05, 0, 0] },
+    moves: { ...hands(0.18, 0.2, [-0.55, 0.95], -0.3), gear: gearLever(-0.5, 1.05) },
   };
 }

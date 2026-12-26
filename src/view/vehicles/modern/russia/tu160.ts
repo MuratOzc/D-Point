@@ -1,7 +1,7 @@
 import { flyer } from '../../../men/seats.ts';
+import { pedal, stick, throttle } from '../../air/moves.ts';
 import type { AirDef } from '../../../../core/types/vehicles.ts';
 import type { V3 } from '../../../../core/types/ids.ts';
-import type { VehicleState } from '../../../../core/types/state.ts';
 import { TU160_LINES as L } from '../../../../content/modern/russia/tu160.ts';
 import { body, foilAt, foilPoint, secAt, secPoint } from '../../../../content/air/lines.ts';
 import { bodyBays, type Bay } from '../../air/bays.ts';
@@ -150,9 +150,9 @@ function cockpit(b: AirBuilder, def: AirDef): void {
   for (const [d, x, y] of dials) gauge(b, PANEL.s, x, y, r, d, null);
   const wide: PageSpec = { kind: 'situation', tone: GREEN, metric: true, range: 9000 }, arms: PageSpec = { kind: 'stores', tone: GREEN, metric: true };
   for (const x of [-0.18, 0.18]) { screen(b, PANEL.s, x, 0.045, 0.2, 0.2, wide, null); screen(b, PANEL.s, x, -0.158, 0.13, 0.13, arms, null); }
-  const lean = (s: VehicleState): V3 => [-s.stick.x * 0.14, 0, s.stick.z * 0.16], left = (s: VehicleState): V3 => [-s.stick.y * 0.24, 0, 0], right = (s: VehicleState): V3 => [s.stick.y * 0.24, 0, 0];
+  const lean = stick(0.14, 0.16), left = pedal(-0.24), right = pedal(0.24);
   b.cabin = {
     id: 'tu160', reach: 1.9, shape: { fuselage: L.fuselage, glass: L.fuselage, panel: { o: PANEL.o, n: PANEL.s(0, 0).n } }, dials: dials.map(([, x, y]) => ({ p: PANEL.s(x, y).p, r })),
-    moves: { stick: lean, stick2: lean, throttle: (s) => [-0.4 + Math.min(1.1, s.throttle) * 0.7, 0, 0], pedal_l: left, pedal_r: right, pedal_l2: left, pedal_r2: right },
+    moves: { stick: lean, stick2: lean, throttle: throttle(-0.4, 0.7), pedal_l: left, pedal_r: right, pedal_l2: left, pedal_r2: right },
   };
 }

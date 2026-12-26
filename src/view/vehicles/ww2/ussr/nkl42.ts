@@ -4,12 +4,12 @@ import * as THREE from 'three';
 import type { GroundDef } from '../../../../core/types/vehicles.ts';
 import type { V3 } from '../../../../core/types/ids.ts';
 import { AXIS42, GUN42, halfWidth42, HOOD_END, HOOD_R, HOOD_TOP, hoodAt, hoodTop, NKL42_FRAMES, PIVOT42, RAIL_X, RAIL_Y, RAIL_Z, ROCKET_LONG, ROCKET_NOSE, ROCKET_Y } from '../../../../content/ww2/ussr/nkl42.ts';
-import { hung } from '../../../../battle/match/fire.ts';
 import type { AnimatedNode, MatKey, VehicleModel } from '../../kit.ts';
 import { bracket, fixings, foot, loft, machineGun, skin, spare, STATIONS } from './nkl26.ts';
 import { pipe, propeller, radial, striped } from './nkl26engine.ts';
-import { corners, film, Lean, leaf, moving, sheet, veil } from './nkl26gear.ts';
+import { corners, Lean, leaf, sheet, veil } from './nkl26gear.ts';
 import { wreckage } from './nkl26wreck.ts';
+import { moving, movingWithRockets, sledMaterials } from './sled.ts';
 import { Shop } from '../shop.ts';
 
 const HALF = Math.PI / 2, TAU = Math.PI * 2, ROOF = PIVOT42[1], RING_Z = PIVOT42[2], SLOPE = halfWidth42(1) - halfWidth42(0), LONG = Math.hypot(1, SLOPE), OUT: V3 = [1 / LONG, -SLOPE / LONG, 0];
@@ -307,16 +307,12 @@ export function buildNKL42(def: GroundDef): VehicleModel {
   rocket(one);
   const hub = { name: 'own', group: 'hull', pivot: [0, AXIS42, -2.08], gain: 0 } as const, prop: AnimatedNode = { ...hub, axis: [0, 0, 1], parts: screw.part() }, disc: AnimatedNode = { ...hub, axis: [0, 0, 1], parts: veil() }, shape = one.part();
   const rockets = [ROCKET_Y[0], ROCKET_Y[1]].flatMap((y) => [1, -1].map((k): AnimatedNode => ({ name: 'own', group: 'gun', pivot: [k * RAIL_X, y, ROCKET_NOSE], axis: [0, 0, 1], gain: 0, parts: shape })));
-  const drive = moving(def, list, prop, disc);
   return {
     groups: s.build(),
     men: [gunner(snow)],
     nodes: [...list.flatMap((c) => [c.foot, c.arm, c.strut]), prop, disc, ...rockets],
-    animate: (parts) => {
-      const go = drive(parts), hanging = rockets.map((r) => parts.nodes.find((n) => n.def === r)!.obj);
-      return (v, dt, first, height) => { go(v, dt, first, height); const st = v.weapons[weapon], there = st && hung(def.weapons[weapon]!, st); hanging.forEach((o, i) => { o.visible = v.alive && there?.[i] !== false; }); };
-    },
-    materials: (_, wreck) => ({ blur: wreck ? new THREE.MeshBasicMaterial({ visible: false }) : film() }),
+    animate: movingWithRockets(moving(list, prop, disc), rockets, weapon),
+    materials: sledMaterials,
     charred: () => (left.model ??= remains()),
     stains: [[0, 2.14, -1.02, -0.13], [0, 0.62, -1.79, -0.3]],
   };

@@ -1,17 +1,12 @@
 import * as THREE from 'three';
-import { clamp, damp } from '../../../../core/math.ts';
 import type { GroundDef } from '../../../../core/types/vehicles.ts';
 import type { V3 } from '../../../../core/types/ids.ts';
-import type { VehicleState } from '../../../../core/types/state.ts';
-import { ORIGIN, turnOr, type AnimatedNode, type MatKey, type MovingParts, type PartGeo, type RigGroup } from '../../kit.ts';
-import { lying } from './nkl26wreck.ts';
+import { ORIGIN, turnOr, type AnimatedNode, type MatKey, type PartGeo, type RigGroup } from '../../kit.ts';
+import { AXLE_Y, AXLE_Z, type Corner, HINGE, STRUT_LOW } from './sled.ts';
 import { Shop } from '../shop.ts';
 
 const TAU = Math.PI * 2, HALF = Math.PI / 2;
-export const AXLE_Z = 1.5, AXLE_Y = 0.36;
-const HINGE: V3 = [0.37, 0.38, 0], STRUT_LOW: V3 = [0.72, 0.42, 0];
 const STRUT_TOP: Record<'front' | 'rear', V3> = { front: [0.54, 1.35, -0.005], rear: [0.3, 1.585, -0.05] };
-const UP_M = 0.13, DOWN_M = -0.1;
 
 export function sheet(rows: V3[][], flip = false): THREE.BufferGeometry {
   const w = rows[0].length, pos = rows.flat(2), idx: number[] = [];
@@ -123,7 +118,6 @@ export class Lean extends Shop {
   override path(mat: MatKey, pts: V3[], r: number, seg = 6, tension?: number, steps = 4) { return super.path(mat, pts, r, Math.min(seg, 7), tension, Math.min(steps, 3)); }
 }
 
-interface Corner { side: 1 | -1; end: 1 | -1; foot: AnimatedNode; arm: AnimatedNode; strut: AnimatedNode; top: V3; }
 const built = (s: Shop, side: 1 | -1, pivot: V3, turned: boolean, f: (s: Shop) => void): PartGeo => {
   const back: V3 = [-pivot[0], -pivot[1], -pivot[2]];
   if (turned && side < 0) s.at(back, [0, Math.PI, 0], () => { f(s); }); else s.at(back, [0, 0, 0], () => { f(s); }, [side, 1, 1]);
@@ -142,69 +136,6 @@ export function corners(def: GroundDef, tops = STRUT_TOP, shop: new () => Shop =
   return out;
 }
 
-const _p = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
-export function moving(def: GroundDef, list: Corner[], prop: AnimatedNode, disc: AnimatedNode) {
-  return ({ nodes }: MovingParts): ((s: VehicleState, dt: number, first: boolean, height?: (x: number, z: number) => number) => void) => {
-    const objOf = (n: AnimatedNode) => nodes.find((x) => x.def === n)!.obj, skis = !!def.skis, FOOT_X = def.running.gauge / 2, R = def.running.wheelRadius, drive = def.modules.flatMap((m, i) => (m.type === 'engine' || m.type === 'transmission' ? [i] : []));
-    const feet = list.map((c) => ({ c, foot: objOf(c.foot), arm: objOf(c.arm), strut: objOf(c.strut), up: 0, tilt: 0, spin: 0, gone: def.modules.findIndex((m) => m.type === (c.side > 0 ? 'track_l' : 'track_r')) })), propObj = objOf(prop), discObj = objOf(disc);
-    for (const f of feet) f.strut.matrixAutoUpdate = false;
-    propObj.rotation.z = -1.27;
-    let yaw = NaN, steer = 0, run = -1, time = 0;
-    const brace = (f: (typeof feet)[number], swing: number) => {
-      const { side } = f.c;
-      _a.set(side * (STRUT_LOW[0] - f.c.top[0]), STRUT_LOW[1] - f.c.top[1], -f.c.top[2]);
-      _b.set(side * (HINGE[0] + (STRUT_LOW[0] - HINGE[0]) * Math.cos(swing) - f.c.top[0]), HINGE[1] + (STRUT_LOW[0] - HINGE[0]) * Math.sin(swing) + (STRUT_LOW[1] - HINGE[1]) - f.c.top[1], -f.c.top[2]);
-      const rest = _a.length(), len = _b.length();
-      _q.setFromUnitVectors(Y, _a.divideScalar(rest));
-      _m.makeRotationFromQuaternion(_q2.copy(_q).invert()).premultiply(_r.makeScale(1, len / rest, 1)).premultiply(_r.makeRotationFromQuaternion(_q.setFromUnitVectors(Y, _b.divideScalar(len))));
-      f.strut.matrix.copy(_m).setPosition(f.c.strut.pivot[0], f.c.strut.pivot[1], f.c.strut.pivot[2]);
-      f.strut.matrixWorldNeedsUpdate = true;
-    };
-    return (s, dt, _first, height) => {
-      time += dt;
-      const { x, y, z, w } = s.quat, now = Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y)), u = _p.set(0, 0, 1).applyQuaternion(s.quat).dot(s.vel), turn = Number.isNaN(yaw) || dt <= 0 ? 0 : Math.atan2(Math.sin(now - yaw), Math.cos(now - yaw)) / dt;
-      yaw = now;
-      const want = s.alive ? (Math.abs(u) > 1.5 ? Math.atan((turn / u) * AXLE_Z) : (s.stick?.y ?? 0) * 0.3) : steer;
-      steer = damp(steer, clamp(want, -0.34, 0.34), 7, dt);
-      if (!s.alive && !height) {
-        for (const f of feet) {
-          const off = lying(f.foot, { side: f.c.side, end: f.c.end, pivot: f.c.foot.pivot }, s, def), swing = off ? -0.35 : Math.atan2(f.foot.position.y - f.c.foot.pivot[1], FOOT_X - HINGE[0]);
-          f.arm.quaternion.setFromAxisAngle(Z, f.c.side * swing);
-          f.strut.visible = !off && f.c.end > 0;
-          if (f.strut.visible) brace(f, swing);
-        }
-        propObj.visible = discObj.visible = false;
-        return;
-      }
-      for (const f of feet) {
-        const { side, end } = f.c, broken = (s.modules[f.gone]?.hp ?? 1) <= 0, reach = skis ? 0.85 : 0.1;
-        let up = s.alive ? 0 : 0.065, tilt = 0;
-        if (height) {
-          const at = (dz: number) => { _p.set(side * FOOT_X, 0, end * AXLE_Z + dz).applyQuaternion(s.quat).add(s.pos); return height(_p.x, _p.z) - _p.y; }, fore = at(reach), aft = at(-reach);
-          up = clamp(Math.max((fore + aft) / 2, at(0)), DOWN_M, UP_M);
-          if (skis) { tilt = up <= DOWN_M ? -0.1 : clamp(-Math.atan2(fore - aft, reach * 2), -0.3, 0.3); up += Math.sin(time * 31 + end * 2 + side) * Math.min(0.006, Math.abs(u) * 0.0004); }
-        }
-        f.up = height ? damp(f.up, up, 18, dt) : up;
-        f.tilt = damp(f.tilt, tilt, 12, dt);
-        f.spin = (f.spin + ((side > 0 ? s.trackL : s.trackR) * dt) / R) % TAU;
-        f.foot.position.y = f.c.foot.pivot[1] + f.up;
-        f.foot.quaternion.setFromAxisAngle(Y, broken && end > 0 ? side * 0.62 : steer * end);
-        if (broken) f.foot.quaternion.multiply(_q2.setFromAxisAngle(Z, -side * (skis ? 0.3 : 0.42)));
-        f.foot.quaternion.multiply(_q2.setFromAxisAngle(X, skis ? f.tilt : f.spin));
-        const swing = Math.atan2(f.up, FOOT_X - HINGE[0]);
-        f.arm.quaternion.setFromAxisAngle(Z, side * swing);
-        brace(f, swing);
-      }
-      const fit = s.alive && drive.every((i) => (s.modules[i]?.hp ?? 1) > 0), pull = fit ? Math.max(s.rpm ?? 0, Math.abs(s.throttle) * 0.9) : 0;
-      run = run < 0 ? pull : run + (pull - run) * (1 - Math.exp(-dt * (pull > run ? 1.8 : 0.7)));
-      const fast = run > 0.3;
-      propObj.visible = !fast;
-      discObj.visible = fast;
-      (fast ? discObj : propObj).rotateOnAxis(Z, (fast ? 11 : run * 130) * dt);
-    };
-  };
-}
-
 const RADIUS = 1.2;
 export function blade(s: Shop, dir: 1 | -1 = 1, scale = 1): void {
   const N = 22, rows: V3[][] = [], R = RADIUS * scale, section: [number, number][] = [[0.5, 0], [0.34, 0.62], [0.05, 1], [-0.28, 0.72], [-0.5, 0.04], [-0.2, -0.12], [0.2, -0.12], [0.5, 0]];
@@ -213,13 +144,6 @@ export function blade(s: Shop, dir: 1 | -1 = 1, scale = 1): void {
     rows.push(section.map(([u, v]): V3 => { const a = u * chord * tip * dir, b = v * th; return [a * Math.cos(tw) - b * Math.sin(tw), r, a * Math.sin(tw) + b * Math.cos(tw)]; }));
   }
   s.add(s.g, 'blond', sheet(rows, dir < 0).setAttribute('edge', new THREE.Float32BufferAttribute(rows.flatMap(() => section.map(([u]) => u + 0.5)), 1)));
-}
-export function film(): THREE.Material {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
-  m.userData.dry = true;
-  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);\nvec3 nonPerturbedNormal = normal;'); };
-  m.customProgramCacheKey = () => 'nkl-film';
-  return m;
 }
 export function veil(): PartGeo {
   const rings = [0.1, 0.24, 0.45, 0.75, 1.0, 1.13, 1.185, 1.2], m = 48, pos: number[] = [], nor: number[] = [], col: number[] = [], idx: number[] = [];

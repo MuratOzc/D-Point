@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import type { AirDef } from '../../../../core/types/vehicles.ts';
 import type { V3 } from '../../../../core/types/ids.ts';
-import type { VehicleState } from '../../../../core/types/state.ts';
 import { KA52_LINES as L } from '../../../../content/modern/russia/ka52.ts';
 import { type Sec, secAt, secPoint } from '../../../../content/air/lines.ts';
 import { flyer } from '../../../men/seats.ts';
@@ -10,7 +9,9 @@ import { combiner, tub } from '../../air/cockpit.ts';
 import { c, controls, HOT, light, pitot, pod, pylon, seat, wheel } from '../../air/details.ts';
 import { type Dial, SU } from '../../air/dials.ts';
 import { facing, gauge, screen } from '../../air/panel.ts';
-import { aimed, mainRotor, rotorOf, type Turret } from '../../air/rotor.ts';
+import { stick, pedal, throttle } from '../../air/moves.ts';
+import { mainRotor, rotorOf } from '../../air/rotor.ts';
+import { aimed } from '../../air/spin.ts';
 
 type P2 = [z: number, q: number];
 const GREY = 0x2b2e2f, PAINT = 0x3a3f3b, BLACK = 0x1a1c1b, TAU = Math.PI * 2, OPEN = [1.7, 3.72] as const;
@@ -97,10 +98,10 @@ function skinned(b: AirBuilder) {
   b.wing(L.fin, { surf: 'fin', axis: 1, seg: 11, step: 0.35 });
 }
 function nose(b: AirBuilder): void {
-  const at: V3 = [0, -1.05, 4.34], st = c(0x55605c), look: Turret = (m) => [m.s.turretYaw, m.s.gunPitch];
+  const at: V3 = [0, -1.05, 4.34], st = c(0x55605c);
   b.cyl(c(PAINT), [0, -0.9, 4.34], 0.27, 0.25, 0.14, [Math.PI / 2, 0, 0], 26);
-  b.own(aimed(look, 'yaw'), at, [0, 1, 0], () => { b.both(() => { b.cyl(st, add(at, [0.235, 0.02, 0]), 0.2, 0.17, 0.09, [0, Math.PI / 2, 0], 24); }); b.cyl(st, add(at, [0, 0.1, 0]), 0.26, 0.26, 0.09, [Math.PI / 2, 0, 0], 26); });
-  b.own(aimed(look), at, [0, 1, 0], () => {
+  b.own(aimed('yaw'), at, [0, 1, 0], () => { b.both(() => { b.cyl(st, add(at, [0.235, 0.02, 0]), 0.2, 0.17, 0.09, [0, Math.PI / 2, 0], 24); }); b.cyl(st, add(at, [0, 0.1, 0]), 0.26, 0.26, 0.09, [Math.PI / 2, 0, 0], 26); });
+  b.own(aimed(), at, [0, 1, 0], () => {
     b.prim(new THREE.CylinderGeometry(0.225, 0.225, 0.4, 30).rotateZ(Math.PI / 2), st, at);
     b.box(st, add(at, [0, 0, 0.13]), [0.39, 0.33, 0.19], 0.05);
     b.disc(c(0x26302f), add(at, [0.085, 0.03, 0.228]), 0.092);
@@ -116,7 +117,7 @@ function gun(b: AirBuilder, def: AirDef) {
   b.box(c(PAINT), [-0.96, -0.6, 0.35], [0.24, 0.46, 1.5], 0.05);
   b.box(c(BLACK), [-1.0, -0.36, 0.2], [0.26, 0.05, 1.1], 0.015);
   b.tube(c(0x23251f), [[-0.9, -0.42, -0.35], [-1.06, -0.4, -0.2], [-1.12, -0.5, 0]], 0.06, 8);
-  b.own(aimed((m) => [m.s.turretYaw, m.s.gunPitch]), foot, [0, 1, 0], () => {
+  b.own(aimed(), foot, [0, 1, 0], () => {
     b.box(dark, [x, y, 0.42], [0.17, 0.22, 0.94], 0.025);
     b.box(dark, [x, y + 0.12, 0.3], [0.11, 0.08, 0.5], 0.02);
     b.box(c(PAINT), [x - 0.02, y - 0.13, 0.5], [0.22, 0.05, 1.05], 0.02);
@@ -250,7 +251,7 @@ function cockpit(b: AirBuilder, def: AirDef) {
   const hover = { kind: 'hover' as const, tone, metric }, field = { kind: 'situation' as const, tone, metric, range: 4000 }, arms = { kind: 'stores' as const, tone, metric }, state = { kind: 'engine' as const, tone, metric };
   for (const [x, y, page] of [[-0.585, -0.02, hover], [-0.265, -0.01, state], [0.03, -0.01, field], [0.35, -0.035, arms], [0.635, -0.035, field]] as const) screen(b, s, x, y, 0.19, 0.19, page, null);
   combiner(b, [def.cockpit[0], def.cockpit[1] - 0.01, 2.92], 0.17, 0.16, false, 0.012);
-  const lean = (v: VehicleState): V3 => [-v.stick.x * 0.15, 0, v.stick.z * 0.15], left = (v: VehicleState): V3 => [-v.stick.y * 0.2, 0, 0], right = (v: VehicleState): V3 => [v.stick.y * 0.2, 0, 0], pull = (v: VehicleState): V3 => [0.1 - Math.min(1.1, v.throttle) * 0.3, 0, 0];
+  const lean = stick(0.15, 0.15), left = pedal(-0.2), right = pedal(0.2), pull = throttle(0.1, -0.3);
   b.cabin = {
     id: 'ka52', reach: 1.6, shape: { fuselage: L.fuselage, glass: L.fuselage, panel: { o, n: s(0, 0).n } }, dials: dials.map(([, x, y, q]) => ({ p: s(x, y).p, r: q })),
     moves: { stick: lean, stick2: lean, throttle: pull, throttle2: pull, pedal_l: left, pedal_r: right, pedal_l2: left, pedal_r2: right },

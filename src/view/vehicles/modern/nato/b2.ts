@@ -6,7 +6,7 @@ import { body, foilAt, foilPoint, secPoint, type Body } from '../../../../conten
 import { wingBays } from '../../air/bays.ts';
 import { AirBuilder, type AirModel, add, cross, foilRim, norm, ringAngle, sub, wingFace, type Surf } from '../../air/build.ts';
 import { c, duct, gearLeg, light, store } from '../../air/details.ts';
-import { hands } from '../../air/cockpit.ts';
+import { hands, stick } from '../../air/moves.ts';
 import { NATO } from '../../air/dials.ts';
 import type { CabinDial } from '../../air/interior.ts';
 import { fold, leg, racked } from '../../air/live.ts';
@@ -131,6 +131,6 @@ function cockpit(b: AirBuilder, def: AirDef) {
   const x = steps(0, 2.4, 0.1), z = steps(4.6, 8.4, 0.1);
   b.cabin = {
     id: 'b2', reach: 2.1, shape: { fuselage: [], glass: [], panel: { o, n: s(0, 0).n }, roof: { x, z, y: z.map((q) => x.map((p) => height(p, q))), panes: PANES } }, dials,
-    moves: { ...hands(0.2, 0.22, [-0.2, 0.38], 0.25), stick_r: (v) => [-v.stick.x * 0.2, 0, v.stick.z * 0.22] },
+    moves: { ...hands(0.2, 0.22, [-0.2, 0.38], 0.25), stick_r: stick(0.2, 0.22) },
   };
 }

@@ -5,10 +5,11 @@ import { FW190_LINES as L } from '../../../../content/ww2/germany/fw190a8.ts';
 import { body, wing } from '../../../../content/air/lines.ts';
 import { wingBays } from '../../air/bays.ts';
 import { AirBuilder, type AirModel, bodySide, roundTip, sub, wingFace, type Style } from '../../air/build.ts';
-import { hands, pane, reflector, sill, tub } from '../../air/cockpit.ts';
+import { pane, reflector, sill, tub } from '../../air/cockpit.ts';
+import { hands } from '../../air/moves.ts';
 import { barrel, c, controls, canopy, type CanopySpec, duct, gearLeg, HOT, light, pitot, propeller, pylon, seat, store, wheel } from '../../air/details.ts';
-import { DE, type Dial, type Readings } from '../../air/dials.ts';
-import { fold, leg } from '../../air/live.ts';
+import { DE, RADIAL, type Dial } from '../../air/dials.ts';
+import { fold, leg, spinning } from '../../air/live.ts';
 import { facing, gauge } from '../../air/panel.ts';
 
 const BLACK: Style = { color: 0x1c1f1f }, GREY = 0x4a5153, BAY = 0x8a9186, TOP: Style = { color: 0x5b5f63 }, HUB: V3 = [0, 0, 1.91], TAU = Math.PI * 2;
@@ -17,7 +18,6 @@ const hood = body([[-2.33, 0.47, 0.293, 0.352, 0.1, 2.1], [-2.6, 0.47, 0.262, 0.
 const FRAMES: CanopySpec = { bows: [[-1.17, 0.055, -0.06], [-0.69, 0.04], [-2.33, 0.045]], rails: [[0.62, 0.04, -1.14, -0.7]], sill: 0.055 };
 const spinner: [number, number][] = [[0, 0.44], [0.055, 0.43], [0.12, 0.385], [0.185, 0.3], [0.232, 0.18], [0.258, 0.05], [0.27, -0.07], [0.268, -0.12]];
 const WING = [...wing([[0, -0.36, 0.77, 2.5, 0.17, 2]]), ...roundTip(L.wing, 2, 0.42, 0.62)];
-const FUEL: Dial = { face: { ...DE.fuel.face, scale: [[0, -140], [600, 140]], major: 200, minor: 50, arcs: [[0, 90, '#d0402f']] }, hands: [{ of: (r: Readings) => r.fuel * 524, scale: [[0, -140], [600, 140]], shape: 'long' }] };
 const OIL_TEMP: Dial = { ...DE.coolant, face: { ...DE.coolant.face, title: 'Öltemperatur' } };
 
 function airframe(b: AirBuilder, top: V3, axis: V3, angle: number) {
@@ -43,7 +43,7 @@ function engine(b: AirBuilder): void {
     }
   };
   b.node('prop', [0, 0, 1.65], [0, 0, 1], 26, blades);
-  b.own((o, m) => { o.visible = !m.first && m.spin > 0.36; }, [0, 0, 1.68], [0, 0, 1], () => b.ringFlat({ mat: 'blur', color: 0x5a5d5d, a: 0.55 }, [0, 0, 1.68], 0.24, 0.43, [0, 0, 0], 32));
+  b.own(spinning, [0, 0, 1.68], [0, 0, 1], () => b.ringFlat({ mat: 'blur', color: 0x5a5d5d, a: 0.55 }, [0, 0, 1.68], 0.24, 0.43, [0, 0, 0], 32));
   b.cyl(c(0x3b3e3e), [0, 0, 1.6], 0.24, 0.24, 0.4, 24);
   propeller(b, HUB, { r: 1.65, blades: 3, chord: 0.34, root: 0.24, twist: [56, 23], blade: 0x262c27, tip: 0x262c27, spinner, spinStyle: BLACK, spinBands: [BLACK, BLACK, { color: 0xd9d8d0 }, BLACK, BLACK, BLACK, BLACK] });
   const bulge = body([[1.4, -0.2, 0.02, 0.02, 0.02], [1.25, -0.2, 0.1, 0.09, 0.1], [0.95, -0.2, 0.125, 0.11, 0.12], [0.7, -0.17, 0.09, 0.08, 0.07], [0.56, -0.15, 0.03, 0.02, 0.02]], 0.585);
@@ -114,7 +114,7 @@ function cockpit(b: AirBuilder, def: AirDef) {
   const dials: [Dial, x: number, y: number, r: number][] = [
     [DE.speed(def.vne), -0.205, 0.045, 0.039], [DE.horizon, -0.1025, 0.047, 0.045], [DE.climb, 0, 0.045, 0.039], [DE.compass, 0.1025, 0.045, 0.039], [DE.boost, 0.205, 0.045, 0.039],
     [DE.alt, -0.235, -0.052, 0.039], [DE.turn, -0.142, -0.052, 0.036], [DE.rounds('MG 151', 0, 780, 130), -0.047, -0.052, 0.036], [DE.rounds('MG 131', 1, 950, 190), 0.047, -0.052, 0.036], [DE.clock, 0.142, -0.052, 0.036], [DE.rpm, 0.235, -0.052, 0.039],
-    [FUEL, -0.085, -0.145, 0.029], [DE.oil, 0, -0.145, 0.029], [OIL_TEMP, 0.085, -0.145, 0.029],
+    [RADIAL.fuel, -0.085, -0.145, 0.029], [DE.oil, 0, -0.145, 0.029], [OIL_TEMP, 0.085, -0.145, 0.029],
   ];
   for (const [d, x, y, r] of dials) gauge(b, PANEL.s, x, y, r, d, null);
   pane(b, [0, 0.757, -1.007], 0.079, 0.115);

@@ -8,8 +8,9 @@ import { GUN, halfWidth, NKL_FRAMES, NKL_SHIELD, PIVOT, SHIELD_R } from '../../.
 import { plateGeometry, type AnimatedNode, type MatKey, type VehicleModel } from '../../kit.ts';
 import { digits, stamp } from '../marks.ts';
 import { engine, HUB, propeller } from './nkl26engine.ts';
-import { blade, corners, film, leaf, moving, sheet, veil } from './nkl26gear.ts';
+import { blade, corners, leaf, sheet, veil } from './nkl26gear.ts';
 import { wreckage } from './nkl26wreck.ts';
+import { moving, sledMaterials } from './sled.ts';
 import { Shop } from '../shop.ts';
 
 const HALF = Math.PI / 2, ROOF = PIVOT[1], RING_Z = PIVOT[2], HOLE = 0.405, ROUND = 0.01, LAST = NKL_FRAMES.length - 1;
@@ -266,8 +267,8 @@ export function buildNKL(def: GroundDef): VehicleModel {
     men: [gunner(snow)],
     nodes: [...list.flatMap((c) => [c.foot, c.arm, c.strut]), prop, disc],
     livery: { snow: { wash: 1.35, washColor: 0xb2b3a9 } },
-    animate: moving(def, list, prop, disc),
-    materials: (_, wreck) => ({ blur: wreck ? new THREE.MeshBasicMaterial({ visible: false }) : film() }),
+    animate: moving(list, prop, disc),
+    materials: sledMaterials,
     charred: () => (left.model ??= remains()),
     stains: [[0, 1.93, -1.06, -0.13], [0, 0.62, -1.72, -0.3]],
   };

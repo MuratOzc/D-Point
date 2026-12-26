@@ -1,5 +1,6 @@
 import type { AirDef } from '../../../core/types/vehicles.ts';
 import type { VehicleState } from '../../../core/types/state.ts';
+import { known, tag } from '../made/known.ts';
 
 export interface Readings {
   s: VehicleState; def: AirDef; speed: number; alt: number; climb: number; heading: number; pitch: number; roll: number; turn: number; slip: number;
@@ -55,7 +56,21 @@ const engine = (r: Readings, side: 0 | 1) => {
   return hp > 0 ? r.rpm * (0.8 + 0.2 * Math.min(1, hp * 1.6)) : 0;
 };
 
-export const US = {
+type Maker = Dial | ((...args: never[]) => Dial);
+const nations = new Map<string, Record<string, Maker>>();
+const partOf = (d: Dial, part: string | number) => (part === 'label' ? d.face.label : part === 'card' ? d.card?.label : d.hands[part as number].of);
+known('dial', (name: string, dial: string, args: readonly unknown[] | null, part: string | number) => { const d = nations.get(name)![dial]; return partOf(typeof d === 'function' ? d(...args as never[]) : d, part)!; });
+function nation<T extends Record<string, Maker>>(name: string, dials: T): T {
+  const mark = (d: Dial, dial: string, args: readonly unknown[] | null) => {
+    for (const part of ['label', 'card', ...d.hands.keys()]) { const f = partOf(d, part); if (f) tag(f, 'dial', [name, dial, args, part]); }
+    return d;
+  };
+  const all = Object.fromEntries(Object.entries(dials).map(([dial, d]) => [dial, typeof d === 'function' ? (...args: never[]) => mark(d(...args), dial, args) : mark(d, dial, null)]));
+  nations.set(name, all);
+  return all as T;
+}
+
+export const US = nation('US', {
   speed: (red: number): Dial => speedo('AIR SPEED', 'MPH', MPH, [[0, 0], [50, 12], [100, 52], [200, 136], [300, 190], [400, 236], [500, 276], [600, 310], [700, 338]], 100, 20, red * MPH),
   alt: heights('ALTITUDE', '100 FEET', FT),
   gyro: compassCard('TURN INDICATOR'), horizon: horizon(), turn: turnBank('TURN & BANK'), clock,
@@ -69,8 +84,8 @@ export const US = {
   suction: simple('SUCTION', 'IN HG', (r) => r.oil * 4.2, 0, 10, 2, 1, [[3.8, 4.4, GREEN]]),
   g: simple('G', '', (r) => r.s.gLoad, -4, 10, 2, 1, [[7.9, 8.1, RED], [-3.1, -2.9, RED]], 1, -200, 80),
   volts: simple('AMPERES', '', (r) => r.volts * 60, 0, 150, 50, 10),
-};
-export const DE = {
+});
+export const DE = nation('DE', {
   speed: (red: number): Dial => speedo('Fahrt', 'km/h', 3.6, [[0, 0], [100, 22], [200, 72], [300, 118], [400, 162], [500, 204], [600, 244], [700, 282], [800, 314], [900, 342]], 100, 20, red * 3.6, 10),
   alt: { face: { title: 'Höhe', unit: 'km', scale: [[0, 0], [10, 360]], major: 1, minor: 0.1, label: (v: number) => (v === 10 ? '' : String(v)) }, hands: [{ of: (r: Readings) => r.alt * 0.036, wrap: true, shape: 'short' }, { of: (r: Readings) => r.alt * 0.36, wrap: true, shape: 'long' }] } as Dial,
   compass: compassCard('Kompaß'), horizon: horizon(), turn: turnBank('Wendezeiger', ['L', 'R']), clock,
@@ -81,8 +96,8 @@ export const DE = {
   oil: simple('Schmierstoff', 'kg/cm²', (r) => r.oil * 8, 0, 12, 4, 1, [[4, 4.3, RED]]),
   fuel: simple('Kraftstoff', 'Liter', (r) => r.fuel * 400, 0, 400, 100, 20, [[0, 80, RED]]),
   rounds: (title: string, w: number, max: number, step: number): Dial => simple(title, 'Schuß', (r) => rounds(r, w), 0, max, step, step / 5, [[0, max * 0.1, RED]], 1, -120, 120),
-};
-export const RU = {
+});
+export const RU = nation('RU', {
   speed: (red: number): Dial => speedo('СКОРОСТЬ', 'км/ч × 100', 3.6, [[0, 0], [100, 25], [200, 75], [300, 125], [400, 172], [500, 216], [600, 258], [700, 296], [800, 332]], 100, 20, red * 3.6, 100),
   alt: heights('ВЫСОТА', 'м × 100', 1, false), compass: compassCard('КУРС'), horizon: horizon('АГП'), turn: turnBank('ПОВОРОТ', ['Л', 'П']), clock,
   climb: vario('ПОДЪЁМ', 'м/с', 1, [5, 10, 20, 30], 1),
@@ -93,8 +108,8 @@ export const RU = {
   oilTemp: simple('МАСЛО', '°C', (r) => 30 + r.heat * 55, 0, 125, 25, 5, [[84, 86, RED]]),
   fuel: (litres: number, step: number): Dial => simple('БЕНЗИН', 'литры', (r) => r.fuel * litres, 0, litres, step, step / 5, [[0, litres * 0.12, RED]]),
   air: simple('ВОЗДУХ', 'атм', () => 42, 0, 60, 20, 5),
-};
-export const SU = {
+});
+export const SU = nation('SU', {
   speed: (max: number, red: number): Dial => speedo('СКОРОСТЬ', 'км/ч × 100', 3.6, [[0, 0], [200, 40], [max * 0.5, 170], [max, 335]], 200, 50, red * 3.6, 100),
   slow: (red: number): Dial => speedo('СКОРОСТЬ', 'км/ч', 3.6, [[0, 0], [50, 18], [450, 330]], 50, 10, red * 3.6),
   alt: { face: { title: 'ВЫСОТА', unit: 'км', scale: [[0, 0], [10, 360]], major: 1, minor: 0.2, label: (v: number) => (v === 10 ? '' : String(v)) }, hands: [{ of: (r: Readings) => r.alt * 0.036, wrap: true, shape: 'short' }, { of: (r: Readings) => r.alt * 0.36, wrap: true, shape: 'long' }] } as Dial,
@@ -108,8 +123,8 @@ export const SU = {
   fuel: (tonnes: number, step: number): Dial => simple('ТОПЛИВО', 'т', (r) => r.fuel * tonnes, 0, tonnes, step, step / 5, [[0, tonnes * 0.15, RED]]),
   mach: simple('ЧИСЛО М', '', (r) => r.mach, 0, 2.5, 0.5, 0.1, [[2.3, 2.5, RED]], 1, -140, 140),
   clock, hydraulics: simple('ГИДРО', 'кг/см²', (r) => r.oil * 210, 0, 300, 100, 20, [[200, 220, GREEN]]),
-};
-export const NATO = {
+});
+export const NATO = nation('NATO', {
   speed: (max: number, red: number): Dial => speedo('AIRSPEED', 'KNOTS × 100', KT, [[0, 0], [100, 34], [max * 0.5, 170], [max, 335]], 100, 20, red * KT, 100),
   slow: (red: number): Dial => speedo('AIRSPEED', 'KNOTS', KT, [[0, 0], [20, 12], [250, 330]], 50, 10, red * KT),
   alt: heights('ALT', '100 FT', FT), horizon: horizon(), clock,
@@ -124,4 +139,10 @@ export const NATO = {
   fuel: (lb: number, step: number): Dial => simple('FUEL QTY', 'LBS × 1000', (r) => r.fuel * lb, 0, lb, step, step / 5, [[0, lb * 0.13, RED]], 1000),
   g: simple('G', '', (r) => r.s.gLoad, -4, 10, 2, 1, [[8.9, 10, RED]], 1, -200, 80),
   hydraulics: simple('HYD PRESS', 'PSI × 1000', (r) => r.oil * 3000, 0, 4000, 1000, 200, [[2850, 3250, GREEN]], 1000),
-};
+});
+const REVS: Scale = [[0, -150], [3000, 150]];
+export const RADIAL = nation('RADIAL', {
+  fuel: { face: { ...DE.fuel.face, scale: [[0, -140], [600, 140]], major: 200, minor: 50, arcs: [[0, 90, '#d0402f']] }, hands: [{ of: (r: Readings) => r.fuel * 524, scale: [[0, -140], [600, 140]], shape: 'long' }] } as Dial,
+  rpm: { face: { ...RU.rpm.face, scale: REVS, arcs: [[2485, 2515, RED]] }, hands: [{ of: (r: Readings) => r.rpm * 2500, scale: REVS, shape: 'long' }] } as Dial,
+  heads: { face: { ...RU.coolant.face, title: 'ЦИЛИНДРЫ', scale: [[0, -140], [350, 140]], major: 50, minor: 10, arcs: [[215, 220, RED]] }, hands: [{ of: (r: Readings) => 40 + r.heat * 165, scale: [[0, -140], [350, 140]], shape: 'long' }] } as Dial,
+});
