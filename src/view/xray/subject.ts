@@ -203,11 +203,11 @@ export function subject(id: VehicleId): Subject {
 
 const hands = new Hands<FurnishJob, Machines>(() => new Worker(new URL('./furnish.worker.ts', import.meta.url), { type: 'module' }), 1);
 const idly = <T>(f: () => T) => new Promise<T>((done, failed) => { whenIdle(() => { try { done(f()); } catch (e) { failed(e as Error); } }); });
-/** The model must be loaded. What `subject` would do at once, in small idle steps; `subject` may come in between and then finishes the rest itself. */
-export async function prepareSubject(id: VehicleId): Promise<void> {
-  const s = await idly(() => bare(id)), machines = s.furnished ? undefined : await hands.ask({ id, skin: s.wings }).catch(() => undefined);
+/** The model must be loaded. What `subject` would do at once, in small idle steps; `subject` may come in between and then finishes the rest itself.
+ * `here` does without the worker, whose program has to wait for its turn among the downloads of a start. */
+export async function prepareSubject(id: VehicleId, here = false, whole?: () => void): Promise<void> {
+  const s = await idly(() => bare(id)), machines = here || s.furnished ? undefined : await hands.ask({ id, skin: s.wings }).catch(() => undefined);
   if (s.gone) return;
-  await idly(() => { if (!s.gone) s.furnish(machines); });
-  await idly(() => { if (!s.gone) s.man(); });
+  await idly(() => { if (!s.gone) { s.furnish(machines); s.man(); whole?.(); } });
 }
 export function returnHulls(drawn: ReadonlySet<Subject> = new Set()): void { for (const s of cache.values()) if (!drawn.has(s)) s.returnHull(); }

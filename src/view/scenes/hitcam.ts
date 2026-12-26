@@ -197,7 +197,7 @@ export class HitCam {
     // A canvas waits for the graphics card when its size changes: at this moment nothing is under way there.
     this.board.hold(this, 420, 260);
     await loadModel(id);
-    await prepareSubject(id);
+    await prepareSubject(id, true);
     await this.board.ready(subject(id), this.camera, this.overlay);
     await new Promise<void>((r) => { whenIdle(r); });
     if (!this.playing) this.rehearse(id);

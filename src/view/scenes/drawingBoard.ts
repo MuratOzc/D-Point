@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { VehicleId } from '../../core/types/ids.ts';
 import { DRAFT_DEFAULTS, Drafting, type DraftOptions } from '../xray/drafting.ts';
-import { gpu, present, reserve, whenIdle } from '../xray/gpu.ts';
+import { gpu, present, reserve } from '../xray/gpu.ts';
 import type { Overlay } from '../xray/overlay.ts';
 import { loadModel } from '../vehicles/index.ts';
 import { prepareSubject, returnHulls, subject, type Subject } from '../xray/subject.ts';
@@ -21,17 +21,16 @@ function upload(id: VehicleId) {
   if (![...drawn.values()].includes(s)) s.returnHull();
 }
 
-/** One after the other: `subject` keeps a limited number, and one that leaves before its upload would be made twice. */
-let line: Promise<void> = Promise.resolve();
+/** A few at a time: `subject` keeps a limited number, and one that leaves before its upload would be made twice. */
+const lanes: Promise<void>[] = Array.from({ length: 3 }, () => Promise.resolve());
 async function prepare(id: VehicleId) {
   try {
     await loadModel(id);
-    await prepareSubject(id);
-    await new Promise<void>((r) => { whenIdle(() => { r(); upload(id); }); });
+    await prepareSubject(id, false, () => { upload(id); });
   } catch { uploaded.delete(id); }
 }
 export function prepareDrawings(ids: readonly VehicleId[]): void {
-  for (const id of ids) if (!uploaded.has(id)) { uploaded.add(id); line = line.then(() => prepare(id)); }
+  for (const id of ids) if (!uploaded.has(id)) { uploaded.add(id); lanes.push(lanes.shift()!.then(() => prepare(id))); }
 }
 
 export interface Picture { subject: Subject; round: THREE.Object3D; overlay: Overlay; camera: THREE.PerspectiveCamera; options: DraftOptions; t: number; alpha: number; w: number; h: number; px: number; fine: number; }
