@@ -7,6 +7,7 @@ import type { Game } from '../../play/Game.ts';
 import { either } from '../../play/input/pad/layout.ts';
 import { shown, store, type SoloSetup } from '../../play/store.ts';
 import { SIDE_MAX } from '../../battle/match/size.ts';
+import { Ask, TouchField } from '../Ask.tsx';
 import { Logo } from '../Brand.tsx';
 import { weatherKinds } from '../../world/weather.ts';
 import { mapPicture } from './Maps.tsx';
@@ -74,7 +75,7 @@ const SEEN = 'Everyone can see it in the list and join.', HIDDEN = 'Nobody sees 
 function Create({ game, onBack, run }: { game: Game; onBack: () => void; run: (p: Promise<void>) => void }) {
   const s = useStore(), own = `${s.callsign}'s lobby`, [o, setO] = useState({ name: '', kind: 'ww2' as Kind, countries: true, side: 10, map: null as MapId | null, home: null as MapId | null, hidden: false, bots: 'mixed' as BotFill }), name = useRef<HTMLInputElement>(null), live = s.netStatus === 'online', sleds = o.kind === 'sleds', era = o.kind === 'sleds' ? 'ww2' : o.kind;
   useEscape(onBack);
-  useEffect(() => name.current?.focus(), []);
+  useEffect(() => { if (!s.touch) name.current?.focus(); }, []);
   const open = (e: FormEvent) => { e.preventDefault(); uiSound('join'); run(game.createLobby({ name: o.name.trim() || own, era, sleds, countries: o.countries, max: o.side * 2, map: o.map, private: o.hidden, bots: o.bots })); };
   const pick = (kind: Kind) => setO({ ...o, kind, ...(kind === 'sleds' ? { map: SLED_MAP, home: o.map } : sleds && o.map === SLED_MAP ? { map: o.home } : {}) });
   return (
@@ -82,7 +83,7 @@ function Create({ game, onBack, run }: { game: Game; onBack: () => void; run: (p
       <KindPick value={o.kind} map={o.map} onChange={pick} />
       <form className="setup-form" onSubmit={open}>
         <div className="setup-set">
-          <label className="field"><span>Name of the lobby</span><input ref={name} value={o.name} maxLength={28} placeholder={own} onChange={(e) => setO({ ...o, name: e.target.value })} /></label>
+          {s.touch ? <div className="field"><span>Name of the lobby</span><TouchField title="Name of the lobby" value={o.name} empty={own} hint={own} max={28} confirm="Done" onDone={(name) => setO({ ...o, name })} /></div> : <label className="field"><span>Name of the lobby</span><input ref={name} value={o.name} maxLength={28} placeholder={own} onChange={(e) => setO({ ...o, name: e.target.value })} /></label>}
           <Choice label="Bots in the empty places" value={o.bots} options={[{ id: 'off', name: 'None', note: 'An empty place stays empty.' }, ...FILL]} onChange={(bots) => setO({ ...o, bots })} />
           <CountrySwitch era={era} value={o.countries} off={sleds && 'Not with sleds'} onChange={(countries) => setO({ ...o, countries })} />
         </div>
@@ -132,15 +133,16 @@ function Lobbies({ game, busy, name, onBack, onCreate, onJoin }: { game: Game; b
   );
 }
 export function Invited({ onGo, onBack }: { onGo: () => void; onBack: () => void }) {
-  const s = useStore(), ready = s.callsign.trim().length >= 2, field = useRef<HTMLInputElement>(null);
+  const s = useStore(), ready = s.callsign.trim().length >= 2, field = useRef<HTMLInputElement>(null), [ask, setAsk] = useState<{ typing: boolean } | null>(null);
+  const join = () => { uiSound('join'); onGo(); };
   useEscape(onBack);
-  useEffect(() => field.current?.focus(), []);
+  useEffect(() => { if (!s.touch) field.current?.focus(); }, []);
   return (
-    <main className="split invite"><form className="split-side invited" onSubmit={(e) => { e.preventDefault(); if (!ready) { uiSound('error'); return; } store.set({ callsign: s.callsign.trim() }); uiSound('join'); onGo(); }}>
+    <main className="split invite"><form className="split-side invited" onSubmit={(e) => { e.preventDefault(); if (!ready) { if (s.touch) setAsk({ typing: false }); else uiSound('error'); return; } store.set({ callsign: s.callsign.trim() }); join(); }}>
       <Logo />
       <h2>A friend is waiting for you</h2>
-      <label className="callsign"><span>What should your team call you?</span><input ref={field} value={s.callsign} maxLength={18} spellCheck={false} autoComplete="off" placeholder={s.pad ? `Press ${either('', 'A')} for one` : undefined} onChange={(e) => store.set({ callsign: e.target.value.replace(/\s+/g, ' ') })} /></label>
-      <p><button type="submit" className="btn btn-go" disabled={!ready}>Join the battle</button><Btn kind="line" onClick={onBack}>Not now</Btn></p>
-    </form></main>
+      {s.touch ? <div className="callsign"><span>Your name</span><button type="button" className={`typed ${s.callsign ? '' : 'vacant'}`} onClick={() => { uiSound('click'); setAsk({ typing: true }); }}>{s.callsign || 'Tap to type'}</button></div> : <label className="callsign"><span>What should your team call you?</span><input ref={field} value={s.callsign} maxLength={18} spellCheck={false} autoComplete="off" placeholder={s.pad ? `Press ${either('', 'A')} for one` : undefined} onChange={(e) => store.set({ callsign: e.target.value.replace(/\s+/g, ' ') })} /></label>}
+      <p><button type="submit" className="btn btn-go" disabled={!ready && !s.touch}>Join the battle</button><Btn kind="line" onClick={onBack}>Not now</Btn></p>
+    </form>{ask && <Ask title="What should your team call you?" value={s.callsign} max={18} least={2} hint="Your name, two letters or more" confirm="Join the battle" typing={ask.typing} onBack={() => setAsk(null)} onDone={(callsign) => { store.set({ callsign }); setAsk(null); join(); }} />}</main>
   );
 }

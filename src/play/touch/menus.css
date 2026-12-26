@@ -32,6 +32,10 @@ html[data-touch] {
   .step, .count { height: var(--tap); }
   .pt::after { content: ''; position: absolute; inset: -9px; }
   .more-line { min-height: var(--tap); }
+  .options .form-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.6rem; margin-top: 0; }
+  .options .form-wide section { display: contents; }
+  .options .form-wide .choice-row { gap: 0; }
+  .options .form-wide .choice label { flex: 1 1 auto; min-width: 40px; }
 }
 @media (max-height: 520px) {
   html[data-touch] { font-size: 12px; }
@@ -49,6 +53,13 @@ html[data-touch] {
     .head h1 { margin: 0; font-size: 2.1rem; }
     .words { flex: 1; min-height: 0; margin-top: 0.5rem; overflow-y: auto; align-content: start; }
     .words button { width: 100%; padding: 0; font-size: 1.45rem; text-align: left; }
+
+    .options .form { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem 2rem; padding-top: 0; }
+    .options .form-wide { gap: 1rem 1.6rem; }
+    .options .form > :is(.choice, div) { grid-column: 1 / -1; }
+
+    .pad-picture { grid-template-columns: 1fr 12rem 1fr; gap: 0 1rem; }
+    .pad-picture li { height: auto; min-height: 2.5rem; }
 
     .setup-main { gap: 0.7rem; padding: 0 var(--r) calc(var(--b) + 0.8rem) 0; }
     .setup-map { flex: 1 1 0; min-height: 4rem; margin-right: calc(-1 * var(--r)); }

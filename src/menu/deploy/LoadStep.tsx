@@ -5,29 +5,33 @@ import type { SpawnOptions } from '../../core/types/input.ts';
 import type { WeaponDef } from '../../core/types/weapons.ts';
 import { RISK_COLOUR, TIP_COLOUR } from '../../view/scenes/rackColours.ts';
 import { cleanMix, fullMix, lightMix, put, rackFill, racksOf, stepOf, total } from '../../battle/ammo.ts';
+import { TouchField } from '../Ask.tsx';
 import { useStore, uiSound } from '../parts.tsx';
+import { repeat } from '../../play/input/repeat.ts';
 import { penAt } from '../../battle/ballistics.ts';
 import { isHeavyStore, mainGun, maxOf, needsStores, roomFor, spawnCost } from '../../battle/match/index.ts';
 import { ROUND_USE } from '../words.ts';
 import { loadOf, mixOf, setLoad, storesOf } from './load.ts';
 import { Round } from './Round.tsx';
 
+const PACE = { slow: 70, steps: 12, fast: 28 };
+const inside = (r: DOMRect, { clientX: x, clientY: y }: { clientX: number; clientY: number }) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
 const same = (a: readonly number[] | null, b: readonly number[] | null) => !!a && !!b && a.every((n, i) => n === b[i]);
 
 function Step({ label, sign, disabled, onStep }: { label: string; sign: 1 | -1; disabled: boolean; onStep: () => void }) {
-  const run = useRef(onStep), timer = useRef(0);
+  const run = useRef(onStep), halt = useRef(() => {});
   run.current = onStep;
-  const stop = () => clearTimeout(timer.current);
+  const stop = () => halt.current();
   useEffect(() => { if (disabled) stop(); return stop; }, [disabled]);
-  const hold = (n: number) => { timer.current = window.setTimeout(() => { run.current(); hold(n + 1); }, n === 0 ? 340 : n < 12 ? 70 : 28); };
   return (
-    <button type="button" className="step" aria-label={label} disabled={disabled} onPointerDown={(e) => { if (e.button) return; run.current(); hold(0); }} onPointerUp={stop} onPointerLeave={stop} onClick={(e) => { if (e.detail === 0) run.current(); }}>
+    <button type="button" className="step" aria-label={label} disabled={disabled} onPointerDown={(e) => { if (e.button) return; stop(); halt.current = repeat(() => run.current(), PACE); }} onPointerMove={(e) => { if (!inside(e.currentTarget.getBoundingClientRect(), e)) stop(); }} onPointerUp={stop} onPointerLeave={stop} onClick={(e) => { if (e.detail === 0) run.current(); }}>
       <svg viewBox="0 0 12 12" aria-hidden="true"><path d={sign > 0 ? 'M6 1v10M1 6h10' : 'M1 6h10'} stroke="currentColor" strokeWidth="2.200" /></svg>
     </button>
   );
 }
 function Count({ value, max, label, onSet }: { value: number; max: number; label: string; onSet: (n: number) => void }) {
-  const [text, setText] = useState<string | null>(null);
+  const [text, setText] = useState<string | null>(null), { touch } = useStore();
+  if (touch) return <TouchField className="count" title={`${label.split(',')[0]}, ${max} at most`} label={label} value={String(value)} max={4} digits confirm="Done" onDone={(t) => { if (t) onSet(Math.min(max, Number(t))); }} />;
   return (
     <input className="count" inputMode="numeric" aria-label={label} value={text ?? String(value)} onFocus={(e) => { setText(String(value)); e.target.select(); }} onBlur={() => setText(null)}
       onChange={(e) => { const t = e.target.value.replace(/\D/g, '').slice(0, 4); setText(t); if (t) onSet(Math.min(max, Number(t))); }}

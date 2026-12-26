@@ -13,16 +13,17 @@ type Tab = (typeof TABS)[number];
 let last: Tab = 'Graphics';
 
 export function Options({ game, kind, onBack }: { game: Game; kind: Realm; onBack: () => void }) {
-  const [tab, setTab] = useState<Tab>(last), { touch } = useStore(), go = (t: Tab): void => { uiSound('tab'); setTab(last = t); };
-  useEscape(onBack);
+  const [tab, setTab] = useState<Tab>(last), [more, setMore] = useState(false), { touch } = useStore(), deep = touch && more, go = (t: Tab): void => { uiSound('tab'); setMore(false); setTab(last = t); };
+  const back = () => { if (deep) setMore(false); else onBack(); };
+  useEscape(back);
   return (
     <main className="split options">
       <div className="split-side">
-        <Head title="Settings" onBack={onBack} />
+        <Head title={deep ? 'More graphics' : 'Settings'} onBack={back} />
         <nav className="words">{TABS.filter((t) => !touch || t !== 'Controls').map((t) => <button key={t} type="button" className={t === tab ? 'on' : ''} aria-pressed={t === tab} onMouseEnter={() => uiSound('hover')} onClick={() => go(t)}>{touch && t === 'Mouse' ? 'Aiming' : t}</button>)}</nav>
       </div>
-      <div className="split-main" key={tab}>
-        {tab === 'Graphics' && <GraphicsForm game={game} />}
+      <div className="split-main" key={`${tab} ${deep}`}>
+        {tab === 'Graphics' && <GraphicsForm game={game} deep={deep} onDeep={() => setMore(true)} />}
         {tab === 'Sound' && <SoundForm game={game} />}
         {tab === 'Mouse' && <MouseForm game={game} />}
         {tab === 'Controls' && <KeysPage game={game} kind={kind} />}

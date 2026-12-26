@@ -89,6 +89,7 @@ export function useEscape(f: () => void): void {
 export function copyText(text: string): boolean {
   const from = document.activeElement, box = document.createElement('textarea');
   box.value = text;
+  box.readOnly = true;
   box.style.cssText = 'position:fixed;opacity:0';
   document.body.append(box);
   box.select();

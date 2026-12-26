@@ -23,21 +23,21 @@ function Readout({ game }: { game: Game }) {
   useEffect(() => { const t = setInterval(() => setP(game.picture.size), 500); return () => clearInterval(t); }, [game]);
   return <p className="note readout">Drawn at {p.drawn[0]} × {p.drawn[1]} in a window of {p.window[0]} × {p.window[1]}, {p.fps} frames a second.</p>;
 }
-export function GraphicsForm({ game }: { game: Game }) {
-  const s = useStore().settings, g = s.graphics, put = (p: Partial<Graphics>) => game.setGraphics(p), set = (p: Partial<Settings>) => game.setSettings(p);
+export function GraphicsForm({ game, deep, onDeep }: { game: Game; deep: boolean; onDeep: () => void }) {
+  const { settings: s, touch } = useStore(), g = s.graphics, put = (p: Partial<Graphics>) => game.setGraphics(p), set = (p: Partial<Settings>) => game.setSettings(p);
   const level = ([part, label]: [Part, string]) => <Choice key={part} label={label} value={g[part]} options={LEVELS[part].map((id) => ({ id, name: part === 'clouds' && id === 'off' ? 'Flat' : NAMES[id] }))} onChange={(v) => put({ [part]: v })} />;
   const tune = (label: string, key: keyof typeof TUNES, note?: string) => <Slider label={label} value={g[key]} min={TUNES[key][0]} max={TUNES[key][1]} step={0.05} show={pct} onChange={(v) => put({ [key]: v })} note={note} />;
-  const [all, setAll] = useState(g.preset === 'custom');
+  const [open, setOpen] = useState(g.preset === 'custom'), all = touch ? deep : open;
   return (
     <>
-      <div className="form">
+      {!deep && <div className="form">
         <Choice label="Quality" value={g.preset} options={g.preset === 'custom' ? [...PRESETS, OWN] : PRESETS} onChange={(v) => { if (v !== 'custom') game.setPreset(v); }} />
         <Slider label="Field of view" value={s.fov} min={50} max={90} step={1} show={(v) => `${v}°`} onChange={(v) => set({ fov: v })} />
         {tune('Brightness', 'brightness')}
         {document.fullscreenEnabled && <Toggle label="Full screen" value={s.fullScreen} onChange={(v) => set({ fullScreen: v })} />}
         <Toggle label="Show frame rate" value={s.showFps} onChange={(v) => set({ showFps: v })} />
-        <button type="button" className="btn btn-line more" aria-expanded={all} onClick={() => { uiSound('tab'); setAll(!all); }}>{all ? 'Fewer options' : 'More options'}</button>
-      </div>
+        <button type="button" className="btn btn-line more" aria-expanded={all} onClick={() => { uiSound('tab'); if (touch) onDeep(); else setOpen(!all); }}>{all ? 'Fewer options' : 'More options'}</button>
+      </div>}
       {all && (
         <div className="form form-wide">
           <section>
