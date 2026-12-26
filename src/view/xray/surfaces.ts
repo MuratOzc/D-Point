@@ -23,7 +23,7 @@ export function bakeNoise(): THREE.WebGLRenderTarget {
 }
 
 const BUMP = /* glsl */ `
-vec3 bumped(vec3 n, vec3 p, float h){ vec3 sx=dFdx(p), sy=dFdy(p), r1=cross(sy,n), r2=cross(n,sx); float det=dot(sx,r1); return normalize(abs(det)*n-sign(det)*(dFdx(h)*r1+dFdy(h)*r2)); }`;
+vec3 bumped(vec3 n, vec3 p, float h){ vec3 sx=dFdx(p), sy=dFdy(p), r1=cross(sy,n), r2=cross(n,sx); float det=dot(sx,r1); vec3 v=abs(det)*n-sign(det)*(dFdx(h)*r1+dFdy(h)*r2); return dot(v,v)>1e-24?normalize(v):n; }`;
 
 export function hallMaterial(noise: THREE.Texture): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial();

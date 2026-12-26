@@ -203,7 +203,8 @@ export function shade(s: THREE.WebGLProgramParametersWithUniforms) {
       }
       if ( relief != 0.0 ) {
         float det = dot( q0, r1 );
-        normal = normalize( abs( det ) * normal - sign( det ) * ( dFdx( relief ) * r1 + dFdy( relief ) * r0 ) );
+        vec3 bent = abs( det ) * normal - sign( det ) * ( dFdx( relief ) * r1 + dFdy( relief ) * r0 );
+        if ( dot( bent, bent ) > 1e-24 ) normal = normalize( bent );
       }
       #endif
     }`);
