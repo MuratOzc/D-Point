@@ -151,12 +151,6 @@ export class Crowd extends THREE.BatchedMesh {
       if (planes[12] * x + planes[13] * y + planes[14] * z + planes[15] < out) continue;
       if (planes[16] * x + planes[17] * y + planes[18] * z + planes[19] < out) continue;
       if (planes[20] * x + planes[21] * y + planes[22] * z + planes[23] < out) continue;
-      if (occ) {
-        if (r0 >= 2.5) {
-          const bo = i * 6, ba = this.boxAt;
-          if (occlusion.isBoxHidden(ba[bo], ba[bo + 1], ba[bo + 2], ba[bo + 3], ba[bo + 4], ba[bo + 5])) continue;
-        } else if (occlusion.isHidden(x, y, z, r0 + 0.4)) continue;
-      }
       let rank = 0, bits = 0;
       if (sorted) {
         const dx = x - ex, dy = y - ey, dz = z - ez, d2 = dx * dx + dy * dy + dz * dz;
@@ -164,10 +158,16 @@ export class Crowd extends THREE.BatchedMesh {
         rank = d2 < 36 ? 0 : Math.min(RANKS - 1, (Math.clz32(Math.min(0x7fffffff, d2 | 0)) ^ 31) * 2);
         const sides = this.sides[shape];
         if (sides) {
-          const c = i * 16, along = (k: number) => (e[k] * (ex - e[c + 12]) + e[k + 1] * (ey - e[c + 13]) + e[k + 2] * (ez - e[c + 14])) / (e[k] * e[k] + e[k + 1] * e[k + 1] + e[k + 2] * e[k + 2]);
-          bits = facing(sides, along(c), along(c + 4), along(c + 8));
+          const c = i * 16, vx = ex - e[c + 12], vy = ey - e[c + 13], vz = ez - e[c + 14], a0 = e[c], a1 = e[c + 1], a2 = e[c + 2], b0 = e[c + 4], b1 = e[c + 5], b2 = e[c + 6], c0 = e[c + 8], c1 = e[c + 9], c2 = e[c + 10];
+          bits = facing(sides, (a0 * vx + a1 * vy + a2 * vz) / (a0 * a0 + a1 * a1 + a2 * a2), (b0 * vx + b1 * vy + b2 * vz) / (b0 * b0 + b1 * b1 + b2 * b2), (c0 * vx + c1 * vy + c2 * vz) / (c0 * c0 + c1 * c1 + c2 * c2));
           if (!bits) continue;
         }
+      }
+      if (occ) {
+        if (r0 >= 2.5) {
+          const bo = i * 6, ba = this.boxAt;
+          if (occlusion.isBoxHidden(ba[bo], ba[bo + 1], ba[bo + 2], ba[bo + 3], ba[bo + 4], ba[bo + 5])) continue;
+        } else if (occlusion.isHidden(x, y, z, r0 + 0.4)) continue;
       }
       grouped.add(i, shape, rank, bits, alone);
     }
