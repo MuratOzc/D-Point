@@ -15,6 +15,8 @@ export function kindOf(line) {
   if (verb === 'live') return { key: 'live', n: 1, guess: Number(first) + 5 };
   if (verb === 'run') return { key: 'run second', n: Number(first) || 1, guess: 0.15 };
   if (verb === 'cost') return / s=/.test(line) ? { key: 'cost second', n: word(line, 's', 1), guess: 2 } : { key: 'cost', n: 1, guess: 2 };
+  if (verb === 'scene' || verb === 'load') return { key: `${verb} ${first}`, n: 1, guess: 9 };
+  if (verb === 'online') return { key: 'online player', n: word(line, 'players', 2), guess: 10 };
   return { key: verb, n: 1, guess: verb === 'page' ? 3 : 0.6 };
 }
 export class Forecast {

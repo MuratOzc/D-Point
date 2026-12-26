@@ -60,7 +60,7 @@ export class PageServer {
       },
     };
     this.note();
-    this.vite = await createServer({ root, configFile: false, logLevel: 'silent', clearScreen: false, plugins: [react(), plugin], cacheDir: join(root, 'node_modules', '.vite-debug'), server: { port: this.port, strictPort: true, hmr: false, watch: null } });
+    this.vite = await createServer({ root, configFile: false, logLevel: 'silent', clearScreen: false, plugins: [react(), plugin], cacheDir: join(root, 'node_modules', '.vite-debug'), server: { port: this.port, strictPort: true, hmr: false, watch: null, proxy: { '/ws': { target: `ws://127.0.0.1:${this.port + 6}`, ws: true } } } });
     await this.vite.listen();
   }
   look() { return new Map([...snapshot(), ...(this.over ? snapshot(this.over) : [])]); }

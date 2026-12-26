@@ -110,6 +110,7 @@ export class Held {
     this.clock.step(ms);
   }
   async run(secs: number, until: Test | null = null) {
+    if (!this.clock.held) return this.live(secs, until);
     const n = Math.round(secs / TICK), { clock } = this, w = this.solo.world, from = w.time;
     let i = 0, met = false, t = clock.wall(), told = false;
     const leave = store.subscribe(() => { told = true; });
@@ -123,7 +124,7 @@ export class Held {
       }
     } finally { leave(); this.dark = this.coarse = false; this.still = true; }
     if (i && w.time === from && this.game.session?.world === w) throw new Error(`the battle did not move in ${i} frames${this.lost}`);
-    this.solo['smoother'].restore();
+    this.solo['smoother']?.restore();
     return { ran: Math.round(i * TICK * 1000) / 1000, met };
   }
   /** Frames for what a hand does: the battle moves with them, a menu only draws. */
@@ -133,14 +134,24 @@ export class Held {
     this.dark = true;
     this.still = !battle;
     try { for (let i = 0; i < ticks; i++) { this.step(); await new Promise((r) => { setTimeout(r); }); } } finally { this.dark = false; this.still = this.fresh = true; }
-    if (battle) this.solo['smoother'].restore();
+    if (battle) this.solo['smoother']?.restore();
   }
+  /** A battle on a server goes on by itself: here seconds are seconds. */
+  private async live(secs: number, until: Test | null) {
+    const from = this.clock.wall();
+    let met = false;
+    while (this.clock.wall() - from < secs * 1000 && !(until && (met = !!until(this.me)))) await this.clock.breathe();
+    return { ran: Math.round(this.clock.wall() - from) / 1000, met };
+  }
+  /** Lets go of the clock for a battle that a server runs. */
+  online() { this.unpark(); this.clock.go(); this.still = false; this.dark = false; this.paged = false; }
   private get lost(): string { return this.game.picture.renderer.getContext().isContextLost() ? ': the graphics card has dropped the page, order reload' : ''; }
   /** Props near the edge of two levels of detail keep the one they came with; a picture shall not depend on the way the camera came. */
   private level() { const s = this.game.battle.stage!.props['structures']; for (const it of s['items']) { it.step = -1; it.dim = false; } s['due'].fill(0); }
   async picture() {
     const st = this.game.battle.stage, { fresh } = this, { screen } = store.get();
     if (screen === 'loading' && !this.paged) throw new Error('only the loading screen is up: map or page first, or the last map failed');
+    if (st && !this.clock.held) { for (let i = 0; i < DRAWN; i++) await this.clock.breathe(); return; }
     if (!st) { if (!this.paged) throw new Error('no battle and no page: map or page first'); await this.settle(); return; }
     if (fresh) { this.dark = true; const n = screen === 'deploy' || screen === 'results' ? TURNTABLE : SETTLE; for (let i = 0; i < n; i++) this.step(); this.dark = false; this.level(); }
     for (let i = 0; i < 90; i++) {
@@ -153,7 +164,7 @@ export class Held {
   }
   blank() {
     const { game } = this, cv = new OffscreenCanvas(48, 27), c = cv.getContext('2d', { willReadFrequently: true })!;
-    if (!game.battle.stage) return null;
+    if (!game.battle.stage || !this.clock.held) return null;
     this.step(0);
     c.drawImage(game.picture.renderer.domElement, 0, 0, 48, 27);
     const { data } = c.getImageData(0, 0, 48, 27);
@@ -181,7 +192,7 @@ export class Held {
     this.game.picture['last'] = this.clock.hold();
     this.still = true;
     this.solo['acc'] = 0;
-    this.solo['smoother'].restore();
+    this.solo['smoother']?.restore();
   }
   expression(text: string): (v: VehicleState | null) => unknown {
     const f = new Function('d', 'g', 's', 'w', 'v', `return (${text})`) as (...a: unknown[]) => unknown;

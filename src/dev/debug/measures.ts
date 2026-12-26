@@ -1,10 +1,13 @@
 import { DEG } from '../../core/math.ts';
+import type { VehicleState } from '../../core/types/state.ts';
 import { TICK } from '../../battle/match/index.ts';
 import { buildRoster } from '../../view/prepare/ahead.ts';
 import { measure } from '../cost.ts';
 import { short } from '../scenes.ts';
 import { type Opts, type Orders, n1, xyz, num, yawOf } from './args.ts';
 import type { Held } from './held.ts';
+
+const EVENTS = ['shot', 'impact', 'hit', 'kill', 'explosion', 'reloaded', 'crater', 'prop', 'smoke', 'flare', 'lightning', 'track', 'reward'];
 
 export class Measures {
   private readonly held: Held;
@@ -30,7 +33,7 @@ export class Measures {
         warm: () => { this.held.still = true; this.held.step(0); },
         frame: () => { this.held.awake = !running; this.held.still = !running; try { this.held.step(); } finally { this.held.awake = false; this.held.still = true; } },
       });
-    } finally { this.held.solo['smoother'].restore(); }
+    } finally { this.held.solo['smoother']?.restore(); }
   }
   private async live(secs: number): Promise<object> {
     await this.whole();
@@ -52,6 +55,17 @@ export class Measures {
     const gaps = seen.map((x) => x.ms).sort((a, b) => a - b), at = (p: number): number => n1(gaps[Math.min(gaps.length - 1, Math.floor(gaps.length * p))] ?? 0);
     return { frames: gaps.length, msP50: at(0.5), msP95: at(0.95), msP99: at(0.99), msMax: at(1), jsP50: n1(seen.map((x) => x.js).sort((a, b) => a - b)[seen.length >> 1] ?? 0), worst: [...seen].sort((a, b) => b.ms - a.ms).slice(0, 5).map((x) => `${n1(x.ms)} ms at ${n1(x.at / 1000)} s, js ${n1(x.js)}${x.built > 0 ? `, ${x.built} shaders built` : ''}`) };
   }
+  /** A word for something that happens from now on, or an expression. */
+  private until(text: string): (v: VehicleState | null) => unknown {
+    const { log } = this.held, from = log.at(-1), now = this.held.solo.world.time, came = (t: string) => log.slice(from ? log.lastIndexOf(from) + 1 : 0).some((x) => x.e.t === t), aloft = this.held.me && !this.held.me.grounded;
+    if (EVENTS.includes(text)) return () => came(text) || (/^(hit|impact)$/.test(text) && came('armorHit'));
+    if (text === 'captured') return () => log.some((x) => x.at >= now && x.e.t === 'zone' && x.e.state === 'captured');
+    if (text === 'battle') return () => this.held.solo.world.phase === 'battle';
+    if (text === 'dead') return (v) => !v?.alive;
+    if (text === 'landed') { if (!aloft) throw new Error('until landed: your vehicle is on the ground already'); return (v) => v?.alive && v.grounded; }
+    if (/^[a-z]+$/.test(text) && !['true', 'false', 'v', 'w', 's', 'g', 'd'].includes(text)) throw new Error(`until knows no "${text}", only ${[...EVENTS, 'captured', 'battle', 'dead', 'landed'].join(' ')} or an expression like v.fire>0`);
+    return this.held.expression(text);
+  }
   state(): object {
     const s = this.held.solo, w = s.world, v = this.held.me, { game } = this.held;
     return {
@@ -67,7 +81,12 @@ export class Measures {
   }
 
   readonly orders: Orders = {
-    run: { opts: '', run: async ([secs = '1'], _, rest) => { const [, until] = /\suntil\s+(.+)$/s.exec(rest) ?? []; return this.held.run(num(secs, 1), until ? this.held.expression(until) : null); } },
+    run: { opts: '', run: async ([secs = '1'], _, rest) => {
+      const [, until] = /\suntil\s+(.+)$/s.exec(rest) ?? [], out = await this.held.run(num(secs, 1), until ? this.until(until) : null);
+      const { me } = this.held;
+      if (until && !out.met) throw new Error(`"${until}" did not come within ${secs} s of battle; your vehicle: ${!me ? 'none' : me.alive ? `${me.grounded ? 'on the ground' : 'in the air'}, ${n1(me.vel.length() * 3.6)} km/h` : `destroyed (${me.deathCause})`}`);
+      return out;
+    } },
     live: { opts: '', run: ([secs = '1']) => this.live(num(secs, 1)) },
     cost: { opts: 'n s without', run: (_, o) => this.cost(o) },
     events: { opts: 'full', run: (types, o) => { const l = this.held.log.slice(this.held.told).filter((x) => !types.length || types.includes(x.e.t)); this.held.told = this.held.log.length; return l.slice(-60).map(({ at, e }) => ({ at: Math.round(at * 100) / 100, ...(o.full ? e : short(e)) })); } },

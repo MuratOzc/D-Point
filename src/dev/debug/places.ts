@@ -6,7 +6,7 @@ import { getDef } from '../../content/index.ts';
 import { heliMem } from '../../battle/air/heli.ts';
 import { airMem } from '../../battle/air/state.ts';
 import { facing } from '../../battle/match/movement.ts';
-import { type Opts, xyz, need, num, ahead } from './args.ts';
+import { type Opts, xyz, need, num, ahead, yawOf } from './args.ts';
 import type { Held } from './held.ts';
 
 export class Places {
@@ -29,6 +29,9 @@ export class Places {
     return need(best, `none of the kind ${what} stands on this map`);
   }
   spot(text: string) {
+    const [, site] = /^site:(\w+)$/.exec(text) ?? [], zones = this.held.solo.world.zones, zone = site ? zones.find((q) => q.id === site) ?? zones[Number(site)] : undefined;
+    if (site && !zone) throw new Error(`no ${text}, only ${zones.map((q) => `site:${q.id}`).join(' ')}`);
+    if (zone) return new THREE.Vector3(zone.x, this.held.map.height(zone.x, zone.z), zone.z);
     const v = this.vehicle(text), p = v ? null : this.prop(text);
     if (v) return new THREE.Vector3(v.pos.x, v.pos.y + getDef(v.defId).dims[1] * 0.5, v.pos.z);
     if (p) return new THREE.Vector3(p.x, p.y + p.half[1], p.z);
@@ -39,7 +42,7 @@ export class Places {
   place(text: string, o: Opts) {
     const [where = '', face = '0'] = text.split('@'), at = this.spot(where), to = Number(face);
     if (o.dist !== undefined) {
-      const dir = num(o.dir, 0);
+      const [, turn] = /^front([+-]\d+)?$/.exec(o.dir ?? '') ?? [null, null], v = turn === null ? null : need(this.vehicle(where), 'dir=front belongs to a vehicle'), dir = v ? yawOf(v) / DEG + Number(turn ?? 0) : num(o.dir, 0);
       const y = at.y - this.held.map.height(at.x, at.z) > 30 ? at.y : -Infinity;
       at.addScaledVector(ahead(dir), num(o.dist, 0));
       at.y = Math.max(y, this.held.map.height(at.x, at.z));

@@ -1,14 +1,11 @@
 import { store } from '../../play/store.ts';
 import { n1 } from './args.ts';
 import type { Held } from './held.ts';
+import { nameOf } from './names.ts';
 import type { Menus } from './menus.ts';
 
 interface TouchButton { id: string; x: number; y: number; w: number; h: number; }
 type Fingers = { small?: { fingers?: { layout?: { buttons: TouchButton[] } | null } } | null };
-export const nameOf = (e: Element): string => {
-  const text = (e.textContent || e.ariaLabel || '').replace(/\s+/g, ' ').trim().slice(0, 40), kind = [e.tagName.toLowerCase(), ...e.classList].join('.');
-  return text ? `${kind} "${text}"` : `${kind}${e.id ? `#${e.id}` : ''}`;
-};
 
 /** What fingers, keys and a controller find on the screen, and what came of it. */
 export class Feel {

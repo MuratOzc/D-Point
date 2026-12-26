@@ -1,5 +1,7 @@
 import type { VehicleId } from '../../core/types/ids.ts';
+import type { VehicleDef } from '../../core/types/vehicles.ts';
 import { getDef, startsForward } from '../../content/index.ts';
+import type { VehicleLook } from '../../core/types/state.ts';
 import { cleanLook } from '../../content/looks.ts';
 import { removeVehicle } from '../../battle/match/wrecks.ts';
 import { type Opts, type Orders, xyz, need, num } from './args.ts';
@@ -7,6 +9,11 @@ import type { Held } from './held.ts';
 import type { Places } from './places.ts';
 import type { Camera } from './camera.ts';
 
+export function lookOf(o: Opts, def: VehicleDef): VehicleLook {
+  const look = cleanLook({ foliage: o.foliage, decal: o.decal, paint: o.paint }, def);
+  for (const k of ['paint', 'decal'] as const) if (o[k] && look[k] !== o[k]) throw new Error(`no ${k} "${o[k]}": names ${k}s shows them`);
+  return look;
+}
 export class Units {
   private readonly held: Held;
   private readonly places: Places;
@@ -19,7 +26,7 @@ export class Units {
     this.held.model(def.id);
     if (p.vehicleId !== null) removeVehicle(this.held.core, p.vehicleId);
     Object.assign(p, { sp: 1e6, respawnAt: 0 });
-    const err = game.spawn(def.id, { point: startsForward(def) ? num(o.point, 1) : 'air', look: cleanLook({ foliage: o.foliage, decal: o.decal, paint: o.paint }, def) });
+    const err = game.spawn(def.id, { point: startsForward(def) ? num(o.point, 1) : 'air', look: lookOf(o, def) });
     if (err) throw new Error(err);
     p.sp = 3000;
     this.held.dark = true;
@@ -38,7 +45,7 @@ export class Units {
     Object.assign(s.sim.addPlayer(name, name, true, team), { sp: 1e6 });
     const { blocs } = s.world;
     s.world.blocs = undefined;
-    const err = s.sim.spawn(name, def.id, { point: startsForward(def) ? 1 : 'air', look: cleanLook({ foliage: o.foliage, decal: o.decal, paint: o.paint }, def) });
+    const err = s.sim.spawn(name, def.id, { point: startsForward(def) ? 1 : 'air', look: lookOf(o, def) });
     s.world.blocs = blocs;
     if (err) throw new Error(err);
     const v = s.world.vehicles.get(s.world.players.get(name)!.vehicleId!)!;

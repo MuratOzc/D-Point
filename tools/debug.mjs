@@ -7,14 +7,14 @@ import { freemem, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { root } from './debug/code.mjs';
-import { ALL, HELP } from './debug/help.mjs';
+import { helpOn } from './debug/help.mjs';
 import { Stage, real } from './debug/stage.mjs';
 
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i < 0 ? d : argv.splice(i, 2)[1]; }, flag = (k) => { const i = argv.indexOf(`--${k}`); if (i >= 0) argv.splice(i, 1); return i >= 0; };
-if (!argv.length || flag('help')) { console.log(argv[0] === 'all' ? ALL : HELP); process.exit(0); }
+if (!argv.length || flag('help')) { try { console.log(helpOn(argv[0])); process.exit(0); } catch (e) { console.log(`FAILED ${e.message}`); process.exit(1); } }
 const sha = (list) => { const h = createHash('sha1'); for (const x of list) h.update(x); return h.digest('hex'); };
 const own = 20000 + (parseInt(sha([root.toLowerCase()]).slice(0, 8), 16) % 2500) * 10;
-const port = Number(opt('port', own)), size = opt('size'), once = flag('once'), keep = Number(opt('keep', once ? 0 : 600)), out = resolve(real(opt('out', '.'))), quiet = flag('quiet'), serve = flag('serve'), over = opt('against'), against = over === undefined ? null : resolve(real(over));
+const port = Number(opt('port', own)), size = opt('size'), once = flag('once'), keep = Number(opt('keep', once ? 0 : 600)), out = resolve(real(opt('out', '.'))), quiet = flag('quiet'), serve = flag('serve'), over = opt('against'), against = over === undefined ? null : existsSync(real(over)) ? resolve(real(over)) : over;
 const door = port + 7, OPEN_S = 120, LEND_S = 5, ROOM = 5e9, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), here = fileURLToPath(new URL('debug', import.meta.url));
 const tool = sha([...readdirSync(here).sort().map((f) => join(here, f)), fileURLToPath(import.meta.url), join(here, '..', 'map-files.ts'), ...['made.ts', 'made-maps.ts', 'made-vehicles.ts'].map((f) => join(here, '..', f)), join(root, 'package-lock.json')].map((f) => readFileSync(f)));
 const lines = argv.flatMap((a) => (/^[^\s"]+$/.test(a) && existsSync(a) && statSync(a).isFile() ? readFileSync(a, 'utf8').split(/\r?\n/) : [a])).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));

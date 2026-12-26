@@ -1,36 +1,43 @@
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { root, short, versionOf } from './code.mjs';
+import { git, root, short, versionOf } from './code.mjs';
 import { film } from './film.mjs';
 import { Forecast, kindOf } from './forecast.mjs';
 import { Hands, screenOf } from './hands.mjs';
-import { differ, suffix } from './images.mjs';
-import { costs, joined, ms, rank } from './numbers.mjs';
+import { differ, grid, suffix } from './images.mjs';
+import { costs, joined, ms, ownersText, rank } from './numbers.mjs';
 import { withoutS3tc } from './pretend.mjs';
 import { PageServer } from './server.mjs';
+import { columns, cropOf, unroll } from './sheets.mjs';
+import { situation } from './situations.mjs';
+import { keep, kept } from './saved.mjs';
 import { Watch, placeIn } from './watch.mjs';
 
 const PAGE_S = 120, RENEWALS = 12, CHROME = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome'];
 const ARGS = ['--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--force_high_performance_gpu', '--autoplay-policy=no-user-gesture-required', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling'];
 const CARDS = { full: { args: ['--use-angle=d3d11'], early: [] }, etc2: { args: ['--use-angle=d3d11'], early: [withoutS3tc] }, software: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'], early: [withoutS3tc] } };
-const LOOKS = new Set(['shot', 'strip', 'film', 'cost', 'live', 'events', 'state', 'near', 'hash', 'size', 'scale', 'reload', 'compare', 'screen', 'card', 'lab']), TELLS = /^(shot|strip|film|state|events|near|hash|eval|cost|live|hit|compare)\b/;
+const LOOKS = new Set(['shot', 'strip', 'film', 'cost', 'live', 'events', 'state', 'near', 'hash', 'size', 'scale', 'reload', 'compare', 'screen', 'card', 'lab', 'read', 'names', 'check', 'flicker', 'popping', 'owners', 'sheet', 'scene', 'save', 'load', 'online', 'as', 'line', 'rule', 'offline']), TELLS = /^(read|names|check|flicker|popping|owners|sheet|shot|strip|film|state|events|near|hash|eval|cost|live|hit|compare)\b/;
 export const real = (p) => (process.platform === 'win32' ? p.replace(/^\/([a-z])\//i, '$1:/') : p);
 const up = (p) => fetch(`http://localhost:${p}`).then(() => true, () => false);
 const WxH = (t) => { const m = /^(\d+)x(\d+)$/.exec(t ?? ''); if (!m) throw new Error(`"${t}" is no size like 1920x1080`); return [Number(m[1]), Number(m[2])]; };
 const since = (t) => `${((Date.now() - t) / 1000).toFixed(1).padStart(5)} s`;
-const begins = (line) => /^(map|page)\b(?!\s+(deploy|pause|results)\b)/.test(line);
+const begins = (line) => /^(map|page|scene|load)\b(?!\s+(deploy|pause|results)\b)/.test(line);
 const words = (line) => (line.match(/(?:[^\s"]|"[^"]*")+/g) ?? []).map((w) => w.replaceAll('"', ''));
 
 export class Stage {
   constructor(say, { port, against = null, out = '.', quiet = false, browser = null, early = [], card = 'full' }) {
-    Object.assign(this, { say, out, quiet, browser, early, against, port, card, past: [], forecast: new Forecast(), inLab: null });
+    Object.assign(this, { say, out, quiet, browser, early, against, port, card, past: [], tray: [], found: new Set(), name: null, forecast: new Forecast(), inLab: null });
     this.whole = [{ name: 'new', port, over: null }, ...(against ? [{ name: 'old', port: port + 1, over: against }] : [])];
     for (const s of this.whole) Object.assign(s, { old: s.over !== null, lame: true });
     this.sides = this.whole;
   }
   async open(text) {
     const { against } = this;
-    if (against && !statSync(against, { throwIfNoEntry: false })?.isDirectory()) throw new Error(`--against ${against} is no folder`);
+    if (against && !statSync(against, { throwIfNoEntry: false })?.isDirectory()) {
+      const { checkout } = await import('./compare.mjs'), commit = against === 'master' ? git('merge-base', 'HEAD', 'origin/master') : git('rev-parse', '--verify', '--quiet', `${against}^{commit}`);
+      if (!commit) throw new Error(`--against ${against} is no folder and no commit`);
+      this.whole[1].over = this.dir = checkout(commit);
+    }
     WxH(text);
     this.size = text;
     this.own = !this.browser;
@@ -49,12 +56,12 @@ export class Stage {
   }
   watch(s, page) {
     const refused = async (url) => (s.server ? (await s.server.why(url)) : null);
-    return new Watch(page, { say: (x) => this.say(x), tag: this.against ? `${s.name}: ` : '', refused, ...(s.server && { where: (...a) => s.server.where(...a) }) });
+    return new Watch(page, { say: (x) => this.say(x), tag: this.against || this.net ? `${s.name}: ` : '', refused, ...(s.server && { where: (...a) => s.server.where(...a) }) });
   }
-  async tab(s) {
+  async tab(s, context = this.browser) {
     const [width, height] = WxH(this.size);
     await s.page?.close().catch(() => {});
-    s.page = await this.browser.newPage();
+    s.page = await context.newPage();
     s.cdp = null;
     s.lame = true;
     for (const f of [...CARDS[this.card].early, ...this.early]) await s.page.evaluateOnNewDocument(f);
@@ -98,7 +105,8 @@ export class Stage {
     return { list, how: 'page loaded anew', again: true };
   }
   async fresh(line) {
-    if (/^(reload|size|compare|lab|screen|card)\b/.test(line)) return;
+    if (/^(reload|size|compare|lab|screen|card|offline)\b/.test(line) || (this.net && !begins(line))) return;
+    if (this.net) { await this.net.close(); this.net = null; }
     const newer = (s) => s.server && (s.server.owed.length || s.server.news().length), late = this.sides.filter((s) => s.lame || newer(s));
     if (this.inLab && /^shot\b/.test(line)) { if (this.sides.some(newer)) await this.lab(this.inLab); return; }
     if (!late.length) return;
@@ -175,13 +183,34 @@ export class Stage {
     await this.bare(s, hud);
     return { bytes: await s.page.screenshot(options), blank };
   }
-  async picture(file, hud) {
-    const path = this.file(file), made = [];
+  /** Says what is wrong with the picture just taken, each thing once in a call. */
+  async look(hud) {
+    if (this.inLab) return;
+    const list = (await this.ask(this.sides[0], (shown) => window.debug.faults(shown && window.debug.film === null), hud !== 'off')).filter((x) => !this.found.has(x));
+    for (const x of list) this.found.add(x);
+    for (const x of list.slice(0, 6)) this.say(`  look   ${this.name ? `${this.name}: ` : ''}${x}`);
+    if (list.length > 6) this.say(`  look   and ${list.length - 6} more: order check`);
+  }
+  async sheet(file, o) {
+    if (!file) throw new Error('sheet <file.jpg> [cols=3]');
+    if (!this.tray.length) throw new Error('no picture for the sheet: shot before it');
+    const n = this.tray.length;
+    writeFileSync(this.file(file), await grid(this.sides[0].page, this.tray.splice(0), columns(n, o.cols), /\.png$/i.test(file) ? 'image/png' : 'image/jpeg'));
+    return `${this.file(file)}  (${n} pictures, code ${this.code})`;
+  }
+  async play(list) { for (const l of list) { await this.order(l); this.remember(l); } }
+  async picture(file, hud, o = {}) {
+    const path = file && this.file(file), made = [];
     for (const s of this.inLab ? [this.sides[0]] : this.sides) {
-      const to = s.old ? suffix(path, '-old') : path, { bytes, blank } = await this.take(s, hud, { path: to, ...(/\.jpe?g$/i.test(file) && { type: 'jpeg', quality: 90 }) });
+      const to = file && (s.old ? suffix(path, '-old') : path), jpeg = /\.jpe?g$/i.test(file ?? '') && { type: 'jpeg', quality: 90 }, clip = o.crop && { clip: { ...cropOf(o.crop, ...WxH(this.size)), scale: Number(o.zoom ?? 1) } }, pair = this.against && !this.inLab;
+      const { bytes, blank } = await this.take(s, hud, { ...clip, ...(!(pair && jpeg) && { ...(to && { path: to }), ...jpeg }) });
+      if (pair && jpeg) await s.page.screenshot({ path: to, ...jpeg, ...clip });
       made.push(bytes);
-      if (blank) throw new Error(`${to}: ${blank}`);
+      this.tray.push({ bytes, label: `${this.against ? `${s.name}  ` : ''}${this.name ?? file ?? ''}` });
+      if (blank) throw new Error(`${to || 'the picture'}: ${blank}`);
     }
+    if (!o.strip) await this.look(hud);
+    if (!file) return 'for the sheet';
     if (made.length < 2) return `${path}  (code ${this.code})`;
     const { share, most, png } = await differ(this.sides[0].page, made);
     writeFileSync(suffix(path.replace(/\.\w+$/, '.png'), '-diff'), png);
@@ -208,7 +237,20 @@ export class Stage {
     if (verb === 'compare') return this.compare(plain, o);
     if (verb === 'lab') return this.lab(line);
     if (verb !== 'shot') this.inLab = null;
+    if (verb === 'online') {
+      const { Online } = await import('./online.mjs');
+      await this.net?.close();
+      this.net = new Online(this);
+      try { return await this.net.start(o); } catch (e) { await this.net.close(); this.net = null; throw e; }
+    }
+    if (verb === 'as' || verb === 'line' || verb === 'rule') { if (!this.net) throw new Error(`${verb} belongs to an online battle: online players=2 first`); return verb === 'as' ? this.net.as(file) : verb === 'rule' ? this.net.rule(o) : this.net.set(o); }
+    if (verb === 'offline') { await this.net?.close(); this.net = null; return 'back in the page of its own'; }
+    if (verb === 'sheet') return this.sheet(file, o);
+    if (verb === 'scene') { this.past = []; await this.play(situation(file, o)); return this.past.join(' | '); }
+    if (verb === 'save') { keep(file, this.past); return `${this.past.length} orders kept as ${file}`; }
+    if (verb === 'load') { const list = kept(file); this.past = []; await this.play(list); return list.join(' | '); }
     if (verb === 'cost') return this.cost(line, o);
+    if (verb === 'owners') { const [now, old] = await this.each(line); return ownersText(now, old, Number(o.n ?? 10)); }
     if (verb === 'film') return film(this, file, o);
     if (verb === 'touch') return hand((h) => h.touch(plain[0], plain.slice(1), o));
     if (verb === 'pad') return hand((h) => h.pad([...plain], o));
@@ -218,11 +260,14 @@ export class Stage {
     if (verb === 'map' && o.card) { await this.use(o.card); line = line.replace(/\s+card=\S+/, ''); for (const s of this.sides) if (s.lame) { await this.enter(s); s.born = true; } }
     if (verb === 'eval' && w[0]?.startsWith('@')) line = `eval ${readFileSync(resolve(root, real(w[0].slice(1))), 'utf8')}`;
     if (verb !== 'shot' && verb !== 'strip') return this.tell(line);
-    if (!file) throw new Error(`${verb} <file>`);
-    if (verb === 'shot') { if (o.wait) await this.tell(`run ${o.wait}`); return this.picture(file, o.hud); }
-    const list = [];
-    for (let i = 0; i < Number(o.n ?? 6); i++) { if (i) await this.tell(`run ${o.every ?? 0.25}`); list.push(await this.picture(suffix(file, `-${i}`), o.hud)); }
-    return list;
+    if (!file && (verb === 'strip' || !this.name)) throw new Error(`${verb} <file>`);
+    if (verb === 'shot') { if (o.wait) await this.tell(`run ${o.wait}`); return this.picture(file && this.name ? suffix(file, `-${this.name.replace(/[^\w.-]+/g, '-')}`) : file, o.hud, o); }
+    const { tray, name } = this, every = Number(o.every ?? 0.25), list = [];
+    this.tray = [];
+    try {
+      for (let i = 0; i < Number(o.n ?? 6); i++) { if (i) await this.tell(`run ${every}`); this.name = `${(i * every).toFixed(2)} s`; list.push(await this.picture(o.single ? suffix(file, `-${i}`) : undefined, o.hud, { ...o, strip: true })); }
+      return o.single ? list : await this.sheet(file, o);
+    } finally { Object.assign(this, { tray, name }); }
   }
   alike(got) { return got.length < 2 || JSON.stringify(got[0]) === JSON.stringify(got[1]) ? got[0] : { new: got[0], old: got[1] }; }
   async hand(f) {
@@ -230,10 +275,11 @@ export class Stage {
     for (const s of this.sides) { await s.page.bringToFront(); got.push(await s.watch.during(() => f(s.hands))); }
     return this.alike(got);
   }
-  async tell(line) {
+  async tell(line) { return this.alike(await this.each(line)); }
+  async each(line) {
     const got = [], tell = (s) => this.ask(s, (l) => window.debug.order(l), line);
     for (const s of this.sides) { if (this.against) await s.page.bringToFront(); got.push(await tell(s)); }
-    return this.alike(got);
+    return got;
   }
   async compare(names, o) {
     const { Compare } = await import('./compare.mjs');
@@ -241,7 +287,9 @@ export class Stage {
     return this.pair.run(names, o);
   }
   remember(line) {
+    if (this.net) return;
     const [verb] = line.split(/\s/), wait = /^shot\b.*\swait=(\S+)/.exec(line)?.[1];
+    if (/^(scene|load)$/.test(verb)) return;
     if (begins(line)) this.past = [];
     if (wait) this.past.push(`run ${wait}`); else if (!LOOKS.has(verb)) this.past.push(line);
   }
@@ -250,14 +298,21 @@ export class Stage {
     for (const l of list) if (l.startsWith('compare')) { const { Compare } = await import('./compare.mjs'); all.push(...await (this.pair ??= new Compare(this)).kinds(l)); } else all.push(kindOf(l));
     return all;
   }
-  async all(list) {
+  async all(given) {
     this.failed = false;
+    this.tray = [];
+    this.found.clear();
+    let steps;
+    try { steps = unroll(given); } catch (e) { this.say(`FAILED  ${e.message}`); return false; }
+    const list = steps.map((s) => s.line);
     if (list[0]?.startsWith('compare') || !this.sides.some((s) => s.born && s.server?.news().length)) this.tellVersion();
     const long = this.forecast.warn(await this.kinds(list), this.sides.length);
     if (long) this.say(`       ${long}`);
     await this.sides[0].page.bringToFront();
     for (const [i, l] of list.entries()) {
       if (l === 'close') { this.done = true; break; }
+      this.name = steps[i].name;
+      if (steps[i].first) this.tray = [];
       if (this.pair && !l.startsWith('compare')) { await this.pair.close(); this.pair = null; }
       const fail = (what, e) => {
         const where = /^(Type|Reference|Range|Syntax)Error/.test(e.name ?? '') || /^(Type|Reference|Range)Error/.test(e.message ?? '') ? placeIn(e.stack, this.sides[0].watch.where) : '', left = list.slice(i + 1).filter((x) => x !== 'close');
@@ -282,9 +337,12 @@ export class Stage {
   lend() { this.free?.(); this.free = null; }
   async regain() { if (this.own && !this.free) { const { slot } = await import('../slots.mjs'); this.free = await slot('browser'); } }
   async close() {
+    await this.net?.close();
     await this.pair?.close();
     if (this.own) await this.browser?.close().catch(() => {}); else for (const s of this.whole) await s.page?.close().catch(() => {});
     for (const s of this.whole) await s.server?.close();
+    if (this.dir) rmSync(this.dir, { recursive: true, force: true });
+    this.dir = null;
     this.lend();
   }
 }

@@ -25,6 +25,28 @@ export async function differ(page, made, drawn = true) {
   }, made.map(base64), drawn);
   return { ...r, png: r.png && Buffer.from(r.png, 'base64') };
 }
+/** One JPEG of many pictures in rows, each with its name above it. */
+export async function grid(page, items, cols, type = 'image/jpeg') {
+  const text = await page.evaluate(async (items, cols, type) => {
+    const made = await Promise.all(items.map(async ({ bytes, label }) => ({ label, i: await createImageBitmap(await (await fetch(`data:image/*;base64,${bytes}`)).blob()) }))), LINE = 24, GAP = 4;
+    const W = Math.min(Math.max(...made.map((m) => m.i.width)), Math.floor(Math.max(1920, Math.min(2880, cols * 640)) / cols)), high = made.map((m) => Math.round((m.i.height * W) / m.i.width)), rows = Array.from({ length: Math.ceil(made.length / cols) }, (_, r) => Math.max(...high.slice(r * cols, r * cols + cols)) + LINE + GAP);
+    const cv = new OffscreenCanvas(cols * (W + GAP) - GAP, rows.reduce((a, b) => a + b, 0)), c = cv.getContext('2d');
+    c.fillStyle = '#111';
+    c.fillRect(0, 0, cv.width, cv.height);
+    c.font = '15px sans-serif';
+    c.fillStyle = '#fff';
+    for (const [n, { i, label }] of made.entries()) {
+      const x = (n % cols) * (W + GAP), y = rows.slice(0, Math.floor(n / cols)).reduce((a, b) => a + b, 0);
+      c.fillText(label, x + 6, y + 17, W - 12);
+      c.drawImage(i, x, y + LINE, W, high[n]);
+    }
+    const bytes = new Uint8Array(await (await cv.convertToBlob({ type, quality: 0.9 })).arrayBuffer());
+    let text = '';
+    for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768));
+    return btoa(text);
+  }, items.map((x) => ({ label: x.label, bytes: base64(x.bytes) })), cols, type);
+  return Buffer.from(text, 'base64');
+}
 /** One JPEG with a row per place, the old picture left and the new one right. */
 export async function sheet(page, rows) {
   const text = await page.evaluate(async (rows) => {

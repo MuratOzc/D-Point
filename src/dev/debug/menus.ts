@@ -4,6 +4,7 @@ import { store, type Screen } from '../../play/store.ts';
 import { removeVehicle } from '../../battle/match/wrecks.ts';
 import { LOBBIES } from '../scenes.ts';
 import { type Opts, type Orders, need, num } from './args.ts';
+import { nameOf } from './names.ts';
 import type { Held } from './held.ts';
 
 const PAGES: Record<string, Screen> = { menu: 'menu', solo: 'solo', online: 'online', vehicles: 'hangar', loading: 'loading', settings: 'menu', host: 'online' };
@@ -54,9 +55,11 @@ export class Menus {
   private async click(text: string): Promise<object> {
     const e = this.find(text), pressed = (e.textContent || e.ariaLabel || '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 60);
     if (e.matches(':disabled')) throw new Error(`"${pressed}" is switched off`);
+    const others = [...document.querySelectorAll('#root :is(button, a, label, h1, h2)')].filter((x) => !e.contains(x) && x.checkVisibility()).map((x) => ({ x, at: x.getBoundingClientRect() }));
     e.click();
     await this.held.settle();
-    return { pressed };
+    const moved = others.filter(({ x }) => x.isConnected).map(({ x, at }) => { const r = x.getBoundingClientRect(); return { x, by: [Math.round(r.left - at.left), Math.round(r.top - at.top)] }; }).filter(({ by }) => Math.abs(by[0]!) + Math.abs(by[1]!) > 1);
+    return { pressed, ...(moved.length && { moved: `${moved.length} things, ${moved.slice(0, 3).map(({ x, by }) => `${nameOf(x)} by ${by.join()}`).join('; ')}` }) };
   }
 
   readonly orders: Orders = {

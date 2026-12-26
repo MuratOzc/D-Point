@@ -1,7 +1,8 @@
 import { DEG, Rng } from '../../core/math.ts';
-import type { Bloc, Climate, Era, MapId, VehicleId } from '../../core/types/ids.ts';
+import type { Bloc, Climate, Era, MapId, Team, VehicleId } from '../../core/types/ids.ts';
 import { BLOCS, blocsFor } from '../../content/blocs.ts';
-import { getDef, mayField } from '../../content/index.ts';
+import type { BotFill } from '../../core/types/lobby.ts';
+import { getDef, mayField, startsForward } from '../../content/index.ts';
 import { isMapId, mapInfo } from '../../world/maps/list.ts';
 import { store } from '../../play/store.ts';
 import { prime } from '../../view/prepare/programs.ts';
@@ -56,6 +57,7 @@ export class Scene {
     game.camera.position.set(0, 0, 0);
     game.camera.quaternion.identity();
     (window as { wholeFleet?: boolean }).wholeFleet = own > 1 || foes > 0;
+    for (const h of [game.hits, game.replay]) h.stop();
     this.held.park();
     this.held.clock.go();
     game.leave(false);
@@ -73,6 +75,26 @@ export class Scene {
     Object.assign(game.battle.stage!.sky, { time: 0, age: -1e9, bgTick: 0, bgDt: 0 });
     this.held.dice = new Rng(SEED);
     return { map: id, ...(o.seed !== undefined && { note: `seed=${o.seed} is ignored: every map has one fixed version` }), props: map.props.length, mapS: kept ? 'kept' : n1((built - t0) / 1000), loadS: n1((this.held.clock.wall() - t0) / 1000), ...(veh && { me: this.units.veh(veh, o) }) };
+  }
+  async join(o: { name: string; lobby: string | null; map: string; era: Era; bots: BotFill; veh: string | null; side: Team }): Promise<string> {
+    const { game } = this.held, id = (o.veh ?? (o.era === 'ww2' ? 'tiger1' : 'leopard2a7')) as VehicleId;
+    if (!isMapId(o.map)) throw new Error(`no map "${o.map}"`);
+    getDef(id);
+    game.picture.quality = QUALITY.low;
+    (window as { wholeFleet?: boolean }).wholeFleet = true;
+    store.set({ callsign: o.name });
+    this.held.online();
+    game.goOnline();
+    await game.lobby.whenOnline();
+    if (o.lobby) await game.joinLobby(o.lobby, o.side); else await game.createLobby({ name: 'Debug', era: o.era, max: 20, map: o.map, private: false, bots: o.bots });
+    const s = need(game.session, String(store.get().toast ?? 'the server let nobody in')), t0 = this.held.clock.wall(), mine = () => { const p = s.world.players.get(s.localPlayerId); return p && mayField(s.world, p.team, getDef(id)) ? id : s.world.era === 'ww2' ? 't34_85' : 't90m'; };
+    let err: string | null = null;
+    while (!game.vehicle) {
+      if (store.get().screen === 'deploy') err = game.spawn(mine(), { point: startsForward(getDef(id)) ? 0 : 'air', look: { foliage: 0, decal: null, paint: null } });
+      if (this.held.clock.wall() - t0 > 15_000) throw new Error(`no vehicle on the server: ${err ?? store.get().screen}`);
+      await new Promise((r) => { setTimeout(r, 300); });
+    }
+    return s.world.players.get(s.localPlayerId)!.name;
   }
   private sides(s: SoloSession, own: string, veh: VehicleId | undefined) {
     const { world: w } = s, { team } = w.players.get(s.localPlayerId)!, pair = BLOCS[w.era], other = team === 'blue' ? 'red' : 'blue';

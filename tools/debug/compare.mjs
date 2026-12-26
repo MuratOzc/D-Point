@@ -29,7 +29,7 @@ const PLACES = [...['low', 'high'].flatMap((q) => Object.entries(SCENES).map(([k
 function tidy() { const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms === 30000 ? 0 : ms, ...a); }
 
 /** The game's files as they were at a commit, in a folder of their own; of public/ only what is different now. */
-function checkout(commit) {
+export function checkout(commit) {
   const dir = mkdtempSync(join(tmpdir(), 'dpoint-old-')), env = { ...process.env, GIT_INDEX_FILE: join(dir, 'index') }, run = (args, input) => { const r = spawnSync('git', ['-C', root, ...args], { env, input, encoding: 'utf8', windowsHide: true, maxBuffer: 1e9 }); if (r.status) throw new Error(`git ${args[0]}: ${r.stderr.trim()}`); return r.stdout; };
   run(['read-tree', commit]);
   const list = [...run(['ls-files', 'src']).split('\n'), ...git('diff', '--name-only', '--diff-filter=MD', commit, '--', 'public').split('\n')].filter(Boolean);
