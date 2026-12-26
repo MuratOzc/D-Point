@@ -28,6 +28,7 @@ export class Picture {
     this.battle = battle;
     this.quality = qualityOf(store.get().settings.graphics);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, reverseDepthBuffer: true });
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     followTargets(this.renderer);
     const corner = this.renderer.getContext().getExtension('WEBGL_provoking_vertex') as { FIRST_VERTEX_CONVENTION_WEBGL: number; provokingVertexWEBGL(mode: number): void } | null;
     corner?.provokingVertexWEBGL(corner.FIRST_VERTEX_CONVENTION_WEBGL);

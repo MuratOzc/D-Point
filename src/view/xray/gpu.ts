@@ -6,6 +6,7 @@ const demands = new Map<object, [number, number]>();
 export function gpu(): THREE.WebGLRenderer {
   if (!shared) {
     shared = new THREE.WebGLRenderer({ antialias: false, alpha: true, depth: false, stencil: false, powerPreference: 'high-performance' });
+    shared.debug.checkShaderErrors = import.meta.env.DEV;
     shared.setPixelRatio(1);
     shared.setSize(4, 4, false);
     shared.autoClear = false;
