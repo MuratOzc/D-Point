@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Game } from '../../play/Game.ts';
 import type { Realm } from '../../play/input/keys.ts';
+import { touching } from '../../play/input/touching.ts';
 import { GraphicsForm } from './Graphics.tsx';
 import { ControllerPage } from './Controller.tsx';
 import { KeysPage } from './Keys.tsx';
@@ -19,7 +20,7 @@ export function Options({ game, kind, onBack }: { game: Game; kind: Realm; onBac
     <main className="split options">
       <div className="split-side">
         <Head title="Settings" onBack={onBack} />
-        <nav className="words">{TABS.map((t) => <button key={t} type="button" className={t === tab ? 'on' : ''} aria-pressed={t === tab} onMouseEnter={() => uiSound('hover')} onClick={() => go(t)}>{t}</button>)}</nav>
+        <nav className="words">{TABS.filter((t) => !touching.on || t !== 'Controls').map((t) => <button key={t} type="button" className={t === tab ? 'on' : ''} aria-pressed={t === tab} onMouseEnter={() => uiSound('hover')} onClick={() => go(t)}>{touching.on && t === 'Mouse' ? 'Aiming' : t}</button>)}</nav>
       </div>
       <div className="split-main" key={tab}>
         {tab === 'Graphics' && <GraphicsForm game={game} />}

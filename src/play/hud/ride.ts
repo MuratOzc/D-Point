@@ -7,7 +7,7 @@ import type { Pen } from './pen.ts';
 
 export function drawRide(p: Pen, r: RideWords): void {
   const ways = hintBits(`[${either('Right mouse', 'LT')}] Previous [${either('Left mouse', 'RT')}] Next`), leave = hintBits(`[${either('Space', 'A')}] Deploy`);
-  const { k, w, h } = p, x = w / 2, pad = 12 * k, apart = 22 * k, low = h - 26 * k, y = low - 10.5 * k, keys = lineWidth(p, ways), back = lineWidth(p, leave), room = p.width('Ready in 5', 17), wide = pad * 2 + keys + (r.backS === null ? 0 : apart * 2 + back + room);
+  const { k, w, h } = p, x = w / 2, pad = 12 * k, apart = 22 * k, low = h - (touching.on ? 48 : 26) * k, y = low - 10.5 * k, keys = lineWidth(p, ways), back = lineWidth(p, leave), room = p.width('Ready in 5', 17), wide = pad * 2 + keys + (r.backS === null ? 0 : apart * 2 + back + room);
   p.text(r.name, x, low - 68 * k, 32, teamColor(r.team), 0, 'head', 3.6);
   p.text(r.vehicle, x, low - 45 * k, 18, C.paper, 0);
   if (touching.on) return;

@@ -42,7 +42,7 @@ test('a thumb at the edge reaches everything that a fight needs', () => {
 
 function hands() {
   const log: string[] = [], tilt = [0, 0], port: Port = {
-    press: (a) => { log.push(`+${a}`); }, release: (a) => { log.push(`-${a}`); }, aim: (x, y) => { log.push(`aim ${x} ${y}`); },
+    press: (a) => { log.push(`+${a}`); }, release: (a) => { log.push(`-${a}`); }, aim: (x, y) => { log.push(`aim ${x} ${y}`); }, look: (on) => { log.push(on ? 'look' : 'ahead'); },
     tilt: (r, u) => { tilt[0] = r; tilt[1] = u; }, power: (s) => { log.push(`power ${s.toFixed(2)}`); }, chart: (_x, _y, up) => { log.push(up ? 'picked' : 'pointed'); },
   };
   return { fingers: new Fingers(port), log, tilt };
@@ -66,6 +66,18 @@ test('driving, aiming and firing go on at the same time, each with its own finge
   assert.deepEqual(tilt, [0, 1]);
   fingers.end(1, true);
   assert.deepEqual([tilt, fingers.stick], [[0, 0], null], 'a finger the system takes away stops the tank too');
+});
+
+test('a second finger on the picture looks around while the first one rests', () => {
+  const { fingers, log } = hands();
+  fingers.layout = layoutOf(SCREENS.iphone!, 'tank', MOST.tank!);
+  fingers.start(1, 520, 120, 0);
+  fingers.start(2, 440, 100, 10);
+  fingers.move(1, 530, 120, 20);
+  fingers.move(2, 445, 100, 20);
+  fingers.end(2);
+  fingers.move(1, 532, 120, 30);
+  assert.deepEqual(log, ['look', 'aim 5 0', 'ahead', 'aim 2 0']);
 });
 
 test('the stick stands where the thumb lands, follows it and forgives a crooked push', () => {

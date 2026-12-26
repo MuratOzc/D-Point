@@ -34,7 +34,7 @@ export class TouchScreen implements SmallScreen {
     const u = unitOf(a), map = mapBox(a), beside = map.x + map.w + 90 * u, low = a.h - a.bottom;
     return {
       kills: a.w - a.right - 60, chat: { x: beside, y: a.top + 116 * u }, loss: { x: beside, top: a.top + 64, wide: 190 * u },
-      sites: { side: map.x + map.w + 64 * u, top: map.y + map.h + 58 * u }, floor: a.top + 142, hint: low - (a.h > 500 ? 150 : 104) * u,
+      sites: { side: map.x + map.w + 64 * u, top: map.y + map.h + 58 * u }, floor: a.top + 142, hint: a.top + 92,
     };
   }
 
@@ -68,6 +68,7 @@ export class TouchScreen implements SmallScreen {
     if (slot && b.place === 'round') return { ...faceOf(slot), progress: undefined, clock: undefined };
     if (slot) return faceOf(slot);
     if (b.id === 'leave') return { text: word, alarm: true, ...(this.controls.leaving() > 0 && { progress: this.controls.leaving() }) };
+    if (b.id === 'deploy' && f.ride?.backS) return { text: `Ready in ${f.ride.backS}` };
     if (word) return { text: word, on: (b.id === 'lock' && !!v?.lock) || b.id === 'call', lit: b.id !== 'call' || !told.cursor.why };
     if (b.id === 'mg') { const i = def!.weapons.findIndex((w, n) => w.kind === 'mg' && n !== v!.activeWeapon); return { art: gunArt(def!.weapons[Math.max(0, i)]) }; }
     if (b.id === 'range') return { text: (def as GroundDef).optics.lrf ? 'Laser' : 'Range' };

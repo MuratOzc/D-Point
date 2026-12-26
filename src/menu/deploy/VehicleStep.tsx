@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import type { Climate, VehicleId } from '../../core/types/ids.ts';
 import type { PlayerState, WorldState } from '../../core/types/state.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
@@ -8,6 +8,7 @@ import { needsStores, spawnCost } from '../../battle/match/index.ts';
 import { REWARD } from '../../battle/match/consts.ts';
 import { freeRoam, waitingPays } from '../../battle/match/size.ts';
 import { keyLabel } from '../../play/input/keys.ts';
+import { touching } from '../../play/input/touching.ts';
 import { useArrows } from '../arrows.ts';
 import { uiSound } from '../parts.tsx';
 import { Silhouette } from '../Silhouette.tsx';
@@ -21,6 +22,7 @@ const killsFor = (points: number, list: VehicleDef[]) => {
 export function VehicleStep({ me, world, climate, id, nuke, onPick, onNuke, onPeek }: { me: PlayerState; world: WorldState; climate: Climate; id: VehicleId; nuke: boolean; onPick: (id: VehicleId) => void; onNuke: () => void; onPeek: (id: VehicleId | null) => void }) {
   const box = useRef<HTMLDivElement>(null), list = inOrder(enlisted(world, me.team), !world.blocs), sp = Math.floor(me.sp), carrier = getDef(nukeCarrier(world, me.team)), roam = freeRoam(world), strike = me.nukeReady && !me.nukeUsed, air = list.filter((d) => d.kind === 'air');
   useArrows(box);
+  useEffect(() => { if (touching.on) box.current?.querySelector('.on')?.scrollIntoView({ block: 'center' }); }, []);
   const row = (d: VehicleDef, i: number, all: VehicleDef[]) => {
     const cost = d.kind === 'air' ? leastCost(d, me) : d.cost, left = Math.ceil(cost - sp), on = !nuke && d.id === id, kills = killsFor(left, list);
     return (

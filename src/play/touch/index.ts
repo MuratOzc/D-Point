@@ -1,10 +1,12 @@
 import './touch.css';
+import './menus.css';
 import type { Game } from '../Game.ts';
 import type { ActionId } from '../input/keys.ts';
 import { codeFor } from '../input/touching.ts';
 import { store } from '../store.ts';
 import { Fingers, type Port } from './fingers.ts';
 import type { Area, Deed } from './layout.ts';
+import { watchPinch } from './pinch.ts';
 import { TouchScreen } from './screen.ts';
 
 const BAIL_S = 1.5, SLOW_GAIN = 1.25, FAST_GAIN = 2.6, FAST_PX_MS = 1.4;
@@ -32,6 +34,8 @@ export class Touch implements Port {
     for (const t of ['pointerup', 'pointercancel'] as const) pad.addEventListener(t, (e) => { this.fingers.end(e.pointerId, t === 'pointercancel'); if (t === 'pointerup') this.fill(); }, o);
     for (const t of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'contextmenu']) pad.addEventListener(t, (e) => e.preventDefault(), { ...o, passive: false });
     addEventListener('resize', () => { this.edges = null; }, o);
+    addEventListener('click', () => this.fill(), { ...o, once: true });
+    watchPinch(this.off.signal);
     this.off.signal.addEventListener('abort', store.subscribe(() => this.follow()));
     this.screen = new TouchScreen(this.fingers, { area: () => this.area(), power: () => this.throttle(), leaving: () => (this.leaveFrom ? Math.min(1, (performance.now() - this.leaveFrom) / 1000 / BAIL_S) : 0) });
     game.hudOverlay.small = this.screen;
@@ -104,6 +108,7 @@ export class Touch implements Port {
     input.dx += dx * gain;
     input.dy += dy * gain;
   }
+  look(on: boolean) { const { held } = this.game.input; if (on) held.add(codeFor('freeLook')); else held.delete(codeFor('freeLook')); }
   tilt(right: number, up: number) {
     const { input, battle, station } = this.game, air = battle.vehicle && input.realm === 'air';
     for (const [id, t] of [[air ? 'rollRight' : 'right', right], [air ? 'rollLeft' : 'left', -right], [air ? 'powerUp' : 'forward', up], [air ? 'powerDown' : 'back', -up]] as const) input.tilts.set(codeFor(id), Math.max(0, t));

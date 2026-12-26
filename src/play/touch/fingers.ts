@@ -5,11 +5,12 @@ export interface Port {
   press(act: Deed): void;
   release(act: Deed): void;
   aim(dx: number, dy: number, ms: number): void;
+  look(on: boolean): void;
   tilt(right: number, up: number): void;
   power(share: number): void;
   chart(x: number, y: number, lifted: boolean): void;
 }
-type Role = { what: 'stick' } | { what: 'aim' } | { what: 'slider' } | { what: 'chart' } | { what: 'button'; button: Button };
+type Role = { what: 'stick' } | { what: 'aim' } | { what: 'look' } | { what: 'slider' } | { what: 'chart' } | { what: 'button'; button: Button };
 interface Finger { role: Role; x: number; y: number; at: number; }
 
 const DEAD = 0.2, FULL = 0.72, TOP = 1.1, IDLE_SHARE = 0.05;
@@ -37,13 +38,14 @@ export class Fingers {
     if (l.hand === 'map' || l.hand === 'strike') return { what: 'chart' };
     if (l.slider && inside(l.slider, x, y, 10)) return { what: 'slider' };
     if (l.stick && inside(l.stick.zone, x, y)) return this.busy('stick') ? null : { what: 'stick' };
-    return { what: 'aim' };
+    return this.busy('look') ? null : { what: this.busy('aim') ? 'look' : 'aim' };
   }
   start(id: number, x: number, y: number, at: number) {
     const l = this.layout, role = l && this.roleAt(l, x, y);
     if (!l || !role) return;
     this.down.set(id, { role, x, y, at });
     if (role.what === 'button') { this.pressed.add(role.button.id); this.port.press(role.button.act); }
+    if (role.what === 'look') this.port.look(true);
     if (role.what === 'stick') this.stick = { x, y, dx: 0, dy: 0 };
     if (role.what === 'slider') this.port.power(powerAt(l.slider!, y));
     if (role.what === 'chart') this.port.chart(x, y, false);
@@ -53,7 +55,7 @@ export class Fingers {
     if (!f || !l) return;
     const { role } = f, dx = x - f.x, dy = y - f.y, ms = Math.max(1, at - f.at);
     f.x = x; f.y = y; f.at = at;
-    if (role.what === 'aim' || (role.what === 'button' && role.button.aims)) this.port.aim(dx, dy, ms);
+    if (role.what === 'look' || (!this.busy('look') && (role.what === 'aim' || (role.what === 'button' && role.button.aims)))) this.port.aim(dx, dy, ms);
     if (role.what === 'slider' && l.slider) this.port.power(powerAt(l.slider, y));
     if (role.what === 'chart') this.port.chart(x, y, false);
     if (role.what === 'stick' && this.stick && l.stick) this.pull(this.stick, x, y, l.stick.r);
@@ -71,6 +73,7 @@ export class Fingers {
     this.down.delete(id);
     const { role } = f;
     if (role.what === 'chart' && !lost) this.port.chart(f.x, f.y, true);
+    if (role.what === 'look') this.port.look(false);
     if (role.what === 'stick') { this.stick = null; this.port.tilt(0, 0); }
     if (role.what !== 'button') return;
     const { act, id: name } = role.button, others = [...this.down.values()].flatMap((o) => (o.role.what === 'button' ? [o.role.button] : []));

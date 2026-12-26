@@ -90,6 +90,18 @@ Hold LB (L1) for the second meaning:
 
 After a loss, **Ride along** (R) in the deploy menu shows the battle from behind a teammate until you return: left and right mouse for the next and the previous one, Space to go back and deploy. On a controller: X in the deploy menu, then RT, LT and A.
 
+### On a phone or tablet
+
+Hold it sideways. The buttons appear by themselves at the first touch, and only those you need at the moment.
+
+- **Tank**: put the left thumb down to drive, drag with the right one to aim. Fire with the large button, or with the small one on the left while you aim.
+- **Plane**: drag to aim, the slider on the left is the throttle.
+- **Helicopter**: the left thumb climbs, sinks and slides, drag to aim.
+- A second finger on the picture looks around. Tap the small map for the large one and for artillery.
+- On an iPhone, add the page to the home screen to get the full screen.
+
+The graphics are not yet made for the memory of phones: many cannot load a map.
+
 ## Run it yourself
 
 You need [Node.js](https://nodejs.org) 22, version 22.18 or later.

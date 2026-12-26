@@ -29,6 +29,7 @@ import { Stamp, drawStruck } from './stamp.ts';
 import { StatusPanel } from './status.ts';
 import { Threats, drawThreats, lookDial } from './threats.ts';
 import { VerdictSign } from './verdict.ts';
+import { lastStand } from '../../battle/match/consts.ts';
 import { store } from '../store.ts';
 
 export type { HudFrame, ScreenPoint, ViewMode } from './frame.ts';
@@ -128,7 +129,7 @@ export class HudOverlay {
       if (home && !away) drawLanding(p, home, v.service ?? null, floor);
       else if (v.service && (ground || v.service.left > 0) && f.view === 'chase') drawService(p, v.service, 'Taking on ammunition and repairing', floor);
       if (!store.get().scoreboard && !small) drawMinimap(p, f, fd, this.sky);
-      this.hint.draw(p, this.chatOpen || store.get().scoreboard ? null : hint, small ? 'middle' : 26 * p.k, room?.hint ?? f.height - 224 * p.k, f.dt);
+      this.hint.draw(p, this.chatOpen || store.get().scoreboard || (small && (this.stamp.busy || lastStand(f.session.world))) ? null : hint, small ? 'middle' : 26 * p.k, room?.hint ?? f.height - 224 * p.k, f.dt);
     }
     this.losses.draw(p, f, room?.loss);
     drawStruck(p, f, fd);

@@ -21,6 +21,7 @@ import { Bushes, Coats, Pictures } from '../garage/Look.tsx';
 import { Btn, copyText, uiSound, useEscape, useStore, useTick } from '../parts.tsx';
 import { codeLabel } from '../../play/input/keys.ts';
 import { either } from '../../play/input/pad/layout.ts';
+import { onPhone, touching } from '../../play/input/touching.ts';
 import { Callouts } from './Callouts.tsx';
 import { CARD, Cards, type Card } from './Cards.tsx';
 import type { Box } from './corners.ts';
@@ -38,6 +39,10 @@ const opened = { battle: '', cards: new Set<string>() };
 const favourite = { last: {} as Partial<Record<Era | Bloc, VehicleId>>, ground: 1 as number, air: 'air' as 'air' | 'runway' };
 const SIDE = 33.4, FOOT = 11.5, GAP = CARD.inset, EDIT = 31, MAP = 57.8, TAKE = 28, BAND = CARD.h + GAP * 1.3;
 const inRem = () => { const rem = parseFloat(getComputedStyle(document.documentElement).fontSize); return { rem, w: innerWidth / rem, h: innerHeight / rem }; };
+function phoneFrame() {
+  const size = (s: string, side: 'offsetWidth' | 'offsetHeight') => document.querySelector<HTMLElement>(`.deploy ${s}`)?.[side] ?? 0, cards = size('.cards', 'offsetHeight'), left = (size('.editor', 'offsetWidth') || size('.garage', 'offsetWidth')) + 12;
+  return { left: left / innerWidth, right: 0.99, top: 0.03, bottom: 0.98 - (size('.launch', 'offsetHeight') + cards) / innerHeight };
+}
 const stageBox = (): Box => { const { rem } = inRem(); return { x: SIDE * rem, y: 0, w: innerWidth - SIDE * rem, h: innerHeight - FOOT * rem }; };
 
 function Invite({ link }: { link: string }) {
@@ -89,6 +94,7 @@ function Desk({ game }: { game: Game }) {
   useLayoutEffect(() => { muster.onTap = step === 'vehicle' ? null : back; return () => { muster.onTap = null; }; }, [muster, step]);
   useLayoutEffect(() => {
     const place = () => {
+      if (onPhone()) { Object.assign(muster.frame, phoneFrame()); return; }
       const { w, h } = inRem(), low = h - FOOT, beside = editing || step === 'team' ? EDIT : taking ? TAKE : step === 'spawn' && w - SIDE - MAP > 24 ? MAP : 0, band = beside ? 2 : BAND;
       Object.assign(muster.frame, { left: (SIDE + (beside ? GAP + beside + 1 : 1)) / w, right: 1 - 1 / w, top: band / h, bottom: (low - band) / h });
     };
@@ -171,7 +177,7 @@ function Desk({ game }: { game: Game }) {
                 <div className="spawn-words">
                   {sites.length > 0 ? <ul>{sites.map((z) => <li key={z.id}><i className={w.zones.find((q) => q.id === z.id)?.owner ?? 'none'}>{z.id}</i><span>{session.map.zones.find((q) => q.id === z.id)?.label}</span><b>{metres(z.m)}</b></li>)}</ul> : <p>{point === 'runway' ? 'You take off yourself. It costs less.' : 'You start in the air, at speed.'}</p>}
                   {foes.length > 0 && <p className="warn">Enemy seen {metres(Math.min(...foes))} from here.</p>}
-                  <p className="note">{`${pad ? 'Choose' : 'Click'} a ${aloft ? 'start' : 'spawn'} on the map.`}{feeds.notes.some((n) => n.foe) && ' The marks show where your team has seen the enemy.'}</p>
+                  <p className="note">{`${touching.on ? 'Tap' : pad ? 'Choose' : 'Click'} a ${aloft ? 'start' : 'spawn'} on the map.`}{feeds.notes.some((n) => n.foe) && ' The marks show where your team has seen the enemy.'}</p>
                 </div>
                 <DeployMap game={game} session={session} team={me.team} air={aloft} point={point} blocked={(p) => (wait > 0 ? null : spawnError(w, session.map, me.id, def.id, { ...opts, point: p }))} onPoint={(p) => { setError(null); setSpot(p); }} />
               </>
@@ -183,7 +189,7 @@ function Desk({ game }: { game: Game }) {
       <footer className="launch">
         <div onMouseEnter={() => setPeek(def.id)} onMouseLeave={() => setPeek(null)}><h2>{nuke ? 'Nuclear strike' : def.name}</h2><p>{cost ? `${cost} of your ${Math.floor(me.sp)} points` : 'Free'}</p></div>
         {fresh && (session as NetSession).offers && <Btn kind="line" onClick={() => { setStep('vehicle'); setFresh(false); }}>Take over a bot's vehicle</Btn>}
-        {game.life.died && <Btn kind="line" disabled={!game.life.canRide} onClick={() => game.rideAlong()}><kbd>{either(codeLabel('KeyR'), 'X')}</kbd> Ride along</Btn>}
+        {game.life.died && <Btn kind="line" disabled={!game.life.canRide} onClick={() => game.rideAlong()}>{!touching.on && <kbd>{either(codeLabel('KeyR'), 'X')}</kbd>} Ride along</Btn>}
         <div className="launch-go"><button type="button" className={`go ${wait > 0 ? 'wait' : ''}`} disabled={blocked} onMouseEnter={() => uiSound('hover')} onClick={deploy}>{wait > 0 ? `Ready in ${Math.ceil(wait)}` : 'Deploy'}{pad && !blocked && <kbd>{either('', 'Y')}</kbd>}</button><p role="status">{wait > 0 ? '' : reason ?? ''}</p></div>
       </footer>
     </main>

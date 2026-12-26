@@ -34,7 +34,7 @@ export function GraphicsForm({ game }: { game: Game }) {
         <Choice label="Quality" value={g.preset} options={g.preset === 'custom' ? [...PRESETS, OWN] : PRESETS} onChange={(v) => { if (v !== 'custom') game.setPreset(v); }} />
         <Slider label="Field of view" value={s.fov} min={50} max={90} step={1} show={(v) => `${v}°`} onChange={(v) => set({ fov: v })} />
         {tune('Brightness', 'brightness')}
-        <Toggle label="Full screen" value={s.fullScreen} onChange={(v) => set({ fullScreen: v })} />
+        {document.fullscreenEnabled && <Toggle label="Full screen" value={s.fullScreen} onChange={(v) => set({ fullScreen: v })} />}
         <Toggle label="Show frame rate" value={s.showFps} onChange={(v) => set({ showFps: v })} />
         <button type="button" className="btn btn-line more" aria-expanded={all} onClick={() => { uiSound('tab'); setAll(!all); }}>{all ? 'Fewer options' : 'More options'}</button>
       </div>

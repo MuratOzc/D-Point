@@ -6,6 +6,7 @@ import type { Game } from '../../play/Game.ts';
 import { drawMapBase, drawMapCalls, drawMapName, drawMapSites, drawMapUnits, toMapX, toMapY, type MapView } from '../../play/hud/map/mapDraw.ts';
 import { drawGrid } from '../../play/hud/map/mapImage.ts';
 import { sheetMargin } from '../../play/hud/panels.ts';
+import { onPhone } from '../../play/input/touching.ts';
 import { Pen } from '../../play/hud/pen.ts';
 import { uiSound } from '../parts.tsx';
 
@@ -28,7 +29,7 @@ export function MapSheet({ game, session, team, children }: { game: Game; sessio
       const dpr = Math.min(devicePixelRatio, 2), px = Math.round(size * dpr);
       if (c.width !== px) c.width = c.height = px;
       p.begin(1600, 900, dpr);
-      p.k = size / 640;
+      p.k = size / (onPhone() ? 420 : 640);
       p.rect(0, 0, size, size, '#d9d0b7');
       p.c.save();
       p.c.beginPath();
