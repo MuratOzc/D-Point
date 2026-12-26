@@ -84,7 +84,7 @@ The maps and the vehicles are made ahead of time and sent as finished files. The
 | `tools` | Helpers for development, tests and pictures |
 | `tests` | The tests |
 
-GitHub checks every pull request: commit messages, types, the build and the quick tests, spread over four machines by the times in `tests/times.json`. The long tests run by hand, there under Actions, Checks, or here.
+GitHub checks every pull request: commit messages, types, the build and the quick tests, spread over four machines by the times in `tests/times.json`. The long tests are started by hand before a release: on GitHub under Actions > Checks > Run workflow, or here with `npm run test:long`.
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org), for example `fix(battle): stop tanks sliding on ice`. A hook checks them.
 Changes come in as pull requests. The form asks what changes, whether players will notice it, and how it was checked.
