@@ -22,6 +22,7 @@ export interface GroundSpec {
   k: number;
   c: number;
   cg: number;
+  lean: number;
   ix: number;
   iz: number;
   halfW: number;
@@ -47,16 +48,16 @@ export function groundSpec(def: GroundDef): GroundSpec {
     for (const end of [1, -1]) contacts.push({ x: (side * r.gauge) / 2, y: Math.min(0.75, (nose - half) * 0.55 + 0.1), z: end * nose, main: false });
   }
   const main = contacts.filter((p) => p.main);
-  const w = 2 * Math.PI * (def.wheeled ? 1.45 : modern ? 1.35 : 1.2), zeta = modern ? 0.42 : 0.3;
+  const w = 2 * Math.PI * (def.wheeled ? 1.45 : modern ? 1.35 : 1.2), zeta = def.glides ? 0.75 : modern ? 0.42 : 0.3;
   const cg = clamp(def.dims[1] * 0.4, 0.8, 1.3), h2 = (def.dims[1] * 0.6) ** 2;
   const spec: GroundSpec = {
     mass, power, fwd, rev,
-    shiftS: modern ? 0.28 : def.neutralSteer ? 0.45 : 0.65, shiftTorque: modern ? 0.45 : 0,
-    launch: clamp(0.85 + hpT * 0.058, 1.1, 2.5), brake: def.skis ? 1.3 : def.airscrew ? 4 : def.wheeled ? 6.5 : modern ? 5.8 : 4.6,
-    lateral: def.wheeled ? 4.6 : 3.9, turnLoss: def.neutralSteer || def.wheeled ? 1.2 : 1.55, minRadius: Math.max(7, r.contactLength * 2),
+    shiftS: def.glides ? 0.06 : modern ? 0.28 : def.neutralSteer ? 0.45 : 0.65, shiftTorque: def.glides ? 0.95 : modern ? 0.45 : 0,
+    launch: def.glides ? 8 : clamp(0.85 + hpT * 0.058, 1.1, 2.5), brake: def.glides ? 9 : def.skis ? 1.3 : def.airscrew ? 4 : def.wheeled ? 6.5 : modern ? 5.8 : 4.6,
+    lateral: def.glides ? 8 : def.wheeled ? 4.6 : 3.9, turnLoss: def.glides ? 0.15 : def.neutralSteer || def.wheeled ? 1.2 : 1.55, minRadius: Math.max(7, r.contactLength * 2),
     contacts, sumZ2: main.reduce((s, p) => s + p.z * p.z, 0), sumX2: main.reduce((s, p) => s + p.x * p.x, 0),
     sag: G / (w * w), jounce: G / (w * w) + 0.2, k: (w * w) / main.length, c: (2 * zeta * w) / main.length,
-    cg, ix: ((def.dims[2] * 0.85) ** 2 + h2) / 12 + cg * cg, iz: ((def.dims[0] * 0.95) ** 2 + h2) / 12 + cg * cg,
+    cg, lean: def.glides ? 0.3 : 1.15, ix: ((def.dims[2] * 0.85) ** 2 + h2) / 12 + cg * cg, iz: ((def.dims[0] * 0.95) ** 2 + h2) / 12 + cg * cg,
     halfW: def.dims[0] / 2, halfL: def.dims[2] / 2, deck: Math.max(0.9, def.turret.pivot[1]),
   };
   cache.set(def, spec);
@@ -79,5 +80,7 @@ const SURFACES: Record<SurfaceKind, Surface> = {
   glass: { roll: 0.024, rollV: 0.0006, grip: 0.7, turn: 1 },
   water: { roll: 0.1, rollV: 0.008, grip: 0.52, turn: 0.65 },
 };
+const AFLOAT: Surface = { roll: 0.02, rollV: 0.0004, grip: 1.15, turn: 1 };
+export const surfaceUnder = (def: GroundDef, kind: SurfaceKind): Surface => (def.glides ? AFLOAT : surfaceOf(kind));
 export const surfaceOf = (kind: SurfaceKind): Surface => SURFACES[kind] ?? SURFACES.grass;
 export const turnRate = (def: GroundDef): number => def.hullTraverseDegS * DEG;

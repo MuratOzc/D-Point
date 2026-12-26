@@ -16,7 +16,7 @@ import { trackLoop } from '../../src/view/vehicles/stand.ts';
 import { setEraSpent } from '../../src/battle/damage/index.ts';
 import { groundSpec } from '../../src/battle/ground/spec.ts';
 
-const WW2 = GROUND_IDS.ww2.filter((id) => !isSled(getDef(id))), ALL = [...WW2, ...GROUND_IDS.modern];
+const WW2 = GROUND_IDS.ww2.filter((id) => !isSled(getDef(id)) && !getGround(id).glides), ALL = [...WW2, ...GROUND_IDS.modern];
 const tris = (p: PartGeo | undefined) => [...(p?.values() ?? [])].reduce((s, g) => s + (g.index ? g.index.count : g.getAttribute('position').count) / 3, 0);
 const stateOf = (def: GroundDef) => ({
   id: 1, defId: def.id, alive: true, pos: new THREE.Vector3(), quat: new THREE.Quaternion(), vel: new THREE.Vector3(), stick: new THREE.Vector3(), turretYaw: 0, gunPitch: 0, trackL: 0, trackR: 0, throttle: 0, gearDown: true,
@@ -34,6 +34,11 @@ for (const id of WW2) test(`${id}: a full near shape stays within budget and nam
     const surf = geo.getAttribute('surf');
     for (let i = 0; surf && i < surf.count; i++) { const v = surf.getX(i), k = Math.round(v); assert.ok(k >= 0 && k < 24 && Math.abs(v - k) < 0.45, `surface ${v}`); }
   }
+});
+
+test('the toilet stays within its own budget', () => {
+  const m = getModel('toilet'), sum = [...m.groups.values()].reduce((s, g) => s + tris(g), 0) + m.nodes!.reduce((s, n) => s + tris(n.parts), 0);
+  assert.ok(sum < 160000, `${sum} triangles`);
 });
 
 test('the teeth of every sprocket fit the pitch of its track', () => {

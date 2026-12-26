@@ -35,6 +35,7 @@ import { drawScreens, popSmoke, setView } from './screens.ts';
 import { shockArrival } from '../../battle/explosions.ts';
 import { Sprites } from './sprites.ts';
 import { weathered, type FxStage } from './stage.ts';
+import { bigFlush } from './toilet.ts';
 import { VehicleFx } from './vehicles.ts';
 import { broken, splash } from './wreckage.ts';
 
@@ -204,6 +205,7 @@ export class FxSystem {
       scrap(s, x, y, z, 26, 16, 0.55, vx * 0.8, vy * 0.8, vz * 0.8, 0.9);
       return;
     }
+    if (def.glides) { bigFlush(s, x, y, z); return; }
     if (def.airscrew) { PlywoodFire.burst(s, v, x, y, z); return; }
     const top = def.turret.pivot[1];
     if (e.cause === 'ammo') {

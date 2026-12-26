@@ -40,6 +40,7 @@ export function scatter(axis: V3, cone: number, rng: Rng): V3 {
 export class Job {
   readonly v: VehicleState;
   readonly def: VehicleDef;
+  heavy = false;
   readonly c: Compiled;
   readonly scene = scene;
   readonly shell: ShellDef;
@@ -99,6 +100,7 @@ export class Job {
     if (!p.external) this.inner = true;
     const before = st.hp, key = p.kind === 'crew' ? p.index : p.index + 1000;
     let hp = Math.max(0, before - dmg);
+    if (p.kind === 'crew' && this.def.kind === 'ground' && this.def.glides && !this.heavy) hp = Math.max(hp, (this.parts.get(key)?.before ?? before) - 0.25);
     if (hp < st.max * (p.kind === 'crew' ? 0.12 : 0.03)) hp = 0;
     st.hp = hp;
     const rec = this.parts.get(key);

@@ -11,7 +11,7 @@ import { hitProps } from './collide.ts';
 import { hitVehicles, type Rammed } from './ram.ts';
 import { footing, rise } from './footing.ts';
 import { LUG, driveForce, driver } from './powertrain.ts';
-import { groundSpec, surfaceOf, turnRate, type GroundSpec, type Surface } from './spec.ts';
+import { groundSpec, surfaceUnder, turnRate, type GroundSpec, type Surface } from './spec.ts';
 import { groundMem, type GroundMem } from './state.ts';
 import { aimTurret } from './turret.ts';
 
@@ -142,7 +142,7 @@ function substep(v: VehicleState, def: GroundDef, spec: GroundSpec, m: GroundMem
   v.pos.addScaledVector(v.vel, h);
   if (deep > 0.3) v.pos.y += (deep - 0.3) * Math.min(1, 14 * h);
 
-  const lean = 1.15 * spec.cg * stand;
+  const lean = spec.lean * spec.cg * stand;
   mx += lean * (-G * F.y - m.accF);
   mz -= 0.7 * lean * (-G * L.y - m.accL);
   w.x += (mx / spec.ix) * h;
@@ -203,7 +203,7 @@ function roll(v: VehicleState, def: GroundDef, spec: GroundSpec, m: GroundMem, i
   m.taut = Math.max(0, m.taut - dt);
   heaps = footing(v, spec.halfL, map, destroyed);
   if (Number.isNaN(m.comp[0])) settle(v, spec, m, map);
-  const kind = map.surface(v.pos.x, v.pos.z, v.pos.y), surf = def.skis ? underSkis(kind) : surfaceOf(kind);
+  const kind = map.surface(v.pos.x, v.pos.z, v.pos.y), surf = def.skis ? underSkis(kind) : surfaceUnder(def, kind);
   const steps = Math.max(1, Math.ceil(dt * 120 - 1e-6)), h = dt / steps;
   let landing = 0;
   for (let i = 0; i < steps; i++) landing = Math.max(landing, substep(v, def, spec, m, input, fit, map, surf, h));

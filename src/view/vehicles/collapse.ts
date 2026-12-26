@@ -10,6 +10,7 @@ const _p = new THREE.Vector3(), _s1 = new THREE.Vector3(), _y = new THREE.Vector
 export class Collapse {
   slump: Slump | null = null;
   private readonly toss = { v: new THREE.Vector3(), w: new THREE.Vector3(), active: false };
+  private down = false;
   private readonly hull: THREE.Object3D;
   private readonly turret: THREE.Object3D;
   private readonly gun: THREE.Object3D;
@@ -43,26 +44,30 @@ export class Collapse {
     this.turret.rotation.z += this.toss.w.z * dt;
     this.turret.getWorldPosition(_p);
     const soil = height?.(_p.x, _p.z) ?? s.pos.y, ground = soil + this.lying(def);
+    if (def.glides && this.down) { const k = 1 - Math.exp(-7 * dt), r = this.turret.rotation; r.x += (-1.5 - r.x) * k; r.y += (0.3 - r.y) * k; r.z += (0.12 - r.z) * k; }
     if (_p.y < ground && this.toss.v.y < 0) {
+      if (def.glides && !this.down) { this.down = true; this.turret.rotation.x = wrapPi(this.turret.rotation.x); this.turret.rotation.y = wrapPi(this.turret.rotation.y); this.turret.rotation.z = wrapPi(this.turret.rotation.z); }
       this.turret.position.y += ground - _p.y;
       this.toss.v.multiplyScalar(0.3);
       this.toss.v.y *= -0.6;
       this.toss.w.multiplyScalar(0.35);
       if (this.toss.v.length() < 0.6) {
         this.toss.active = false;
-        this.turret.rotation.x = Math.round(wrapPi(this.turret.rotation.x) / Math.PI) * Math.PI + 0.18;
-        this.turret.rotation.z = 0.12;
+        if (!def.glides) this.turret.rotation.x = Math.round(wrapPi(this.turret.rotation.x) / Math.PI) * Math.PI + 0.18;
+        if (!def.glides) this.turret.rotation.z = 0.12;
         this.turret.getWorldPosition(_p);
         this.turret.position.y += soil + this.lying(def) - _p.y;
       }
     }
   }
   private lying(def: GroundDef) {
+    if (def.glides) return 1.1;
     const roof = Math.max(0.35, ...def.plates.flatMap((p) => (p.group === 'turret' ? p.verts.map((v) => v[1]) : []))), e = this.turret.matrixWorld.elements;
     return THREE.MathUtils.lerp(roof, 0.35, (e[5] + 1) / 2);
   }
   reset() {
     this.slump = null;
+    this.down = false;
     this.toss.active = false;
   }
 }

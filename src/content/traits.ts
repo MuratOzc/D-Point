@@ -143,6 +143,10 @@ export const GROUND_TRAITS: Record<GroundId, GroundTraits> = {
     livery: 'american', muzzleBrake: true, burst: burst(3.05, 4, 0.38, 1.25, 0.03, -0.02, 0.9, 0.15), exhaust: [[0, 1.18, -3.25]], fuel: 'petrol', engine: 'vee',
     voice: { motor: { ...PETROL, pitch: 1.05, top: 2500 }, run: 'steel', turret: 'turret_hydraulic' }, gunLoop: null, flanker: false, decal: [at('turret', 2.1, -0.75, 0.8)],
   },
+  toilet: {
+    livery: 'none', muzzleBrake: false, burst: burst(0.8, 3, 0.05, 1.1, 0.12, 0.06, 0.2, 0.25), exhaust: [[0.4, 2.9, -2.6], [-0.4, 2.9, -2.6]], fuel: 'petrol', engine: 'turbine',
+    voice: { motor: { ...PETROL, pitch: 1.35, quiet: -37, loud: -31 }, run: 'tyre', turret: 'turret_hydraulic' }, gunLoop: null, flanker: true, decal: [at('hull', 1.2, 0, 0.6)],
+  },
   nkl26, nkl26s: onSkis(nkl26), nkl42, nkl42s: onSkis(nkl42),
 
   m1a2: {

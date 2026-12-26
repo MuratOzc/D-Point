@@ -11,7 +11,7 @@ export const fileOf = (name: SoundName, i: number): string => `${name}_${i + 1}.
 const NAMES = Object.keys(MANIFEST) as SoundName[];
 const PLACES = new Set<SoundName>(Object.values(PLACE_SOUNDS).flat());
 const MODERN = /^(turbine_|diesel_|jet_|rotor_|heli_|tracks_pad|gun_(gau8|m61|gsh)|missile_|autoloader|flare_pop|seeker_|warn_missile)/;
-const WW2 = /^(petrol_|prop_|ski_|turret_crank|gun_(mgs|mixed))/;
+const WW2 = /^(toilet_|petrol_|prop_|ski_|turret_crank|gun_(mgs|mixed))/;
 const FIRST = /^(ui_|cannon_|end_|petrol_|v2_|prop_|turbine_|diesel_|jet_|rotor_|heli_|tracks_|ski_|he_|mg_|ac_)/;
 const PARALLEL = 8;
 /** Of a sound with many long versions this many are unpacked at a time; each one played makes room for another. */

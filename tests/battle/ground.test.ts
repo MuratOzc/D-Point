@@ -32,6 +32,13 @@ test('road and cross-country performance matches the real vehicles', () => {
   for (const d of DEFS) {
     const r = driveTrial(d, 'road'), g = grass.get(d.id)!;
     road.set(d.id, r);
+    if (d.glides) {
+      within(r.top, 100, 112, `${d.id} road km/h`);
+      within(g.top, 95, 112, `${d.id} grass km/h`);
+      within(r.to20, 0.3, 1.5, `${d.id} road 0-20`);
+      within(r.pivot, 1, 6, `${d.id} 360 on the spot`);
+      continue;
+    }
     within(r.top / d.topKmh, 0.93, 1.02, `${d.id} road top speed ratio`);
     within(g.top / r.top, 0.45, 0.8, `${d.id} grass/road top speed`);
     within(r.to20, 2.6, 7, `${d.id} road 0-20`);
@@ -96,7 +103,7 @@ test('climbs steep hills slowly and slides back from cliffs', () => {
     }
     assert.ok(easy.vel.z > 1.5, `${d.id} stalls on 12 deg`);
     assert.ok(steep.vel.z > 0.4 && steep.vel.z < easy.vel.z * 0.85, `${d.id} on 27 deg: ${steep.vel.z.toFixed(2)}`);
-    assert.ok(cliff.pos.z < 2, `${d.id} climbs 40 deg`);
+    if (!d.glides) assert.ok(cliff.pos.z < 2, `${d.id} climbs 40 deg`);
   }
 });
 

@@ -107,6 +107,7 @@ export class Impacts {
 
   death(s: Stage, e: Ev<'kill'>) {
     const p = point(e.pos), air = getDef(e.victimDef).kind === 'air';
+    if (e.victimDef === 'toilet') { emit(s, p, { name: 'toilet_burst', lufs: -11, ref: 14, exp: 0.55, bus: 'combat', echo: -14, reach: 3000, prio: 18, rate: 1 }); return; }
     if (e.cause === 'ammo') layered(s, p, { name: 'cookoff', lufs: -12, ref: 12, exp: 0.55, reach: 5000, bus: 'combat', echo: -13, prio: 16 }, 'boom_far', 350, 1100);
     else if (air && (e.cause === 'breakup' || e.cause === 'fuel')) emit(s, p, { name: 'he_m', lufs: -15, ref: 25, exp: 0.6, bus: 'combat', echo: -12, reach: 4000 });
   }

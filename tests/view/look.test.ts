@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import { Rng } from '../../src/core/math.ts';
 import type { VehicleLook } from '../../src/core/types/state.ts';
-import { getDef, roster } from '../../src/content/index.ts';
+import { isJoke, getDef, roster } from '../../src/content/index.ts';
 import { DECALS, FOLIAGE_CONCEALMENT, botLook, cleanLook, decalUrl, portraitUrl } from '../../src/content/looks.ts';
 import { buildVehicle, parseClientMsg, vehicleWire } from '../../src/net/protocol.ts';
 import '../../src/view/vehicles/made/make.ts';
@@ -60,7 +60,7 @@ test('every crew member and badge has its pictures', () => {
 
 test('every vehicle has room for a picture on both sides, and bushes leave it in sight', () => {
   const ray = new THREE.Raycaster();
-  for (const def of [...roster('ww2'), ...roster('modern')]) {
+  for (const def of [...roster('ww2'), ...roster('modern')].filter((d) => !isJoke(d))) {
     const art = patches(def, (g) => getModel(def.id).groups.get(g)?.get('paint'));
     assert.equal(art.length, 2, def.id);
     if (def.kind !== 'ground') continue;

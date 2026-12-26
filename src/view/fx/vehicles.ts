@@ -10,6 +10,7 @@ import { rand, srand } from './common.ts';
 import { LIT } from './sprites.ts';
 import type { FxStage } from './stage.ts';
 import { TrackDust } from './trackDust.ts';
+import { leak, wake } from './toilet.ts';
 import { VehicleFire } from './vehicleFire.ts';
 import { health, layoutOf, put } from './vehicleLayout.ts';
 
@@ -61,7 +62,8 @@ export class VehicleFx {
     _l.set(1, 0, 0).applyQuaternion(v.quat);
     const fx = _f.x, fy = _f.y, fz = _f.z, lx = _l.x, lz = _l.z, load = Math.max(0, v.rpm - f.rpm) * 3 + Math.max(0, v.rpm - 0.55) * 0.9;
     f.rpm += (v.rpm - f.rpm) * Math.min(1, dt * 1.4);
-    if (d < 420) {
+    if (def.glides) wake(s, dt, v, d);
+    else if (d < 420) {
       const { engine, fuel } = GROUND_TRAITS[def.id], turbine = engine === 'turbine', petrol = fuel === 'petrol';
       f.exhaust += dt * (turbine ? 3 : def.airscrew ? 1.6 : 4 + v.rpm * 9) * s.density * (d > 160 ? 0.45 : 1);
       while (f.exhaust > 1) {
@@ -91,7 +93,8 @@ export class VehicleFx {
   }
   private wreck(s: FxStage, dt: number, v: VehicleState, def: GroundDef, f: Fx, d: number) {
     if (v.deathCause === 'drowned') return;
-    if (def.airscrew) f.wood.update(s, dt, v, def, f.dead, d);
+    if (def.glides) leak(s, dt, v, f.dead, d);
+    else if (def.airscrew) f.wood.update(s, dt, v, def, f.dead, d);
     else f.fire.wreck(s, dt, v, layoutOf(def), f.dead, d);
   }
 }

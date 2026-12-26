@@ -8,7 +8,7 @@ export type ZoneId = 'A' | 'B' | 'D';
 export type V3 = readonly [x: number, y: number, z: number];
 
 export type GroundId =
-  | 't34_85' | 'sherman76' | 'tiger1' | 'panther_g' | 'panzer4h' | 'kv2' | 'jagdpanther' | 'm18' | 'puma' | 'wirbelwind' | 'm24' | 'su100' | 'stug3g' | 'is1' | 'm19' | 'brummbar' | 'm26' | 'nkl26' | 'nkl26s' | 'nkl42' | 'nkl42s'
+  | 't34_85' | 'sherman76' | 'tiger1' | 'panther_g' | 'panzer4h' | 'kv2' | 'jagdpanther' | 'm18' | 'puma' | 'wirbelwind' | 'm24' | 'su100' | 'stug3g' | 'is1' | 'm19' | 'brummbar' | 'm26' | 'nkl26' | 'nkl26s' | 'nkl42' | 'nkl42s' | 'toilet'
   | 'm1a2' | 'leopard2a7' | 't90m' | 'challenger2' | 'bmp2m' | 'm2a3' | 'centauro' | 'sprutsd' | 'gepard' | 't80bvm' | 't72b3m' | 'tunguska';
 export type AirId =
   | 'p51d' | 'bf109k' | 'fw190a8' | 'la7' | 'il2m' | 'hs129' | 'b29' | 'he177'

@@ -6,7 +6,7 @@ import type { SpawnOptions } from '../../core/types/input.ts';
 import type { Team, VehicleId } from '../../core/types/ids.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
 import { BLOC } from '../../content/blocs.ts';
-import { NUKE_KILLS, enlisted, fielded, getDef, isSled, mayField, nukeCarrier, startsForward } from '../../content/index.ts';
+import { NUKE_KILLS, enlisted, fielded, getDef, isJoke, isSled, mayField, nukeCarrier, startsForward } from '../../content/index.ts';
 import { cleanLook } from '../../content/looks.ts';
 import { readyFlaps } from '../air/flaps.ts';
 import { fitness, freshParts } from '../damage/index.ts';
@@ -17,7 +17,7 @@ import { loadout, mixError, needsStores } from './loadout.ts';
 import { facing } from './movement.ts';
 
 export const spawnCost = (def: VehicleDef, nuke = false): number => (nuke ? 0 : def.cost);
-export const cheapestGround = ({ era, blocs }: Pick<WorldState, 'era' | 'blocs'>, team: Team): number => Math.min(...enlisted({ era, blocs }, team).filter((d) => d.kind === 'ground' && !isSled(d)).map((d) => d.cost));
+export const cheapestGround = ({ era, blocs }: Pick<WorldState, 'era' | 'blocs'>, team: Team): number => Math.min(...enlisted({ era, blocs }, team).filter((d) => d.kind === 'ground' && !isSled(d) && !isJoke(d)).map((d) => d.cost));
 
 /** Must stay pure: clients call it on replicated state. */
 export function spawnError(world: WorldState, map: BattleMap, playerId: string, defId: VehicleId, opts: SpawnOptions): string | null {

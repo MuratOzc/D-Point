@@ -86,7 +86,7 @@ for (const d of WW2_GROUND) {
           for (const dir of dirs) {
             const hit = cast(faces, o, dir);
             if (!hit) bad.set(v.id, `yaw ${yaw} pitch ${pitch}: ray escapes from ${o.toArray().map((x) => x.toFixed(2))} along ${dir.toArray().map((x) => x.toFixed(2))}`);
-            else if (!hit.out && !(v.group !== 'hull' && hullIds.has(hit.id)) && !hit.id.startsWith('cupola') && !(k < 8 && v.group !== 'hull')) bad.set(v.id, `yaw ${yaw} pitch ${pitch}: outside ${hit.id} at ${o.toArray().map((x) => x.toFixed(2))}`);
+            else if (!hit.out && !d.glides && !(v.group !== 'hull' && hullIds.has(hit.id)) && !hit.id.startsWith('cupola') && !(k < 8 && v.group !== 'hull')) bad.set(v.id, `yaw ${yaw} pitch ${pitch}: outside ${hit.id} at ${o.toArray().map((x) => x.toFixed(2))}`);
           }
         }
       }
@@ -107,7 +107,7 @@ for (const d of WW2_GROUND) {
       assert.ok(shell.drag > 1e-5 && shell.drag < 5e-3, `${shell.id} drag ${shell.drag}`);
     }
     for (const t of ['engine', 'transmission', 'radiator', 'fuel', 'breech', 'traverse', 'elevation', 'optics', 'track_l', 'track_r']) assert.equal(d.modules.some((m) => m.type === t), !(d.airscrew && t === 'radiator'), t);
-    if (d.airscrew) assert.equal(d.cost, hand ? 55 : 40); else assert.ok(d.cost >= 110 && d.cost <= 300);
+    if (d.airscrew) assert.equal(d.cost, hand ? 55 : 40); else if (d.glides) assert.equal(d.cost, 0); else assert.ok(d.cost >= 110 && d.cost <= 300);
     assert.ok(d.tips.length >= 2 && d.tips.length <= 3);
   });
 }

@@ -4,7 +4,7 @@ import { Rng } from '../../src/core/math.ts';
 import type { Bloc, Blocs, Team, VehicleId } from '../../src/core/types/ids.ts';
 import type { VehicleDef } from '../../src/core/types/vehicles.ts';
 import { BLOC, BLOCS, traded } from '../../src/content/blocs.ts';
-import { enlisted, getDef, isSled, nukeCarrier, roster, startsForward } from '../../src/content/index.ts';
+import { isJoke, enlisted, getDef, isSled, nukeCarrier, roster, startsForward } from '../../src/content/index.ts';
 import { cleanSolo } from '../../src/play/store.ts';
 import { parseClientMsg, type ServerMsg } from '../../src/net/protocol.ts';
 import { TEAMS, otherSide } from '../../src/net/sides.ts';
@@ -27,12 +27,12 @@ const at = (d: VehicleDef) => (startsForward(d) ? GROUND : AIRSPAWN);
 
 describe('the rule', () => {
   test('every vehicle belongs to exactly one of the two groups of its era', () => {
-    for (const era of ['ww2', 'modern'] as const) for (const d of roster(era)) assert.equal(BLOCS[era].filter((b) => of(b, d)).length, 1, `${d.id}, ${d.nation}`);
+    for (const era of ['ww2', 'modern'] as const) for (const d of roster(era)) assert.equal(BLOCS[era].filter((b) => of(b, d)).length, isJoke(d) ? 0 : 1, `${d.id}, ${d.nation}`);
   });
   for (const [era, war] of WARS) test(`${era}: each side takes out its own vehicles and sleds, and is told why nothing else`, () => {
     const { sim } = duel(era, { blocs: war });
     for (const [id, team] of [['b', 'blue'], ['r', 'red']] as const) for (const d of roster(era)) {
-      const p = sim.world.players.get(id)!, own = isSled(d) || of(war[team], d);
+      const p = sim.world.players.get(id)!, own = isSled(d) || isJoke(d) || of(war[team], d);
       Object.assign(p, { sp: 5000, respawnAt: 0 });
       const why = sim.spawn(id, d.id, at(d));
       if (own) assert.equal(why, null, d.id); else assert.equal(why, `The ${d.name} does not fight for ${BLOC[war[team]].the}`);

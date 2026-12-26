@@ -18,6 +18,7 @@ import { buildStuG3G } from './germany/stug3g.ts';
 import { buildBrummbar } from './germany/brummbar.ts';
 import { buildT34 } from './ussr/t34_85.ts';
 import { buildTiger } from './germany/tiger1.ts';
+import { buildToilet } from './toilet/index.ts';
 import { buildWirbelwind } from './germany/wirbelwind.ts';
 
 export const WW2_MODELS = {
@@ -25,4 +26,5 @@ export const WW2_MODELS = {
   t34_85: buildT34, sherman76: buildSherman, tiger1: buildTiger, panther_g: buildPanther, panzer4h: buildPanzer4H, jagdpanther: buildJagdpanther,
   stug3g: buildStuG3G,
   brummbar: buildBrummbar,
+  toilet: buildToilet,
 } satisfies Partial<Record<GroundId, ModelBuilder<GroundDef>>>;

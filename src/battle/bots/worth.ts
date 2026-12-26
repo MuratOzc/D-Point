@@ -30,7 +30,7 @@ function through(a: GroundDef, b: GroundDef) {
   for (const { mm, area } of bowOf(b)) { all += area; if (mm < pen) open += area; }
   return all ? open / all : 1;
 }
-const rivals = (def: GroundDef) => GROUND_IDS[def.era].map((id) => getDef(id) as GroundDef).filter((d) => d.cls !== 'spaa' && !d.airscrew);
+const rivals = (def: GroundDef) => GROUND_IDS[def.era].map((id) => getDef(id) as GroundDef).filter((d) => d.cls !== 'spaa' && !d.airscrew && !d.glides);
 const mean = (list: GroundDef[], f: (d: GroundDef) => number) => list.reduce((s, d) => s + f(d), 0) / list.length;
 export function worthOf(def: GroundDef): Worth {
   let w = known.get(def);

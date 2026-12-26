@@ -3,7 +3,7 @@ import type { VehicleDef } from '../../core/types/vehicles.ts';
 import type { VehicleId } from '../../core/types/ids.ts';
 import type { WeaponDef } from '../../core/types/weapons.ts';
 import { IMAGERS } from '../../content/imagers.ts';
-import { fielded, getDef, roster } from '../../content/index.ts';
+import { fielded, getDef, isJoke, roster } from '../../content/index.ts';
 import { mapInfo } from '../../world/maps/list.ts';
 import { CLASS_NAME } from '../../play/hud/glyphs.ts';
 import { onPhone, touching } from '../../play/input/touching.ts';
@@ -113,7 +113,7 @@ function Legend({ hangar, legend, onChange }: { hangar: Hangar; legend: HangarLe
     </div>
   );
 }
-const threats = (def: VehicleDef) => roster(def.era).filter((d) => d.id !== def.id && d.weapons.some((w) => w.kind !== 'mg'));
+const threats = (def: VehicleDef) => roster(def.era).filter((d) => d.id !== def.id && !isJoke(d) && d.weapons.some((w) => w.kind !== 'mg'));
 const rounds = (d: VehicleDef) => { const seen = new Set<string>(); return d.weapons.filter((w) => w.kind !== 'mg' && w.kind !== 'nuke').flatMap((w) => w.ammo.map((a) => a.shell)).filter((s) => !seen.has(s.id) && seen.add(s.id)); };
 
 type Panel = 'look' | 'facts';
@@ -135,8 +135,8 @@ export function Vehicles({ hangar, id, onPick, onBack }: { hangar: Hangar | null
       <div className="roster">
         <Head title="Vehicles" onBack={onBack} />
         <Choice label="Era" value={def.era} options={[{ id: 'ww2', name: ERA_NAME.ww2 }, { id: 'modern', name: ERA_NAME.modern }]} onChange={(e) => onPick(inOrder(roster(e), true)[0].id)} />
-        <div className="roster-list" ref={box} tabIndex={-1} style={{ '--n': Math.max(...[0, 1].map((land) => roll.filter((d) => landOf(d) === land).length)) + 0.6 } as CSSProperties}>
-          {BLOCS[def.era].map((bloc, land) => <section key={bloc}><h2><Country bloc={bloc} /></h2>{roll.filter((d) => landOf(d) === land).map((d, i, own) => <button key={d.id} type="button" className={`veh ${d.id === id ? 'on' : ''} ${d.kind === 'air' && own[i - 1]?.kind === 'ground' ? 'first-air' : ''}`} aria-pressed={d.id === id} title={`${CLASS_NAME[d.cls]}, ${d.nation}`} onClick={() => { uiSound('select'); onPick(d.id); }}><Silhouette def={getDef(fielded(d.id, climate))} /><span>{d.short}</span></button>)}</section>)}
+        <div className="roster-list" ref={box} tabIndex={-1} style={{ '--n': Math.max(...[0, 1].map((land) => roll.filter((d) => isJoke(d) || landOf(d) === land).length)) + 0.6 } as CSSProperties}>
+          {BLOCS[def.era].map((bloc, land) => <section key={bloc}><h2><Country bloc={bloc} /></h2>{roll.filter((d) => isJoke(d) || landOf(d) === land).map((d, i, own) => <button key={d.id} type="button" className={`veh ${d.id === id ? 'on' : ''} ${d.kind === 'air' && own[i - 1]?.kind === 'ground' ? 'first-air' : ''}`} aria-pressed={d.id === id} title={`${CLASS_NAME[d.cls]}, ${d.nation}`} onClick={() => { uiSound('select'); onPick(d.id); }}><Silhouette def={getDef(fielded(d.id, climate))} /><span>{d.short}</span></button>)}</section>)}
         </div>
       </div>
       {panel === 'look' && <section className="look-panel float" aria-label="Look"><header><h2>Look</h2><button type="button" className="done" onClick={() => toggle('look')}>Done</button></header><Look def={def} onCrew={() => (id === 'b2' ? hangar?.view(-150, 26, 0.7) : hangar?.view(-74, 5, 0.84))} /></section>}

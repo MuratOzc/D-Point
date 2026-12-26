@@ -16,6 +16,7 @@ import { is1 } from './ussr/is1.ts';
 import { brummbar } from './germany/brummbar.ts';
 import { t34_85 } from './ussr/t34_85.ts';
 import { tiger1 } from './germany/tiger1.ts';
+import { toilet } from './toilet.ts';
 import { wirbelwind } from './germany/wirbelwind.ts';
 
-export const WW2_GROUND: GroundDef[] = [t34_85, sherman76, panther_g, tiger1, panzer4h, kv2, jagdpanther, m18, wirbelwind, m24, su100, stug3g, puma, is1, m19, brummbar, m26, nkl26, nkl26s, nkl42, nkl42s];
+export const WW2_GROUND: GroundDef[] = [t34_85, sherman76, panther_g, tiger1, panzer4h, kv2, jagdpanther, m18, wirbelwind, m24, su100, stug3g, puma, is1, m19, brummbar, m26, nkl26, nkl26s, nkl42, nkl42s, toilet];

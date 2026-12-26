@@ -20,7 +20,7 @@ const lean = (a: number) => Math.sign(a || 1) * (0.6 + 0.4 * Math.abs(a));
 export function slump(v: VehicleState, def: GroundDef, cause: string): Slump {
   let s = cache.get(v);
   if (s) return s;
-  const r = (k: number) => roll(v.id, k), wet = cause === 'drowned', thrown = cause === 'ammo' && !def.turret.yawLimit, size = def.dims[1] / 2.7;
+  const r = (k: number) => roll(v.id, k), wet = cause === 'drowned', thrown = def.glides ? !wet : cause === 'ammo' && !def.turret.yawLimit, size = def.dims[1] / 2.7;
   const hullTurn = new THREE.Quaternion().setFromEuler(_e.set(wet ? 0 : r(1) * 0.8 * DEG, 0, wet ? 0 : lean(r(2)) * 2.1 * DEG));
   const tilt = wet || def.turret.yawLimit ? 0 : 6.5 * DEG, way = r(3) * Math.PI, ring = Math.min(1, def.dims[0] * 0.3), back = Math.abs(wrapPi(v.turretYaw)) > 1.9;
   if (def.airscrew && !wet) {

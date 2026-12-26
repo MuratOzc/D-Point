@@ -36,11 +36,11 @@ export function shape(def: VehicleDef): Shape {
     if (def.skis) for (const m of [half, -half]) {
       add([[m - 1.1, -0.1], [m - 0.7, 0], [m + 0.75, 0], [m + 1.4, -0.24], [m + 1.38, -0.28], [m + 0.75, -0.06], [m - 0.7, -0.06], [m - 1.1, -0.14]]);
       add([[m - 0.3, -0.05], [m + 0.3, -0.05], [m + 0.05, -0.42], [m - 0.05, -0.42]]);
-    } else if (!def.wheeled) {
+    } else if (!def.wheeled && !def.glides) {
       const top = -Math.max(wr * 2.05, t.clearance * 1.7), front = Math.min(half + wr * 1.9, def.dims[2] / 2), h = -top;
       add([[-half, 0], [half, 0], [front, -h * 0.45], [front, -h * 0.85], [front - h * 0.2, top], [-front + h * 0.2, top], [-front, -h * 0.85], [-front, -h * 0.45]]);
     }
-    if (!def.skis) for (let i = 0; i < t.wheelCount; i++) wheels.push({ x: -half + (t.wheelCount > 1 ? (i / (t.wheelCount - 1)) * t.contactLength : half), r: wr, y: -wr });
+    if (!def.skis && !def.glides) for (let i = 0; i < t.wheelCount; i++) wheels.push({ x: -half + (t.wheelCount > 1 ? (i / (t.wheelCount - 1)) * t.contactLength : half), r: wr, y: -wr });
   }
   if (def.kind === 'air' && def.rotor) {
     const { hub, radius, coaxial = 0, tail, wheels: [main, single] } = def.rotor, belly = -0.6, rim = (x: number, y: number, r: number): [number, number][] => Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * Math.PI * 2; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; });

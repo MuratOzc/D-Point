@@ -45,7 +45,7 @@ export class Guns {
     const def = getDef(v.defId), w = def.weapons[e.weapon] as WeaponDef | undefined, own = e.vehicleId === s.ownId, at = point(e.pos);
     if (!w) { this.rapid(s, v, def, e, null, own, at); return; }
     switch (w.kind) {
-      case 'cannon': this.cannon(s, e.shell, own, at); break;
+      case 'cannon': if (v.defId === 'toilet') this.honk(s, own, at); else this.cannon(s, e.shell, own, at); break;
       case 'autocannon': case 'mg': this.rapid(s, v, def, e, w, own, at); break;
       case 'rockets':
         if (own) s.voices.play({ name: 'rocket_launch', lufs: -19, bus: 'combat', rate: vary(0.06), echo: -14, pan: Math.random() * 0.4 - 0.2 });
@@ -59,6 +59,20 @@ export class Guns {
         if (own) s.voices.play({ name: 'bomb_release', lufs: inside(s) ? -27 : -31, bus: 'crew', rate: vary(0.06) });
         break;
     }
+  }
+
+  private honk(s: Stage, own: boolean, at: Point): void {
+    const rate = vary(0.07);
+    if (own) {
+      s.voices.play({ name: 'cannon_m', lufs: -17, bus: 'combat', rate: 1.1, echo: -13, prio: 24 });
+      s.voices.play({ name: 'toilet_honk', lufs: -11, bus: 'combat', rate, echo: -14, prio: 32 });
+      s.voices.play({ name: 'toilet_flush', lufs: -21, bus: 'combat', at: s.now + 0.42, rate: vary(0.04), prio: 20 });
+      s.mix.dip(5, s.now);
+      return;
+    }
+    layered(s, at, { name: 'cannon_m', lufs: -16, ref: 11, exp: 0.6, reach: 5000, bus: 'combat', echo: -14, prio: 6, rate }, 'cannon_far');
+    emit(s, at, { name: 'toilet_honk', lufs: -11, ref: 12, exp: 0.6, reach: 2500, bus: 'combat', echo: -12, prio: 10, rate });
+    s.travel.send(at, s.now + 0.42, (d, t) => place(s, at, d, t, { name: 'toilet_flush', lufs: -21, ref: 10, exp: 0.7, reach: 500, bus: 'combat' }));
   }
 
   private cannon(s: Stage, shell: ShellDef, own: boolean, at: Point): void {

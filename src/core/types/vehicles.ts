@@ -30,6 +30,7 @@ export interface GroundDef extends VehicleDefBase {
   neutralSteer: boolean;
   wheeled?: boolean;
   skis?: boolean;
+  glides?: boolean;
   airscrew?: { thrustN: number; diameterM: number };
   winterId?: GroundId;
   running: {

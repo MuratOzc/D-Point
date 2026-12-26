@@ -2,7 +2,7 @@ import type { Rng } from '../../core/math.ts';
 import type { SpawnOptions } from '../../core/types/input.ts';
 import type { VehicleClass, VehicleId } from '../../core/types/ids.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
-import { enlisted, getDef, isSled, nukeCarrier, startsForward } from '../../content/index.ts';
+import { enlisted, getDef, isJoke, isSled, nukeCarrier, startsForward } from '../../content/index.ts';
 import type { MatchSim } from '../match/index.ts';
 import { loadout, mainGun } from '../match/loadout.ts';
 import { spawnCost } from '../match/spawn.ts';
@@ -14,7 +14,7 @@ export interface SpawnPick { defId: VehicleId; opts: SpawnOptions; }
 const AIR_CAP = 3, FEW = 4, FEW_FLY = 0.3;
 
 export function pickSpawn(sim: MatchSim, board: Board, playerId: string, difficulty: Difficulty, rng: Rng, mem: SpawnMemory): SpawnPick {
-  const w = sim.world, p = w.players.get(playerId)!, list = enlisted(w, p.team), ground = list.filter((d) => d.kind === 'ground' && !isSled(d)), mates = [...w.vehicles.values()].filter((v) => v.alive && v.team === p.team);
+  const w = sim.world, p = w.players.get(playerId)!, list = enlisted(w, p.team).filter((d) => !isJoke(d)), ground = list.filter((d) => d.kind === 'ground' && !isSled(d)), mates = [...w.vehicles.values()].filter((v) => v.alive && v.team === p.team);
   const count = (f: (d: VehicleDef) => boolean) => mates.reduce((n, v) => n + (f(getDef(v.defId)) ? 1 : 0), 0);
   const ofClass = (cls: VehicleClass) => count((d) => d.cls === cls);
   const affordable = (id: VehicleId) => spawnCost(getDef(id)) <= p.sp;

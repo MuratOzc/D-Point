@@ -124,7 +124,9 @@ export function resolveBlast(v: VehicleState, def: VehicleDef, shell: ShellDef, 
   const range = center.distanceTo(v.pos);
   const job = new Job(v, def, shell, ctx);
   if (range > job.c.radius + 6 + 8 * tntKg ** 0.4) return null;
+  job.heavy = tntKg >= 20;
   const c = job.toHull(center, false);
+  const tough = def.kind === 'ground' && def.glides ? 0.4 : 1;
   const air = def.kind === 'air', frags = 500 * Math.sqrt(tntKg), fragDmg = 2.5 + Math.log(1 + 10 * tntKg);
   const to: Vec = [0, 0, 0];
   let struck = false;
@@ -145,11 +147,11 @@ export function resolveBlast(v: VehicleState, def: VehicleDef, shell: ShellDef, 
     const pierce = fragPierce(tntKg, gap), hits = pierce > mm * job.rng.range(0.7, 1.3) ? poisson(job, frags * catches(part, far)) : 0;
     let dmg = 0, blast = 0;
     if (part.kind === 'crew') {
-      const dose = lethalReach(tntKg, mm) / Math.max(0.25, far - 0.8);
+      const dose = (tough * lethalReach(tntKg, mm)) / Math.max(0.25, far - 0.8);
       blast = dose >= 1 ? 2 : dose > 0.6 ? ((dose - 0.6) / 0.4) ** 1.5 * 0.8 * job.rng.range(0.7, 1.2) : 0;
       dmg = hits * 0.35;
     } else if (part.type === 'track_l' || part.type === 'track_r') {
-      const r = Math.min(1.15 * tntKg ** 0.45, 1.24 * tntKg ** 0.4);
+      const r = tough * Math.min(1.15 * tntKg ** 0.45, 1.24 * tntKg ** 0.4);
       blast = gap < r * 1.4 ? def.modules[part.index].hp * 1.15 * smooth(r * 1.4, r * 0.8, gap) : 0;
       dmg = pierce > 12 ? Math.min(hits, 12) * 0.8 : 0;
     } else if (air) {
@@ -157,7 +159,7 @@ export function resolveBlast(v: VehicleState, def: VehicleDef, shell: ShellDef, 
       blast = gap < r ? structural(shell.caliberMm * 0.3, tntKg) * (1 - gap / r) * 1.6 : 0;
       dmg = hits * fragDmg;
     } else {
-      const dose = lethalReach(tntKg, mm) / Math.max(0.25, gap);
+      const dose = (tough * lethalReach(tntKg, mm)) / Math.max(0.25, gap);
       blast = dose > 1 ? def.modules[part.index].hp * 0.6 * Math.min(1, dose - 1) : 0;
       dmg = Math.min(hits, 8) * fragDmg * 0.7;
     }
