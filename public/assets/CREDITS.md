@@ -37,6 +37,8 @@ resized, recompressed and evened out so that repeats do not show.
 | `snow_ice_*` | ambientCG Ice003, https://ambientcg.com/view?id=Ice003 |
 | `snow_rock_*` | ambientCG Rock051, https://ambientcg.com/view?id=Rock051 |
 
+`city_rubble_*` is drawn by `art/city/rubble.py`, without photographs.
+
 ## Vegetation (`foliage/`) and buildings (`buildings/`)
 
 Made from Poly Haven assets, CC0 1.0 (https://polyhaven.com/license), unless a line says otherwise.
@@ -92,7 +94,7 @@ Models and pictures made for this game (`art/props/`), painted with parts of the
 
 | Files | Source |
 | --- | --- |
-| rust on `hulk`, `planewreck`, `fieldgun`, `spoil`, `car_c`, `lorry_c` | ambientCG Rust003, Rust004, Rust005, Rust008 (https://ambientcg.com/view?id=Rust003 and so on), Poly Haven Rusty Metal 04, https://polyhaven.com/a/rusty_metal_04 |
+| rust on `hulk`, `hulk_b`, `hulk_c`, `planewreck`, `fieldgun`, `spoil`, `car_c`, `lorry_c` | ambientCG Rust003, Rust004, Rust005, Rust008 (https://ambientcg.com/view?id=Rust003 and so on), Poly Haven Rusty Metal 04, https://polyhaven.com/a/rusty_metal_04 |
 | street and yard things (`street`, `stones`, `lines`, `market`, `souk`, `beach`, `yard`): wood, metal, stone | Poly Haven https://polyhaven.com/a/rough_wood, https://polyhaven.com/a/old_planks_02, https://polyhaven.com/a/rusty_metal_02, https://polyhaven.com/a/concrete_layers_02, https://polyhaven.com/a/concrete_moss, https://polyhaven.com/a/stone_wall, https://polyhaven.com/a/castle_brick_broken_06, https://polyhaven.com/a/rock_boulder_dry, https://polyhaven.com/a/grey_plaster_02, https://polyhaven.com/a/thatch_roof_angled, https://polyhaven.com/a/lichen_rock, https://polyhaven.com/a/old_sandstone_02, https://polyhaven.com/a/rock_moss_set_01 |
 | the same: cloth, leather, reed, basket, rope, bronze, granite, marble | Poly Haven https://polyhaven.com/a/hessian_230, https://polyhaven.com/a/rough_linen, https://polyhaven.com/a/terlenka, https://polyhaven.com/a/wool_boucle, https://polyhaven.com/a/denim_fabric, https://polyhaven.com/a/brown_leather, https://polyhaven.com/a/reed_roof_03, https://polyhaven.com/a/palm_tree_bark; ambientCG Wicker004, Wicker010A, Rope001, Metal008, Granite002A, Marble012 (https://ambientcg.com/view?id=Rope001 and so on) |
 | `rock`, `rock_b` | Poly Haven scans https://polyhaven.com/a/boulder_01, https://polyhaven.com/a/namaqualand_boulder_03, https://polyhaven.com/a/namaqualand_boulder_04, https://polyhaven.com/a/rock_moss_set_02 |
@@ -100,6 +102,19 @@ Models and pictures made for this game (`art/props/`), painted with parts of the
 | `deadwood` | Poly Haven scans https://polyhaven.com/a/tree_stump_01, https://polyhaven.com/a/tree_stump_02, https://polyhaven.com/a/dead_tree_trunk |
 | industry and harbour (`oilfield`, `oiltowers`, `works`, `harbour`, `boats`, `ship`, `railyard`): painted metal, rust, concrete, planks | Poly Haven https://polyhaven.com/a/green_metal_rust, https://polyhaven.com/a/rusty_metal_02, https://polyhaven.com/a/rusty_metal_04, https://polyhaven.com/a/concrete_layers_02, https://polyhaven.com/a/rough_wood; ambientCG Rust003, Rust004, Rust005 (https://ambientcg.com/view?id=Rust003 and so on) |
 | `crag` | Poly Haven scans https://polyhaven.com/a/rock_face_01, https://polyhaven.com/a/namaqualand_cliff_01, https://polyhaven.com/a/mountainside |
+| `farm`: beams, planks, concrete, hay | Poly Haven https://polyhaven.com/a/rough_wood, https://polyhaven.com/a/weathered_planks, https://polyhaven.com/a/concrete_layers_02, https://polyhaven.com/a/thatch_roof_angled |
+| `lorry`, `tram`: planks | Poly Haven https://polyhaven.com/a/weathered_planks |
+| `rail`: beams, planks, ballast, concrete | Poly Haven https://polyhaven.com/a/rough_wood, https://polyhaven.com/a/weathered_planks, https://polyhaven.com/a/rubble, https://polyhaven.com/a/concrete_layers_02 |
+| `hill`: beams, planks, rubble, fieldstone | Poly Haven https://polyhaven.com/a/rough_wood, https://polyhaven.com/a/weathered_planks, https://polyhaven.com/a/rubble, https://polyhaven.com/a/old_stone_wall |
+| `timber`, `sawn` (stacked wood): bark, wood | Poly Haven https://polyhaven.com/a/bark_platanus, https://polyhaven.com/a/bark_willow_02, https://polyhaven.com/a/rough_wood |
+| walls, ruins and bridges, `mason_stone`, `mason_ashlar`, `mason_brick`, `mason_rubble`: stone | Poly Haven https://polyhaven.com/a/rock_boulder_dry |
+| the same, `mason_concrete` | Poly Haven https://polyhaven.com/a/concrete_layers_02, https://polyhaven.com/a/concrete_moss, https://polyhaven.com/a/worn_mossy_plasterwall |
+| the same, `mason_plaster`, `mason_rooms` | Poly Haven https://polyhaven.com/a/white_plaster_rough_01, https://polyhaven.com/a/worn_mossy_plasterwall, https://polyhaven.com/a/rock_boulder_dry |
+| the same, `mason_mud` | Poly Haven https://polyhaven.com/a/yellow_plaster, https://polyhaven.com/a/grey_plaster_02 |
+| the same, `mason_timber`: wood, iron, sheet metal, tiles | Poly Haven https://polyhaven.com/a/rough_wood, https://polyhaven.com/a/rusty_metal_02, https://polyhaven.com/a/concrete_layers_02, https://polyhaven.com/a/grey_plaster_02 |
+| the same, `mason_bits` (loose stones, tiles, lumps) | Poly Haven https://polyhaven.com/a/rock_boulder_dry, https://polyhaven.com/a/grey_plaster_02, https://polyhaven.com/a/concrete_layers_02, https://polyhaven.com/a/concrete_moss |
+
+Drawn or modelled without photographs: `barrel`, `car`, `straw`, `snowice`, `mason_ballast`, `mason_snow`, `mason_steel`.
 
 ## Cockpits (`air/cabin/`)
 
@@ -137,8 +152,9 @@ Made from Poly Haven scans, CC0 1.0 (https://polyhaven.com/license): regraded an
 | `fieldstone` | https://polyhaven.com/a/stone_wall |
 | `floor` | https://polyhaven.com/a/brown_mud_02 |
 | `inside` | https://polyhaven.com/a/beige_wall_001, https://polyhaven.com/a/grey_plaster_02 |
+| `kit_*`, `orna`, `ornb` (windows, doors, trims): wood, iron, stone, plaster, zinc | https://polyhaven.com/a/rough_wood, https://polyhaven.com/a/rusty_metal_02, https://polyhaven.com/a/grey_plaster_02, https://polyhaven.com/a/clay_plaster, https://polyhaven.com/a/white_plaster_rough_01, https://polyhaven.com/a/concrete_layers_02, https://polyhaven.com/a/rock_boulder_dry |
+| `mudbrick` | https://polyhaven.com/a/medieval_red_brick |
 | `paint` | https://polyhaven.com/a/rough_wood |
-| `paper` | https://polyhaven.com/a/decrepit_wallpaper |
 | `plaster` | https://polyhaven.com/a/grey_plaster_02, https://polyhaven.com/a/worn_mossy_plasterwall |
 | `plaster_worn` | https://polyhaven.com/a/worn_mossy_plasterwall |
 | `rubble` | https://polyhaven.com/a/concrete_debris |
@@ -148,6 +164,8 @@ Made from Poly Haven scans, CC0 1.0 (https://polyhaven.com/license): regraded an
 | `timber` | https://polyhaven.com/a/rough_wood |
 | `trim` | https://polyhaven.com/a/grey_plaster_02 |
 | `zinc` | https://polyhaven.com/a/concrete_layers_02 |
+
+`wallpaper` is drawn by `art/houses/wallpaper.py`, without photographs. `posters` (posters and shop signs) are painted for this game with an image generator; the originals are in `art/images/walls/`.
 
 ## Sound (`audio/`)
 
