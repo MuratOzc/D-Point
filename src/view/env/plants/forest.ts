@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { hash01 } from '../hash.ts';
 import { ORDER } from '../order.ts';
 import { occlusion } from '../../gpu/occlusion.ts';
 import { ghost } from '../../vehicles/lod.ts';
@@ -30,12 +31,6 @@ interface Region { box: THREE.Box3; cx: number; cy: number; cz: number; cr: numb
 interface Fall { i: number; ax: THREE.Vector3; angle: number; rate: number; end: number; squash: boolean; }
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _e = new THREE.Euler(), UP = new THREE.Vector3(0, 1, 0);
-export const hash01 = (n: number, k = 0): number => {
-  let h = Math.imul(n + 1, 0x27d4eb2d) ^ Math.imul(k + 7, 0x165667b1);
-  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
-  h ^= h >>> 13;
-  return ((Math.imul(h, 0xc2b2ae35) >>> 0) % 1000003) / 1000003;
-};
 
 function reaches({ planes }: THREE.Frustum, x: number, y: number, z: number, r: number) {
   for (let k = 0; k < 4; k++) { const { normal: n, constant } = planes[k]; if (n.x * x + n.y * y + n.z * z + constant < -r) return false; }

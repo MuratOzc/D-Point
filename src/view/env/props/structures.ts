@@ -8,15 +8,16 @@ import { TRACK_M, heftOf, tripS } from '../../../world/props/heft.ts';
 import { aboutFace, choose, fitRows, standMatrix } from '../../../world/props/models.ts';
 import { PRESSED, RUBBLE } from '../../../world/props/remains.ts';
 import { topOf } from '../../../world/props/shape.ts';
-import { Crowd } from '../../gpu/crowd.ts';
 import type { Quality } from '../../gpu/quality.ts';
 import { lookOf } from '../maps/index.ts';
 import { covers } from '../sky/cover.ts';
 import { uploadPropAssets } from './assets.ts';
 import { BAKED, leaveBaked, takeBaked, type BakedSet, type Look } from './baked.ts';
+import { Batch } from './batch.ts';
+import { floored, split } from './carve.ts';
 import { WIRE_POINTS } from './clutter.ts';
-import { hash01 } from '../plants/forest.ts';
-import { Press, hullOf, makePressDepthMaterial, strips, type Hull, type Strips } from './press.ts';
+import { hash01 } from '../hash.ts';
+import { Press, hullOf, type Hull } from './press.ts';
 import { PROP_ART, type Maker, type Site } from './registry.ts';
 import { keep, makeBakedMaterial, makePaneMaterial, makeStructMaterial } from './structMaterial.ts';
 import { TREE_KINDS } from '../plants/treeGeom.ts';
@@ -46,94 +47,6 @@ const RAISED_M = 0.35, FALLEN: V3 = [0, -0.3, 0], near: MapProp[] = [];
 const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _v = new THREE.Vector3(), _q2 = new THREE.Quaternion();
 
 const turned = (from: number, to: number) => { const d = (to - from) % (2 * Math.PI); return d > Math.PI ? d - 2 * Math.PI : d < -Math.PI ? d + 2 * Math.PI : d; };
-function only(g: THREE.BufferGeometry, index: readonly number[]) {
-  const out = new THREE.BufferGeometry(), place = new Map<number, number>();
-  for (const i of index) if (!place.has(i)) place.set(i, place.size);
-  for (const [name, a] of Object.entries(g.attributes)) {
-    const n = a.itemSize, from = a.array, to = new (from.constructor as new (length: number) => typeof from)(place.size * n);
-    for (const [i, k] of place) for (let c = 0; c < n; c++) to[k * n + c] = from[i * n + c];
-    out.setAttribute(name, new THREE.BufferAttribute(to, n, a.normalized));
-  }
-  out.setIndex(new THREE.BufferAttribute(Uint32Array.from(index, (i) => place.get(i)!), 1));
-  out.computeBoundingBox();
-  out.computeBoundingSphere();
-  return out;
-}
-function split(g: THREE.BufferGeometry, high: number): [below: THREE.BufferGeometry, rest: THREE.BufferGeometry] {
-  const pos = g.getAttribute('position'), ix = g.index!, up = Int32Array.from({ length: pos.count }, (_, i) => i), same = new Map<string, number>(), top = new Float32Array(pos.count).fill(-Infinity);
-  const root = (i: number) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
-  for (let i = 0; i < pos.count; i++) { const k = `${Math.round(pos.getX(i) * 500)},${Math.round(pos.getY(i) * 500)},${Math.round(pos.getZ(i) * 500)}`, o = same.get(k); if (o === undefined) same.set(k, i); else up[root(i)] = root(o); }
-  for (let i = 0; i < ix.count; i += 3) { up[root(ix.getX(i))] = root(ix.getX(i + 1)); up[root(ix.getX(i + 1))] = root(ix.getX(i + 2)); }
-  for (let i = 0; i < pos.count; i++) { const r = root(i); top[r] = Math.max(top[r], pos.getY(i)); }
-  const lists: [number[], number[]] = [[], []];
-  for (let i = 0; i < ix.count; i += 3) lists[top[root(ix.getX(i))]! < high + 0.02 ? 0 : 1].push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2));
-  return lists.map((l) => only(g, l)) as [THREE.BufferGeometry, THREE.BufferGeometry];
-}
-function floored(g: THREE.BufferGeometry) {
-  const pos = g.getAttribute('position'), nor = g.getAttribute('normal'), ix = g.index!, { min, max } = g.boundingBox!, roof: number[] = [];
-  for (let i = 0; i < ix.count; i += 3) { const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)] as const; if (t.every((k) => pos.getY(k) > max.y - 0.15 && nor.getY(k) > 0.5)) roof.push(t[0], t[2], t[1]); }
-  const low = only(g, roof), p = low.getAttribute('position'), n = low.getAttribute('normal'), tan = low.getAttribute('aTan').array as Int8Array, count = pos.count, out = new THREE.BufferGeometry();
-  for (let i = 0; i < p.count; i++) { p.setY(i, min.y + max.y - p.getY(i) + 0.08); n.setY(i, -n.getY(i)); tan[i * 4 + 3] = -tan[i * 4 + 3]; }
-  for (const [name, a] of Object.entries(g.attributes)) {
-    const from = a.array, more = low.getAttribute(name).array, to = new (from.constructor as new (length: number) => typeof from)(from.length + more.length);
-    to.set(from); to.set(more, from.length);
-    out.setAttribute(name, new THREE.BufferAttribute(to, a.itemSize, a.normalized));
-  }
-  out.setIndex(new THREE.BufferAttribute(Uint32Array.from([...ix.array, ...[...low.index!.array].map((k) => k + count)]), 1));
-  out.computeBoundingBox();
-  out.computeBoundingSphere();
-  return out;
-}
-class Batch {
-  readonly mesh: Crowd;
-  readonly flat: Strips;
-  private readonly tint = new THREE.Color();
-  private readonly casts: Int32Array;
-  private readonly over: Int32Array;
-  private readonly covers: Uint8Array;
-  constructor(material: (flat: Strips) => THREE.Material, shadows: boolean, geometries: readonly THREE.BufferGeometry[], instances: number) {
-    let verts = 3, index = 3;
-    for (const g of geometries) { verts += g.getAttribute('position').count; index += g.index!.count; }
-    this.flat = strips(Math.max(1, instances));
-    const most = Math.max(1, instances);
-    this.mesh = new Crowd(most, verts, index, material(this.flat));
-    this.mesh.casts = this.casts = new Int32Array(most).fill(-1);
-    this.over = new Int32Array(most).fill(-1);
-    this.covers = new Uint8Array(most);
-    this.mesh.customDepthMaterial = makePressDepthMaterial(this.flat);
-    this.mesh.receiveShadow = true;
-    this.mesh.castShadow = shadows;
-    this.mesh.visible = geometries.length > 0;
-    for (const g of geometries) this.mesh.addGeometry(g);
-  }
-  add(step: number, r = 1, g = 1, b = 1) {
-    const id = this.mesh.addInstance(step);
-    this.mesh.setColorAt(id, this.tint.setRGB(r, g, b));
-    this.casts[id] = this.over[id] = -1;
-    this.covers[id] = 0;
-    return id;
-  }
-  set roofs(on: boolean) { this.mesh.casts = on ? this.over : this.casts; }
-  cast(id: number, step: number, visible: boolean) { this.casts[id] = visible ? step : -1; if (this.covers[id]) this.over[id] = this.casts[id]; }
-  cover(id: number, on: boolean) { this.covers[id] = Number(on); this.over[id] = on ? this.casts[id] : -1; }
-  remove(id: number) { this.mesh.deleteInstance(id); this.cast(id, 0, false); }
-  press(id: number, strip: readonly number[]) {
-    (this.flat.value.image.data as Float32Array).set(strip, id * 4);
-    this.flat.value.needsUpdate = true;
-  }
-  dispose() {
-    this.mesh.dispose();
-    this.flat.value.dispose();
-    this.mesh.customDepthMaterial!.dispose();
-    (this.mesh.material as THREE.Material).dispose();
-  }
-  draw(id: number, step: number | undefined, a: number) {
-    this.mesh.setVisibleAt(id, step !== undefined && a > 0);
-    if (step === undefined || a <= 0) return;
-    this.mesh.setGeometryIdAt(id, step);
-    this.mesh.setAlphaAt(id, a);
-  }
-}
 
 export class Structures {
   readonly group = new THREE.Group();

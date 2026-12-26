@@ -1,6 +1,6 @@
 import type { V3 } from '../../../core/types/ids.ts';
 import { M } from './buildings.ts';
-import { hash01 } from '../plants/forest.ts';
+import { hash01 } from '../hash.ts';
 import { Kit, mat } from './kit.ts';
 import type { Site } from './registry.ts';
 

@@ -6,7 +6,7 @@ import type { GameMap } from '../../../../world/map.ts';
 import { choose } from '../../../../world/props/models.ts';
 import type { Deck } from '../../../../world/design/scatter.ts';
 import type { Quality } from '../../../gpu/quality.ts';
-import { hash01 } from '../../plants/forest.ts';
+import { hash01 } from '../../hash.ts';
 import { DITHER_GLSL, after, patchMaterial } from '../../plants/foliageMaterial.ts';
 
 const BLOW = [0.35, 0.9367] as const;

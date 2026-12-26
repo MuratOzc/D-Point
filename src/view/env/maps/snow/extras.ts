@@ -6,7 +6,7 @@ import type { GameMap } from '../../../../world/map.ts';
 import type { Building } from '../../../../world/structures/index.ts';
 import { AIR_GLSL, airUniform } from '../../air.ts';
 import { M } from '../../props/buildings.ts';
-import { hash01 } from '../../plants/forest.ts';
+import { hash01 } from '../../hash.ts';
 import { ropePoints } from '../../props/highland.ts';
 import { Kit, mat, type P3 } from '../../props/kit.ts';
 import { makeStructMaterial } from '../../props/structMaterial.ts';

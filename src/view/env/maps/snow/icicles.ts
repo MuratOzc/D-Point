@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Crowd } from '../../../gpu/crowd.ts';
 import type { GameMap } from '../../../../world/map.ts';
 import type { Quality } from '../../../gpu/quality.ts';
-import { hash01 } from '../../plants/forest.ts';
+import { hash01 } from '../../hash.ts';
 
 export class Icicles {
   readonly mesh: Crowd;

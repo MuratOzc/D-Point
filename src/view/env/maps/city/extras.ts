@@ -5,7 +5,7 @@ import type { GameMap } from '../../../../world/map.ts';
 import { Crowd } from '../../../gpu/crowd.ts';
 import { AIR_GLSL, airUniform } from '../../air.ts';
 import { M, chimney, gableRoof } from '../../props/buildings.ts';
-import { hash01 } from '../../plants/forest.ts';
+import { hash01 } from '../../hash.ts';
 import { Kit, fitUv, fitting, mat, type Mat, type P3 } from '../../props/kit.ts';
 import { makeStructMaterial } from '../../props/structMaterial.ts';
 import type { Extras, ExtrasContext } from '../index.ts';
