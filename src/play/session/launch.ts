@@ -6,6 +6,7 @@ import { DECALS } from '../../content/looks.ts';
 import type { GameSession } from '../../battle/session.ts';
 import { SoloSession } from '../../battle/solo.ts';
 import { loadLook } from '../../view/env/maps/index.ts';
+import { loadPropAssets } from '../../view/env/props/assets.ts';
 import { PropsView } from '../../view/env/props/index.ts';
 import { FxSystem } from '../../view/fx/index.ts';
 import { lower } from '../../view/gpu/pace.ts';
@@ -47,10 +48,16 @@ export class Launch {
     void fetchNeeds(id, era);
     this.progress.begin();
     store.set({ screen: 'loading', battlefield: id });
+    this.loadRest(id, era).catch(() => {});
     const map = await openMap(id, (label, f) => this.progress.map(label, f));
     this.progress.set('map', 1);
     return map;
   };
+  /** What a battle needs apart from its map. A second call shares the work of the first. */
+  private loadRest(id: MapId, era: Era) {
+    const { renderer, quality: q } = this.parts.picture;
+    return Promise.all([loadLook(id), loadPropAssets(), ready(renderer).then(() => FxSystem.load(renderer, q)), loadLeaves(), loadSkin(), loadMen(q.levels.textures === 'low'), buildRoster(era, q, mapInfo(id).climate, (f) => this.progress.set('vehicles', f))]);
+  }
   async startSolo(id: MapId = store.get().solo.map, weather?: WeatherPlan): Promise<void> {
     this.leave(false);
     const { picture } = this.parts, { solo, callsign } = store.get();
@@ -72,7 +79,7 @@ export class Launch {
     this.buildStage(session);
     early(renderer, battle.stage!.scene, battle.stage!.bakes);
     for (const d of DECALS) artTexture(d.id);
-    await Promise.all([FxSystem.load(renderer, picture.quality), loadLeaves(), loadSkin(), loadMen(picture.quality.levels.textures === 'low'), buildRoster(session.world.era, picture.quality, session.map.climate, (f) => this.progress.set('vehicles', f))]);
+    await this.loadRest(session.map.id, session.world.era);
     await this.warm();
     this.progress.set('graphics', 1);
     prepareDrawings(roster(session.world.era).map((d) => fielded(d.id, session.map.climate)));
