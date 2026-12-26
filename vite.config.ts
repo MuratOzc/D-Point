@@ -21,7 +21,7 @@ function files(): Plugin {
         if (f.endsWith('.glb')) renameSync(at, at += '.bin');
         if (!/\.(js|css|bin|svg|json)$/.test(at)) return;
         const raw = readFileSync(at);
-        if (raw.length > 1024) writeFileSync(`${at}.br`, await pack(raw, { params: { [constants.BROTLI_PARAM_SIZE_HINT]: raw.length, [constants.BROTLI_PARAM_LGWIN]: 24 } }));
+        if (raw.length > 1024) writeFileSync(`${at}.br`, await pack(raw, { params: { [constants.BROTLI_PARAM_QUALITY]: process.env.CI ? 1 : 11, [constants.BROTLI_PARAM_SIZE_HINT]: raw.length, [constants.BROTLI_PARAM_LGWIN]: 24 } }));
       }));
     },
   };
