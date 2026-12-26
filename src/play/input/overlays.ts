@@ -3,6 +3,7 @@ import type { HudOverlay } from '../hud/index.ts';
 import type { Battle } from '../session/battle.ts';
 import { store, type ClientState } from '../store.ts';
 import type { Input } from './Input.ts';
+import { touching } from './touching.ts';
 
 const SAME_PRESS_MS = 400;
 
@@ -30,7 +31,7 @@ export class Overlays {
     const { screen, escOpen } = store.get();
     return this.battle.session?.mode === 'solo' && (escOpen || (screen === 'battle' && this.input.grip.waiting && (this.battle.vehicle ?? this.battle.watched) !== null));
   }
-  takeMouse() { if (!this.battle.autoplay) this.input.grip.want(); }
+  takeMouse() { if (!this.battle.autoplay && !touching.on) this.input.grip.want(); }
   openMenu() {
     this.input.release();
     this.input.grip.drop();

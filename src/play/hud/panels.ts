@@ -103,13 +103,13 @@ function drawSky(p: Pen, f: HudFrame, sky: Sky) {
   if (sight) p.text(sight, r, y - 21 * k, 14, C.signal, 1);
   if (sky.soon) p.text(`${sky.soon.text} ${inWords(sky.soon.inS)}`, x, y - 21 * k, 14, C.signal);
 }
-export function drawMinimap(p: Pen, f: HudFrame, fd: Feeds, sky: Sky): void {
-  const { k, w, h, c } = p, s = f.session, v = f.vehicle, at = v?.pos ?? f.camera.position, H = s.map.groundHalf, size = p.snap(214 * k), air = f.def?.kind === 'air';
+export function drawMinimap(p: Pen, f: HudFrame, fd: Feeds, sky: Sky | null, at0: { x: number; y: number; w: number } | null = null): void {
+  const { k, w, h, c } = p, s = f.session, v = f.vehicle, at = v?.pos ?? f.camera.position, H = s.map.groundHalf, size = p.snap(at0?.w ?? 214 * k), air = f.def?.kind === 'air';
   const x0 = Math.min(-H, at.x - 500), x1 = Math.max(H, at.x + 500), z0 = Math.min(-H, at.z - 500), z1 = Math.max(H, at.z + 500);
   const half = air ? Math.max(x1 - x0, z1 - z0) / 2 : Math.min(850, H);
   mini.size = size;
-  mini.x = p.snap(w - 26 * k - size);
-  mini.y = p.snap(h - 26 * k - size);
+  mini.x = p.snap(at0?.x ?? w - 26 * k - size);
+  mini.y = p.snap(at0?.y ?? h - 26 * k - size);
   mini.half = half;
   mini.cx = air ? (x0 + x1) / 2 : clamp(at.x, half - H, H - half);
   mini.cz = air ? (z0 + z1) / 2 : clamp(at.z, half - H, H - half);
@@ -126,6 +126,7 @@ export function drawMinimap(p: Pen, f: HudFrame, fd: Feeds, sky: Sky): void {
   drawMapSites(p, mini, s.world.zones);
   drawMapCalls(p, mini, fd.notes);
   frameTicks(p, mini, C.dim);
+  if (!sky) return;
   p.text(`${String(Math.round(compass({ x: vx, z: vz })) % 360).padStart(3, '0')}°`, mini.x, mini.y - 9 * k, 17, C.paper, -1, 'head');
   p.text(graspOf('map') === 'hold' ? `Hold ${keyLabel('map')} for the map` : `${keyLabel('map')} opens the map`, mini.x + size, mini.y - 9 * k, 13, C.dim, 1);
   drawSky(p, f, sky);

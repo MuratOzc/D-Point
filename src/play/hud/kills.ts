@@ -65,10 +65,10 @@ function cut(name: string, room: number, width: (s: string, size: number) => num
 }
 
 const roomOf = (p: Pen) => Math.min(660, (p.w / 2) / p.k - 26 - 262);
-export function drawKills(p: Pen, kills: Kill[], now: number): void {
-  const { k, w, c } = p, right = w - 26 * k, room = roomOf(p);
-  let y = 40 * k;
-  for (const e of kills) {
+export function drawKills(p: Pen, kills: Kill[], now: number, small: number | null = null): void {
+  const { k, w, c } = p, right = small ?? w - 26 * k, room = small === null ? roomOf(p) : (right - w / 2) / k - 104;
+  let y = (small === null ? 40 : 26) * k;
+  for (const e of small === null ? kills : kills.slice(0, 3)) {
     const a = clamp((LIFE_S - now + e.at) / 0.8, 0, 1);
     if (a <= 0) continue;
     const key = `${k} ${room} ${p.ready} ${shown(e.victim.name)} ${e.killer && shown(e.killer.name)} ${e.helper && shown(e.helper)}`;

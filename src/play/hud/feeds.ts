@@ -11,6 +11,7 @@ import { killLine, pushKill, type Kill } from './kills.ts';
 import { NOTE_S, type MapNote } from './map/mapDraw.ts';
 import { C, teamColor } from '../../view/colours.ts';
 import type { Pen } from './pen.ts';
+import type { Room } from './small.ts';
 import { CAUSE, Praise } from './praise.ts';
 
 export { CAUSE };
@@ -125,10 +126,10 @@ export class Feeds {
 }
 const fade = (age: number, life: number) => clamp((life - age) / 0.8, 0, 1);
 
-export function drawChat(p: Pen, fd: Feeds, open: boolean): void {
-  const { k, h, c } = p, x = 26 * k;
-  let y = h - 262 * k;
-  for (let i = fd.chat.length - 1; i >= 0; i--) {
+export function drawChat(p: Pen, fd: Feeds, open: boolean, room: Room['chat'] | null = null): void {
+  const { k, h, c } = p, x = room?.x ?? 26 * k;
+  let y = room?.y ?? h - 262 * k;
+  for (let i = fd.chat.length - 1; i >= (room ? Math.max(0, fd.chat.length - 2) : 0); i--) {
     const l = fd.chat[i], a = open ? 1 : fade(fd.clock - l.at, 12);
     if (a <= 0) break;
     c.globalAlpha = a;
@@ -140,8 +141,8 @@ export function drawChat(p: Pen, fd: Feeds, open: boolean): void {
     y -= 21 * k;
   }
 }
-export function drawRewards(p: Pen, fd: Feeds): void {
-  const { k, w, h, c } = p, x = w / 2 + 290 * k;
+export function drawRewards(p: Pen, fd: Feeds, aside = 290): void {
+  const { k, w, h, c } = p, x = w / 2 + aside * k;
   let y = h * 0.6;
   for (const r of fd.rewards) {
     const age = fd.clock - r.at, a = fade(age, 4), pop = 1 - smooth(0, 0.16, fd.clock - r.bornAt);

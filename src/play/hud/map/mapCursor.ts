@@ -1,10 +1,14 @@
 import { codeOf, hits } from '../../input/keys.ts';
 import { hand } from '../../input/pad/layout.ts';
+import { touching } from '../../input/touching.ts';
 
 export class MapCursor {
   x = 0.5;
   y = 0.5;
   size = 600;
+  left = 0;
+  top = 0;
+  why: string | null = null;
   active = false;
   bail = 0;
   onPick: ((x: number, y: number, button: number) => void) | null = null;
@@ -27,7 +31,7 @@ export class MapCursor {
     addEventListener('blur', () => { this.bailKey = false; });
   }
   tick(dt: number, map: boolean, alive: boolean) {
-    this.active = map && (hand.on || document.pointerLockElement !== null);
+    this.active = map && (touching.on || hand.on || document.pointerLockElement !== null);
     this.bail = this.bailKey && alive ? Math.min(1, this.bail + dt / 1.5) : 0;
   }
 }

@@ -15,6 +15,7 @@ import type { Battle } from '../session/battle.ts';
 import { fallTime } from '../sights/bombsight.ts';
 import { onScreen, rayHit } from '../sights/rays.ts';
 import type { Station } from '../station.ts';
+import { touching } from '../input/touching.ts';
 import { store } from '../store.ts';
 import type { HudFrame, ScreenPoint } from './frame.ts';
 import type { HudOverlay } from './index.ts';
@@ -42,7 +43,7 @@ export class Display {
   draw(v: VehicleState | null, dt: number, coarse: boolean) {
     const { hud } = this.parts, { screen } = store.get();
     if (screen !== 'battle' && screen !== 'deploy' && screen !== 'results') return;
-    hud.lowDpr = coarse;
+    hud.lowDpr = coarse && !touching.on;
     this.frame = this.gather(v, dt);
     if (screen === 'battle') hud.draw(this.frame); else hud.clear();
   }

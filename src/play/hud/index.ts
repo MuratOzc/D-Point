@@ -24,6 +24,7 @@ import { Pen, cue, loadHudFonts } from './pen.ts';
 import { drawRide } from './ride.ts';
 import { ModernSight, Ww2Sight, drawBinocular } from './sight.ts';
 import { Sky } from './sky.ts';
+import type { SmallScreen, Told } from './small.ts';
 import { Stamp, drawStruck } from './stamp.ts';
 import { StatusPanel } from './status.ts';
 import { Threats, drawThreats, lookDial } from './threats.ts';
@@ -38,6 +39,7 @@ export class HudOverlay {
   readonly losses = new LossPlate();
   chatOpen = false;
   lowDpr = false;
+  small: SmallScreen | null = null;
   set onPraise(f: (level: number) => void) { this.stamp.onPraise = f; }
   set onPress(f: ActionBar['onPress']) { this.bar.onPress = f; }
   private readonly stamp = new Stamp();
@@ -52,7 +54,7 @@ export class HudOverlay {
   private readonly air = new AirHud();
   private readonly bombs = new BombView();
   private readonly sky = new Sky();
-  private readonly cursor = new MapCursor();
+  readonly cursor = new MapCursor();
   private readonly sheet = new BigMap();
   private readonly threats = new Threats();
   private readonly approach = new Approach();
@@ -86,7 +88,7 @@ export class HudOverlay {
   }
   onEvent(e: SimEvent, session: GameSession) { this.feeds.onEvent(e, session); this.threats.onEvent(e, session, this.feeds.clock); }
   draw(f: HudFrame) {
-    const dpr = this.lowDpr ? 1 : Math.min(devicePixelRatio, 2), p = this.pen, cw = Math.round(f.width * dpr), ch = Math.round(f.height * dpr), v = f.vehicle, fd = this.feeds;
+    const dpr = this.lowDpr ? 1 : Math.min(devicePixelRatio, 2), p = this.pen, cw = Math.round(f.width * dpr), ch = Math.round(f.height * dpr), v = f.vehicle, fd = this.feeds, { small } = this, room = small?.room;
     if (this.canvas.width !== cw || this.canvas.height !== ch) { this.canvas.width = cw; this.canvas.height = ch; }
     p.begin(f.width, f.height, dpr);
     p.veil = f.thermal && f.view === 'sight' ? 0.2 : 0.84 * glare(f.session.world.weather, f.session.map.climate);
@@ -96,11 +98,11 @@ export class HudOverlay {
     this.threats.tick(fd.clock);
     this.cursor.tick(f.dt, f.keysHeld.map && !!v, !!v);
     cue.foe = cue.wide ? (f.me.team === 'blue' ? 'red' : 'blue') : null;
-    const home = v && f.def?.kind === 'air' && !f.def.rotor ? this.approach.next(v, f.def, f.session.map) : null, hint = this.guide.next(f, home !== null, this.threats.under(fd.clock));
+    const home = v && f.def?.kind === 'air' && !f.def.rotor ? this.approach.next(v, f.def, f.session.map) : null, hint = this.guide.next(f, home !== null, this.threats.under(fd.clock)), told = (): Told => ({ slots: v ? this.bar.read(f) : [], pictures: this.bar.pictures, feeds: fd, home, hint, cursor: this.cursor });
 
     if (f.view === 'nuke') { this.bombs.nuke(p, f, fd); if (this.chatOpen || !fd.nuke || fd.clock - fd.nuke.at > 3) drawChat(p, fd, this.chatOpen); return; }
     if (f.view === 'killcam') { if (f.film) drawFilm(p, f.film); this.verdict.draw(p, f, barOf(p) + 10 * p.k); return; }
-    if (f.keysHeld.map && v) { this.sheet.draw(p, f, fd, this.cursor, this.threats); drawScore(p, f); this.verdict.draw(p, f, 82 * p.k); return; }
+    if (f.keysHeld.map && v) { this.sheet.draw(p, f, fd, this.cursor, this.threats); if (small) small.draw(p, f, told()); else drawScore(p, f); this.verdict.draw(p, f, 82 * p.k); return; }
     this.sheet.shut();
     const ground = f.def?.kind === 'ground', film = f.view === 'bombcam', away = film || f.view === 'bombsight';
     if (v && ground && f.view === 'sight') (f.def!.era === 'ww2' ? this.glass : this.display).draw(p, f);
@@ -109,7 +111,7 @@ export class HudOverlay {
     else if (film) this.bombs.camera(p, f, fd);
     drawTeams(p, f);
     if (home && !away) drawFrames(p, f, home);
-    if (!film) drawSites(p, f, home, fd.nuke, this.losses.low);
+    if (!film) drawSites(p, f, home, fd.nuke, this.losses.low, room?.sites);
     if (f.view === 'bombsight') this.bombs.call(p, f);
     drawFoeMarks(p, f, fd.notes);
     drawPings(p, f, fd.notes);
@@ -117,22 +119,22 @@ export class HudOverlay {
     if (v && away) this.air.drawAway(p, f);
     else if (v && f.def?.kind === 'air') this.air.draw(p, f, home?.leg === 'final' || home?.leg === 'flare');
     drawThreats(p, this.threats.list, fd.clock, lookDial(p, f));
-    drawScore(p, f);
+    if (small) small.draw(p, f, told()); else drawScore(p, f);
     const inside = film ? 0 : drawInside(p, f);
     let floor = f.height - BAR_HIGH * p.k;
     if (v && !film) {
-      this.status.draw(p, f, dpr);
-      floor = this.bar.draw(p, f, fd, this.cursor.bail);
+      if (!small) this.status.draw(p, f, dpr);
+      floor = room?.floor ?? this.bar.draw(p, f, fd, this.cursor.bail);
       if (home && !away) drawLanding(p, home, v.service ?? null, floor);
       else if (v.service && (ground || v.service.left > 0) && f.view === 'chase') drawService(p, v.service, 'Taking on ammunition and repairing', floor);
-      if (!store.get().scoreboard) drawMinimap(p, f, fd, this.sky);
-      this.hint.draw(p, this.chatOpen || store.get().scoreboard ? null : hint, 26 * p.k, f.height - 224 * p.k, f.dt);
+      if (!store.get().scoreboard && !small) drawMinimap(p, f, fd, this.sky);
+      this.hint.draw(p, this.chatOpen || store.get().scoreboard ? null : hint, small ? 'middle' : 26 * p.k, room?.hint ?? f.height - 224 * p.k, f.dt);
     }
-    this.losses.draw(p, f);
+    this.losses.draw(p, f, room?.loss);
     drawStruck(p, f, fd);
-    drawKills(p, fd.kills, fd.clock);
-    drawChat(p, fd, this.chatOpen);
-    drawRewards(p, fd);
+    drawKills(p, fd.kills, fd.clock, room?.kills);
+    if (!small || !this.stamp.busy) drawChat(p, fd, this.chatOpen, room?.chat);
+    drawRewards(p, fd, small ? 70 : undefined);
     const signed = this.verdict.draw(p, f, (v && f.def?.kind === 'air' && !away && !(f.view === 'cockpit' && f.def.era === 'modern') ? 128 : 74) * p.k + inside), below = this.stamp.draw(p, f, fd, signed), free = this.assists.draw(p, fd.assists, fd.clock, f.dt, below, this.stamp.busy);
     drawNotices(p, f, fd, Math.max(148 * p.k, free + 22 * p.k));
     if (f.film) drawFilm(p, f.film);

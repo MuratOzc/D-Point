@@ -9,6 +9,7 @@ import type { HudFrame } from './frame.ts';
 import { decisive } from './panels.ts';
 import { C } from '../../view/colours.ts';
 import type { Pen } from './pen.ts';
+import type { Room } from './small.ts';
 
 export interface Tally { down: number; of: number; men: string[]; parts: string[]; }
 
@@ -83,12 +84,12 @@ export class LossPlate implements Listener {
   }
   clear() { this.last = this.now = this.best = this.words = null; this.broke = false; }
 
-  draw(p: Pen, f: HudFrame) {
+  draw(p: Pen, f: HudFrame, room: Room['loss'] | null = null) {
     const { best } = this, { losses } = f, { scoreboard, escOpen } = store.get();
     this.low = 0;
     if (!losses) { this.clear(); return; }
     if (scoreboard || escOpen || !best) return;
-    const { k, c } = p, { under } = losses, x = p.snap(under ? under.x : 26 * k), top = p.snap(under ? under.low : 26 * k), wide = under ? under.wide : ALONE * k;
+    const { k, c } = p, { under } = losses, x = p.snap(room?.x ?? under?.x ?? 26 * k), top = p.snap(room?.top ?? under?.low ?? 26 * k), wide = room?.wide ?? under?.wide ?? ALONE * k;
     this.words ??= wordsOf(best, this.now, !!f.session.world.vehicles.get(best.victimId)?.alive, (s) => p.width(s, 23, 'head') <= wide - 2 * PAD * k);
     c.globalAlpha = losses.shade;
     this.low = this.paint(p, this.words, x, top, p.snap(wide));

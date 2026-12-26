@@ -12,6 +12,7 @@ import { C } from '../../view/colours.ts';
 import type { Pen } from './pen.ts';
 import { spot, toScreen } from './project.ts';
 import { keyLabel } from '../input/keys.ts';
+import { touching } from '../input/touching.ts';
 
 const at = spot(), bt = spot();
 const DRIFT_EVERY_S = 0.2;
@@ -41,11 +42,13 @@ export class AirHud {
     const glass = f.view === 'cockpit' && def.era === 'modern', col = glass ? C.phosphor : p.mark;
     if (glass) this.collimated(p, f, v, def, agl);
     else {
-      this.columns(p, f, v, def, agl);
-      headingTape(p, compass(nose), p.w / 2, 104 * p.k, 150 * p.k, C.paper, 'text');
-      p.back(p.w / 2 - 160 * p.k, 80 * p.k, 320 * p.k, 43 * p.k);
+      if (!touching.on) {
+        this.columns(p, f, v, def, agl);
+        headingTape(p, compass(nose), p.w / 2, 104 * p.k, 150 * p.k, C.paper, 'text');
+        p.back(p.w / 2 - 160 * p.k, 80 * p.k, 320 * p.k, 43 * p.k);
+      }
       if (f.view === 'cockpit') this.reflector(p, f);
-      else { this.gunMark(p, f); this.horizon(p); }
+      else { this.gunMark(p, f); if (!touching.on) this.horizon(p); }
     }
     if (!landing) this.weaponCue(p, f, v, def, col);
     this.lock(p, f, v, def, col);
@@ -204,7 +207,7 @@ export class AirHud {
     }
     p.ink(done ? C.signal : col, done ? 2.6 : 1.8, 2.2);
     const glass = f.view === 'cockpit' && def.era === 'modern';
-    p.text(done ? `Locked, ${keyLabel('drop', 'air')} to launch` : 'Locking', glass ? f.bore.x : at.x, glass ? f.bore.y + 176 * k : at.y + r + 20 * k, 15, done ? C.signal : col, 0);
+    p.text(!done ? 'Locking' : touching.on ? 'Locked' : `Locked, ${keyLabel('drop', 'air')} to launch`, glass ? f.bore.x : at.x, glass ? f.bore.y + 176 * k : at.y + r + 20 * k, 15, done ? C.signal : col, 0);
   }
   private warnings(p: Pen, f: HudFrame, v: VehicleState, def: AirDef, agl: number, landing: boolean) {
     const { k, w, h } = p, sp = v.vel.length(), map = f.session.map;
@@ -212,7 +215,7 @@ export class AirHud {
     const say = (s: string) => { if (n++ < 2 && (this.still || this.blink % 0.5 < 0.36)) p.text(s, w / 2, y, 32, C.red, 0, 'head', 4); y += 32 * k; };
     let missile = false;
     for (const s of f.session.world.shells.values()) if (s.targetId === v.id && s.def.guidance) { missile = true; break; }
-    if (missile) say(v.flares > 0 ? `Missile: ${keyLabel('flares', 'air')} for flares` : 'Missile: turn hard');
+    if (missile) say(v.flares > 0 ? touching.on ? 'Missile: drop flares' : `Missile: ${keyLabel('flares', 'air')} for flares` : 'Missile: turn hard');
     if (def.rotor) {
       const r = heliReadout(v);
       if (agl > def.gearHeight + 1.5 && r.turns < 0.8) say('Rotor too slow');
@@ -222,7 +225,7 @@ export class AirHud {
     let ground = false;
     for (let t = 1; t <= 5 && !v.gearDown; t += 2) if (v.pos.y + v.vel.y * t < map.height(v.pos.x + v.vel.x * t, v.pos.z + v.vel.z * t) + 4) ground = true;
     if (ground && agl > 3) say('Pull up');
-    if (flapStrain(v, def) > 0.93) say(`Too fast for the flaps: ${keyLabel('flaps', 'air')}`);
+    if (flapStrain(v, def) > 0.93) say(touching.on ? 'Too fast for the flaps' : `Too fast for the flaps: ${keyLabel('flaps', 'air')}`);
     if (!landing && !def.rotor && agl > 6 && (sp < stallNow(v, def) * 1.08 || Math.abs(v.aoa) > (def.aero.clMax / def.aero.clAlpha) * 1.12)) say('Stall: nose down');
     if (sp > def.vne * 0.93) say('Too fast: airframe will break');
     if (Math.max(Math.abs(v.pos.x), Math.abs(v.pos.z)) > map.airHalf * 0.94) say('Turn back to the battle');

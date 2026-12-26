@@ -5,6 +5,7 @@ import { dropCall } from './drift.ts';
 import type { Feeds } from './feeds.ts';
 import type { HudFrame } from './frame.ts';
 import { C, teamColor } from '../../view/colours.ts';
+import { touching } from '../input/touching.ts';
 import type { Pen } from './pen.ts';
 import { spot, toScreen } from './project.ts';
 import { fieldRadius, roundMask } from './sight.ts';
@@ -87,9 +88,11 @@ export class BombView {
       p.text(value, side < 0 ? cxx : cxx - uw, yy, 24, C.paper, side, 'head');
       p.text(unit, side < 0 ? cxx + vw + 5 * k : cxx, yy, 13, C.dim, side);
     };
-    cell('Height above target', thousands(Math.round(b.altM / 10) * 10), 'm', left, cy - 60 * k, -1);
-    cell('Speed over ground', String(Math.round(b.speedMs * 3.6)), 'km/h', left, cy, -1);
-    cell('Bombs fall for', b.fallS.toFixed(1), 's', left, cy + 60 * k, -1);
+    if (!touching.on) {
+      cell('Height above target', thousands(Math.round(b.altM / 10) * 10), 'm', left, cy - 60 * k, -1);
+      cell('Speed over ground', String(Math.round(b.speedMs * 3.6)), 'km/h', left, cy, -1);
+      cell('Bombs fall for', b.fallS.toFixed(1), 's', left, cy + 60 * k, -1);
+    }
     cell('Wind', String(Math.round(Math.hypot(wind[0], wind[1]) * 3.6)), 'km/h', right, cy, 1);
     cell('Magnification', `${f.zoom.toFixed(1)}×`, '', right, cy + 60 * k, 1);
   }

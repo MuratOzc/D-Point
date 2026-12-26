@@ -11,6 +11,7 @@ import { ARTY, NUKE } from '../../battle/match/consts.ts';
 import { dustAt, sightRange } from '../../world/weather.ts';
 import { codeOf, graspOf, hits, keyLabel, pairLabel, type ActionId } from '../input/keys.ts';
 import { either } from '../input/pad/layout.ts';
+import { touching } from '../input/touching.ts';
 import { store } from '../store.ts';
 import { salvoOf } from '../../battle/match/fire.ts';
 import type { HudFrame } from './frame.ts';
@@ -173,7 +174,7 @@ export class Guide {
   }
   private teach(c: Ctx, dt: number): Hint | null {
     const realm = c.def.kind, mine = course[realm], list = realm === 'ground' ? GROUND : (c.def as AirDef).rotor ? ROTOR_AIR : AIR;
-    if (this.mute || mine.lives > LIVES) return null;
+    if (this.mute || touching.on || mine.lives > LIVES) return null;
     let learned = false;
     for (const s of list) if (!mine.done.includes(s.id) && s.done(c)) { mine.done.push(s.id); learned = true; }
     if (learned) save();

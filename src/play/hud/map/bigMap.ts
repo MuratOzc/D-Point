@@ -3,6 +3,7 @@ import { artilleryOffer, artilleryRadius, artilleryRefusal } from '../../../batt
 import { ARTY, SP } from '../../../battle/match/consts.ts';
 import { freeRoam } from '../../../battle/match/size.ts';
 import { either } from '../../input/pad/layout.ts';
+import { touching } from '../../input/touching.ts';
 import { store, waitS } from '../../store.ts';
 import type { Feeds } from '../feeds.ts';
 import type { HudFrame } from '../frame.ts';
@@ -27,7 +28,7 @@ export class BigMap {
     const { k, w, h, c } = p, { m } = this, s = f.session, v = f.vehicle!, guns = store.get().mapMode === 'artillery', pad = PAD * k, size = this.fit(p);
     this.open += f.dt;
     this.refused += f.dt;
-    Object.assign(m, { size, x: p.snap((w - size) / 2), y: p.snap((h - size) / 2 + 20 * k), half: s.map.groundHalf, style: guns ? 'night' : 'sheet' });
+    Object.assign(m, { size, x: p.snap((w - size) / 2), y: p.snap((h - size) / 2 + (touching.on ? 0 : 20 * k)), half: s.map.groundHalf, style: guns ? 'night' : 'sheet' });
     p.rect(0, 0, w, h, guns ? 'rgba(8,11,9,.62)' : 'rgba(8,11,9,.45)');
     p.rect(m.x - pad, m.y - pad, size + pad * 2, size + pad * 2, guns ? '#11160f' : '#d9d0b7');
     if (guns) { c.strokeStyle = C.signal; c.lineWidth = 3 * k; c.strokeRect(m.x - pad, m.y - pad, size + pad * 2, size + pad * 2); }
@@ -44,18 +45,18 @@ export class BigMap {
     drawMapCalls(p, m, fd.notes);
     drawThreats(p, threats.list, fd.clock, { x: toMapX(m, v.pos.x), y: toMapY(m, v.pos.z), r: 20 * k, turn: 0, scale: 0.6, spread: 3 });
     sheetMargin(p, m, pad, guns ? C.signal : INK, guns ? C.dim : '#4a4436');
-    cursor.size = size;
+    Object.assign(cursor, { size, left: m.x, top: m.y });
     cursor.onPick = (x, y, button) => this.pick(f, m.cx + (x - 0.5) * 2 * m.half, m.cz + (y - 0.5) * 2 * m.half, button);
     const x = m.x - pad - (PANEL + 14) * k, y = m.y - pad;
     const wx = m.cx + (cursor.x - 0.5) * 2 * m.half, wz = m.cz + (cursor.y - 0.5) * 2 * m.half;
-    if (guns) this.fireOrder(p, f, x, y, wx, wz); else this.warning(p, f, x, y);
+    if (touching.on) cursor.why = guns ? this.refusal(f, wx, wz) : null; else if (guns) this.fireOrder(p, f, x, y, wx, wz); else this.warning(p, f, x, y);
     if (!cursor.active) return;
     const px = m.x + cursor.x * size, py = m.y + cursor.y * size;
     if (guns) p.arc(px, py, (artilleryRadius(v.pos, wx, wz) / (2 * m.half)) * size, 0, 7, this.refusal(f, wx, wz) ? C.red : C.signal, 1.3, 1.6);
     drawMapName(p, s, m, v, f.me.team, fd.notes, px, py);
-    this.pointer(p, px, py);
+    if (!touching.on) this.pointer(p, px, py);
   }
-  private fit(p: Pen) { return p.snap(Math.min(p.h - 176 * p.k, p.w - 2 * (PANEL + PAD + 14) * p.k)); }
+  private fit(p: Pen) { return p.snap(touching.on ? p.h - 2 * (PAD + 2) * p.k : Math.min(p.h - 176 * p.k, p.w - 2 * (PANEL + PAD + 14) * p.k)); }
   unroll(p: Pen, s: GameSession) {
     for (const style of ['sheet', 'night'] as const) drawMapBase(p, s, { x: 0, y: 0, size: this.fit(p), cx: 0, cz: 0, half: s.map.groundHalf, style });
   }

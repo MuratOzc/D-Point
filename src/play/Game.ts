@@ -37,6 +37,7 @@ import { Picture } from './stage/picture.ts';
 import type { Stage } from './stage/stage.ts';
 import { APART, Station } from './station.ts';
 import { store, type Settings } from './store.ts';
+import { watchTouch } from './touch/gate.ts';
 import { Tuning } from './tuning.ts';
 
 export class Game {
@@ -91,6 +92,7 @@ export class Game {
     addEventListener('resize', () => picture.refit());
     addEventListener('pointerdown', () => audio.resume(), { once: true });
     this.tuning.apply();
+    watchTouch(this);
   }
 
   async boot() {

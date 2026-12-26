@@ -119,12 +119,15 @@ export class ActionBar {
     addEventListener('mousedown', on);
   }
 
-  draw(p: Pen, f: HudFrame, fd: Feeds, bail: number) {
-    const v = f.vehicle!, def = f.def!, { k, w, h } = p;
+  read(f: HudFrame): Slot[] {
+    const v = f.vehicle!, def = f.def!;
     this.clock += f.dt;
     this.realm = def.kind;
     this.follow(v, def, f.dt);
-    const slots = def.kind === 'ground' ? groundSlots(f, v, def, this.full) : airSlots(v, def, this.full.map((x) => x.some((n) => n > 0))), side = p.snap(SIDE * k), strip = p.snap(STRIP * k), gap = p.snap(GAP * k);
+    return def.kind === 'ground' ? groundSlots(f, v, def, this.full) : airSlots(v, def, this.full.map((x) => x.some((n) => n > 0)));
+  }
+  draw(p: Pen, f: HudFrame, fd: Feeds, bail: number) {
+    const v = f.vehicle!, def = f.def!, { k, w, h } = p, slots = this.read(f), side = p.snap(SIDE * k), strip = p.snap(STRIP * k), gap = p.snap(GAP * k);
     if (store.get().mapMode === 'off') for (const id of this.asked) this.answer(id, slots, fd);
     this.asked.length = 0;
     this.shown = slots;

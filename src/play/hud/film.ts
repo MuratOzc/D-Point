@@ -1,5 +1,6 @@
 import type { FilmWords } from '../camera/film.ts';
 import { either } from '../input/pad/layout.ts';
+import { touching } from '../input/touching.ts';
 import { C, teamColor } from '../../view/colours.ts';
 import type { Pen } from './pen.ts';
 
@@ -20,7 +21,7 @@ export function drawFilm(p: Pen, w: FilmWords): void {
     p.text(w.why, width / 2, high / 2 + (w.plate ? 3 : 13) * k, 38, C.signal, 0, 'head', 0);
   }
   if (w.plated > 0.01 && w.plate) { c.globalAlpha = w.plated; p.text(w.plate, width / 2, high / 2 + 28 * k, 17, C.paper, 0, 'text', 0); }
-  if (w.skip > 0.01) { c.globalAlpha = w.skip; p.text(`${either('Space', 'A')}: skip`, width - 40 * k, h - high / 2 + 8 * k, 24, C.paper, 1, 'text', 3.6); }
+  if (w.skip > 0.01) { c.globalAlpha = w.skip; p.text(touching.on ? 'Tap to skip' : `${either('Space', 'A')}: skip`, width - 40 * k, h - high / 2 + 8 * k, 24, C.paper, 1, 'text', 3.6); }
   c.globalAlpha = 1;
   if (w.dark > 0.004) { c.globalAlpha = w.dark; p.rect(0, 0, width, h, '#070a08'); c.globalAlpha = 1; }
 }

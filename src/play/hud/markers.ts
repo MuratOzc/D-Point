@@ -5,6 +5,7 @@ import { fallingNuke } from './bombs.ts';
 import type { Feeds } from './feeds.ts';
 import type { HudFrame } from './frame.ts';
 import { fieldRadius } from './sight.ts';
+import type { Room } from './small.ts';
 import { drawMark, foeArrow } from './glyphs.ts';
 import { NOTE_S, callMark, noteAlpha, siteBoard, type MapNote } from './map/mapDraw.ts';
 import { C, teamColor } from '../../view/colours.ts';
@@ -67,9 +68,9 @@ function trefoil(c: CanvasRenderingContext2D, x: number, y: number, s: number) {
   c.arc(x, y, s * 0.07, 0, 7);
   for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (i * 2 * Math.PI) / 3 + Math.PI / 3; c.moveTo(x + Math.cos(a - 0.52) * s * 0.13, y + Math.sin(a - 0.52) * s * 0.13); c.arc(x, y, s * 0.4, a - 0.52, a + 0.52); c.arc(x, y, s * 0.13, a + 0.52, a - 0.52, true); c.closePath(); }
 }
-export function drawSites(p: Pen, f: HudFrame, home: Guidance | null, nuke: Feeds['nuke'], low0 = 0): void {
+export function drawSites(p: Pen, f: HudFrame, home: Guidance | null, nuke: Feeds['nuke'], low0 = 0, room: Room['sites'] | null = null): void {
   const { session: s, camera } = f, { k, w, h, c } = p, from = f.vehicle?.pos ?? camera.position, optic = f.view === 'sight' || f.view === 'binocular' || f.view === 'bombsight';
-  const mx = 54 * k, top = 118 * k, low = h - 190 * k, size = (optic ? 19 : 23) * k, row = size + 26 * k, taken: Record<number, number[]> = { [-1]: [], 1: [] };
+  const mx = room?.side ?? 54 * k, high = room?.top ?? h * 0.3, top = 118 * k, low = h - 190 * k, size = (optic ? 19 : 23) * k, row = size + 26 * k, taken: Record<number, number[]> = { [-1]: [], 1: [] };
   const mark = (wx: number, wy: number, wz: number, board: (x: number, y: number) => void, note: string | null) => {
     toScreen(camera, w, h, wx, wy, wz, at);
     let { x, y } = at;
@@ -77,7 +78,7 @@ export function drawSites(p: Pen, f: HudFrame, home: Guidance | null, nuke: Feed
     if (optic && (out || Math.hypot(x - w / 2, y - h / 2) > field(f))) return;
     if (out) {
       x = side < 0 ? mx : w - mx;
-      y = clamp(behind ? h * 0.46 : y, h * 0.3, h * 0.56);
+      y = clamp(behind ? h * 0.46 : y, high, Math.max(high, h * 0.56));
       if (side < 0 && low0) y = Math.max(y, low0 + size * 0.5 + 8 * k);
       const used = taken[side];
       for (let near = used.find((u) => Math.abs(u - y) < row - 0.01); near !== undefined; near = used.find((u) => Math.abs(u - y) < row - 0.01)) y = near + row;

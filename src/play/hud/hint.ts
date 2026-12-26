@@ -35,7 +35,7 @@ export interface Hint { id: string; text: string; tail?: string; }
 export class HintLine {
   private hint: Hint = { id: '', text: '' };
   private shown = 0;
-  draw(p: Pen, want: Hint | null, x: number, y: number, dt: number) {
+  draw(p: Pen, want: Hint | null, from: number | 'middle', y: number, dt: number) {
     if (want && (this.shown < 0.05 || want.id === this.hint.id)) this.hint = want;
     const on = want !== null && want.id === this.hint.id;
     this.shown = damp(this.shown, on ? 1 : 0, on ? 14 : 22, dt);
@@ -44,6 +44,7 @@ export class HintLine {
     let w = pad * 2 + lineWidth(p, bits);
     const tail = this.hint.tail;
     if (tail) w += p.width(tail, 13) + 14 * k;
+    const x = from === 'middle' ? (p.w - w) / 2 : from;
     c.globalAlpha = Math.min(1, this.shown * 1.05);
     p.rect(x, y - h, w, h, C.plate);
     const q = drawBits(p, bits, x + pad, y - 10.5 * k, C.paper);

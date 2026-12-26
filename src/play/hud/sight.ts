@@ -1,6 +1,7 @@
 import { clamp, damp } from '../../core/math.ts';
 import { IMAGERS } from '../../content/imagers.ts';
 import { keyLabel } from '../input/keys.ts';
+import { touching } from '../input/touching.ts';
 import { C } from '../../view/colours.ts';
 import type { Pen } from './pen.ts';
 import type { HudFrame } from './frame.ts';
@@ -96,10 +97,10 @@ export class Ww2Sight {
       p.ink(col, 1.25, 1.8);
       for (const t of list) if (t.label && (t.y > 24 * k || t.y < -9 * k)) p.text(String(t.m), cx - 21 * k, cy + t.y + 4 * k, 12, col, 1, 'text', 2.4);
     }
-    this.choke(p, f, cx + R * 0.36, cy + R * 0.44);
+    if (!touching.on) this.choke(p, f, cx + R * 0.36, cy + R * 0.44);
     slew(p, f, cx, cy, col);
     reloadArc(p, a, cx, cy, 34 * k, col);
-    this.setting(p, f, a, Math.min(cx + R + 34 * k, w - 190 * k), cy);
+    if (!touching.on) this.setting(p, f, a, Math.min(cx + R + 34 * k, w - 190 * k), cy);
   }
   private choke(p: Pen, f: HudFrame, x: number, y: number) {
     const { k } = p, dx = 30 * k, col = p.mark;
@@ -151,7 +152,7 @@ export class ModernSight {
     if (!v || !a) return;
     const col = p.mark, hw = Math.min(w * 0.5 - 24 * k, h * 0.62), hh = h * 0.36, q = 26 * k;
     p.path.start();
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    if (!touching.on) for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
       const x = cx + sx * hw, y = cy + sy * hh;
       p.path.move(x, y - sy * q);
       p.path.to(x, y);
@@ -206,6 +207,7 @@ export class ModernSight {
     this.readouts(p, f, cx, cy, hw, hh, arm);
   }
   private readouts(p: Pen, f: HudFrame, cx: number, cy: number, hw: number, hh: number, arm: number) {
+    if (touching.on) return;
     const { k } = p, v = f.vehicle!, near = arm + 26 * k, top = cy - hh + 34 * k;
     this.cell(p, 'Sight set to', metres(f.zeroM), cx - near, cy + 14 * k, 1);
     this.cell(p, f.def?.kind === 'ground' && f.def.optics.lrf ? 'Laser' : 'Distance', v.rangeM === null ? `${keyLabel('range')} to measure` : metres(v.rangeM), cx + near, cy + 14 * k, -1, v.rangeM !== null);

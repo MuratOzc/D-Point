@@ -1,0 +1,71 @@
+import type { ActionId } from '../input/keys.ts';
+
+export interface Area { w: number; h: number; left: number; right: number; top: number; bottom: number; }
+export interface Box { x: number; y: number; w: number; h: number; }
+export type Hand = 'tank' | 'plane' | 'heli' | 'ride' | 'map' | 'strike' | 'watch';
+export type Place = 'fire' | 'fire2' | 'sight' | 'mg' | 'smoke' | 'round' | 'need' | 'range' | 'magnify' | 'zeroDown' | 'zeroUp' | 'drop' | 'store' | 'salvo' | 'lock' | 'pause' | 'map' | 'scores' | 'close' | 'guns' | 'call' | 'before' | 'next' | 'deploy';
+export type Deed = ActionId | 'pause' | 'openMap' | 'closeMap' | 'openGuns' | 'call' | 'before' | 'next' | 'deploy';
+export interface Wish { id: string; place: Place; act: Deed; }
+export interface Button extends Wish, Box { round: boolean; aims: boolean; }
+export interface Layout {
+  hand: Hand;
+  unit: number;
+  buttons: Button[];
+  stick: { x: number; y: number; r: number; zone: Box } | null;
+  slider: Box | null;
+  map: Box;
+}
+
+const LEAST = 44, NEED_GAP = 54, TILE = 24;
+const BIG = new Set<Place>(['fire', 'fire2']), AIMS = new Set<Place>(['fire', 'mg', 'drop']);
+const RIGHT: Partial<Record<Place, readonly [x: number, y: number, r: number]>> = {
+  fire: [0, 0, 42], sight: [-98, 24, 28], drop: [-98, 24, 31], mg: [-86, -62, 26], lock: [-86, -62, 26], smoke: [6, -100, 26], store: [-164, 34, TILE], salvo: [-164, -20, TILE],
+};
+
+export const unitOf = (a: Area): number => Math.min(1.25, Math.max(1, Math.min(a.h / 390, a.w / 844)));
+const lift = (a: Area) => Math.max(0, a.h - 500) * 0.28;
+
+export const mapBox = (a: Area): Box => { const s = Math.round(104 * unitOf(a)); return { x: a.left + 8, y: a.top + 8, w: s, h: s }; };
+
+export function layoutOf(a: Area, hand: Hand, wishes: readonly Wish[]): Layout {
+  const u = unitOf(a), L = a.left, R = a.w - a.right, B = a.h - a.bottom - lift(a), low = a.h - a.bottom, fx = R - 58 * u, fy = B - 58 * u, map = mapBox(a), mid = a.w / 2, set = Math.max(a.top + 84 * u, fy - 227 * u);
+  let rounds = 0, needs = 0;
+  const at = (place: Place): readonly [number, number, number, number?] => {
+    const near = RIGHT[place];
+    if (near) return [fx + near[0] * u, fy + near[1] * u, near[2] * u];
+    switch (place) {
+      case 'fire2': return hand === 'plane' ? [L + 104 * u, B - 52 * u, 32 * u] : [L + 42 * u, Math.max(map.y + map.h + 42 * u, B - 205 * u), 31 * u];
+      case 'round': { const n = rounds++; return [fx - (164 + 52 * (n % 2)) * u, fy + (34 - 52 * Math.floor(n / 2)) * u, TILE * u]; }
+      case 'need': { const n = needs++; return [L + (196 + NEED_GAP * (n % 2)) * u, B - (27 + NEED_GAP * Math.floor(n / 2)) * u, TILE * u]; }
+      case 'zeroDown': return [R - 132 * u, set, 22 * u];
+      case 'zeroUp': return [R - 26 * u, set, 22 * u];
+      case 'range': return [R - 26 * u, set + 54 * u, 23 * u];
+      case 'magnify': return [R - 80 * u, set + 54 * u, 23 * u];
+      case 'scores': return [mid, a.top + 28, 80, 26];
+      case 'pause': case 'close': return [R - 26, a.top + 30, 22];
+      case 'guns': case 'call': return [R - 62 * u, B - 62 * u, 46 * u];
+      case 'before': return [mid - 112 * u, low - 32 * u, 26 * u];
+      case 'next': return [mid + 112 * u, low - 32 * u, 26 * u];
+      case 'deploy': return [mid, low - 32 * u, 74 * u, 26 * u];
+      default: return [map.x + map.w / 2, map.y + map.h / 2, map.w / 2];
+    }
+  };
+  const buttons = wishes.map((wish): Button => {
+    const [x, y, rx, ry = rx] = at(wish.place);
+    return { ...wish, x: x - rx, y: y - ry, w: rx * 2, h: ry * 2, round: BIG.has(wish.place), aims: AIMS.has(wish.place) };
+  });
+  const stick = hand === 'tank' || hand === 'heli' ? { x: L + 96 * u, y: B - 74 * u, r: 52 * u, zone: { x: 0, y: map.y + map.h, w: a.w * 0.42, h: a.h } } : null;
+  const top = Math.max(map.y + map.h + 14, B - 250 * u);
+  return { hand, unit: u, buttons, stick, map, slider: hand === 'plane' ? { x: L + 8, y: top, w: 46 * u, h: B - 4 - top } : null };
+}
+
+export const inside = (b: Box, x: number, y: number, slack = 0): boolean => x >= b.x - slack && x <= b.x + b.w + slack && y >= b.y - slack && y <= b.y + b.h + slack;
+export function buttonAt(l: Layout, x: number, y: number): Button | null {
+  let best: Button | null = null, near = Infinity;
+  for (const b of l.buttons) {
+    if (!inside(b, x, y, Math.max(5, (LEAST - Math.min(b.w, b.h)) / 2))) continue;
+    const d = Math.hypot((x - b.x - b.w / 2) / b.w, (y - b.y - b.h / 2) / b.h);
+    if (d < near) { near = d; best = b; }
+  }
+  return best;
+}
