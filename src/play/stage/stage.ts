@@ -7,6 +7,7 @@ import { PropsView } from '../../view/env/props/index.ts';
 import { SkyView } from '../../view/env/sky/index.ts';
 import { TerrainView } from '../../view/env/terrain/index.ts';
 import type { Quality } from '../../view/gpu/quality.ts';
+import { caughtUp } from '../../view/gpu/send.ts';
 import { PostFX } from '../../view/post/index.ts';
 import { hold, link, sharedPictures, type Drawn } from '../../view/prepare/programs.ts';
 import type { VehicleRig } from '../../view/vehicles/kit.ts';
@@ -92,6 +93,7 @@ export class Stage {
     await Promise.all([link(renderer, drawn, progress), inPieces(this.uploads(), live)]);
     // Drawing into the packed pictures needs a linked program.
     if (!this.gone) await inPieces(this.props.uploads(renderer), live);
+    if (!this.gone) await caughtUp(renderer);
     if (this.gone) return;
     this.linked = true;
     this.fx.rehearse();

@@ -38,7 +38,7 @@ import { airMaterials, instrumentMaterial } from '../vehicles/air/materials.ts';
 import { casterMaterial } from '../vehicles/air/sunmap.ts';
 import { makeMaterials, paintMaterial } from '../vehicles/kit.ts';
 import { decalMaterial } from '../vehicles/look/decal.ts';
-import { leafMaterial, leafShadow, leafUniforms } from '../vehicles/look/leaves.ts';
+import { leafMaterial, leafShadow, leafUniforms, sheet as leafSheet } from '../vehicles/look/leaves.ts';
 import { skinMap } from '../vehicles/skin.ts';
 
 type Program = NonNullable<THREE.WebGLRenderer['info']['programs']>[number] & { usedTimes: number; isReady(): boolean; destroy(): void };
@@ -169,7 +169,7 @@ export function early(r: THREE.WebGLRenderer, scene: THREE.Scene, bare: Iterable
 }
 /** What all vehicles share. */
 export function* sharedPictures(r: THREE.WebGLRenderer): Pieces<void> {
-  for (const t of [...cabinPictures(), ...menPictures(), skinMap.value]) { yield; r.initTexture(t); }
+  for (const t of [...cabinPictures(), ...menPictures(), skinMap.value, leafSheet]) { yield; r.initTexture(t); }
 }
 export async function link(r: THREE.WebGLRenderer, d: Drawn, part?: (f: number) => void): Promise<void> {
   compile(r, d.scene, d.scene, main);

@@ -20,6 +20,14 @@ export function send(r: THREE.WebGLRenderer, t: THREE.DataTexture, x: number, y:
   if (mips) gl.generateMipmap(gl.TEXTURE_2D);
   r.state.unbindTexture();
 }
+/** Resolves when the graphics card has done all it was given. Sending more to a card that lags behind stops the page until it has caught up. */
+export async function caughtUp(r: THREE.WebGLRenderer): Promise<void> {
+  const gl = r.getContext() as WebGL2RenderingContext, mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), late = performance.now() + 5000;
+  if (!mark) return;
+  gl.flush();
+  while (!document.hidden && !gl.isContextLost() && performance.now() < late && gl.getSyncParameter(mark, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise((f) => { setTimeout(f, 4); });
+  gl.deleteSync(mark);
+}
 export function letGo(a: THREE.BufferAttribute): void { a.onUpload(function (this: THREE.BufferAttribute) { this.array = new Uint8Array(0); }); }
 export class Lines {
   private readonly t: THREE.DataTexture;
