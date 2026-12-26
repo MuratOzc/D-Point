@@ -10,5 +10,5 @@ const game = new Game(document.querySelector<HTMLCanvasElement>('#stage')!, docu
 (window as unknown as { game: Game }).game = game;
 createRoot(document.querySelector('#root')!).render(<App game={game} />);
 if (import.meta.env.PROD) reportSolo(game);
-if (import.meta.env.DEV && new URLSearchParams(location.search).has('debug')) Object.assign(window, { debug: new (await import('./dev/debug.ts')).Debug(game), ready: true });
+if (import.meta.env.DEV && new URLSearchParams(location.search).has('debug')) Object.assign(window, { debug: new (await import('./dev/debug/index.ts')).Debug(game), ready: true });
 else void game.boot();

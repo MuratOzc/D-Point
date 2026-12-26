@@ -1,0 +1,97 @@
+import { DEG, Rng } from '../../core/math.ts';
+import type { Bloc, Climate, Era, MapId, VehicleId } from '../../core/types/ids.ts';
+import { BLOCS, blocsFor } from '../../content/blocs.ts';
+import { getDef, mayField } from '../../content/index.ts';
+import { isMapId, mapInfo } from '../../world/maps/list.ts';
+import { store } from '../../play/store.ts';
+import { prime } from '../../view/prepare/programs.ts';
+import { QUALITY, type QualityTier } from '../../view/gpu/quality.ts';
+import type { Difficulty } from '../../battle/bots/index.ts';
+import { TICK } from '../../battle/match/index.ts';
+import { SoloSession } from '../../battle/solo.ts';
+import type { GameMap } from '../../world/map.ts';
+import { canSnow, weatherFrom, weatherKinds } from '../../world/weather.ts';
+import { type Opts, type Orders, n1, xyz, need, num } from './args.ts';
+import type { Held } from './held.ts';
+import type { Places } from './places.ts';
+import type { Camera } from './camera.ts';
+import type { Units } from './units.ts';
+import type { Bots } from './bots.ts';
+
+const LOG = 5000;
+const sky = (text: string, climate: Climate, seed: number) => {
+  const [kind = '', hour] = text.split('@'), kinds: readonly string[] = [...weatherKinds(climate), 'golden', 'dawn', 'changing'];
+  if (!kinds.includes(kind) || (hour !== undefined && !Number.isFinite(Number(hour)))) throw new Error(`no weather "${text}" here, only ${kinds.join(' ')}, with @hour`);
+  return weatherFrom(text, climate, seed);
+};
+
+export class Scene {
+  private readonly held: Held;
+  private readonly places: Places;
+  private readonly camera: Camera;
+  private readonly units: Units;
+  private readonly bots: Bots;
+
+  constructor(held: Held, places: Places, camera: Camera, units: Units, bots: Bots) { this.held = held; this.places = places; this.camera = camera; this.units = units; this.bots = bots; }
+
+  private async load(id: string, o: Opts): Promise<object> {
+    const { game } = this.held, seed = num(o.seed, 7), veh = o.veh as VehicleId | undefined, era = (o.era ?? (veh ? getDef(veh).era : 'ww2')) as Era, was = game.session?.map as GameMap | undefined;
+    if (!isMapId(id)) throw new Error(`no map "${id}"`);
+    if (o.q) { game.picture.quality = need(QUALITY[o.q as QualityTier], `no quality "${o.q}"`); this.camera.sharp(); }
+    const { climate } = mapInfo(id), difficulty = (o.level ?? 'regular') as Difficulty, own = Math.max(1, num(o.bots, 0)), foes = num(o.foes ?? o.bots, 0), t0 = this.held.clock.wall();
+    const weather = sky(o.weather ?? 'fair@14', climate, seed);
+    this.held.dice = new Rng(this.held.seed = seed);
+    Math.random = () => this.held.dice.next();
+    this.held.film = this.held.goal = this.held.helm = this.held.head = this.bots.director = null;
+    this.bots.minds.clear();
+    this.held.paged = this.held.pinned = false;
+    this.held.turn = this.bots.ticks = 0;
+    this.places.names.clear();
+    this.held.log.length = this.held.told = 0;
+    this.held.dark = false;
+    this.held.still = true;
+    game.input.held.clear();
+    store.set({ callsign: 'Commander', solo: { map: id, era, difficulty, own, foes, weather: 'changing', daytime: 'afternoon', sleds: !!o.sleds } });
+    this.held.clock.go();
+    game.leave(false);
+    prime(game.picture.renderer, game.picture.quality, canSnow(climate));
+    const kept = was?.id === id && was.seed === seed && !o.anew ? was : null;
+    const map = kept ?? await game.launch.loadMap(id as MapId, seed, era), built = this.held.clock.wall();
+    const s = new SoloSession({ map, era, weather, callsign: 'Commander', own, foes, difficulty, seed, sleds: !!o.sleds });
+    if (o.countries) this.sides(s, o.countries, veh);
+    const update = s.update.bind(s), drain = s.drainEvents.bind(s);
+    s.update = (dt) => { const t = this.held.clock.wall(); this.bots.crews(); update(this.held.clock.held ? TICK : dt); this.held.simMs += this.held.clock.wall() - t; };
+    s.drainEvents = () => { const l = drain(); for (const e of l) this.held.log.push({ at: s.world.time, e }); if (this.held.log.length > 2 * LOG) this.held.told = Math.max(0, this.held.told - this.held.log.splice(0, LOG).length); return l; };
+    await game.launch.begin(s);
+    this.held.stop();
+    this.held.dice = new Rng(seed);
+    return { map: id, seed, props: map.props.length, mapS: kept ? 'kept' : n1((built - t0) / 1000), loadS: n1((this.held.clock.wall() - t0) / 1000), ...(veh && { me: this.units.veh(veh, o) }) };
+  }
+  private sides(s: SoloSession, own: string, veh: VehicleId | undefined) {
+    const { world: w } = s, { team } = w.players.get(s.localPlayerId)!, pair = BLOCS[w.era], other = team === 'blue' ? 'red' : 'blue';
+    if (own !== '1' && !pair.includes(own as Bloc)) throw new Error(`countries of ${w.era}: ${pair.join(' ')}`);
+    w.blocs = blocsFor(w.era, own === pair[1] ? other : team);
+    if (own === '1' && veh && !mayField(w, team, getDef(veh))) w.blocs = blocsFor(w.era, other);
+  }
+  private weather(text: string): object {
+    const w = this.held.solo.world, st = need(this.held.game.battle.stage, 'no battle');
+    w.weatherPlan = { ...sky(text, this.held.map.climate, this.held.map.seed), start: w.weatherPlan.start };
+    this.held.solo.sim.world.weather.age = -1;
+    st.sky['age'] = -1e9;
+    return { name: w.weatherPlan.name, hours: w.weatherPlan.hours };
+  }
+  private near(args: string[], o: Opts): object {
+    const r = num(o.r, 150), at = o.at ? this.places.spot(o.at) : this.held.me?.pos ?? this.held.game.camera.position, gone = this.held.solo.world.destroyed, count: Record<string, number> = {}, [kind] = args;
+    const list = this.held.map.queryProps(at.x, at.z, r, []).filter((p) => !gone.has(p.id)).map((p) => ({ p, d: Math.hypot(p.x - at.x, p.z - at.z) })).sort((a, b) => a.d - b.d);
+    if (kind) return list.filter(({ p }) => p.kind === kind).slice(0, num(o.n, 12)).map(({ p, d }) => ({ id: p.id, at: xyz(p), deg: Math.round(p.yaw / DEG), half: p.half.map(n1), distM: n1(d) }));
+    for (const { p } of list) count[p.kind] = (count[p.kind] ?? 0) + 1;
+    return count;
+  }
+
+  readonly orders: Orders = {
+    map: { opts: 'seed era countries veh at dist dir up kmh view point foliage decal weather bots foes level q anew sleds', run: ([id = ''], o) => this.load(id, o) },
+    weather: { opts: '', run: ([text = 'fair@14']) => this.weather(text) },
+    hour: { opts: '', run: ([h = '14']) => this.weather(`${this.held.solo.world.weather.kind}@${h}`) },
+    near: { opts: 'r at n', run: (args, o) => this.near(args, o) },
+  };
+}

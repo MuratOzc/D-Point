@@ -1,0 +1,62 @@
+import { Rng } from '../../core/math.ts';
+import type { Game } from '../../play/Game.ts';
+import type { Opts, Orders } from './args.ts';
+import { Held } from './held.ts';
+import { Places } from './places.ts';
+import { Camera } from './camera.ts';
+import { Units } from './units.ts';
+import { Hands } from './hands.ts';
+import { Blows } from './blows.ts';
+import { Bots } from './bots.ts';
+import { Scene } from './scene.ts';
+import { Menus } from './menus.ts';
+import { Measures } from './measures.ts';
+
+const Script = Object.getPrototypeOf(async () => {}).constructor as unknown as new (...a: string[]) => (...a: unknown[]) => Promise<unknown>;
+const words = (line: string) => (line.match(/(?:[^\s"]|"[^"]*")+/g) ?? []).map((w) => w.replaceAll('"', ''));
+
+export class Debug {
+  readonly game: Game;
+  private readonly held: Held;
+  private readonly places: Places;
+  private readonly blows: Blows;
+  private readonly measures: Measures;
+  private readonly orders: Orders;
+
+  constructor(game: Game) {
+    this.game = game;
+    const held = this.held = new Held(game, this), places = this.places = new Places(held), camera = new Camera(held, places), units = new Units(held, places, camera), hands = new Hands(held, places), blows = this.blows = new Blows(held, places), bots = new Bots(held, places, units, blows), scene = new Scene(held, places, camera, units, bots), measures = this.measures = new Measures(held);
+    this.orders = {
+      ...scene.orders, ...units.orders, ...camera.orders, ...hands.orders, ...bots.orders, ...blows.orders, ...new Menus(held).orders, ...measures.orders,
+      eval: { opts: '', run: (_, __, rest) => new Script('d', 'g', 's', 'w', 'v', `{${rest}\n}`)(this, game, game.session, game.session?.world, this.me) },
+    };
+  }
+
+  get clock() { return this.held.clock; }
+  get film() { return this.held.film; }
+  get solo() { return this.held.solo; }
+  get me() { return this.held.me; }
+  get log() { return this.held.log; }
+  get names() { return this.places.names; }
+  picture() { return this.held.picture(); }
+  blank() { return this.held.blank(); }
+  filmed(ticks: number) { return this.held.filmed(ticks); }
+  blast(text: string, o: Opts) { return this.blows.blast(text, o); }
+  state() { return this.measures.state(); }
+  hash() { return this.measures.hash(); }
+
+  async order(line: string) {
+    const { held } = this, [verb = '', ...list] = words(line), order = this.orders[verb], o: Opts = {}, args: string[] = [], raw = verb === 'eval' || verb === 'state';
+    if (!order) throw new Error(`no order "${verb}"; there are ${Object.keys(this.orders).join(' ')} shot strip reload`);
+    if (!raw) for (const w of list) {
+      const [, k, v] = /^([a-z]+)=(.*)$/s.exec(w) ?? [];
+      if (!k) { args.push(w); continue; }
+      if (!order.opts.split(' ').includes(k)) throw new Error(`${verb} knows no "${k}="${order.opts ? `, only ${order.opts}` : ''}`);
+      o[k] = v!;
+    }
+    if (!['map', 'eval', 'page', 'click', 'scale'].includes(verb)) held.solo['smoother'].restore();
+    held.dice = new Rng(held.seed ^ Math.imul(++held.turn, 0x9e3779b1));
+    if (!raw) held.fresh = true;
+    return await order.run(args, o, line.trim().slice(verb.length).trim());
+  }
+}
