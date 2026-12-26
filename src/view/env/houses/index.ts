@@ -6,12 +6,10 @@ import type { MapProp } from '../../../world/types.ts';
 import { getDef } from '../../../content/index.ts';
 import { toLocal } from '../../../world/structures/place.ts';
 import type { Building, BuildingShape, Cell } from '../../../world/structures/types.ts';
-import { AssetPack, picture } from '../../gpu/assets.ts';
+import { AssetPack } from '../../gpu/assets.ts';
 import { Crowd } from '../../gpu/crowd.ts';
-import { occlusion, type OccluderBox, type OccluderWall } from '../../gpu/occlusion.ts';
 import type { Quality } from '../../gpu/quality.ts';
 import { letGo } from '../../gpu/send.ts';
-import { squeeze, squeezed, type Fill } from '../../gpu/squeeze.ts';
 import { Chunks, type Ground, type Hull } from './chunks.ts';
 import { drawShape } from './draw.ts';
 import { spill } from './mound.ts';
@@ -22,14 +20,16 @@ import type { Form } from './forms.ts';
 import { HOLES, HOLE_W } from './holes.ts';
 import { makeBedMaterial, makeChunkDepthMaterial, makeChunkMaterial } from './loose.ts';
 import { houseUniforms, makeHouseDepthMaterial, makeHouseMaterial, type HouseUniforms } from './material.ts';
+import { Skins } from './skins.ts';
 import { HOUSE_TEXELS, POSE_W, STATE_W } from './state.ts';
 import { masonry, masonryOf, piece } from './masonry.ts';
+import { HouseOccluders } from './occluders.ts';
 import { Posters } from './posters.ts';
 import { Rims, brokenStuff, facing, flat, hollow, outward, stacked } from './rims.ts';
 import { Rubble } from './rubble.ts';
 import { HOLLOW, Scraps } from './scraps.ts';
 import { LOST, distantClean, layered, type Packed } from './shell.ts';
-import { LAYER_NAMES, SKINS, layerOf, linear } from './surfaces.ts';
+import { layerOf, linear } from './surfaces.ts';
 import type { TearDone, TearJob } from './tear.worker.ts';
 
 const GONE = 0, STANDS = 1, POSES = 1024;
@@ -58,7 +58,6 @@ function geometryOf(p: Packed, keep: boolean) {
 }
 
 const SPECK: Packed = { position: new Float32Array(9), normal: new Int8Array(12), uv: new Float32Array(6), aDat: new Uint8Array(12), aTint: new Uint8Array(12), aCell: new Uint16Array(12), index: new Uint32Array([0, 1, 2]) };
-const OPEN_HOLES = new Set(['open', 'openarch', 'passage', 'archway', 'hangar']);
 const _q = new THREE.Quaternion(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const floats = (w: number, h: number) => { const t = new THREE.DataTexture(new Float32Array(w * h * 4), w, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
 
@@ -100,14 +99,12 @@ export class Houses {
   private readonly fwd = new THREE.Vector3();
   private readonly hulls: Hull[] = [];
   private readonly pack = new AssetPack();
-  private maps: { color: THREE.CompressedArrayTexture; normal: THREE.CompressedArrayTexture; at: number[] } | null = null;
-  private fills: Fill[] = [];
+  private readonly skins = new Skins();
   private readonly levels: readonly (readonly [Detail, number])[];
   private readonly count = new Map<BuildingShape, number>();
   private readonly spare: number[] = [];
   private readonly matrixOf = new Map<number, THREE.Matrix4>();
-  private readonly occludersByHouse: OccluderBox[][] = [];
-  private readonly wallOccByCell = new Map<number, OccluderWall[]>();
+  private readonly occluders: HouseOccluders;
   constructor(buildings: readonly Building[], q: Quality, height: (x: number, z: number, y?: number) => number, posters: MapId | null = null) {
     const cells = buildings.reduce((a, b) => a + b.count, 0), rows = Math.max(1, Math.ceil(cells / STATE_W)), look = floats(HOUSE_TEXELS, buildings.length + TWINS), at = look.image.data as unknown as Float32Array, t0 = performance.now();
     this.state = new Uint16Array(rows * STATE_W).fill(STANDS);
@@ -178,134 +175,12 @@ export class Houses {
     this.posters = posters && buildings.length && !low ? new Posters(posters, buildings, height, this.pack) : null;
     this.group.add(this.batch, this.chunks.group, this.rubble.group, this.rims.group, idle, ...(this.posters ? [this.posters.mesh] : []));
     this.houses.forEach(({ b }, i) => b.shape.lost.forEach((q) => this.spilt(i, q, true)));
-    const allOcc: OccluderBox[] = [], allWalls: OccluderWall[] = [];
-    for (let i = 0; i < this.houses.length; i++) {
-      const { b, base: hBase } = this.houses[i], sh = b.shape, list: OccluderBox[] = [];
-      this.occludersByHouse.push(list);
-      let boxed = false;
-      if (!sh.open && sh.lost.length === 0) {
-        let hasOpen = false, minEaves = Infinity;
-        for (const w of sh.walls) {
-          if (w.inner) continue;
-          const top = w.levels[w.levels.length - 1] ?? 0;
-          if (top > 0 && top < minEaves) minEaves = top;
-          for (const op of w.openings) if (OPEN_HOLES.has(op.kind)) { hasOpen = true; break; }
-          if (hasOpen) break;
-        }
-        if (!hasOpen && Number.isFinite(minEaves) && minEaves >= 4.5) {
-          for (const g of sh.grounds) {
-            if (g.round > 0) continue;
-            const hw = g.w * 0.5 - 0.65, hd = g.d * 0.5 - 0.65;
-            if (hw < 1.5 || hd < 1.5) continue;
-            const cx = b.x + g.x * b.c + g.z * b.s, cz = b.z - g.x * b.s + g.z * b.c;
-            const box: OccluderBox = {
-              cx, cz, y0: b.y - 2.0, y1: b.y + minEaves - 0.8,
-              ax: b.c * hw, az: -b.s * hw,
-              bx: b.s * hd, bz: b.c * hd,
-              r: Math.hypot(hw, hd), alive: true,
-            };
-            list.push(box);
-            allOcc.push(box);
-            boxed = true;
-          }
-        }
-      }
-      if (boxed) continue;
-      interface Span { s0: number; s1: number; y0: number; y1: number; cells: number[]; }
-      const byWall = new Map<number, Span[]>();
-      for (let ci = 0; ci < sh.cells.length; ci++) {
-        const f = sh.cells[ci].form;
-        if (f.t !== 'panel') continue;
-        const w = sh.walls[f.wall];
-        if (!w || w.bend !== 0 || w.lean !== 0) continue;
-        const q = f.quad, s0 = Math.max(w.trim, q[0], q[6]), s1 = Math.min(w.length - w.trim, q[2], q[4]), y0 = Math.max(q[1], q[3]), y1 = Math.min(q[5], q[7]);
-        if (s1 - s0 < 0.4 || y1 - y0 < 0.4) continue;
-        const ops = w.openings.filter((op) => op.s1 + 0.3 > s0 && op.s0 - 0.3 < s1 && op.y1 + 0.3 > y0 && op.y0 - 0.3 < y1);
-        let arr = byWall.get(f.wall);
-        if (!arr) byWall.set(f.wall, arr = []);
-        if (!ops.length) {
-          arr.push({ s0, s1, y0, y1, cells: [ci] });
-        } else {
-          const xs = [...new Set([s0, s1, ...ops.flatMap((op) => [clamp(op.s0 - 0.3, s0, s1), clamp(op.s1 + 0.3, s0, s1)])])].sort((a, b2) => a - b2);
-          for (let xi = 0; xi < xs.length - 1; xi++) {
-            const xa = xs[xi]!, xb = xs[xi + 1]!, xm = (xa + xb) * 0.5;
-            if (xb - xa < 0.4) continue;
-            const cut = ops.filter((op) => xm > op.s0 - 0.3 && xm < op.s1 + 0.3).sort((a, b2) => a.y0 - b2.y0);
-            let cy = y0;
-            for (const op of cut) {
-              const top = Math.min(op.y0 - 0.3, y1);
-              if (top - cy >= 0.4) arr.push({ s0: xa, s1: xb, y0: cy, y1: top, cells: [ci] });
-              cy = Math.max(cy, op.y1 + 0.3);
-            }
-            if (y1 - cy >= 0.4) arr.push({ s0: xa, s1: xb, y0: cy, y1, cells: [ci] });
-          }
-        }
-      }
-      for (const [wi, spans] of byWall) {
-        const w = sh.walls[wi];
-        spans.sort((a, b2) => (Math.abs(a.y0 - b2.y0) > 0.02 ? a.y0 - b2.y0 : a.s0 - b2.s0));
-        const horiz: Span[] = [];
-        for (const sp of spans) {
-          const last = horiz[horiz.length - 1];
-          if (last && Math.abs(last.y0 - sp.y0) < 0.02 && Math.abs(last.y1 - sp.y1) < 0.02 && Math.abs(last.s1 - sp.s0) < 0.05) {
-            last.s1 = sp.s1;
-            last.cells.push(...sp.cells);
-          } else horiz.push(sp);
-        }
-        horiz.sort((a, b2) => (Math.abs(a.s0 - b2.s0) > 0.02 ? a.s0 - b2.s0 : a.y0 - b2.y0));
-        const merged: Span[] = [];
-        for (const sp of horiz) {
-          const last = merged[merged.length - 1];
-          if (last && Math.abs(last.s0 - sp.s0) < 0.02 && Math.abs(last.s1 - sp.s1) < 0.02 && Math.abs(last.y1 - sp.y0) < 0.05) {
-            last.y1 = sp.y1;
-            last.cells.push(...sp.cells);
-          } else merged.push(sp);
-        }
-        const d = w.thick * 0.5;
-        for (const sp of merged) {
-          const ms0 = sp.s0 + 0.45, ms1 = sp.s1 - 0.45, my0 = sp.y0 <= 0.1 ? sp.y0 - 0.5 : sp.y0 + 0.25, my1 = sp.y1 - 0.45;
-          if (ms1 - ms0 < 1.6 || my1 - my0 < 1.8) continue;
-          const laX = w.o[0] + w.u[0] * ms0 - w.n[0] * d, laZ = w.o[1] + w.u[1] * ms0 - w.n[1] * d;
-          const lbX = w.o[0] + w.u[0] * ms1 - w.n[0] * d, lbZ = w.o[1] + w.u[1] * ms1 - w.n[1] * d;
-          const ax = b.x + laX * b.c + laZ * b.s, az = b.z - laX * b.s + laZ * b.c;
-          const bx = b.x + lbX * b.c + lbZ * b.s, bz = b.z - lbX * b.s + lbZ * b.c;
-          const wall: OccluderWall = {
-            ax, az, bx, bz, cx: (ax + bx) * 0.5, cz: (az + bz) * 0.5,
-            y0: b.y + my0, y1: b.y + my1, r: (ms1 - ms0) * 0.5, alive: true,
-          };
-          allWalls.push(wall);
-          for (const ci of sp.cells) {
-            const key = hBase + ci;
-            let wl = this.wallOccByCell.get(key);
-            if (!wl) this.wallOccByCell.set(key, wl = []);
-            wl.push(wall);
-          }
-        }
-      }
-    }
-    occlusion.setBoxes(allOcc);
-    occlusion.setWalls(allWalls);
+    this.occluders = new HouseOccluders(this.houses);
     this.stats.houseVerts = verts;
     this.stats.houseMs = Math.round(performance.now() - t0);
-    if (buildings.length) this.ready = this.load(q.levels.textures === 'low' || q.levels.textures === 'medium' ? 512 : 1024, worn);
+    if (buildings.length) this.ready = this.skins.load(q.levels.textures === 'low' || q.levels.textures === 'medium' ? 512 : 1024, worn);
   }
-  private load(size: number, worn: ReadonlySet<number>) {
-    const used = LAYER_NAMES.filter((n, i) => !SKINS.has(n) || worn.has(i)), color = squeezed(size, used.length, true), normal = squeezed(size / 2, used.length, false);
-    this.maps = { color, normal, at: LAYER_NAMES.map((l) => Math.max(0, used.indexOf(l))) };
-    return Promise.all(used.flatMap((n, layer) => [
-      picture(`houses/${n}.webp`, size, true).then((p) => ({ picture: p, to: color, layer })),
-      picture(`houses/${n}_n.webp`, size / 2, true).then((p) => ({ picture: p, to: normal, layer })),
-    ])).then((f) => { this.fills = f; }, (e: unknown) => { console.warn('house textures unavailable', e); });
-  }
-  upload(r: THREE.WebGLRenderer) {
-    if (!this.fills.length || !this.maps) return;
-    squeeze(r, this.fills);
-    this.fills = [];
-    for (const t of [this.u.tSur, this.u.tSurN]) t.value.dispose();
-    this.u.tSur.value = this.maps.color;
-    this.u.tSurN.value = this.maps.normal;
-    this.u.uAt.value = this.maps.at;
-  }
+  upload(r: THREE.WebGLRenderer) { this.skins.upload(r, this.u); }
   private ask(shape: BuildingShape) {
     if (this.asked.has(shape)) return;
     this.asked.add(shape);
@@ -370,10 +245,8 @@ export class Houses {
     const { of, cell } = p.part!, h = this.houses[of], k = h.base + cell;
     if (this.state[k] !== STANDS) return;
     h.hurt++;
-    const occs = this.occludersByHouse[of];
-    if (occs?.length) { for (const o of occs) o.alive = false; occlusion.dirty(); }
-    const wOccs = this.wallOccByCell.get(k);
-    if (wOccs?.length) { for (const o of wOccs) o.alive = false; this.wallOccByCell.delete(k); occlusion.dirty(); }
+    this.occluders.openHouse(of);
+    this.occluders.openCell(k);
     this.rims.fell(of);
     this.posters?.drop(of, cell);
     if (dir && Math.hypot(p.x - this.eye.x, p.y - this.eye.y, p.z - this.eye.z) < FALLS_M) this.falls.start(h.b, of, p, cell, dir);
@@ -386,12 +259,8 @@ export class Houses {
   pierce(c: Crater, p: MapProp, holesIn: (id: number) => readonly { x: number; y: number; z: number }[], old: boolean) {
     const { of, cell } = p.part!, h = this.houses[of], { b } = h, { y } = c.wall!, [lx, lz] = toLocal(b, c.x, c.z), ly = y - b.y, q = b.shape.cells[cell], stuff = brokenStuff(b, q), solid = !flat(q), through = solid ? b.shape.cells.flatMap((o, k) => (k === cell || stacked(q, o, ly, c.radius) ? [k] : [])) : b.shape.cells.flatMap((_, k) => (holesIn(b.first + k).some((o) => o.x === c.x && o.y === y && o.z === c.z) ? [k] : [])), kind = !solid || (q.form.t === 'block' && q.form.look === 'lattice') ? 0 : hollow(q) ? 1 : 2, data = this.u.tHoles.value.image.data as unknown as Float32Array;
     h.hurt++;
-    const occs = this.occludersByHouse[of];
-    if (occs?.length) { for (const o of occs) o.alive = false; occlusion.dirty(); }
-    for (const ci of through) {
-      const wOccs = this.wallOccByCell.get(h.base + ci);
-      if (wOccs?.length) { for (const o of wOccs) o.alive = false; this.wallOccByCell.delete(h.base + ci); occlusion.dirty(); }
-    }
+    this.occluders.openHouse(of);
+    for (const ci of through) this.occluders.openCell(h.base + ci);
     for (const k of through) {
       let i = this.pierced[h.base + k];
       while (i && !(data[i * 8] === Math.fround(lx) && data[i * 8 + 1] === Math.fround(ly) && data[i * 8 + 2] === Math.fround(lz))) i = data[i * 8 + 4];
@@ -500,14 +369,12 @@ export class Houses {
     this.stats.loose = this.chunks.size;
   }
   dispose() {
-    occlusion.setBoxes([]);
-    occlusion.setWalls([]);
+    this.occluders.dispose();
     this.batch.dispose();
     this.worker?.terminate();
     for (const t of this.torn.values()) { t.mesh.geometry.dispose(); t.mesh.dispose(); }
     for (const t of [this.u.tHouse, this.u.tState, this.u.tPierced, this.u.tHoles, this.u.tPose, this.u.tSur, this.u.tSurN]) t.value.dispose();
-    this.maps?.color.dispose(); this.maps?.normal.dispose();
-    for (const f of this.fills) f.picture.close();
+    this.skins.dispose();
     for (const m of [this.batchMat, this.tornMat, this.depth, this.chunkMat, this.bedMat, this.chunkDepth]) m.dispose();
     this.chunks.dispose(); this.rubble.dispose(); this.rims.dispose(); this.posters?.dispose();
     this.pack.dispose();
