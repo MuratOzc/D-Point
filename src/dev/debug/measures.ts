@@ -1,5 +1,6 @@
 import { DEG } from '../../core/math.ts';
 import { TICK } from '../../battle/match/index.ts';
+import { buildRoster } from '../../view/prepare/ahead.ts';
 import { measure } from '../cost.ts';
 import { short } from '../scenes.ts';
 import { type Opts, type Orders, n1, xyz, num, yawOf } from './args.ts';
@@ -10,10 +11,12 @@ export class Measures {
 
   constructor(held: Held) { this.held = held; }
 
+  /** The game has built every vehicle before a battle starts; pictures do without, measured frames may not. */
+  private whole() { (window as { wholeRoster?: boolean }).wholeRoster = true; return buildRoster(this.held.solo.world.era, this.held.game.picture.quality, this.held.map.climate, () => {}); }
   private async cost(o: Opts) {
     const list = o.without === undefined ? [] : [this.held.expression(o.without)(this.held.me)].flat() as (object | null | undefined)[], running = o.s !== undefined;
     if (list.some((x) => typeof x !== 'object' || !x)) throw new Error('without= is an object of the scene, a pass, or a list of them');
-    if (!running) await this.held.picture(); else this.held.solo;
+    if (!running) await this.held.picture(); else await this.whole();
     try {
       return await measure({
         renderer: this.held.game.picture.renderer, frames: running ? Math.round(num(o.s, 1) / TICK) : num(o.n, 48), hidden: list as object[], wall: this.held.clock.wall, simMs: () => this.held.simMs,
@@ -23,6 +26,7 @@ export class Measures {
     } finally { this.held.solo['smoother'].restore(); }
   }
   private async live(secs: number): Promise<object> {
+    await this.whole();
     const seen: { at: number; ms: number; js: number; built: number }[] = [], { clock } = this.held, turn = clock['turn'].bind(clock), { info } = this.held.game.picture.renderer, t0 = clock.wall();
     let last = NaN, built = info.programs?.length ?? 0;
     clock['turn'] = (t) => {

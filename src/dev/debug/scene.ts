@@ -35,7 +35,7 @@ export class Scene {
   constructor(held: Held, places: Places, camera: Camera, units: Units, bots: Bots) { this.held = held; this.places = places; this.camera = camera; this.units = units; this.bots = bots; }
 
   private async load(id: string, o: Opts): Promise<object> {
-    const { game } = this.held, seed = num(o.seed, 7), veh = o.veh as VehicleId | undefined, era = (o.era ?? (veh ? getDef(veh).era : 'ww2')) as Era, was = game.session?.map as GameMap | undefined;
+    const { game } = this.held, seed = num(o.seed, 7), veh = o.veh as VehicleId | undefined, era = (o.era ?? (veh ? getDef(veh).era : 'ww2')) as Era, shared = window as { standMap?: GameMap | null }, was = (game.session?.map ?? shared.standMap) as GameMap | undefined;
     if (!isMapId(id)) throw new Error(`no map "${id}"`);
     if (o.q) { game.picture.quality = need(QUALITY[o.q as QualityTier], `no quality "${o.q}"`); this.camera.sharp(); }
     const { climate } = mapInfo(id), difficulty = (o.level ?? 'regular') as Difficulty, own = Math.max(1, num(o.bots, 0)), foes = num(o.foes ?? o.bots, 0), t0 = this.held.clock.wall();
@@ -52,6 +52,7 @@ export class Scene {
     this.held.still = true;
     game.input.held.clear();
     store.set({ callsign: 'Commander', solo: { map: id, era, difficulty, own, foes, weather: 'changing', daytime: 'afternoon', sleds: !!o.sleds } });
+    shared.standMap = null;
     this.held.clock.go();
     game.leave(false);
     prime(game.picture.renderer, game.picture.quality, canSnow(climate));
@@ -62,7 +63,8 @@ export class Scene {
     const update = s.update.bind(s), drain = s.drainEvents.bind(s);
     s.update = (dt) => { const t = this.held.clock.wall(); this.bots.crews(); update(this.held.clock.held ? TICK : dt); this.held.simMs += this.held.clock.wall() - t; };
     s.drainEvents = () => { const l = drain(); for (const e of l) this.held.log.push({ at: s.world.time, e }); if (this.held.log.length > 2 * LOG) this.held.told = Math.max(0, this.held.told - this.held.log.splice(0, LOG).length); return l; };
-    await game.launch.begin(s);
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    try { await game.launch.begin(s); } finally { delete (document as { hidden?: boolean }).hidden; }
     this.held.stop();
     this.held.dice = new Rng(seed);
     return { map: id, seed, props: map.props.length, mapS: kept ? 'kept' : n1((built - t0) / 1000), loadS: n1((this.held.clock.wall() - t0) / 1000), ...(veh && { me: this.units.veh(veh, o) }) };

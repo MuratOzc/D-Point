@@ -1,0 +1,5 @@
+export const rank = (list, p) => { const a = list.filter(Number.isFinite).sort((x, y) => x - y); return a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))] : NaN; };
+export const ms = (x) => (Number.isFinite(x) ? x.toFixed(2) : '?');
+export const spread = (list, all) => `${ms(rank(list, 0.5))} (p95 ${ms(rank(list, 0.95))}${all ? `, p99 ${ms(rank(list, 0.99))}, worst ${ms(rank(list, 1))}` : ''})`;
+export const costs = (c, all) => `${c.drawn.join('x')}: graphics card ${spread(c.gpu, all)} ms, processor ${spread(c.cpu, all)} ms${all ? `, of it battle ${spread(c.sim, all)}` : ''}; ${c.draws} draws, ${(c.triangles / 1e6).toFixed(2)} M triangles, ${c.gpu.length} frames${c.programs > 0 ? `, ${c.programs} shaders built` : ''}${c.without ? `; without it ${spread(c.without.gpu)} and ${spread(c.without.cpu)}` : ''}`;
+export const joined = (list) => list.reduce((a, c) => ({ ...c, gpu: [...a.gpu, ...c.gpu], cpu: [...a.cpu, ...c.cpu], sim: [...a.sim, ...c.sim], programs: a.programs + c.programs }));
