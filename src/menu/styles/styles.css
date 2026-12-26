@@ -301,6 +301,8 @@ kbd { display: inline-block; min-width: 1.45rem; padding: 0.12rem 0.38rem 0.08re
 .board tbody th { text-align: left; font-weight: 600; display: flex; align-items: center; gap: 0.6rem; height: 2.1rem; }
 .board tbody i { width: 1.6rem; display: grid; place-items: center; }
 .board tbody .mark { width: 1.35rem; height: 1.35rem; }
+/* On the page itself its curves make the browser hold a surface of 32 MB; between whole pixels a layer of its own would blur it. */
+@media (resolution: 1dppx), (resolution: 2dppx) { .board tbody .mark { will-change: transform; } }
 .board td { padding-left: 1rem; }
 .board td:last-child, .board thead th:last-child { padding-right: 0.6rem; }
 .board tbody th small { font-weight: 450; font-size: 0.82em; color: var(--faint); }
