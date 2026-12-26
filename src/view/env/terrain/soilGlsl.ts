@@ -1,7 +1,8 @@
-import type { SoilSlot } from './textures.ts';
+import { QUILT_GLSL, wayList } from '../../gpu/quilt.ts';
+import type { Soils } from './textures.ts';
 
 export const MAX_RUNWAYS = 4;
-export const soilDefines = (slots: readonly SoilSlot[]): Record<string, string | number> => ({ SOILS: slots.length, MAX_RUNWAYS, ...Object.fromEntries(slots.map((s, i) => [`L_${s.toUpperCase()}`, i])) });
+export const soilDefines = ({ slots, specs }: Soils): Record<string, string | number> => ({ SOILS: slots.length, SOIL_WAYS: wayList(specs.map((s) => s.way)), SOIL_JOINTS: `vec3[ ${specs.length} ]( ${specs.map((s) => `vec3( ${(s.joints ?? [1, 1, 1]).map((v) => v.toFixed(4)).join(', ')} )`).join(', ')} )`, MAX_RUNWAYS, ...Object.fromEntries(slots.map((s, i) => [`L_${s.toUpperCase()}`, i])) });
 
 export const SOIL_PARS = /* glsl */ `
 #ifndef BAKE_GROUND
@@ -29,8 +30,15 @@ uniform int uRunways;
 uniform vec3 uCrown[ 3 ];
 uniform vec2 uSnowLine;
 struct Soil { vec3 c; vec2 n; float r; float h; };
+${QUILT_GLSL}
+const int WAY[ SOILS ] = SOIL_WAYS;
+const vec3 JOINTS[ SOILS ] = SOIL_JOINTS;
 float gDist, gFoot;
 vec2 gDx, gDy;
+vec4 gPiece;
+#ifndef HD_LITE
+Quilt gNear;
+#endif
 vec3 decodeN( vec4 t ) {
   vec2 e = t.xy * 2.0 - 1.0, n = e * abs( e );
   return vec3( n.x, sqrt( max( 0.0, 1.0 - dot( n, n ) ) ), n.y );
@@ -42,17 +50,21 @@ Soil soil( int l, vec2 p, vec2 dx, vec2 dy ) {
   vec4 g = uGrain[ l ];
   float k = g.x, f = k * 0.137;
   const vec2 A = vec2( 0.7986, 0.6018 );
-  vec3 near = vec3( p * k, float( l ) ), far = vec3( rot( p, A ) * f + 0.37, float( l == L_FURROW ? L_DIRT : l ) );
-  vec2 ndx = dx * k, ndy = dy * k, fdx = rot( dx, A ) * f, fdy = rot( dy, A ) * f;
+  vec2 near = p * k, far = rot( p, A ) * f + 0.37, ndx = dx * k, ndy = dy * k, fdx = rot( dx, A ) * f, fdy = rot( dy, A ) * f;
+  if ( WAY[ l ] == 5 ) near.x += quiltCourse( near.y, JOINTS[ l ] );
 #ifdef HD_LITE
-  vec4 one = texture( tAlb, near );
+  vec4 one = quilted( tAlb, float( l ), gPiece, WAY[ l ] == 4 ? 3 : WAY[ l ], near, ndx, ndy );
   return Soil( uTint[ l ] * mix( vec3( 1.0 ), one.rgb * 4.0, g.w ) * ( 0.72 + 0.56 * smoothstep( 0.05, 0.75, one.a ) ), vec2( 0.0 ), clamp( g.z + ( 0.5 - one.a ) * 0.16, 0.05, 1.0 ), one.a );
-#endif
-  vec4 a = textureGrad( tAlb, near, ndx, ndy ), b = textureGrad( tAlb, far, fdx, fdy );
-#if defined( HD_SUN ) && HD_SUN == 0
-  vec4 n = gDist < 70.0 ? textureGrad( tNrm, near, ndx, ndy ) : vec4( 0.5 ), m = vec4( 0.5 );
 #else
-  vec4 n = textureGrad( tNrm, near, ndx, ndy ), m = textureGrad( tNrm, far, fdx, fdy );
+  vec4 n = vec4( 0.5 ), m = vec4( 0.5 ), a, b;
+  float fl = float( l == L_FURROW ? L_DIRT : l );
+#if defined( HD_SUN ) && HD_SUN == 0
+  a = quilted( tAlb, tNrm, float( l ), gNear, WAY[ l ], near, ndx, ndy, n );
+  if ( gDist >= 70.0 ) n = vec4( 0.5 );
+  b = quilted( tAlb, fl, gPiece, 4, far, fdx, fdy );
+#else
+  a = quilted( tAlb, tNrm, float( l ), gNear, WAY[ l ], near, ndx, ndy, n );
+  b = quilted( tAlb, tNrm, fl, gPiece, 4, far, fdx, fdy, m );
 #endif
   float mid = smoothstep( 6.0, 60.0, gDist );
   Soil s;
@@ -63,6 +75,15 @@ Soil soil( int l, vec2 p, vec2 dx, vec2 dy ) {
   s.r = clamp( g.z + ( 0.5 - s.h ) * 0.16, 0.05, 1.0 );
   s.c *= 0.72 + 0.56 * smoothstep( 0.05, 0.75, s.h );
   return s;
+#endif
+}
+void cutGround( vec2 p, vec2 wave ) {
+#ifdef HD_LITE
+  gPiece = quiltPiece( p + wave * 2.4, 3.1 );
+#else
+  gNear = quilt( p + wave * 2.4, 3.1, 0.16 );
+  gPiece = quiltPiece( p + wave * 9.0 + 5.0, 17.0 );
+#endif
 }
 Soil soil( int l, vec2 p ) { return soil( l, p, gDx, gDy ); }
 /** Loose stones on a jittered grid; amount is the share of cells that hold one. */

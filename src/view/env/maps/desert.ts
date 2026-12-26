@@ -42,8 +42,8 @@ const AFTER = /* glsl */ `
 
 export const look: MapLook = {
   soil: {
-    lush: { file: 'arid_reg.webp', mean: [0.225, 0.163, 0.11], grain: [1 / 2.1, 0.9, 0.95, 0.95] },
-    dry: { file: 'arid_hard.webp', mean: [0.325, 0.222, 0.132], grain: [1 / 2.6, 0.85, 0.95, 0.9] },
+    lush: { file: 'arid_reg.webp', mean: [0.225, 0.163, 0.11], grain: [1 / 2.1, 0.9, 0.95, 0.95], way: 'turn' },
+    dry: { file: 'arid_hard.webp', mean: [0.325, 0.222, 0.132], grain: [1 / 2.6, 0.85, 0.95, 0.9], way: 'turn' },
     dirt: { file: 'arid_earth.webp', mean: [0.28, 0.19, 0.115], grain: [1 / 3.2, 0.9, 0.95, 0.9] },
     litter: { file: 'litter', mean: [0.15, 0.104, 0.056], grain: [1 / 2.4, 0.9, 0.94, 0.8] },
     mud: { file: 'arid_clay.webp', mean: [0.355, 0.272, 0.184], grain: [1 / 1.7, 1, 0.9, 0.9] },

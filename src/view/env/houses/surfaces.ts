@@ -1,12 +1,14 @@
 import type { CoverId, WallId } from '../../../world/structures/types.ts';
+import type { Way } from '../../gpu/quilt.ts';
 
 const LAYERS = {
-  plaster: [4.76, 0], plaster_worn: [5.5, 0], plaster_moss: [3.4, 0], stucco: [4.76, 0], brick: [2, 0], brick_dark: [2.2, 0], ashlar: [2.5, 0], fieldstone: [2.5, 0], stone: [2.4, 0], trim: [1.25, 0], inside: [5, 0], wallpaper: [3.4, 0], adobe: [2, 0], mudbrick: [3.1, 0],
-  concrete: [6, 0], tile: [3.6, 0], tile_dark: [3.6, 0], slate: [2.5, 0], thatch: [1.45, 0], boards: [1.6, 0], timber: [1.25, 0], paint: [1.1, 0], corrugated: [2.2, 0.55], corrugated_rust: [2.2, 0.25], zinc: [1.45, 0.6], rubble: [2, 0], floor: [2.5, 0],
-  kit_a: [1, 0], kit_b: [1, 0], kit_c: [1, 0], kit_t: [1, 0], orna: [1, 0], ornb: [1, 0],
-} as const;
+  plaster: [4.76, 0, 'shift'], plaster_worn: [5.5, 0, 'shift'], plaster_moss: [3.4, 0, 'shift'], stucco: [4.76, 0, 'shift'], brick: [2, 0, 'keep'], brick_dark: [2.2, 0, 'keep'], ashlar: [2.5, 0, 'keep'], fieldstone: [2.5, 0, 'keep'], stone: [2.4, 0, 'keep'], trim: [1.25, 0, 'shift'], inside: [5, 0, 'shift'], wallpaper: [3.4, 0, 'keep'], adobe: [2, 0, 'shift'], mudbrick: [3.1, 0, 'keep'],
+  concrete: [6, 0, 'across'], tile: [3.6, 0, 'keep'], tile_dark: [3.6, 0, 'keep'], slate: [2.5, 0, 'keep'], thatch: [1.45, 0, 'shift'], boards: [1.6, 0, 'up'], timber: [1.25, 0, 'keep'], paint: [1.1, 0, 'keep'], corrugated: [2.2, 0.55, 'up'], corrugated_rust: [2.2, 0.25, 'up'], zinc: [1.45, 0.6, 'shift'], rubble: [2, 0, 'shift'], floor: [2.5, 0, 'shift'],
+  kit_a: [1, 0, 'keep'], kit_b: [1, 0, 'keep'], kit_c: [1, 0, 'keep'], kit_t: [1, 0, 'keep'], orna: [1, 0, 'keep'], ornb: [1, 0, 'keep'],
+} as const satisfies Record<string, readonly [size: number, metal: number, way: Way]>;
 export type Layer = keyof typeof LAYERS;
 export const LAYER_NAMES = Object.keys(LAYERS) as Layer[];
+export const LAYER_WAYS = LAYER_NAMES.map((n) => LAYERS[n][2]);
 export const LAYER_SIZES = LAYER_NAMES.map((n) => LAYERS[n][0]);
 export const SKINS: ReadonlySet<Layer> = new Set<Layer>(['plaster', 'plaster_moss', 'tile_dark', 'slate', 'mudbrick', 'orna', 'ornb']);
 export const layerOf = (n: Layer): number => LAYER_NAMES.indexOf(n);

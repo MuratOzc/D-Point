@@ -5,7 +5,7 @@ export const look: MapLook = {
   soil: {
     pave: { mean: [0.165, 0.161, 0.153] }, cobble: { mean: [0.135, 0.131, 0.122] }, dirt: { mean: [0.148, 0.138, 0.121] }, gravel: { mean: [0.182, 0.175, 0.162] }, lush: { mean: [0.08, 0.086, 0.042] }, dry: { mean: [0.138, 0.126, 0.088] },
     litter: { file: 'city_rubble.webp', mean: [0.19, 0.147, 0.124], grain: [1 / 4, 1, 0.9, 1] },
-    furrow: { file: 'gravel', mean: [0.088, 0.085, 0.081], grain: [1 / 2.4, 0.9, 0.86, 1] },
+    furrow: { file: 'gravel', mean: [0.088, 0.085, 0.081], grain: [1 / 2.4, 0.9, 0.86, 1], way: 'turn' },
   },
   glsl: {
     after: /* glsl */`

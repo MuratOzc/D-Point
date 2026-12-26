@@ -13,7 +13,7 @@ export function groundMaterial(u: Uniforms, map: GameMap | null = null, look: Ma
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, depthFunc: THREE.LessDepth });
   const code = groundShader(look);
   m.userData.dry = true;
-  Object.assign((m.defines ??= {}), gridDefines(map), boreDefines(map), soilDefines(soilsOf(look).slots), ledge ? { LEDGE: '' } : {});
+  Object.assign((m.defines ??= {}), gridDefines(map), boreDefines(map), soilDefines(soilsOf(look)), ledge ? { LEDGE: '' } : {});
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${ledge ? LEDGE_PARS : VERTEX_PARS}`).replace('#include <beginnormal_vertex>', ledge ? 'vec3 objectNormal = normal;' : 'vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );').replace('#include <begin_vertex>', ledge ? LEDGE_POINT : 'vec3 transformed = patchPoint();\nvWp = transformed;');

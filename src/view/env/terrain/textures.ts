@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { drop, dropCanvas, few, unpacking } from '../../gpu/drop.ts';
 import type { Quality } from '../../gpu/quality.ts';
+import type { Way } from '../../gpu/quilt.ts';
 import { packing, squeezed, type Fill } from '../../gpu/squeeze.ts';
 import { lookOf, type MapLook } from '../maps/index.ts';
 import { asset } from '../../../core/files.ts';
@@ -12,21 +13,24 @@ export interface SoilSpec {
   file: string;
   mean: [number, number, number];
   grain: [number, number, number, number];
+  way: Way;
+  /** For the way 'courses': straight joints of the picture, from its upper edge down. */
+  joints?: [number, number, number];
 }
 export const SOIL: Record<SoilSlot, SoilSpec> = {
-  lush: { file: 'lush', mean: [0.082, 0.112, 0.031], grain: [1 / 2.3, 0.75, 0.93, 0.85] },
-  dry: { file: 'dry', mean: [0.182, 0.158, 0.071], grain: [1 / 2.6, 0.7, 0.95, 0.8] },
-  dirt: { file: 'dirt', mean: [0.156, 0.124, 0.071], grain: [1 / 3.2, 0.9, 0.94, 1] },
-  litter: { file: 'litter', mean: [0.086, 0.072, 0.032], grain: [1 / 2.4, 0.9, 0.94, 1] },
-  mud: { file: 'mud', mean: [0.084, 0.071, 0.042], grain: [1 / 2.2, 0.9, 0.5, 1] },
-  gravel: { file: 'gravel', mean: [0.262, 0.236, 0.192], grain: [1 / 3, 0.9, 0.93, 1] },
-  furrow: { file: 'furrow', mean: [0.104, 0.085, 0.044], grain: [1 / 2.1, 1.1, 0.95, 1] },
-  rock: { file: 'rock', mean: [0.172, 0.160, 0.140], grain: [1 / 5.5, 1.15, 0.86, 1] },
-  cobble: { file: 'cobble', mean: [0.168, 0.150, 0.126], grain: [1 / 3.6, 1.1, 0.8, 1] },
-  tarmac: { file: 'tarmac', mean: [0.094, 0.092, 0.088], grain: [1 / 3, 0.8, 0.84, 1] },
-  sand: { file: 'sand.webp', mean: [0.400, 0.300, 0.180], grain: [1 / 3, 0.8, 0.94, 0.8] },
-  pave: { file: 'pave.webp', mean: [0.215, 0.205, 0.185], grain: [1 / 2.4, 0.9, 0.86, 1] },
-  ice: { file: 'ice.webp', mean: [0.420, 0.520, 0.600], grain: [1 / 6, 0.5, 0.22, 0.8] },
+  lush: { file: 'lush', mean: [0.082, 0.112, 0.031], grain: [1 / 2.3, 0.75, 0.93, 0.85], way: 'shift' },
+  dry: { file: 'dry', mean: [0.182, 0.158, 0.071], grain: [1 / 2.6, 0.7, 0.95, 0.8], way: 'shift' },
+  dirt: { file: 'dirt', mean: [0.156, 0.124, 0.071], grain: [1 / 3.2, 0.9, 0.94, 1], way: 'turn' },
+  litter: { file: 'litter', mean: [0.086, 0.072, 0.032], grain: [1 / 2.4, 0.9, 0.94, 1], way: 'turn' },
+  mud: { file: 'mud', mean: [0.084, 0.071, 0.042], grain: [1 / 2.2, 0.9, 0.5, 1], way: 'turn' },
+  gravel: { file: 'gravel', mean: [0.262, 0.236, 0.192], grain: [1 / 3, 0.9, 0.93, 1], way: 'turn' },
+  furrow: { file: 'furrow', mean: [0.104, 0.085, 0.044], grain: [1 / 2.1, 1.1, 0.95, 1], way: 'across' },
+  rock: { file: 'rock', mean: [0.172, 0.160, 0.140], grain: [1 / 5.5, 1.15, 0.86, 1], way: 'turn' },
+  cobble: { file: 'cobble', mean: [0.168, 0.150, 0.126], grain: [1 / 3.6, 1.1, 0.8, 1], way: 'courses', joints: [0.274, 0.63, 0.928] },
+  tarmac: { file: 'tarmac', mean: [0.094, 0.092, 0.088], grain: [1 / 3, 0.8, 0.84, 1], way: 'turn' },
+  sand: { file: 'sand.webp', mean: [0.400, 0.300, 0.180], grain: [1 / 3, 0.8, 0.94, 0.8], way: 'shift' },
+  pave: { file: 'pave.webp', mean: [0.215, 0.205, 0.185], grain: [1 / 2.4, 0.9, 0.86, 1], way: 'courses', joints: [0.27, 0.671, 0.93] },
+  ice: { file: 'ice.webp', mean: [0.420, 0.520, 0.600], grain: [1 / 6, 0.5, 0.22, 0.8], way: 'turn' },
 };
 const OPTIONAL: readonly SoilSlot[] = ['sand', 'pave', 'ice'];
 export interface Soils { slots: SoilSlot[]; specs: SoilSpec[]; }

@@ -59,6 +59,7 @@ vec4 q0 = texture2D( tNoise, P / 11.3 ), q1 = texture2D( tNoise, P / 97.0 + 0.31
 #else
 vec4 q0 = clamp( ( texture2D( tNoise, P / 9.7 ) + texture2D( tNoise, PR.yx / 14.3 ).gbar - 1.0 ) * 0.75 + 0.5, 0.0, 1.0 ), q1 = clamp( ( texture2D( tNoise, P / 83.0 + 0.31 ) + texture2D( tNoise, PR / 131.0 ).barg - 1.0 ) * 0.75 + 0.5, 0.0, 1.0 ), q2 = texture2D( tNoise, P / 610.0 + 0.77 );
 #endif
+cutGround( P, q0.rg - 0.5 );
 float mott = q1.r * 0.6 + q0.g * 0.4, slope = 1.0 - baseN.y;
 float tint = mix( sf.g, s2.r, inside ), wood = mix( sf.r, s2.b, inside ), damp = s2.g * inside;
 ivec2 pc = ivec2( clamp( ( M + CORE_HALF ) / SPLAT_CELL + 0.5, vec2( 0.0 ), vec2( SPLAT_N - 1.0 ) ) );

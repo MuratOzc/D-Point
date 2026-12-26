@@ -195,14 +195,14 @@ float iceK = smoothstep( 0.35, 0.65, s4.b + ( q0.r - 0.5 ) * 0.3 ) * ( 1.0 - roa
 
 export const GROUND: Pick<MapLook, 'soil' | 'glsl' | 'uniforms'> = {
   soil: {
-    lush: { file: 'snow_soft.webp', mean: [0.76, 0.735, 0.91], grain: [1 / 2.7, 0.55, 0.8, 0.6] },
-    dry: { file: 'snow_wind.webp', mean: [0.64, 0.69, 0.75], grain: [1 / 3.1, 0.8, 0.72, 0.7] },
+    lush: { file: 'snow_soft.webp', mean: [0.76, 0.735, 0.91], grain: [1 / 2.7, 0.55, 0.8, 0.6], way: 'shift' },
+    dry: { file: 'snow_wind.webp', mean: [0.64, 0.69, 0.75], grain: [1 / 3.1, 0.8, 0.72, 0.7], way: 'shift' },
     dirt: { file: 'snow_dirt.webp', mean: [0.34, 0.335, 0.335], grain: [1 / 2.9, 0.9, 0.85, 1] },
-    litter: { file: 'snow_wood.webp', mean: [0.40, 0.41, 0.42], grain: [1 / 2.6, 0.9, 0.88, 1] },
+    litter: { file: 'snow_wood.webp', mean: [0.40, 0.41, 0.42], grain: [1 / 2.6, 0.9, 0.88, 1], way: 'shift' },
     mud: { file: 'snow_dirt.webp', mean: [0.22, 0.225, 0.235], grain: [1 / 2.4, 0.8, 0.5, 1] },
     gravel: { mean: [0.17, 0.168, 0.165] },
-    rock: { file: 'snow_rock.webp', mean: [0.105, 0.108, 0.114], grain: [1 / 8, 1.25, 0.86, 1] },
-    cobble: { file: 'snow_steps.webp', mean: [0.50, 0.53, 0.575], grain: [1 / 2.6, 0.85, 0.7, 0.9] },
+    rock: { file: 'snow_rock.webp', mean: [0.105, 0.108, 0.114], grain: [1 / 8, 1.25, 0.86, 1], way: 'shift' },
+    cobble: { file: 'snow_steps.webp', mean: [0.50, 0.53, 0.575], grain: [1 / 2.6, 0.85, 0.7, 0.9], way: 'turn' },
     ice: { file: 'snow_ice.webp', mean: [0.075, 0.125, 0.155], grain: [1 / 7, 0.18, 0.2, 0.9] },
   },
   glsl: { pars, before, after, cover },

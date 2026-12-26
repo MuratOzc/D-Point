@@ -76,9 +76,10 @@ if ( rock > 0.02 ) {
   bw /= bw.x + bw.y + bw.z;
   vec3 dpx = dFdx( vWp ), dpy = dFdy( vWp ), acc = vec3( 0.0 );
   float rh = 0.0;
-  if ( bw.x > 0.03 ) { Soil c = soil( L_ROCK, vWp.zy, dpx.zy, dpy.zy ); acc += c.c * bw.x; rockN += vec3( 0.0, c.n.y, c.n.x ) * bw.x; rh += c.h * bw.x; }
-  if ( bw.y > 0.03 ) { Soil c = soil( L_ROCK, vWp.xz, dpx.xz, dpy.xz ); acc += c.c * bw.y; rockN += vec3( c.n.x, 0.0, c.n.y ) * bw.y; rh += c.h * bw.y; }
-  if ( bw.z > 0.03 ) { Soil c = soil( L_ROCK, vWp.xy, dpx.xy, dpy.xy ); acc += c.c * bw.z; rockN += vec3( c.n.x, c.n.y, 0.0 ) * bw.z; rh += c.h * bw.z; }
+  if ( bw.x > 0.03 ) { cutGround( vWp.zy, q0.rg - 0.5 ); Soil c = soil( L_ROCK, vWp.zy, dpx.zy, dpy.zy ); acc += c.c * bw.x; rockN += vec3( 0.0, c.n.y, c.n.x ) * bw.x; rh += c.h * bw.x; }
+  if ( bw.y > 0.03 ) { if ( bw.x > 0.03 ) cutGround( vWp.xz, q0.rg - 0.5 ); Soil c = soil( L_ROCK, vWp.xz, dpx.xz, dpy.xz ); acc += c.c * bw.y; rockN += vec3( c.n.x, 0.0, c.n.y ) * bw.y; rh += c.h * bw.y; }
+  if ( bw.z > 0.03 ) { cutGround( vWp.xy, q0.rg - 0.5 ); Soil c = soil( L_ROCK, vWp.xy, dpx.xy, dpy.xy ); acc += c.c * bw.z; rockN += vec3( c.n.x, c.n.y, 0.0 ) * bw.z; rh += c.h * bw.z; }
+  if ( max( bw.x, bw.z ) > 0.03 ) cutGround( P, q0.rg - 0.5 );
   float strata = texture2D( tNoise, vec2( vWp.y / 34.0 + q1.r * 0.05, 0.37 ) ).r;
   acc *= ( 0.72 + 0.56 * strata ) * mix( vec3( 1.0 ), vec3( 1.55, 1.42, 1.18 ), pale );
   Soil c; c.c = acc; c.n = vec2( 0.0 ); c.r = 0.86; c.h = rh;

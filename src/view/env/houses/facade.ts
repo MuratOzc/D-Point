@@ -1,22 +1,35 @@
 import type * as THREE from 'three';
 import { GRAIN_GLSL } from '../../gpu/grain.ts';
+import { QUILT_GLSL, wayList } from '../../gpu/quilt.ts';
 import { after } from '../patch.ts';
-import { LAYER_NAMES } from './surfaces.ts';
+import { LAYER_NAMES, LAYER_WAYS } from './surfaces.ts';
 
 export const VARY = 'varying vec3 vSuv; varying vec4 vSd; varying vec3 vSc; varying vec3 vOp; varying vec3 vOn; varying vec3 vWn; varying vec4 vRo;\n#ifndef HD_LITE\nvarying vec3 vWp;\n#endif';
 const FRAG_PARS = /* glsl */`
 #define HD_BARE step( vSuv.z, - 0.5 )
-uniform sampler2DArray tSur, tSurN;
+uniform highp sampler2DArray tSur, tSurN;
 uniform float uSize[ ${LAYER_NAMES.length} ], uAt[ ${LAYER_NAMES.length} ];
 uniform vec3 uEye;
 ${GRAIN_GLSL}
+${QUILT_GLSL}
+const int WAY[ ${LAYER_NAMES.length} ] = ${wayList(LAYER_WAYS)};
 struct Sur { vec4 c; vec4 n; vec3 w; };
+vec2 seams( vec2 p ) { return p + 0.13 * sin( p.yx * 5.3 ); }
 #ifdef HD_LITE
 Sur plain( vec2 uv, float l ) { return Sur( texture( tSur, vec3( uv / uSize[ int( l ) ], uAt[ int( l ) ] ) ), vec4( 0.5, 0.5, 0.86, 1.0 ), vec3( 0.0 ) ); }
-Sur flat3( float l, vec2 uv ) { return plain( uv, l ); }
+Sur flat3( float l, vec2 uv ) {
+  int i = int( l );
+  vec2 p = uv / uSize[ i ];
+  return Sur( quilted( tSur, uAt[ i ], quiltPiece( seams( p ), 0.85 ), WAY[ i ], p, dFdx( p ), dFdy( p ) ), vec4( 0.5, 0.5, 0.86, 1.0 ), vec3( 0.0 ) );
+}
 Sur tri3( float l, vec3 p, vec3 n ) { vec3 a = abs( n ); return plain( a.y > max( a.x, a.z ) ? p.xz : a.x > a.z ? p.zy : p.xy, l ); }
 #else
-Sur flat3( float l, vec2 uv ) { float k = 1.0 / uSize[ int( l ) ]; vec3 p = vec3( uv * k, uAt[ int( l ) ] ); return Sur( texture( tSur, p ), texture( tSurN, p ).agrb, vec3( 0.0 ) ); }
+Sur flat3( float l, vec2 uv ) {
+  int i = int( l );
+  vec2 p = uv / uSize[ i ];
+  vec4 n, c = quilted( tSur, tSurN, uAt[ i ], quilt( seams( p ), 0.85, 0.12 ), WAY[ i ], p, dFdx( p ), dFdy( p ), n );
+  return Sur( c, n.agrb, vec3( 0.0 ) );
+}
 Sur tri3( float l, vec3 p, vec3 n ) {
   vec3 w = pow( abs( n ), vec3( 5.0 ) ); w /= w.x + w.y + w.z;
   float k = 1.0 / uSize[ int( l ) ];

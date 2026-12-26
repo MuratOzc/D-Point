@@ -60,7 +60,7 @@ export function bakeGroundMaterial(u: Record<string, THREE.IUniform>, map: GameM
   const code = groundShader(look);
   return new THREE.ShaderMaterial({
     uniforms: { ...u, uBakeCenter: { value: new THREE.Vector2() }, uBakeHalf: { value: map.core.half }, uBakeTexel: { value: (2 * map.core.half) / 2048 }, uBakeDist: { value: 120.0 } },
-    defines: { ...gridDefines(map), ...soilDefines(soilsOf(look).slots), HD_LITE: '', HD_SUN: 0, BAKE_GROUND: '' },
+    defines: { ...gridDefines(map), ...soilDefines(soilsOf(look)), HD_LITE: '', HD_SUN: 0, BAKE_GROUND: '' },
     depthTest: false,
     depthWrite: false,
     vertexShader: /* glsl */ `
