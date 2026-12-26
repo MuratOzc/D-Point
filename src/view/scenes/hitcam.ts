@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import { DEG, clamp, lerp, smooth } from '../../core/math.ts';
 import type { HitReport } from '../../core/types/hits.ts';
-import type { VehicleId } from '../../core/types/ids.ts';
 import { roster } from '../../content/index.ts';
-import { DRAFT_DEFAULTS, Drafting, inkMaterial, MAX_PARTS, type DraftOptions } from '../xray/drafting.ts';
-import { gpu, present, reserve, whenIdle } from '../xray/gpu.ts';
+import { DRAFT_DEFAULTS, inkMaterial, MAX_PARTS, type DraftOptions } from '../xray/drafting.ts';
+import { whenIdle } from '../xray/gpu.ts';
 import { drawBig, drawFilm, drawInset, placeCallouts, rehearseFilm, rehearseInset, strongest, type Callout, type Pen, type Project, type Rect } from '../xray/labels.ts';
 import { Overlay } from '../xray/overlay.ts';
 import { projectile } from '../xray/rounds.ts';
@@ -12,59 +11,12 @@ import { Sketch } from '../xray/shapes.ts';
 import { roundAt, tell, type Story } from '../xray/story.ts';
 import { subject, type Subject } from '../xray/subject.ts';
 import { MAX_BURST, OUT_S, endOf, queueUp, standsTill, turnOf, type Listener } from '../xray/turn.ts';
+import { FOV, prepareDrawings, shared, type Board } from './drawingBoard.ts';
 
-const FOV = 26;
+export { prepareDrawings, type Board, type Picture } from './drawingBoard.ts';
+
 const UP = new THREE.Vector3(0, 1, 0);
 const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _t = new THREE.Vector3(), _q = new THREE.Quaternion(), FORWARD = new THREE.Vector3(0, 0, 1);
-
-const uploaded = new Set<VehicleId>();
-let primer: Drafting | null = null;
-const primerView = new THREE.PerspectiveCamera(FOV, 1, 0.5, 900);
-function upload(id: VehicleId) {
-  const s = subject(id), far = Math.max(...s.def.dims) * 4;
-  primer ??= new Drafting();
-  primer.setSize(16, 16);
-  primerView.position.set(far, far * 0.4, far);
-  primerView.lookAt(0, 0, 0);
-  primer.render(s, primerView, DRAFT_DEFAULTS);
-}
-
-export function prepareDrawings(ids: readonly VehicleId[]): void {
-  for (const id of ids) if (!uploaded.has(id)) {
-    uploaded.add(id);
-    whenIdle(() => { subject(id); });
-    whenIdle(() => { upload(id); });
-  }
-}
-
-export interface Picture { subject: Subject; round: THREE.Object3D; overlay: Overlay; camera: THREE.PerspectiveCamera; options: DraftOptions; t: number; alpha: number; w: number; h: number; px: number; fine: number; }
-/** All that the views share: whatever a picture sets here must come with every picture, or it shows up in another view. */
-export interface Board {
-  paint(owner: object, p: Picture): void;
-  copy(to: CanvasRenderingContext2D, w: number, h: number, dw: number, dh: number): void;
-  release(owner: object): void;
-}
-let draft: Drafting | null = null;
-const shared: Board = {
-  paint(owner, { subject: s, round, overlay, camera, options: o, t, alpha, w, h, px, fine }) {
-    const r = gpu();
-    draft ??= new Drafting();
-    reserve(owner, w, h);
-    r.setRenderTarget(null);
-    r.setViewport(0, 0, w, h);
-    r.setScissor(0, 0, w, h);
-    r.setScissorTest(true);
-    r.clear(true, false, false);
-    r.setScissorTest(false);
-    s.inner.add(round);
-    draft.setSize(w, h, fine);
-    overlay.update(t, alpha, camera, w * fine, h * fine, px * fine, { a: o.a, b: o.b, r: o.cut });
-    draft.render(s, camera, o, null, overlay.scene);
-    round.removeFromParent();
-  },
-  copy: present,
-  release(owner) { draft?.setSize(4, 4); reserve(owner, 0, 0); },
-};
 
 export type Use = 'hit' | 'replay' | 'film';
 const FINE = { hit: 2.5e6, replay: 6.5e6 };
