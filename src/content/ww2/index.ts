@@ -1,0 +1,21 @@
+import type { GroundDef } from '../../core/types/vehicles.ts';
+import { kv2 } from './ussr/kv2.ts';
+import { m18 } from './usa/m18.ts';
+import { m24 } from './usa/m24.ts';
+import { m19 } from './usa/m19.ts';
+import { m26 } from './usa/m26.ts';
+import { nkl26, nkl26s } from './ussr/nkl26.ts';
+import { nkl42, nkl42s } from './ussr/nkl42.ts';
+import { jagdpanther, panther_g } from './germany/panther.ts';
+import { panzer4h } from './germany/panzer4h.ts';
+import { puma } from './germany/puma.ts';
+import { sherman76 } from './usa/sherman76.ts';
+import { su100 } from './ussr/su100.ts';
+import { stug3g } from './germany/stug3g.ts';
+import { is1 } from './ussr/is1.ts';
+import { brummbar } from './germany/brummbar.ts';
+import { t34_85 } from './ussr/t34_85.ts';
+import { tiger1 } from './germany/tiger1.ts';
+import { wirbelwind } from './germany/wirbelwind.ts';
+
+export const WW2_GROUND: GroundDef[] = [t34_85, sherman76, panther_g, tiger1, panzer4h, kv2, jagdpanther, m18, wirbelwind, m24, su100, stug3g, puma, is1, m19, brummbar, m26, nkl26, nkl26s, nkl42, nkl42s];
