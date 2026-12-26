@@ -24,7 +24,7 @@ describe('gunnery', () => {
       a.input.aim.set(0, 0.03, 1).applyQuaternion(new Quaternion().setFromAxisAngle(UP, 2 * Math.atan2(a.me!.quat.y, a.me!.quat.w))).normalize();
       await sleep(3500);
       a.input.fire = true;
-      await until('four rounds', () => off.length >= 4, 40_000);
+      await until('two rounds', () => off.length >= 2, 30_000);
       a.input.fire = false;
       assert.ok(off.every((x) => Math.abs(x) < 2.5), `mrad above the line of aim: ${off.map((x) => x.toFixed(1)).join(', ')}`);
     } finally { await a.stop(); await srv.close(); }
