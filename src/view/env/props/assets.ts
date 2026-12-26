@@ -11,7 +11,7 @@ export const surfaceLayer = (n: SurfaceLayer): number => BUILDING.indexOf(n);
 const COLOR = 1024, NORMAL = 512;
 export const surfaceColor = squeezed(COLOR, BUILDING.length, true), surfaceNormal = squeezed(NORMAL, BUILDING.length, false);
 
-let waiting: Fill[] = [];
+const waiting: Fill[] = [];
 async function read(end: string, size: number, to: THREE.CompressedArrayTexture) {
   waiting.push(...await Promise.all(BUILDING.map(async (name, layer) => ({ picture: await picture(`buildings/${name}${end}.webp`, size, true), to, layer }))));
 }

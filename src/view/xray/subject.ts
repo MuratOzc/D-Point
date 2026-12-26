@@ -183,7 +183,7 @@ export class Subject {
 }
 
 const cache = new Map<VehicleId, Subject>();
-const LIMIT = 24;
+const LIMIT = 28;
 function bare(id: VehicleId): Subject {
   let s = cache.get(id);
   if (s) cache.delete(id);
