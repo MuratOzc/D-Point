@@ -28,7 +28,7 @@ export const gunArt = (w: WeaponDef): ArtId => (w.kind !== 'mg' ? 'gun_auto' : w
 const SHARPEN = 0.55;
 export class Pictures {
   private readonly masters = new Map<ArtId, ImageBitmap>();
-  private readonly made = new Map<string, OffscreenCanvas>();
+  private readonly made = new Map<string, ImageBitmap>();
   private px = 0;
 
   async load() {
@@ -41,7 +41,7 @@ export class Pictures {
   at(id: ArtId, px: number, dim: boolean) {
     const m = this.masters.get(id);
     if (!m) return null;
-    if (this.px !== px && !id.startsWith('gun_')) { this.px = px; this.made.clear(); }
+    if (this.px !== px && !id.startsWith('gun_')) { this.px = px; for (const c of this.made.values()) c.close(); this.made.clear(); }
     const key = `${id}.${px}.${dim}`;
     let c = this.made.get(key);
     if (!c) this.made.set(key, (c = shrink(m, px, dim)));
@@ -60,5 +60,5 @@ function shrink(m: ImageBitmap, w: number, dim: boolean) {
   }
   c.putImageData(im, 0, 0);
   if (dim) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(30,36,32,.62)'; c.fillRect(0, 0, w, h); }
-  return cv;
+  return cv.transferToImageBitmap();
 }
