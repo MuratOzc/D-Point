@@ -1,0 +1,4 @@
+.slow { position: absolute; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 0.8rem; width: 25rem; padding: 1.1rem 1.3rem 1.2rem; background: var(--ink); border-left: 0.35rem solid var(--signal); }
+.slow p { grid-column: 1 / -1; font-size: 1.15rem; line-height: 1.35; }
+.esc .slow { right: 2.1rem; bottom: 2.1rem; }
+.lost .slow { left: -0.13rem; top: calc(100% + 0.9rem); width: calc(100% + 0.26rem); }

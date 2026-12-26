@@ -196,7 +196,6 @@ export function early(r: THREE.WebGLRenderer, scene: THREE.Scene, bare: Iterable
 export function* sharedPictures(r: THREE.WebGLRenderer): Pieces<void> {
   for (const t of [...cabinPictures(), ...menPictures(), skinMap.value, leafSheet]) { yield; r.initTexture(t); }
 }
-/** The programs of materials that are to join a scene already drawn. */
 export async function linkMore(r: THREE.WebGLRenderer, scene: THREE.Scene, more: unknown[], live: () => boolean): Promise<void> {
   const mats = new Set<THREE.Material>();
   reach(more, new Set<unknown>([scene]), mats);

@@ -17,6 +17,7 @@ import { MapVote } from '../start/Maps.tsx';
 import { Head, Mark, OneOf, TEAM_NAME, copyText, uiSound, useStore, useTick, useWait } from '../parts.tsx';
 import { asking } from '../options/Keys.tsx';
 import { Options } from '../options/Options.tsx';
+import { Slow } from '../Slow.tsx';
 
 export function Table({ session, team }: { session: GameSession; team: Team }) {
   const w = session.world, list = [...w.players.values()].filter((p) => p.team === team).sort((a, b) => b.score - a.score || b.kills - a.kills), online = session.mode === 'online';
@@ -156,6 +157,7 @@ export function EscMenu({ game, onResume }: { game: Game; onResume: () => void }
         {v && item('Leave vehicle', () => game.bail())}
         {item('Leave battle', () => game.leave())}
       </nav>
+      {!tab && <Slow game={game} />}
       {tab === 'lobby' && <div className="esc-page" tabIndex={-1}><LobbyPage game={game} /></div>}
       {tab === 'settings' && <Options game={game} kind={game.hudFrame?.def?.kind ?? 'ground'} onBack={() => setTab(null)} way={leave} />}
     </div>

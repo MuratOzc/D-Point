@@ -65,7 +65,6 @@ export class PostFX {
       if (!before) scene.add(this.under.group);
     }
   }
-  /** Takes the place of the one it was made after. */
   follow(before: PostFX) {
     before.dispose();
     this.renderer.toneMapping = THREE.NoToneMapping;

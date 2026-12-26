@@ -45,7 +45,6 @@ export class Pace {
     this.frameMs = 1000 / (cap ? Math.min(goal, cap) : goal);
   }
   get scale(): number { return this.off ? 1 : STEPS[this.at]; }
-  /** The card could not keep up although the picture was as small as the player allows. */
   get worn(): boolean { return this.strain > 6 && (!this.fixed || this.strain > this.judged * 0.2); }
   reset() { this.at = this.slow = this.easy = this.strain = this.judged = this.from = this.last = 0; this.patience = 8; this.seen.length = 0; }
   begin() {
@@ -88,8 +87,10 @@ export class Pace {
     this.built = n;
     return more;
   }
+  private get bottom(): number { return STEPS.reduce((a, s, i) => (s * this.lines >= LEAST && (!this.phone || s >= LEAST_ON_PHONE) ? i : a), 0); }
+  get least(): number { return STEPS[this.bottom]; }
   private judge(ms: number, now: number) {
-    const last = this.fixed ? 0 : STEPS.reduce((a, s, i) => (s * this.lines >= LEAST && (!this.phone || s >= LEAST_ON_PHONE) ? i : a), 0), here = STEPS[this.at], budget = this.frameMs * 0.75, over = this.frameMs * 0.852;
+    const last = this.fixed ? 0 : this.bottom, here = STEPS[this.at], budget = this.frameMs * 0.75, over = this.frameMs * 0.852;
     this.judged += WINDOW_MS / 1000;
     if (ms > over) {
       this.easy = 0;

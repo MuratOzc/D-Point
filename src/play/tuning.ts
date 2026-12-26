@@ -3,6 +3,7 @@ import { presetFor, type Graphics, type Step } from '../view/gpu/quality.ts';
 import type { Input } from './input/Input.ts';
 import type { Battle } from './session/battle.ts';
 import type { Launch } from './session/launch.ts';
+import { floorFor } from './slowness.ts';
 import type { Picture } from './stage/picture.ts';
 import { store, type Screen, type Settings } from './store.ts';
 
@@ -34,7 +35,6 @@ export class Tuning {
     if (patch.fullScreen !== undefined) void this.parts.input.grip.setFull(patch.fullScreen).catch(() => {});
     this.apply();
   }
-  /** Before anything is drawn: the settings of the last visit, or what suits the card. */
   async start() {
     const { picture, battle } = this.parts, { graphics } = store.get().settings;
     if (graphics.preset === 'auto') await picture.adviser.measure(this.calm);
@@ -42,7 +42,6 @@ export class Tuning {
     if (graphics.preset !== 'custom') this.choose(graphics.preset);
     picture.adopt();
   }
-  /** The settings page counts the changes together; they come when it closes. */
   edit(on: boolean) {
     this.pages += on ? 1 : -1;
     setTimeout(() => this.settle());
@@ -65,7 +64,9 @@ export class Tuning {
     pace.reset();
     this.set({ graphics: { ...presetFor(tier, large, graphics), preset: p } });
   }
+  answer(yes: boolean) { this.setGraphics({ floor: yes ? floorFor(store.get().slow ?? 0, this.parts.picture.pace.least) : 0 }); }
   setGraphics(patch: Partial<Graphics>) {
+    if ('floor' in patch) store.set({ slow: null });
     if ('scale' in patch || 'floor' in patch) this.parts.picture.pace.reset();
     const { graphics } = store.get().settings, own = 'floor' in patch;
     this.set({ graphics: { ...graphics, preset: own ? graphics.preset : 'custom', floorSet: own || graphics.floorSet, ...patch } });

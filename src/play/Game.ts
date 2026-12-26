@@ -36,6 +36,7 @@ import { watchForClosing } from './session/closed.ts';
 import { Launch } from './session/launch.ts';
 import { News } from './session/news.ts';
 import { Online } from './session/online.ts';
+import { Slowness, noteSlow } from './slowness.ts';
 import { Picture } from './stage/picture.ts';
 import { Rescue } from './stage/rescue.ts';
 import type { Stage } from './stage/stage.ts';
@@ -68,6 +69,7 @@ export class Game {
   readonly news: News;
   readonly tuning: Tuning;
   readonly rescue: Rescue;
+  private readonly slowness = new Slowness();
 
   constructor(canvas: HTMLCanvasElement, hudCanvas: HTMLCanvasElement) {
     watchForClosing(canvas);
@@ -164,6 +166,7 @@ export class Game {
     this.filmed(() => { life.track(); life.advanceFilm(flow); });
     const live = battle.vehicle;
     pace.tick(now);
+    if (!battle.autoplay) this.watchPace(now, paused);
     picture.resize();
     this.filmed(() => this.cameraman.move(live, dt, flow));
     guard(() => { occlusion.update(camera); st.fleet.hide(s.world, battle.me?.vehicleId ?? -1); });
@@ -174,6 +177,11 @@ export class Game {
   }
   private filmed(job: () => void) { guard(job, () => this.life.dropFilm()); }
 
+  private watchPace(now: number, paused: boolean) {
+    const { screen, changing, settings: { graphics } } = store.get(), { programs } = this.picture.renderer.info;
+    const fps = this.slowness.tick(now, { cap: graphics.cap, programs: programs?.length ?? 0, fighting: screen === 'battle' && !paused && !changing && !document.hidden });
+    if (fps !== null) noteSlow(fps);
+  }
   private draw(st: Stage, live: VehicleState | null, dt: number, flow: number) {
     const { picture, station, life, audio } = this, { camera, renderer, pace, queue } = picture, { view } = station, { film } = life, { world } = this.session!;
     const def = live && getDef(live.defId), thermal = station.thermal && view === 'sight' && def?.kind === 'ground' ? def.optics.thermal : 0;

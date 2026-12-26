@@ -39,7 +39,6 @@ export function preset(step: Step, large = false): Graphics {
   const tier = step === 'phone' ? 'low' : step;
   return { preset: step, phone: step === 'phone', floorSet: false, scale: SCALE[tier][large ? 1 : 0], ...PRESET[tier], ...(step === 'phone' && { scale: PHONE_SCALE, aa: 'low' }) };
 }
-/** What the player chose for themselves and no preset may take back. */
 export const ownOf = ({ brightness, cap, floor, floorSet }: Graphics): Pick<Graphics, 'brightness' | 'cap' | 'floor' | 'floorSet'> => ({ brightness, cap, floor, floorSet });
 export const presetFor = (step: Step, large: boolean, g: Graphics): Graphics => ({ ...preset(step, large), ...ownOf(g) });
 

@@ -14,7 +14,6 @@ void main(){
 }`;
 const SIDE = 1024, BLOCK_MS = 8, SLOW_MS = 35, ALL_MS = 300;
 
-/** Milliseconds the card needs for a fixed piece of work, null when `live` said no. Asked in short blocks, for each of them holds the page. */
 async function probe(r: THREE.WebGLRenderer, live: () => boolean): Promise<number | null> {
   const rt = new THREE.WebGLRenderTarget(SIDE, SIDE, { depthBuffer: false }), px = new Uint8Array(4), scene = new THREE.Scene(), cam = new THREE.Camera();
   const mat = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: WORK, uniforms: { tGrain: grainMap, seed: { value: 0 } }, depthTest: false, depthWrite: false, toneMapped: false });
@@ -65,7 +64,6 @@ async function probe(r: THREE.WebGLRenderer, live: () => boolean): Promise<numbe
 const COST: [QualityTier, number][] = [['ultra', 28], ['high', 14], ['medium', 7.4], ['low', 0]];
 export const lower = (t: QualityTier): QualityTier => TIERS[Math.max(0, TIERS.indexOf(t) - 1)];
 
-/** Knows which step suits the card. It is measured once in the life of the page. */
 export class Adviser {
   private ms: number | null = null;
   private most: QualityTier = 'ultra';
@@ -83,7 +81,6 @@ export class Adviser {
     if (this.knows || !there()) return Promise.resolve();
     return this.asking ??= probe(this.r, there).then((ms) => { if (!gl.isContextLost()) this.ms = ms; }, () => {}).finally(() => { this.asking = null; });
   }
-  /** A battle at `t` was too slow: from now on Automatic stays below it. */
   tooMuch(t: QualityTier): QualityTier { return this.most = lower(t); }
   get step(): Step {
     if (handheld()) return 'phone';

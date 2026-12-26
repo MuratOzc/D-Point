@@ -197,6 +197,10 @@ html[data-touch] {
     .seats-two { gap: 1.4rem; }
     .link { margin: 0.6rem 0 1rem; }
     .toast { top: 0.8rem; }
+    .slow { width: 23rem; padding: 0.7rem 1rem 0.8rem; }
+    .slow p { font-size: 1.1rem; }
+    .esc .slow { right: var(--r); bottom: calc(var(--b) + 1rem); }
+    .lost .slow { width: calc(100% + 0.26rem); }
 
     .results-front h1 { left: var(--l); bottom: calc(var(--b) + 10.4rem); font-size: 7.4rem; }
     .results-why { left: var(--l); right: var(--r); bottom: calc(var(--b) + 7.6rem); font-size: 1.4rem; }

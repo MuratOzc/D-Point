@@ -28,6 +28,7 @@ import type { Box } from './corners.ts';
 import { mixOf, setLoad, storesOf } from './load.ts';
 import { LoadStep } from './LoadStep.tsx';
 import type { NetSession } from '../../net/client.ts';
+import { Slow } from '../Slow.tsx';
 import { Sides } from './Sides.tsx';
 import { Death, Facts } from './Side.tsx';
 import { TakeOver } from './TakeOver.tsx';
@@ -78,7 +79,7 @@ export function Deploy({ game }: { game: Game }) {
 }
 function Desk({ game }: { game: Game }) {
   useTick(5);
-  const { look, lobby, pad, touch } = useStore(), session = game.session, me = session?.world.players.get(session.localPlayerId), feeds = game.hudOverlay.feeds;
+  const { look, lobby, pad, touch, escOpen } = useStore(), session = game.session, me = session?.world.players.get(session.localPlayerId), feeds = game.hudOverlay.feeds;
   const era = session?.world.era ?? 'ww2', world = session?.world ?? { era }, team = me?.team ?? 'blue', list = enlisted(world, team), group = session?.world.blocs?.[team] ?? era, afford = (d: VehicleDef) => !!me && leastCost(d, me) <= me.sp;
   const [id, setId] = useState<VehicleId>(() => { const last = favourite.last[group], fav = last && list.some((d) => d.id === last) ? last : null; return fav && afford(getDef(fav)) ? fav : list.filter((d) => d.kind === 'ground' && afford(d)).sort((a, b) => Number(a.cls === 'td') - Number(b.cls === 'td') || b.cost - a.cost)[0]?.id ?? fav ?? list[0].id; });
   const [spot, setSpot] = useState<Point>(favourite.ground), [nuke, setNuke] = useState(false), [error, setError] = useState<string | null>(null), [step, setStep] = useState<Step>('vehicle'), [close, setClose] = useState(true), [peek, setPeek] = useState<VehicleId | null>(null), [fresh, setFresh] = useState(false), offers = fresh || session?.mode !== 'online' ? null : (session as NetSession).offers;
@@ -165,7 +166,7 @@ function Desk({ game }: { game: Game }) {
         {foot}
       </section>
       {step === 'vehicle' && <Cards key={`${def.id} ${String(point)}`} game={game} cards={cards} stage={stageBox} taken={report} onOpen={open} />}
-      {step === 'vehicle' && feeds.ownDeath && <div className="lost"><Death game={game} own={feeds.ownDeath} full={false} onFull={() => setStep('report')} /></div>}
+      {step === 'vehicle' && feeds.ownDeath && <div className="lost"><Death game={game} own={feeds.ownDeath} full={false} onFull={() => setStep('report')} />{game.life.died && !escOpen && <Slow game={game} />}</div>}
       {step === 'vehicle' && peek && <aside className="peek"><Facts def={getDef(peek)} /></aside>}
       {step === 'load' && mix && def.kind === 'ground' && <Callouts key={def.id} game={game} def={def} mix={mix} />}
       {sides}
