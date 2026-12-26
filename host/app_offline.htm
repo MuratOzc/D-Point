@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D Point</title>
+<style>
+  body { margin: 0; background: #0e1310; color: #ece6d7; font: 450 18px/1.5 'Segoe UI', system-ui, sans-serif; }
+  main { position: fixed; left: 6vw; right: 6vw; bottom: 9vh; }
+  h1 { margin: 0; font: 800 clamp(64px, 9vw, 150px)/.85 'Arial Narrow', Impact, sans-serif; text-transform: uppercase; }
+  i { display: block; height: 4px; margin: 28px 0 14px; background: #4b534c; overflow: hidden; }
+  i::before { content: ''; display: block; width: 30%; height: 100%; background: #ead94e; animation: go 1.6s ease-in-out infinite alternate; }
+  @keyframes go { from { transform: translateX(0); } to { transform: translateX(234%); } }
+  p { margin: 0; }
+</style>
+<main><h1>D Point</h1><i></i><p id="say">The game is being updated. It opens by itself when the update is done</p></main>
+<script>
+  const born = Date.now();
+  const look = async () => {
+    try { if ((await fetch('/healthz', { cache: 'no-store' })).ok) return location.reload(); } catch { /* still away */ }
+    if (Date.now() - born > 600000) document.getElementById('say').textContent = 'The update is taking longer than usual. This page keeps trying';
+    setTimeout(look, 1000);
+  };
+  setTimeout(look, 1000);
+</script>
+</html>
