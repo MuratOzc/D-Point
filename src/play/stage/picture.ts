@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { followTargets } from '../../view/gpu/depth.ts';
+import { settle } from '../../view/gpu/lent.ts';
 import { Pace } from '../../view/gpu/pace.ts';
 import { isLarge, qualityOf, type Quality } from '../../view/gpu/quality.ts';
 import type { PostFX } from '../../view/post/index.ts';
@@ -77,6 +78,7 @@ export class Picture {
       if (store.get().settings.showFps) store.set({ fps: this.fps });
       this.frames = 0;
       this.fpsAt = now;
+      settle(this.renderer);
     }
     return passed;
   }

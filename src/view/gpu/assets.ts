@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { asset } from '../../core/files.ts';
+import { lend } from './lent.ts';
 
 export interface Surface { geometry: THREE.BufferGeometry; material: THREE.MeshStandardMaterial; }
 export interface Part { name: string; matrix: THREE.Matrix4; lods: Surface[][]; box: THREE.Box3; radius: number; tris: number[]; }
@@ -57,7 +58,7 @@ async function readTexture(url: string, o: TextureOptions) {
   settle(t, o.srgb ?? false, o.repeat ?? false, o.anisotropy ?? 8);
   return t;
 }
-async function readArray(urls: readonly string[], o: ArrayOptions) {
+async function layers(urls: readonly string[], o: ArrayOptions) {
   const n = o.size, data = new Uint8Array(n * n * 4 * urls.length);
   await Promise.all(urls.map(async (url, i) => {
     const img = await bitmap(url, o.flipY ?? true, n), g = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true })!;
@@ -65,11 +66,14 @@ async function readArray(urls: readonly string[], o: ArrayOptions) {
     img.close();
     data.set(g.getImageData(0, 0, n, n).data, i * n * n * 4);
   }));
-  const t = new THREE.DataArrayTexture(data, n, n, urls.length);
+  return data;
+}
+async function readArray(urls: readonly string[], o: ArrayOptions) {
+  const n = o.size, t = new THREE.DataArrayTexture(await layers(urls, o), n, n, urls.length);
   t.format = THREE.RGBAFormat;
   settle(t, o.srgb ?? false, o.repeat ?? true, o.anisotropy ?? 8);
-  let left = o.shared ? 2 : 1;
-  t.onUpdate = () => { if (--left) return; (t.image as unknown as { data: Uint8Array | null }).data = null; t.onUpdate = null; };
+  if (o.shared) lend(t, async () => { t.image.data = await layers(urls, o); });
+  else t.onUpdate = () => { (t.image as unknown as { data: Uint8Array | null }).data = null; t.onUpdate = null; };
   return t;
 }
 

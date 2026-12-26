@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { AirId } from '../../../core/types/ids.ts';
 import { asset } from '../../../core/files.ts';
+import { lend } from '../../gpu/lent.ts';
 
 type Slot = { value: THREE.Texture };
 interface Skin { skin: Slot; form: Slot; loading: Promise<void> | null; }
@@ -13,14 +14,18 @@ const plain = (rgba: number[], srgb: boolean): THREE.Texture => {
 const skins = new Map<AirId, Skin>(), marks: Slot = { value: plain([0, 0, 0, 0], true) };
 let marking: Promise<void> | null = null, small = false;
 
-async function read(slot: Slot, name: string, srgb: boolean): Promise<void> {
+async function picture(name: string, half: boolean): Promise<ImageBitmap> {
   const r = await fetch(asset(`air/${name}.webp`));
   if (!r.ok) throw new Error(`${name}: ${r.status}`);
   const o: ImageBitmapOptions = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }, full = await createImageBitmap(await r.blob(), o);
-  const img = small ? await createImageBitmap(full, { ...o, resizeWidth: full.width / 2, resizeHeight: full.height / 2, resizeQuality: 'high' }) : full;
+  const img = half ? await createImageBitmap(full, { ...o, resizeWidth: full.width / 2, resizeHeight: full.height / 2, resizeQuality: 'high' }) : full;
   if (img !== full) full.close();
-  const t = new THREE.Texture(img);
+  return img;
+}
+async function read(slot: Slot, name: string, srgb: boolean): Promise<void> {
+  const half = small, t = new THREE.Texture(await picture(name, half));
   Object.assign(t, { flipY: false, colorSpace: srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 8, needsUpdate: true });
+  lend(t, async () => { t.image = await picture(name, half); });
   slot.value.dispose();
   slot.value = t;
 }

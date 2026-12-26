@@ -3,9 +3,14 @@ import type { VehicleId } from '../../core/types/ids.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
 import type { VehicleLook, VehicleState } from '../../core/types/state.ts';
 import { getDef } from '../../content/index.ts';
+import { airMarks, airSkin } from '../vehicles/air/skins.ts';
 import { createRig, getModel } from '../vehicles/index.ts';
 import { makeMaterials, paintMaterial, type VehicleRig } from '../vehicles/kit.ts';
 import { restOn } from '../vehicles/rest.ts';
+import { artTexture } from '../vehicles/look/decal.ts';
+import { sheet } from '../vehicles/look/leaves.ts';
+import { sheets } from '../men/stock.ts';
+import { skinMap } from '../vehicles/skin.ts';
 import { stillState } from './subject.ts';
 
 /** A vehicle parked for display, painted with materials of its own so the battle renderer's shadow set-up never reaches it. */
@@ -52,6 +57,13 @@ export class Showpiece {
       if (key === 'blur' || key === 'burn') o.visible = false;
       if (m.transparent) o.castShadow = false;
     });
+  }
+  pictures(look: VehicleLook): THREE.Texture[] {
+    const { def } = this, list: THREE.Texture[] = [skinMap.value, ...Object.values(sheets).map((s) => s.value)];
+    if (def.kind === 'air') { const { skin, form } = airSkin(def.id); list.push(skin.value, form.value, airMarks().value); }
+    if (look.foliage) list.push(sheet);
+    if (look.decal) list.push(artTexture(look.decal));
+    return list;
   }
   setLook(look: VehicleLook) {
     const key = `${look.foliage}|${look.decal}`;

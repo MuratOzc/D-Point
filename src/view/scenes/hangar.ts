@@ -7,6 +7,7 @@ import type { VehicleLook } from '../../core/types/state.ts';
 import { getDef, roster } from '../../content/index.ts';
 import { probeArmor } from '../../battle/damage/index.ts';
 import { air } from '../env/air.ts';
+import { recall } from '../gpu/lent.ts';
 import { loadLeaves, sightline } from '../vehicles/look/leaves.ts';
 import { DRAFT_DEFAULTS, Drafting, type DraftOptions } from '../xray/drafting.ts';
 import { Finish } from '../xray/finish.ts';
@@ -139,6 +140,7 @@ export class Hangar {
   }
   private async dress(piece: Showpiece | null) {
     if (this.wear.foliage) await loadLeaves();
+    if (piece) await recall(piece.pictures(this.wear));
     if (!piece?.setLook(this.wear)) return;
     if (piece === this.piece && this.hall) await this.finish.ready(this.hall.scene, this.camera, piece.rig.root);
     piece.reveal();

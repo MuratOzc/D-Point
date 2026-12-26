@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lend } from '../../gpu/lent.ts';
 import type { V3 } from '../../../core/types/ids.ts';
 import type { VehicleDef } from '../../../core/types/vehicles.ts';
 import { airMaterials } from '../air/materials.ts';
@@ -127,7 +128,8 @@ export function artTexture(id: string): THREE.Texture {
   const made = t = new THREE.Texture();
   Object.assign(t, { colorSpace: THREE.SRGBColorSpace, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 8, flipY: false });
   sheets.set(id, t);
-  void fetch(decalUrl(id)).then((r) => r.blob()).then((b) => createImageBitmap(b, { premultiplyAlpha: 'none', imageOrientation: 'flipY' })).then((image) => { made.image = image; made.needsUpdate = true; }, () => { sheets.delete(id); });
+  const read = async () => { made.image = await createImageBitmap(await (await fetch(decalUrl(id))).blob(), { premultiplyAlpha: 'none', imageOrientation: 'flipY' }); };
+  void read().then(() => { made.needsUpdate = true; lend(made, read); }, () => { sheets.delete(id); });
   return t;
 }
 

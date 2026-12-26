@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { asset } from '../../core/files.ts';
+import { lend } from '../gpu/lent.ts';
 
 const N = 1024;
 export const skinMap: { value: THREE.DataArrayTexture } = { value: (() => {
@@ -8,7 +9,7 @@ export const skinMap: { value: THREE.DataArrayTexture } = { value: (() => {
   return t;
 })() };
 
-async function read() {
+async function pixels(): Promise<Uint8Array<ArrayBuffer>> {
   const r = await fetch(asset('vehicles/skin.webp'));
   if (!r.ok) throw new Error(`skin.webp: ${r.status}`);
   const bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none' }), g = new OffscreenCanvas(N, N).getContext('2d', { willReadFrequently: true })!;
@@ -33,9 +34,14 @@ async function read() {
     slope(mud, M * 2 + o, y, x, 0.8);
     data[M * 2 + o + 2] = mud[i]; data[M * 2 + o + 3] = rust[i];
   }
-  skinMap.value.dispose();
-  skinMap.value.image = { data, width: N, height: N, depth: 3 };
-  skinMap.value.needsUpdate = true;
+  return data;
+}
+async function read() {
+  const data = await pixels(), t = skinMap.value;
+  t.dispose();
+  t.image = { data, width: N, height: N, depth: 3 };
+  t.needsUpdate = true;
+  lend(t, async () => { t.image.data = await pixels(); });
 }
 let loading: Promise<void> | null = null;
 export const loadSkin = (): Promise<void> => (loading ??= read());

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Rng } from '../../../core/math.ts';
 import { thermalUniform } from '../kit.ts';
 import { asset } from '../../../core/files.ts';
+import { lend } from '../../gpu/lent.ts';
 
 export const LEAF = { oak: 0, birch: 1, bush: 2, spruce: 3 } as const;
 export const CLOTH = 4;
@@ -13,7 +14,7 @@ const blank = () => {
   Object.assign(t, { format: THREE.RGBAFormat, type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true });
   return t;
 };
-const sheet = blank();
+export const sheet: THREE.DataArrayTexture = blank();
 const surface = () => {
   const c = document.createElement('canvas');
   c.width = c.height = SIZE;
@@ -74,8 +75,7 @@ function cloth(): Uint8ClampedArray {
   for (let i = 0; i < out.length; i += 4) out[i + 3] = mask[i];
   return out;
 }
-let loading: Promise<void> | null = null;
-export const loadLeaves = (): Promise<void> => (loading ??= (async () => {
+async function layers(): Promise<Uint8Array<ArrayBuffer>> {
   const data = new Uint8Array(SIZE * SIZE * 4 * LAYERS), names = Object.keys(LEAF);
   await Promise.all(names.map(async (name, i) => {
     const [a, n] = await Promise.all([pixels(asset(`foliage/${name}.webp`)), pixels(asset(`foliage/${name}_n.webp`))]);
@@ -83,9 +83,15 @@ export const loadLeaves = (): Promise<void> => (loading ??= (async () => {
     data.set(a, i * SIZE * SIZE * 4);
   }));
   data.set(cloth(), CLOTH * SIZE * SIZE * 4);
+  return data;
+}
+let loading: Promise<void> | null = null;
+export const loadLeaves = (): Promise<void> => (loading ??= (async () => {
+  const data = await layers();
   sheet.dispose();
   sheet.image = { data, width: SIZE, height: SIZE, depth: LAYERS };
   sheet.needsUpdate = true;
+  lend(sheet, async () => { sheet.image.data = await layers(); });
 })());
 
 export const sightline = { value: 0 };
