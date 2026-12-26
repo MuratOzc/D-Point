@@ -83,6 +83,7 @@ async function build(r: THREE.WebGLRenderer, tile: number): Promise<Books> {
   fill(r, nm, noise, NOISE, (i) => { nm.uniforms.z.value = (i + 0.5) / NOISE; });
   const bind = async (names: readonly string[], size: number, format: THREE.PixelFormat, wide: number): Promise<THREE.Texture> => {
     const from: THREE.Texture[] = [], rt = new THREE.WebGLArrayRenderTarget(size, size, LAYERS, { depthBuffer: false, format: format as THREE.AnyPixelFormat, minFilter: wide > 1 ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: wide === 1 });
+    rt.texture.format = format;
     // One upload per task: together they would hold a frame for a tenth of a second.
     for (const n of names) { const t = await sheet(n); r.initTexture(t); (t.image as ImageBitmap).close(); from.push(t); await new Promise((f) => { setTimeout(f); }); }
     for (let i = 0; i < 4; i++) cut.uniforms[`s${i}`].value = from[i % from.length];
