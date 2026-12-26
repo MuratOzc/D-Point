@@ -1,0 +1,7 @@
+node_modules/
+publish/
+dist/
+art/_work/
+*.zip
+__pycache__/
+host/appsettings.json

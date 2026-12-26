@@ -1,0 +1,8 @@
+declare const ASSET_HASHES: Record<string, string>;
+const hashes: Record<string, string> | null = typeof ASSET_HASHES === 'undefined' ? null : ASSET_HASHES;
+
+/** Address of a file of `public/assets`. In a build it carries the fingerprint of the file, so that browsers and Cloudflare keep it for good; Cloudflare keeps no .glb at all, hence .bin. */
+export function asset(path: string): string {
+  const v = hashes?.[path];
+  return v ? `/assets/${path}${path.endsWith('.glb') ? '.bin' : ''}?v=${v}` : `/assets/${path}`;
+}
