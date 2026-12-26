@@ -159,7 +159,7 @@ export class Houses {
     this.houses.forEach(({ b }, i) => b.shape.lost.forEach((q) => this.spilt(i, q, true)));
     this.occluders = new HouseOccluders(this.houses);
     this.stats.houseMs = Math.round(performance.now() - t0);
-    if (buildings.length) this.ready = this.skins.load(q.levels.textures === 'low' || q.levels.textures === 'medium' ? 512 : 1024, worn);
+    if (buildings.length) this.ready = this.skins.load(q.levels.textures === 'low' || q.levels.textures === 'medium' ? 512 : 1024, worn, q.levels.textures !== 'low');
   }
   /** Apart from the constructor: whatever a closure in there can see lives as long as the battle, and these shapes weigh 32 MB. */
   private stock(low: boolean, room: number, worn: Set<number>): Crowd {
