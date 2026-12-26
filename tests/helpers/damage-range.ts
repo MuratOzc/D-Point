@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { Quaternion, Vector3 } from 'three';
 import { DEG, Rng } from '../../src/core/math.ts';
 import type { AirDef, GroundDef, VehicleDef } from '../../src/core/types/vehicles.ts';
@@ -158,3 +159,13 @@ export function hail(def: VehicleDef, shell: ShellDef, yawDeg: number, elevDeg: 
   out.atKill /= Math.max(1, out.kills);
   return out;
 }
+
+export const between = (v: number, lo: number, hi: number, what: string) => assert.ok(v >= lo && v <= hi, `${what}: ${v.toFixed(3)} not in ${lo}..${hi}`);
+export const ix = (def: VehicleDef, id: string) => def.modules.findIndex((m) => m.id === id);
+export const crewIx = (def: VehicleDef, id: string) => def.crew.findIndex((m) => m.id === id);
+export const share = (n: number, f: (rng: Rng) => boolean, seed = 5) => {
+  const rng = new Rng(seed);
+  let k = 0;
+  for (let i = 0; i < n; i++) if (f(rng)) k++;
+  return k / n;
+};
