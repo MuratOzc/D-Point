@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ghost } from '../../vehicles/lod.ts';
-import { csm, sunShadowMap } from './chunks.ts';
+import { csm, sunShadowMap } from './sunlight.ts';
 
 const BACK = 1900, FRONT = 1500;
 const _p = new THREE.Vector3(), _f = new THREE.Vector3(), _m = new THREE.Matrix4();

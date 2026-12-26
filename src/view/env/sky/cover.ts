@@ -4,7 +4,7 @@ import type { MapProp } from '../../../world/types.ts';
 import type { V3 } from '../../../core/types/ids.ts';
 import type { QualityTier } from '../../gpu/quality.ts';
 import { thermalUniform } from '../../vehicles/kit.ts';
-import { OPEN_COLS, OPEN_SLICES, openBox, openMap } from './chunks.ts';
+import { OPEN_COLS, OPEN_SLICES, openBox, openMap } from './skylight.ts';
 import { draw, pass, target } from './gpu.ts';
 
 /** The first must stay straight up: the share of rain and snow is read from it. */

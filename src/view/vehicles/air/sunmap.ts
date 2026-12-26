@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { AirId } from '../../../core/types/ids.ts';
 import { getAir } from '../../../content/index.ts';
-import { csm } from '../../env/sky/chunks.ts';
+import { csm } from '../../env/sky/sunlight.ts';
 
 const _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _q = new THREE.Quaternion();
 export const casterMaterial = (): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, fog: false });

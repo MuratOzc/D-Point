@@ -4,7 +4,7 @@ import type { VehicleState, WorldState, ZoneState } from '../../core/types/state
 import { getDef } from '../../content/index.ts';
 import { teamColor } from '../colours.ts';
 import type { GameMap } from '../../world/map.ts';
-import { FAR_SUN } from '../env/sky/chunks.ts';
+import { FAR_SUN } from '../env/sky/sunlight.ts';
 import { FX_PARS, HAZE, OUT, mainView, premultiplied, type FxUniforms } from './common.ts';
 
 const N = 256, SITES = 4, CORE_M = 0.16, GLOW_M = 1.8, RIM_M = 0.3, TAU = Math.PI * 2, AGAIN = 6;

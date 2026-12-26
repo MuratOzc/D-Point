@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { QualityTier } from '../../gpu/quality.ts';
-import { lightBox, lightMap } from './chunks.ts';
+import { lightBox, lightMap } from './sunlight.ts';
 import { PERIOD, type Cloudscape } from './cloudscape.ts';
 import { draw, pass, target } from './gpu.ts';
 

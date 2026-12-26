@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { WeatherNow } from '../../../core/types/weather.ts';
 import type { QualityTier } from '../../gpu/quality.ts';
 import { AIR_GLSL, airUniform } from '../air.ts';
-import { OPEN_GLSL, openBox, openMap } from './chunks.ts';
+import { OPEN_GLSL, openBox, openMap } from './skylight.ts';
 
 const BOX = 34;
 const VERT = /* glsl */ `${AIR_GLSL}${OPEN_GLSL}

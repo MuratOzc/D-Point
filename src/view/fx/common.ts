@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { DEPTH_GLSL } from '../gpu/depth.ts';
 import { AIR_GLSL, atmo } from '../env/air.ts';
-import { csm, CSM_VEC4, FAR_SUN, lightBox, lightMap, lightPlane, OPEN_GLSL, openBox, openMap, sunShadowMap } from '../env/sky/chunks.ts';
+import { csm, CSM_VEC4, FAR_SUN, lightBox, lightMap, lightPlane, sunShadowMap } from '../env/sky/sunlight.ts';
+import { OPEN_GLSL, openBox, openMap } from '../env/sky/skylight.ts';
 import { thermalUniform } from '../vehicles/kit.ts';
 
 type U<T> = { value: T };
