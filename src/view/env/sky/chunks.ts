@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { COPY_GLSL } from '../../gpu/copies.ts';
 import { atmo } from '../air.ts';
 import { FOG_FRAGMENT, FOG_PARS_FRAGMENT, FOG_PARS_VERTEX, FOG_VERTEX } from './fogGlsl.ts';
 import { OPEN_HERE, OPEN_LIGHT, openBox, openMap } from './skylight.ts';
@@ -36,6 +37,7 @@ export function installChunks(): void {
   if (installed) return;
   installed = true;
   const c = THREE.ShaderChunk as unknown as Record<string, string>;
+  c.batching_pars_vertex = `${swap(c.batching_pars_vertex, 'float getIndirectIndex(', 'float hdListed(')}${COPY_GLSL}`;
   c.fog_pars_vertex = FOG_PARS_VERTEX;
   c.fog_vertex = FOG_VERTEX;
   c.fog_pars_fragment = FOG_PARS_FRAGMENT;

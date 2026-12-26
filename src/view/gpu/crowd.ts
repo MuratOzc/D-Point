@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { Copies, RANKS, copying } from './copies.ts';
 import { occlusion } from './occlusion.ts';
 import { Lines, letGo, send } from './send.ts';
-import { MOST_SIDES, facing, runsIn, type Side } from './sides.ts';
+import { MOST_SIDES, facing, type Side } from './sides.ts';
 
 interface Inner {
   _instanceInfo: { visible: boolean; active: boolean; geometryIndex: number }[];
@@ -10,9 +11,7 @@ interface Inner {
   _indirectTexture: THREE.DataTexture; _matricesTexture: THREE.DataTexture; _colorsTexture: THREE.DataTexture | null;
 }
 interface Balls { at: Float32Array; of: Int32Array; }
-const RANKS = 48;
-const _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _s = new THREE.Sphere(), _b = new THREE.Box3(), _sz = new THREE.Vector2(), planes = new Float64Array(24), tally = new Uint32Array(RANKS + 1);
-let seen = new Uint32Array(1024), rank = new Uint8Array(1024), bits = new Uint16Array(1024);
+const _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _s = new THREE.Sphere(), _b = new THREE.Box3(), _sz = new THREE.Vector2(), planes = new Float64Array(24), grouped = new Copies();
 
 /** A BatchedMesh for thousands of things of which few move: it keeps their bounds, draws the near ones first and sends only what has changed. Its own matrix must stay the identity. */
 export class Crowd extends THREE.BatchedMesh {
@@ -27,11 +26,13 @@ export class Crowd extends THREE.BatchedMesh {
   private colors: Lines | null = null;
   casts: Int32Array | null = null;
   private wide = 0;
+  private copies = new Int32Array(0);
+  private more = 0;
   private readonly sides: (readonly Side[] | undefined)[] = [];
 
   constructor(count: number, verts: number, index: number, material: THREE.Material) {
     super(count, verts, index, material);
-    const { _matricesTexture, _indirectTexture } = this.inner, balls = (): Balls => ({ at: new Float32Array(count * 4), of: new Int32Array(count) });
+    const { _matricesTexture } = this.inner, balls = (): Balls => ({ at: new Float32Array(count * 4), of: new Int32Array(count) });
     this.shown = new Int32Array(count).fill(-1);
     this.live = new Int32Array(count);
     this.liveAt = new Int32Array(count).fill(-1);
@@ -39,7 +40,7 @@ export class Crowd extends THREE.BatchedMesh {
     this.boxAt = new Float32Array(count * 6);
     this.castBalls = balls();
     this.matrices = new Lines(_matricesTexture);
-    _indirectTexture.needsUpdate = true;
+    this.widen();
     this.sortObjects = this.frustumCulled = false;
   }
   private get inner(): Inner { return this as unknown as Inner; }
@@ -65,9 +66,10 @@ export class Crowd extends THREE.BatchedMesh {
   /** From then on only the sides that look at the camera are drawn. The things of this shape may be turned and stretched, but not mirrored. */
   split(shape: number, sides: readonly Side[]) { if (sides.length <= MOST_SIDES) this.sides[shape] = sides; }
   private widen() {
-    const { inner } = this, most = this.maxInstanceCount * this.sides.reduce((n, s) => Math.max(n, Math.ceil((s?.length ?? 1) / 2)), 1), w = Math.ceil(Math.sqrt(most));
-    inner._multiDrawStarts = new Int32Array(most);
-    inner._multiDrawCounts = new Int32Array(most);
+    const { inner } = this, calls = this.maxInstanceCount * this.sides.reduce((n, s) => Math.max(n, Math.ceil((s?.length ?? 1) / 2)), 1), w = Math.ceil(Math.sqrt(calls + this.maxInstanceCount));
+    inner._multiDrawStarts = new Int32Array(calls);
+    inner._multiDrawCounts = new Int32Array(calls);
+    this.copies = new Int32Array(calls);
     inner._indirectTexture.dispose();
     inner._indirectTexture = new THREE.DataTexture(new Uint32Array(w * w), w, w, THREE.RedIntegerFormat, THREE.UnsignedIntType);
     inner._indirectTexture.needsUpdate = true;
@@ -129,14 +131,12 @@ export class Crowd extends THREE.BatchedMesh {
     to.of[id] = shape + 1;
   }
   private pick(r: THREE.WebGLRenderer, camera: THREE.Camera, list: Int32Array, balls: Balls, sorted: boolean, bytes: number) {
-    const { _geometryInfo: shapes, _multiDrawStarts: starts, _multiDrawCounts: counts, _indirectTexture: table, _matricesTexture } = this.inner, e = _matricesTexture.image.data as unknown as Float32Array, order = table.image.data as unknown as Uint32Array, { at, of } = balls, me = camera.matrixWorld.elements, ex = me[12], ey = me[13], ez = me[14];
+    const { _geometryInfo: shapes, _multiDrawStarts: starts, _multiDrawCounts: counts, _indirectTexture: table, _matricesTexture } = this.inner, e = _matricesTexture.image.data as unknown as Float32Array, { at, of } = balls, me = camera.matrixWorld.elements, ex = me[12], ey = me[13], ez = me[14];
     _f.setFromProjectionMatrix(_m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const fp = _f.planes;
     for (let k = 0; k < 6; k++) { const pl = fp[k], n = pl.normal, o = k * 4; planes[o] = n.x; planes[o + 1] = n.y; planes[o + 2] = n.z; planes[o + 3] = pl.constant; }
-    if (seen.length < list.length) { seen = new Uint32Array(list.length); rank = new Uint8Array(list.length); bits = new Uint16Array(list.length); }
-    if (sorted) tally.fill(0);
-    let m = 0;
-    const useLive = list === this.shown, len = useLive ? this.liveCount : list.length, live = this.live;
+    grouped.begin(shapes.length, list.length);
+    const useLive = list === this.shown, len = useLive ? this.liveCount : list.length, live = this.live, alone = !copying(r, this.copies) || (this.material as THREE.Material).transparent;
     const occ = sorted && occlusion.active && occlusion.camera === camera;
     const pxScale = sorted ? camera.projectionMatrix.elements[5] * r.getDrawingBufferSize(_sz).y : 0;
     const minPx2 = 0.9 * 0.9;
@@ -157,48 +157,30 @@ export class Crowd extends THREE.BatchedMesh {
           if (occlusion.isBoxHidden(ba[bo], ba[bo + 1], ba[bo + 2], ba[bo + 3], ba[bo + 4], ba[bo + 5])) continue;
         } else if (occlusion.isHidden(x, y, z, r0 + 0.4)) continue;
       }
+      let rank = 0, bits = 0;
       if (sorted) {
         const dx = x - ex, dy = y - ey, dz = z - ez, d2 = dx * dx + dy * dy + dz * dz;
         if (r0 < 2.0 && d2 > 64 && r0 * r0 * pxScale * pxScale < minPx2 * d2) continue;
-        const d = d2 < 36 ? 0 : Math.min(RANKS - 1, (Math.clz32(Math.min(0x7fffffff, d2 | 0)) ^ 31) * 2);
+        rank = d2 < 36 ? 0 : Math.min(RANKS - 1, (Math.clz32(Math.min(0x7fffffff, d2 | 0)) ^ 31) * 2);
         const sides = this.sides[shape];
-        let runs = 1;
         if (sides) {
           const c = i * 16, along = (k: number) => (e[k] * (ex - e[c + 12]) + e[k + 1] * (ey - e[c + 13]) + e[k + 2] * (ez - e[c + 14])) / (e[k] * e[k] + e[k + 1] * e[k + 1] + e[k + 2] * e[k + 2]);
-          runs = runsIn(bits[m] = facing(sides, along(c), along(c + 4), along(c + 8)));
-          if (!runs) continue;
+          bits = facing(sides, along(c), along(c + 4), along(c + 8));
+          if (!bits) continue;
         }
-        rank[m] = d; tally[d + 1] += runs;
       }
-      seen[m++] = i;
+      grouped.add(i, shape, rank, bits, alone);
     }
-    if (sorted) for (let k = 1; k <= RANKS; k++) tally[k] += tally[k - 1];
-    let n = 0;
-    for (let q = 0; q < m; q++) {
-      const i = seen[q], s = shapes[list[i]], sides = sorted ? this.sides[list[i]] : undefined;
-      let to = sorted ? tally[rank[q]] : n;
-      if (!sides) {
-        starts[to] = s.start * bytes;
-        counts[to] = s.count;
-        order[to++] = i;
-        n++;
-      } else for (let k = 0, on = false; k < sides.length; k++) {
-        const { start, count } = sides[k], was = on;
-        on = (bits[q] & (1 << k)) !== 0;
-        if (!on) continue;
-        if (was) { counts[to - 1] += count; continue; }
-        starts[to] = (s.start + start) * bytes;
-        counts[to] = count;
-        order[to++] = i;
-        n++;
-      }
-      if (sorted) tally[rank[q]] = to;
-    }
-    this.inner._multiDrawCount = n;
-    if (n) { const w = (table.image as { width: number }).width; send(r, table, 0, 0, w, Math.ceil(n / w)); }
+    const { calls, filled, more } = grouped.write({ starts, counts, copies: this.copies, table: table.image.data as unknown as Uint32Array }, shapes, this.sides, bytes);
+    this.inner._multiDrawCount = calls;
+    this.more = more;
+    if (calls) { const w = (table.image as { width: number }).width; send(r, table, 0, 0, w, Math.ceil(filled / w)); }
     this.matrices.send(r);
     this.colors?.send(r);
   }
   override onBeforeRender = (r: THREE.WebGLRenderer, _s: THREE.Scene, camera: THREE.Camera, g: THREE.BufferGeometry) => { this.pick(r, camera, this.shown, this.balls, true, this.wide || (g.index?.array.BYTES_PER_ELEMENT ?? 1)); };
   override onBeforeShadow = (r: THREE.WebGLRenderer, _o: THREE.Object3D, _c: THREE.Camera, light: THREE.Camera, g: THREE.BufferGeometry) => { this.pick(r, light, this.casts ?? this.shown, this.casts ? this.castBalls : this.balls, false, this.wide || (g.index?.array.BYTES_PER_ELEMENT ?? 1)); };
+  private readonly sent = (r: THREE.WebGLRenderer) => { copying(r, null); r.info.render.triangles += this.more; };
+  override onAfterRender = this.sent;
+  override onAfterShadow = this.sent;
 }
