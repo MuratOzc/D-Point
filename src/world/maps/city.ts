@@ -6,7 +6,7 @@ import { camps } from './camps.ts';
 import { Town } from './city/build.ts';
 import { cover } from './city/cover.ts';
 import { Dresser } from './city/dress.ts';
-import { BED, Layout, QUAY, STRIP, TAG, WATER } from './city/layout.ts';
+import { BED, Layout, QUAY, STRIP, TAG, WATER, riverOf } from './city/layout.ts';
 
 const LIVED: Habits = { street: { bicycle: 0.05, dustbin: 0.04, cafe: 0.14, newsstand: 0.06, flowerbox: 0.05 }, yard: { dustbin: 0.08, bicycle: 0.05, ladder: 0.03 }, open: { laundry: 0.25, handpump: 0.04 } };
 
@@ -19,7 +19,7 @@ export const recipe: MapRecipe = {
   water: WATER,
   design(plan) {
     const n = new Noise(plan.seed), L = new Layout(plan), { canal } = L, town = { it: null as Town | null };
-    const river = (x: number, z: number) => Math.abs(canal.off(x, z)) - canal.half(z);
+    const river = riverOf(canal);
     return {
       rough: 0.35,
       erosion: { near: 6000, strength: 0.5 },

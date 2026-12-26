@@ -1,4 +1,4 @@
-import { FAR, clamp, grid, len, smooth, type Grid } from './grid.ts';
+import { FAR, bilinear, clamp, grid, len, smooth, type Grid } from './grid.ts';
 import { Noise } from './noise.ts';
 import type { MapDesign } from '../design/recipe.ts';
 import type { Terrain } from './relief.ts';
@@ -6,6 +6,7 @@ import type { Terrain } from './relief.ts';
 export const SPLAT_LAYERS = 5;
 export const CROPS = ['none', 'wheat', 'stubble', 'beet', 'maize', 'sunflower', 'barley', 'lavender', 'reeds'] as const;
 export const CROP_STEP = 28;
+export const WOOD_CELL = 8;
 const BLADES = 2.4;
 export interface Splat { n: number; cell: number; data: Uint8Array; }
 
@@ -34,21 +35,18 @@ export class Ground {
   private readonly D: MapDesign;
   private readonly T: Terrain;
   private readonly fg: Grid;
-  private readonly wood: Float32Array;
+  readonly wood: Float32Array;
   constructor(T: Terrain, D: MapDesign) {
     this.T = T;
     this.D = D;
     const cell = T.plan.size.cover, n = (2 * T.g.half) / cell + 1;
     this.splat = { n, cell, data: new Uint8Array(n * n * 4 * SPLAT_LAYERS) };
     this.noise = new Noise(T.plan.seed * 53 + 29);
-    this.fg = grid(T.g.half, 8);
+    this.fg = grid(T.g.half, WOOD_CELL);
     this.wood = new Float32Array(this.fg.n * this.fg.n);
-    if (D.wood) for (let j = 0; j < this.fg.n; j++) for (let i = 0; i < this.fg.n; i++) this.wood[j * this.fg.n + i] = D.wood(i * 8 - T.g.half, j * 8 - T.g.half, T);
+    if (D.wood) for (let j = 0; j < this.fg.n; j++) for (let i = 0; i < this.fg.n; i++) this.wood[j * this.fg.n + i] = D.wood(i * WOOD_CELL - T.g.half, j * WOOD_CELL - T.g.half, T);
   }
-  woodAt(x: number, z: number) {
-    const { n, half } = this.fg, fx = clamp((x + half) / 8, 0, n - 1.001), fz = clamp((z + half) / 8, 0, n - 1.001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, o = j * n + i, g = this.wood;
-    return (g[o] * (1 - u) + g[o + 1] * u) * (1 - v) + (g[o + n] * (1 - u) + g[o + n + 1] * u) * v;
-  }
+  woodAt(x: number, z: number) { return bilinear(this.wood, this.fg, x, z); }
   woodFar(x: number, z: number, y: number, slope: number) { return this.D.woodFar?.(x, z, y, slope) ?? 0; }
   build() {
     const { D, T, noise: no } = this, { n, cell, data: d } = this.splat, G = T.g, N2 = n * n * 4, k = cell / G.cell, road = T.roadMap, core = T.core;

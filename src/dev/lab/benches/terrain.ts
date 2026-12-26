@@ -6,7 +6,7 @@ import { loadLook, useLook } from '../../../view/env/maps/index.ts';
 import { TerrainView } from '../../../view/env/terrain/index.ts';
 import { QUALITY, type QualityTier } from '../../../view/gpu/quality.ts';
 import { blankWeather, weatherAt, weatherFrom } from '../../../world/weather.ts';
-import { buildMap, createMap } from '../../../world/map.ts';
+import { buildMap, createMap } from '../../../world/make.ts';
 import type { Bench } from '../main.ts';
 
 const SPOTS: Record<string, [number, number, number, number, number]> = {

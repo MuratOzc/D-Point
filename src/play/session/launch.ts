@@ -19,7 +19,7 @@ import type { Muster } from '../../view/scenes/muster.ts';
 import { artTexture } from '../../view/vehicles/look/decal.ts';
 import { loadLeaves } from '../../view/vehicles/look/leaves.ts';
 import { loadSkin } from '../../view/vehicles/skin.ts';
-import { createMap, type GameMap } from '../../world/map.ts';
+import type { GameMap } from '../../world/map.ts';
 import { mapInfo } from '../../world/maps/list.ts';
 import { canSnow, chosenWeather } from '../../world/weather.ts';
 import type { Display } from '../hud/display.ts';
@@ -31,6 +31,7 @@ import { Stage } from '../stage/stage.ts';
 import type { Station } from '../station.ts';
 import { store } from '../store.ts';
 import type { Battle } from './battle.ts';
+import { openMap } from './maps.ts';
 import { Progress } from './progress.ts';
 
 export interface LaunchParts { battle: Battle; picture: Picture; audio: AudioEngine; hud: HudOverlay; display: Display; station: Station; life: Life; muster: Muster; input: Input; }
@@ -46,7 +47,7 @@ export class Launch {
     void fetchNeeds(id, era);
     this.progress.begin();
     store.set({ screen: 'loading', battlefield: id });
-    const map = await createMap(id, (label, f) => this.progress.map(label, f));
+    const map = await openMap(id, (label, f) => this.progress.map(label, f));
     this.progress.set('map', 1);
     return map;
   };
@@ -54,7 +55,9 @@ export class Launch {
     this.leave(false);
     const { picture } = this.parts, { solo, callsign } = store.get();
     prime(picture.renderer, picture.quality, canSnow(mapInfo(id).climate));
-    const seed = Math.floor(Math.random() * 1e6), map = await this.loadMap(id, solo.sleds ? 'ww2' : solo.era);
+    const seed = Math.floor(Math.random() * 1e6);
+    let map: GameMap;
+    try { map = await this.loadMap(id, solo.sleds ? 'ww2' : solo.era); } catch (e) { this.leave(); store.set({ toast: e instanceof Error ? e.message : 'The map could not be loaded' }); return; }
     await this.begin(new SoloSession({ map, era: solo.sleds ? 'ww2' : solo.era, weather: weather ?? chosenWeather(solo.weather, solo.daytime, map.climate, seed), callsign: callsign || 'Commander', own: solo.own, foes: solo.foes, difficulty: solo.difficulty, seed, sleds: solo.sleds, countries: solo.countries }));
   }
 

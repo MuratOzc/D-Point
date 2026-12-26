@@ -10,7 +10,8 @@ import { loadLook } from '../../../view/env/maps/index.ts';
 import { TerrainView } from '../../../view/env/terrain/index.ts';
 import { QUALITY, type QualityTier } from '../../../view/gpu/quality.ts';
 import { blankWeather, weatherAt, weatherFrom } from '../../../world/weather.ts';
-import { createMap, type GameMap } from '../../../world/map.ts';
+import { createMap } from '../../../world/make.ts';
+import type { GameMap } from '../../../world/map.ts';
 import { PLANTS, isPlant } from '../../../world/props/plants.ts';
 import type { Bench } from '../main.ts';
 

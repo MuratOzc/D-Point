@@ -1,9 +1,11 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { BUILT, madeMaps } from './made-maps.ts';
 
 const cwd = fileURLToPath(new URL('..', import.meta.url)), win = process.platform === 'win32';
-const run = (args) => spawn(process.execPath, args, { cwd, stdio: 'inherit', env: { ...process.env, PORT: process.env.PORT ?? '8788' } });
-const kids = [run(['--watch', '--watch-preserve-output', 'server/index.ts']), run(['node_modules/vite/bin/vite.js', ...process.argv.slice(2)])];
+const run = (args) => spawn(process.execPath, args, { cwd, stdio: 'inherit', env: { ...process.env, PORT: process.env.PORT ?? '8788', MAPS_FOLDER: BUILT } });
+madeMaps();
+const server = run(['--watch', '--watch-preserve-output', 'server/index.ts']), kids = process.argv[2] === 'server' ? [server] : [server, run(['node_modules/vite/bin/vite.js', ...process.argv.slice(2)])];
 
 let stopping = false;
 const stop = (code = 0) => {

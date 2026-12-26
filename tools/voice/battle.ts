@@ -8,7 +8,7 @@ import type { Era, MapId } from '../../src/core/types/ids.ts';
 import { BOT_NAMES, BotBrain, runHand } from '../../src/battle/bots/index.ts';
 import { MatchSim, TICK } from '../../src/battle/match/index.ts';
 import { stakesFor } from '../../src/battle/match/size.ts';
-import { createMap } from '../../src/world/map.ts';
+import { createMap } from '../../src/world/make.ts';
 import { planWeather } from '../../src/world/weather.ts';
 
 const [mapId = 'valley', era = 'ww2', seedText = '7', side = '10'] = process.argv.slice(2), seed = Number(seedText), per = Number(side), ME = 'local';

@@ -69,7 +69,7 @@ export function parseClientMsg(raw: string): ClientMsg | null {
     case 'take': { const req = int(m.req, 0, 1e9), vehicle = int(m.vehicle, 1, 2 ** 24); return req === null || vehicle === null ? null : { t: 'take', req, vehicle }; }
     case 'kick': return typeof m.player === 'string' && PLAYER_ID.test(m.player) ? { t: 'kick', player: m.player } : null;
     case 'vote': return isMapId(m.map) ? { t: 'vote', map: m.map } : null;
-    case 'ready': { const match = int(m.match, 0, 1e9); return match === null ? null : { t: 'ready', match }; }
+    case 'ready': { const match = int(m.match, 0, 1e9); return match === null ? null : { t: 'ready', match, ...(typeof m.map === 'string' && { map: m.map.slice(0, 40) }) }; }
     case 'spawn': {
       const o = obj(m.opts), req = int(m.req, 0, 1e9);
       if (!o || req === null || typeof m.def !== 'string' || !VEHICLES.has(m.def)) return null;

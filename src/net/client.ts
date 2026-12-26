@@ -129,7 +129,7 @@ export class LobbyClient {
       if (this.match !== m) continue;
       const s = new OnlineSession(map, m, this.link);
       this.session = s;
-      if (this.online) this.send({ t: 'ready', match: m.match });
+      if (this.online) this.send({ t: 'ready', match: m.match, map: map.print });
       while (!s.initialised && this.match === m) await new Promise<void>((r) => { this.wake = r; });
       if (this.match === m) return s;
     }
@@ -262,7 +262,7 @@ export class LobbyClient {
     this.lostAt = 0;
     if (this.joining) { this.match = m; this.joining.ok(m); return; }
     if (resuming && before && m.resumed && before.match === m.match && before.me === m.me && before.map === m.map) {
-      if (s) { this.send({ t: 'ready', match: m.match }); s.notice('Reconnected', 'good'); }
+      if (s) { this.send({ t: 'ready', match: m.match, map: s.map.print }); s.notice('Reconnected', 'good'); }
       return;
     }
     this.setMatch(m);

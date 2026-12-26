@@ -51,13 +51,13 @@ export class Nav {
   private readonly heap: Int32Array;
   private readonly key: Float32Array;
   private run = 0;
-  constructor(q: NavInput, frail = false) {
+  constructor(q: NavInput, frail = false, cost?: Uint8Array) {
     this.q = q;
     this.frail = frail;
     const n = q.g.n, sub = (this.sub = frail ? SUB / 2 : SUB), G = (this.G = (n - 1) / sub);
     this.off = offs(sub);
     this.step = sub * q.g.cell;
-    this.cost = new Uint8Array(n * n);
+    this.cost = cost ?? new Uint8Array(n * n);
     this.rx = new Float32Array(G * G);
     this.rz = new Float32Array(G * G);
     this.edge = new Float32Array(G * G * 4);
@@ -67,7 +67,7 @@ export class Nav {
     this.mark = new Uint32Array(G * G);
     this.heap = new Int32Array(G * G * 6);
     this.key = new Float32Array(G * G * 6);
-    this.paint(0, 0, n - 1, n - 1, q.props, q.buildings, NONE);
+    if (!cost) this.paint(0, 0, n - 1, n - 1, q.props, q.buildings, NONE);
     this.link(0, 0, G - 1, G - 1);
     this.survey();
   }

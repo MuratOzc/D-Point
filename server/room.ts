@@ -8,14 +8,15 @@ import { clamp } from '../src/core/math.ts';
 import { sideOf, type Wish } from '../src/net/sides.ts';
 import { traded } from '../src/content/blocs.ts';
 import { getDef } from '../src/content/index.ts';
+import { OUTDATED } from '../src/world/made/list.ts';
 import { mapInfo } from '../src/world/maps/list.ts';
 import { planWeather } from '../src/world/weather.ts';
 import { RESUME_S, decodeInput, poseArray, type ClientMsg } from '../src/net/protocol.ts';
 import { MatchSim, TICK, neutralInput } from '../src/battle/match/index.ts';
 import { BATTLE_S } from '../src/battle/match/consts.ts';
-import { createMap } from '../src/world/map.ts';
 import { levelFlight } from './crew.ts';
 import { evenOut } from './friends.ts';
+import { openMap } from './maps.ts';
 import { stakesOf, type RoomHost, type RoomInfo, type RoomOptions, type RoomStats, type TestOrder } from './roomTypes.ts';
 import { BattleLog, type BattleNote } from './stats/battle.ts';
 import { Agenda } from './room/agenda.ts';
@@ -200,7 +201,7 @@ export class Room {
     for (const s of this.seats.values()) { forget(s); this.invite(s, false); }
     try {
       tidy();
-      const map = await createMap(id);
+      const map = await openMap(id);
       map.undress();
       tidy();
       const sim = new MatchSim({
@@ -228,6 +229,11 @@ export class Room {
     this.post.tell(s, { t: 'match', match: this.match, lobby: this.o.id, me: s.id, token: s.token, ...this.stage, era: this.o.era, sleds: this.o.sleds, blocs: this.blocs, stake: stakesOf(this.o, this.stage.map).tickets, lastsS: this.o.durationS ?? BATTLE_S, resumed });
   }
   private init(s: Seat, battle: Battle) {
+    if (s.print !== (battle.sim.map.print ?? '')) {
+      if (s.cid !== null) { this.byCid.delete(s.cid); this.host.drop(s.cid, OUTDATED); }
+      this.unseat(s);
+      return;
+    }
     battle.welcome(s, this.match);
     if (this.vote.open) this.sendBallot(s);
     this.agenda.offers = true;
@@ -242,6 +248,7 @@ export class Room {
     if (m.t === 'ready') {
       if (m.match !== this.match || s.ready) return;
       s.ready = true;
+      s.print = m.map ?? '';
       if (this.battle) this.init(s, this.battle);
       return;
     }

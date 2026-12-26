@@ -38,6 +38,7 @@ export class Canal {
     return this.half(za) <= 13 && Math.abs(height(p.x, p.z) - QUAY) <= 0.45;
   }
 }
+export const riverOf = (canal: Canal) => (x: number, z: number): number => Math.abs(canal.off(x, z)) - canal.half(z);
 export const COPING = { step: 3, front: -0.2, back: 2.9, top: QUAY + 0.34 };
 
 export type Streets = Record<

@@ -7,7 +7,7 @@ export interface Ledge {
   free: [boolean, boolean];
 }
 
-interface Floor { x: number; z: number; sin: number; cos: number; hx: number; hz: number; round: boolean; y: number; heaped: boolean; }
+export interface Floor { x: number; z: number; sin: number; cos: number; hx: number; hz: number; round: boolean; y: number; heaped: boolean; }
 interface Cell { i: number; j: number; ledges: Ledge[]; floors: Floor[]; }
 
 const CELL = 8;
@@ -20,15 +20,16 @@ export const slumped = (l: Ledge, level: number, w: number): number => level - (
 
 export class Ledges {
   readonly list: Ledge[] = [];
-  private readonly floors: Floor[] = [];
+  readonly floors: readonly Floor[];
   private readonly buried: Floor[] = [];
   private readonly cells = new Map<number, Cell>();
   private table: { i: number; j: number; w: number; d: number; list: (Cell | undefined)[] } = { i: 0, j: 0, w: 0, d: 0, list: [] };
+  constructor(floors: readonly Floor[] = []) { this.floors = [...floors]; }
   get empty(): boolean { return !this.cells.size; }
   add(prop: MapProp, depth: number, cap: number, foot: number) {
     this.list.push({ prop, sin: Math.sin(prop.yaw), cos: Math.cos(prop.yaw), half: prop.half[0] + 0.15, depth, cap, foot, free: [false, false] });
   }
-  floor(x: number, z: number, yaw: number, hx: number, hz: number, round: boolean, y: number, heaped: boolean) { this.floors.push({ x, z, sin: Math.sin(yaw), cos: Math.cos(yaw), hx, hz, round, y, heaped }); }
+  floor(x: number, z: number, yaw: number, hx: number, hz: number, round: boolean, y: number, heaped: boolean) { (this.floors as Floor[]).push({ x, z, sin: Math.sin(yaw), cos: Math.cos(yaw), hx, hz, round, y, heaped }); }
   bury(x: number, z: number, r: number) {
     for (const f of this.floors) {
       if (f.heaped) continue;

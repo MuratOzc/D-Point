@@ -4,27 +4,24 @@ import type { Climate, MapId } from '../core/types/ids.ts';
 import type { Crater } from '../core/types/state.ts';
 import type { SurfaceKind } from '../core/types/events.ts';
 import { mapInfo } from './maps/list.ts';
-import { FAR, bspline, clamp, type Pt } from './terrain/grid.ts';
-import { CROP_STEP, Ground, type Splat } from './terrain/ground.ts';
+import { FAR, bilinear, bspline, clamp, grid, type Grid, type MapSize, type Pt } from './terrain/grid.ts';
+import { CROP_STEP, WOOD_CELL, type Splat } from './terrain/ground.ts';
 import type { IceSheet } from './terrain/ice.ts';
 import { KINDS } from './props/kinds.ts';
 import type { Ledges, Ledge } from './terrain/ledges.ts';
-import { loadRecipe } from './maps/index.ts';
 import { holdsOf } from './props/holds.ts';
 import type { Hole } from './structures/holes.ts';
-import { Plan, ROADS, roadKind, type Bore, type Road, type Runway } from './design/plan.ts';
+import { ROADS, roadKind, type Bore, type Road, type Runway } from './design/plan.ts';
 import { PropGrid } from './props/proptree.ts';
 import { TerrainRay } from './terrain/raycast.ts';
-import type { MapDesign, MapRecipe } from './design/recipe.ts';
-import { Terrain } from './terrain/relief.ts';
-import { Scatter, type Deck } from './design/scatter.ts';
-import { loosen } from './props/yield.ts';
+import type { MapDesign } from './design/recipe.ts';
+import type { Deck } from './design/scatter.ts';
+import type { Building } from './structures/types.ts';
 import { floorCells, floorKey } from './structures/place.ts';
 import { DeckGrid } from './terrain/decks.ts';
 import { Craters } from './terrain/craters.ts';
 import { ShovedProps } from './props/shoved.ts';
 import { Routes } from './routes.ts';
-import { plantScenery } from './design/scenery.ts';
 
 export interface TerrainSource {
   core: { n: number; cell: number; half: number; data: Float32Array };
@@ -58,22 +55,35 @@ export interface TerrainSource {
   reopen(x: number, z: number, r: number, destroyed: ReadonlySet<number>): void;
 }
 export type GameMap = BattleMap & TerrainSource;
+export type Ways = Pick<MapDesign, 'rows' | 'shore' | 'flow'>;
+export interface MapParts {
+  id: MapId; seed: number; size: MapSize; water: number; base: SurfaceKind;
+  zones: BattleMap['zones']; spawns: BattleMap['spawns'];
+  core: Float32Array; coarse: Float32Array; roadMap: Uint8Array; splat: Splat; wood: Float32Array;
+  roads: Road[]; bores: readonly Bore[]; runways: Runway[]; fieldAngle: number;
+  props: MapProp[]; buildings: readonly Building[]; decks: Deck[]; ledges: Ledges; ice: IceSheet | null;
+  scenery: Float32Array; sceneryKinds: PropKind[];
+  ways: Ways;
+  cost?: Uint8Array;
+  print?: string;
+}
 
 const NONE: ReadonlySet<number> = new Set();
 export const AFLOAT_M = 0.5;
 const SOILS: readonly SurfaceKind[] = ['dirt', 'sand', 'road', 'rock', 'ice'], BASE = SOILS.length, FAR_ROCK = 8;
 const STILL: Pt = { x: 0, z: 0 };
 
-class World implements BattleMap, TerrainSource {
+export class World implements BattleMap, TerrainSource {
   readonly id: MapId;
   readonly climate: Climate;
+  readonly print: string;
   readonly airHalf: number;
   readonly groundHalf: number;
   readonly waterLevel: number;
   readonly zones: BattleMap['zones'];
   readonly spawns: BattleMap['spawns'];
   readonly props: MapProp[];
-  readonly buildings: Scatter['buildings'];
+  readonly buildings: readonly Building[];
   readonly ice: IceSheet | null;
   private floors: Set<number> | null = null;
   readonly core: TerrainSource['core'];
@@ -89,8 +99,9 @@ class World implements BattleMap, TerrainSource {
   scenery: Float32Array;
   readonly sceneryKinds: PropKind[];
   private readonly base: SurfaceKind;
-  private readonly D: MapDesign;
-  private readonly ground: Ground;
+  private readonly ways: Ways;
+  private readonly wood: Float32Array;
+  private readonly woods: Grid;
   private readonly rays: TerrainRay;
   private readonly grid: PropGrid;
   private readonly routes: Routes;
@@ -107,52 +118,56 @@ class World implements BattleMap, TerrainSource {
   private readonly craters: Craters;
   private readonly shoved: ShovedProps;
   private gone: ReadonlySet<number> = NONE;
-  constructor(id: MapId, recipe: MapRecipe, plan: Plan, D: MapDesign, t: Terrain, ground: Ground, s: Scatter, scenery: Float32Array) {
-    this.id = id;
-    this.climate = mapInfo(id).climate;
-    this.airHalf = plan.size.air;
-    this.groundHalf = plan.size.ground;
-    this.waterLevel = recipe.water;
-    this.base = recipe.base ?? 'grass';
-    this.zones = plan.zones;
-    this.spawns = plan.spawns;
-    this.props = s.props;
-    this.buildings = s.buildings;
-    this.ice = s.ice;
-    this.D = D;
-    this.h = t.core;
-    this.n = t.g.n;
-    this.cell = t.g.cell;
-    this.half = t.g.half;
-    this.core = { ...t.g, data: t.core };
-    this.coarse = { ...FAR, data: t.coarse };
-    this.roads = plan.roads;
-    this.decks = s.decks;
-    this.tunnels = s.decks.some((d) => d.prop.kind === 'tunnel');
-    this.banks = s.ledges;
-    this.ledges = s.ledges.list;
-    this.bridges = s.decks.filter((d) => d.prop.kind === 'bridge');
-    this.bores = plan.bores;
-    this.runways = plan.runways;
-    this.splat = ground.splat;
-    this.soil = soilOf(ground.splat);
-    this.fieldAngle = plan.fieldAngle;
-    this.roadMap = t.roadMap;
-    this.scenery = scenery;
-    this.sceneryKinds = D.scenery?.kinds ?? [];
-    this.ground = ground;
-    this.rays = new TerrainRay(t.core, t.g, t.coarse);
+  constructor(m: MapParts) {
+    const g = grid(m.size.core, m.size.cell);
+    this.id = m.id;
+    this.climate = mapInfo(m.id).climate;
+    this.print = m.print ?? '';
+    this.airHalf = m.size.air;
+    this.groundHalf = m.size.ground;
+    this.waterLevel = m.water;
+    this.base = m.base;
+    this.zones = m.zones;
+    this.spawns = m.spawns;
+    this.props = m.props;
+    this.buildings = m.buildings;
+    this.ice = m.ice;
+    this.ways = m.ways;
+    this.h = m.core;
+    this.n = g.n;
+    this.cell = g.cell;
+    this.half = g.half;
+    this.core = { ...g, data: m.core };
+    this.coarse = { ...FAR, data: m.coarse };
+    this.roads = m.roads;
+    this.decks = m.decks;
+    this.tunnels = m.decks.some((d) => d.prop.kind === 'tunnel');
+    this.banks = m.ledges;
+    this.ledges = m.ledges.list;
+    this.bridges = m.decks.filter((d) => d.prop.kind === 'bridge');
+    this.bores = m.bores;
+    this.runways = m.runways;
+    this.splat = m.splat;
+    this.soil = soilOf(m.splat);
+    this.fieldAngle = m.fieldAngle;
+    this.roadMap = m.roadMap;
+    this.scenery = m.scenery;
+    this.sceneryKinds = m.sceneryKinds;
+    this.wood = m.wood;
+    this.woods = grid(g.half, WOOD_CELL);
+    this.rays = new TerrainRay(m.core, g, m.coarse);
     this.deckGrid = new DeckGrid(this.decks, this.half);
-    this.craters = new Craters(this.h, this.roadMap, t.g, plan.seed, this.banks, this.rays);
+    this.craters = new Craters(this.h, this.roadMap, g, m.seed, this.banks, this.rays);
     for (const p of this.props) if (p.kind === 'rock') p.variant = (p.variant % 5) + (this.surface(p.x, p.z) === 'grass' ? 5 : 0);
     this.grid = new PropGrid(this.props);
     this.shoved = new ShovedProps(this.grid);
     this.routes = new Routes({
-      size: plan.size, g: t.g, core: t.core, roadMap: t.roadMap, water: recipe.water, base: this.base, wood: (x, z) => ground.woodAt(x, z),
-      props: this.props, decks: this.decks, buildings: s.buildings, near: (x, z, r, out) => this.grid.query(x, z, r, out), height: (x, z, y) => this.height(x, z, y),
-    });
+      size: m.size, g, core: m.core, roadMap: m.roadMap, water: m.water, base: this.base, wood: (x, z) => bilinear(this.wood, this.woods, x, z),
+      props: this.props, decks: this.decks, buildings: m.buildings, near: (x, z, r, out) => this.grid.query(x, z, r, out), height: (x, z, y) => this.height(x, z, y),
+    }, m.cost);
     this.holds = holdsOf(this);
   }
+  get cost(): Uint8Array { return this.routes.cost; }
   bind(destroyed: ReadonlySet<number>): void { this.gone = destroyed; }
   fallen(id: number): boolean { return this.gone.has(id); }
   get fell(): number { return this.gone.size; }
@@ -296,7 +311,7 @@ class World implements BattleMap, TerrainSource {
   }
   forest(x: number, z: number) {
     if (this.onRunway(x, z, 12)) return 0;
-    return Math.abs(x) < this.half && Math.abs(z) < this.half ? this.ground.woodAt(x, z) : this.farTexel(x, z, 0) / 255;
+    return Math.abs(x) < this.half && Math.abs(z) < this.half ? bilinear(this.wood, this.woods, x, z) : this.farTexel(x, z, 0) / 255;
   }
   grass(x: number, z: number) {
     if (this.onRunway(x, z, 8) || (this.floors ??= floorCells(this.buildings ?? [], this.cell)).has(floorKey(x, z, this.cell))) return 0;
@@ -316,12 +331,12 @@ class World implements BattleMap, TerrainSource {
     return this.splat.data[L + q + 2] > 120 ? Math.round(this.splat.data[4 * L + q + 3] / CROP_STEP) : 0;
   }
   rows(x: number, z: number) {
-    if (this.D.rows) return this.D.rows(x, z);
+    if (this.ways.rows) return this.ways.rows(x, z);
     const n = this.splat.n, i = clamp(Math.round((x + this.half) / this.splat.cell), 0, n - 1), j = clamp(Math.round((z + this.half) / this.splat.cell), 0, n - 1);
     return -this.fieldAngle - (((this.splat.data[2 * n * n * 4 + (j * n + i) * 4] / 255) * 7.31) % 1 > 0.5 ? Math.PI / 2 : 0);
   }
-  shore(x: number, z: number) { return this.D.shore ? this.D.shore(x, z) : Infinity; }
-  flow(x: number, z: number) { return this.D.flow ? this.D.flow(x, z) : STILL; }
+  shore(x: number, z: number) { return this.ways.shore ? this.ways.shore(x, z) : Infinity; }
+  flow(x: number, z: number) { return this.ways.flow ? this.ways.flow(x, z) : STILL; }
 }
 
 function soilOf({ n, data: d }: Splat) {
@@ -331,31 +346,4 @@ function soilOf({ n, data: d }: Splat) {
     out[o] = here | (d[3 * L + q + 3] > 120 ? FAR_ROCK : 0);
   }
   return out;
-}
-
-/** Same id, same map, in the browser and in Node. */
-export async function createMap(id: MapId, onProgress?: (label: string, f: number) => void): Promise<GameMap> {
-  return buildMap(id, await loadRecipe(id), onProgress);
-}
-export async function buildMap(id: MapId, recipe: MapRecipe, onProgress?: (label: string, f: number) => void): Promise<GameMap> {
-  const tick = (): Promise<void> => new Promise((r) => { setTimeout(r, 0); });
-  const step = async (label: string, f: number) => { onProgress?.(label, f); await tick(); };
-  await step('Surveying terrain', 0.02);
-  const plan = new Plan(recipe.seed, recipe.size), D = recipe.design(plan), t = new Terrain(plan, D, recipe.water);
-  await t.build(tick, (f) => onProgress?.(f < 0.5 ? 'Raising the land' : 'Laying the roads', f));
-  const s = new Scatter(plan, D, t);
-  await step('Building', 0.72);
-  D.build(s);
-  s.found();
-  await step('Sowing the fields', 0.78);
-  s.g = new Ground(t, D);
-  s.g.build();
-  await step('Planting', 0.86);
-  D.dress(s);
-  s.settle();
-  loosen(s.props);
-  await step('Plotting routes', 0.94);
-  const map = new World(id, recipe, plan, D, t, s.g, s, plantScenery(D, t, s.g, plan));
-  onProgress?.('Ready', 1);
-  return map;
 }

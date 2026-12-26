@@ -71,6 +71,8 @@ Then open http://localhost:8788. Set `PORT` to use another port.
 | `npm run test:quick` | Runs all tests except the long ones |
 | `npm test` | Runs all tests |
 
+The city is made ahead of time and sent as a finished file. The build, the development server and the tests make that file in `built/maps` by themselves when it is missing or out of date.
+
 | Folder | What is in it |
 | --- | --- |
 | `src` | The game: battle rules, vehicles, maps, picture, sound and menus |

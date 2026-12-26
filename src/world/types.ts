@@ -17,6 +17,7 @@ export interface PropHit { dist: number; out: number; prop: MapProp; normal: V3;
 export interface BattleMap {
   readonly id: MapId;
   readonly climate: Climate;
+  readonly print?: string;
   readonly airHalf: number;
   readonly groundHalf: number;
   readonly waterLevel: number;

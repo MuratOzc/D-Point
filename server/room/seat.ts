@@ -29,6 +29,7 @@ export interface Seat {
   lostAt: number;
   activeAt: number;
   ready: boolean;
+  print: string;
   ping: number;
   lag: number;
   inputAt: number;
@@ -54,7 +55,7 @@ export type Seats = ReadonlyMap<string, Seat>;
 
 type Taken = Pick<Seat, 'id' | 'team' | 'wish' | 'friend' | 'entry' | 'loan' | 'name' | 'who' | 'purse' | 'cid' | 'activeAt' | 'ping'>;
 export const newSeat = (o: Taken): Seat => ({
-  ...o, seated: false, taking: null, offer: 'null', token: randomBytes(18).toString('base64url'), lostAt: 0, ready: false, lag: 0, inputAt: 0, begins: false, turret: 0, turretAt: 0, spin: 0, spinAt: 0, echo: null, clock: new SenderClock(), busy: false,
+  ...o, seated: false, taking: null, offer: 'null', token: randomBytes(18).toString('base64url'), lostAt: 0, ready: false, print: '', lag: 0, inputAt: 0, begins: false, turret: 0, turretAt: 0, spin: 0, spinAt: 0, echo: null, clock: new SenderClock(), busy: false,
   fix: 0, aim: { x: 0, y: 0, z: 1 }, sent: new Map(), stats: new Map(), players: new Map(), fx: [], known: new Map(), eye: null, early: null,
 });
 export function forget(s: Seat) {

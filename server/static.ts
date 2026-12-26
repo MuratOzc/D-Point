@@ -65,7 +65,7 @@ export function staticHandler(root: string): (req: IncomingMessage, res: ServerR
     }
     if (!entry) { res.writeHead(503, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' }).end(req.method === 'HEAD' ? undefined : MISSING); return; }
 
-    const ext = extname(target).toLowerCase(), hashed = (print !== undefined && entry.etag.startsWith(`"${print}`)) || /[/\\]assets[/\\][^/\\]+-[\w-]{8,}\.\w+$/.test(target);
+    const ext = extname(target).toLowerCase(), hashed = (print !== undefined && entry.etag.startsWith(`"${print}`)) || /[/\\](?:assets|maps)[/\\][^/\\]+-[\w-]{8,}\.\w+$/.test(target);
     res.setHeader('Content-Type', MIME[ext] ?? 'application/octet-stream');
     res.setHeader('Cache-Control', hashed ? 'public, max-age=31536000, immutable' : MEDIA.test(ext) ? 'public, max-age=3600, stale-while-revalidate=604800' : 'no-cache');
     res.setHeader('ETag', entry.etag);

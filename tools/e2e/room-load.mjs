@@ -1,12 +1,16 @@
 // Cost of one room full of bots, or of one with a single person in it: node tools/e2e/room-load.mjs <map> <era> [seconds] [people]
 import { Room } from '../../server/room.ts';
+import { BUILT, madeMaps } from '../made-maps.ts';
+
+madeMaps();
+process.env.MAPS_FOLDER = BUILT;
 
 const [map = 'city', era = 'modern', seconds = '90', people = '1'] = process.argv.slice(2);
 let bytes = 0;
 const room = new Room({ id: 'load', name: 'Load', official: true, private: false, era, max: 20, bots: 'mixed', map, first: map, origin: null, warmupS: 0, durationS: 1e6, tickets: 1e6 }, { send: (c, d) => { bytes += d.length * c.length; }, drop() {}, info() {} });
 for (let i = 1; i <= Number(people); i++) room.join(i, `P${i}`, null, 40, `ip${i}`);
 while (!room.sim) await new Promise((r) => setTimeout(r, 5));
-for (let i = 1; i <= Number(people); i++) room.message(i, { t: 'ready', match: 1 });
+for (let i = 1; i <= Number(people); i++) room.message(i, { t: 'ready', match: 1, map: room.sim.map.print });
 const ms = [], from = performance.now(), SKIP = 600;
 let busy = process.cpuUsage();
 for (let n = 0; n < Number(seconds) * 60; n++) {
