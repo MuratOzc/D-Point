@@ -1,0 +1,21 @@
+import type { AirDef } from '../../../core/types/vehicles.ts';
+import type { AirId } from '../../../core/types/ids.ts';
+import type { ModelBuilder } from '../kit.ts';
+import { buildA10 } from '../modern/nato/a10c.ts';
+import { buildAh64 } from '../modern/nato/ah64d.ts';
+import { buildB2 } from '../modern/nato/b2.ts';
+import { buildB29 } from '../ww2/usa/b29.ts';
+import { buildBf109 } from '../ww2/germany/bf109k.ts';
+import { buildF16 } from '../modern/nato/f16c.ts';
+import { buildFw190 } from '../ww2/germany/fw190a8.ts';
+import { buildHe177 } from '../ww2/germany/he177.ts';
+import { buildHs129 } from '../ww2/germany/hs129.ts';
+import { buildIl2 } from '../ww2/ussr/il2m.ts';
+import { buildKa52 } from '../modern/russia/ka52.ts';
+import { buildLa7 } from '../ww2/ussr/la7.ts';
+import { buildP51 } from '../ww2/usa/p51d.ts';
+import { buildSu25 } from '../modern/russia/su25.ts';
+import { buildSu27 } from '../modern/russia/su27.ts';
+import { buildTu160 } from '../modern/russia/tu160.ts';
+
+export const AIR_MODELS: Record<AirId, ModelBuilder<AirDef>> = { p51d: buildP51, bf109k: buildBf109, fw190a8: buildFw190, la7: buildLa7, il2m: buildIl2, hs129: buildHs129, b29: buildB29, he177: buildHe177, f16c: buildF16, su27: buildSu27, a10c: buildA10, ah64d: buildAh64, ka52: buildKa52, su25: buildSu25, b2: buildB2, tu160: buildTu160 };
