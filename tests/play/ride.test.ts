@@ -67,10 +67,10 @@ test('a crashed aircraft is gone from the world at once, and the ride still stay
 });
 
 test('the ride is asked for, leads back to the deploy menu, and ends when the player returns', () => {
-  const { sim, battle, own, foe, near } = setup(), idle = () => {}, view = { view: 'chase', ride() { this.view = 'ride'; }, stepOut() { this.view = 'spectate'; }, board() { this.view = 'chase'; return false; } };
+  const { sim, battle, own, foe, near } = setup(), idle = () => {}, held = new Set<string>(), view = { view: 'chase', ride() { this.view = 'ride'; }, stepOut() { this.view = 'spectate'; }, board() { this.view = 'chase'; return false; } };
   battle.stage = { rigs: new Map() } as never;
   const life = new Life({
-    battle, station: view, commands: { board: idle }, input: { release: idle, grip: { state: 'free', drop: idle } }, overlays: { takeMouse: idle },
+    battle, station: view, commands: { board: idle }, input: { release: () => { held.clear(); }, grip: { state: 'free', drop: idle } }, overlays: { takeMouse: idle },
     film: { on: false, rolling: false, stop: idle }, hud: { feeds: { ownDeath: null } }, audio: { ui: idle },
   } as unknown as LifeParts);
   const me = sim.world.players.get('b')!, later = (s: number) => { run(sim, s); life.track(); };
@@ -85,8 +85,10 @@ test('the ride is asked for, leads back to the deploy menu, and ends when the pl
   life.rideAlong();
   later(4);
   assert.deepEqual([store.get().screen, view.view, battle.watched?.id], ['battle', 'ride', near.id]);
+  held.add('Space');
   life.endRide();
   life.track();
+  assert.equal(held.size, 0, 'a key still down does not reach the next vehicle');
   assert.deepEqual([store.get().screen, life.ride.on], ['deploy', false]);
   life.rideAlong();
   assert.notEqual(battle.watched!.id, foe.id);

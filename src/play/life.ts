@@ -120,6 +120,7 @@ export class Life {
   endRide() {
     if (!this.ride.on || lastStand(this.parts.battle.session!.world)) return;
     this.ride.stop();
+    this.parts.input.release();
     this.skippedAt = -Infinity;
   }
   playKillCam() {
