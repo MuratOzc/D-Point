@@ -78,6 +78,10 @@ export class Gunner {
   guiding = false;
 
   get engaged(): number { return this.targetId; }
+  reloadLeft(c: Ctx<GroundDef>) {
+    const i = this.plan?.weapon ?? c.me.activeWeapon, w = c.def.weapons[i], s = c.me.weapons[i];
+    return !w || !s || w.kind === 'autocannon' ? (s && s.reload > 1.5 ? s.reload : 0) : s.reload;
+  }
   dry(c: Ctx<GroundDef>) { return guns(c.def).every((i) => c.me.weapons[i].ammo.every((n) => n <= 0)); }
   wasted(id: number) { return this.soak.get(id) ?? 0; }
 
