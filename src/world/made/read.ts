@@ -50,6 +50,6 @@ export function mapFrom({ head, sheets }: MadeFile): GameMap {
   const { ways, ice: inside } = formulasOf(id, rest.seed), floes = props.filter((p) => p.floe).values();
   return new World({
     ...rest, id, base, props, buildings, decks: on, ledges: banks, ways, ice: ice && inside ? new IceSheet({ ...ice, inside }, rest.seed, () => floes.next().value!) : null, print: head.print,
-    core: f32('core'), coarse: f32('coarse'), roadMap: u8('roads'), splat: { ...splat, data: u8('splat') }, wood: f32('wood'), scenery: f32('scenery'), cost: u8('cost'),
+    core: f32('core'), coarse: f32('coarse'), roadMap: u8('roads'), splat: { ...splat, data: u8('splat') }, wood: f32('wood'), scenery: f32('scenery'), wide: { data: u8('wide'), houses: f32('houses') }, cost: u8('cost'),
   });
 }

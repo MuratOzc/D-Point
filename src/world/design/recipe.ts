@@ -6,6 +6,7 @@ import type { Cover, FarCover } from '../terrain/ground.ts';
 import type { Plan } from './plan.ts';
 import type { Scatter } from './scatter.ts';
 import type { Terrain } from '../terrain/relief.ts';
+import type { WideDesign } from './wide.ts';
 
 /** One battlefield. `design` runs once per map; everything random comes from `seed`, never from Math.random. */
 export interface MapRecipe {
@@ -33,5 +34,6 @@ export interface MapDesign {
   coverFar?(c: FarCover): void;
   rows?(x: number, z: number): number;
   dress(s: Scatter): void;
-  scenery?: { kinds: PropKind[]; half: number; step: number; pick(x: number, z: number, y: number, r: number): number };
+  scenery?: { kinds: PropKind[]; half: number; step: number; pick(x: number, z: number, y: number, r: number): number; rows?(put: (x: number, z: number, kind: number, scale: number) => void): void };
+  wide?: WideDesign;
 }

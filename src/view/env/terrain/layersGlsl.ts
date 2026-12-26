@@ -13,7 +13,7 @@ if ( s1.b > 0.02 ) {
   float across = fract( plot * 7.31 ) > 0.5 ? fp.x : fp.y, row = 0.5 + 0.5 * cos( across * 9.6 + ( q0.g - 0.5 ) * 0.9 ), lane = smoothstep( 0.06, 0.0, abs( fract( across / 18.0 ) - 0.5 ) - 0.012 );
   float fade = 1.0 - smoothstep( 0.12, 0.42, gFoot );
   Soil c = soil( L_DRY, P * 1.25, gDx * 1.25, gDy * 1.25 );
-  int crop = int( texelFetch( tSplat, ivec3( pc, 4 ), 0 ).a * 255.0 / CROP_STEP + 0.5 );
+  int crop = wideCrop >= 0.0 ? int( wideCrop ) : int( texelFetch( tSplat, ivec3( pc, 4 ), 0 ).a * 255.0 / CROP_STEP + 0.5 );
   vec3 kind = CROP_COLOR[ crop ];
   if ( crop == LAVENDER ) kind = mix( vec3( 0.19, 0.15, 0.095 ), kind, smoothstep( 35.0, 130.0, gDist ) );
   c.c = kind * ( 0.55 + 0.9 * dot( c.c / uTint[ L_DRY ], vec3( 0.333 ) ) * 0.5 ) * ( 0.86 + 0.28 * q1.r ) * mix( 0.93, 0.76 + 0.34 * row, fade );

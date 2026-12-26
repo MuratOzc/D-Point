@@ -6,6 +6,7 @@ import { cover, coverFar } from './snow/cover.ts';
 import { Dresser } from './snow/dress.ts';
 import { Land } from './snow/land.ts';
 import { Layout } from './snow/layout.ts';
+import { wideOf } from './snow/wide.ts';
 
 const LIVED: Habits = { street: { churns: 0.009, bicycle: 0.005, dustbin: 0.01, ladder: 0.008 }, yard: { churns: 0.013, ladder: 0.012, dustbin: 0.01 }, open: { doghouse: 0.1, handpump: 0.06 } };
 
@@ -32,6 +33,7 @@ export const recipe: MapRecipe = {
       woodFar: (x, z, y, slope) => land.woodFar(x, z, y, slope),
       cover: (c) => cover(c, L),
       coverFar,
+      wide: wideOf(),
       dress: (s) => { dresser.dress(); camps(s); live(s, LIVED); welcome(s, 5); },
       scenery: { kinds: ['spruce', 'pine'], half: 4700, step: 17, pick: (_x, _z, y, r) => (r < 0.68 - 0.3 * smooth(120, 300, y) ? 0 : 1) },
     };

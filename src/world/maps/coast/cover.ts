@@ -34,7 +34,9 @@ export class Growth {
   woodFar(x: number, z: number, h: number, slope: number) {
     const n = this.L.n;
     if (h < 4) return 0;
-    const f = smooth(0.02, 0.24, n.fbm(x / 800 + 5, z / 800, 3) + 0.3 * smooth(1700, 3600, x) - 0.06) * (1 - smooth(560, 860, h + 130 * n.n(x / 260, z / 260))) * (1 - smooth(0.8, 1.2, slope));
+    const e = Math.max(Math.abs(x), Math.abs(z)), near = e < 2010 ? 0 : smooth(2010, 2090, e) * (1 - smooth(2700, 4300, e + 500 * n.n(x / 500, z / 500)));
+    const wx = x + 22 * n.n(x / 70, z / 70), wz = z + 22 * n.n(x / 70 + 31, z / 70), strewn = near > 0 && slope < 0.7 && this.L.natural(x, z) > 40 ? near * smooth(0.26, 0.44, n.fbm(wx / 300 + 5, wz / 300, 3) + 0.2 * smooth(1240, 1700, x) + 0.12) * (1 - smooth(0.4, 0.6, n.n(x / 90 + 60, z / 90 + 7))) : 0;
+    const f = Math.max(strewn,  smooth(0.02, 0.24, n.fbm(x / 800 + 5, z / 800, 3) + 0.3 * smooth(1700, 3600, x) - 0.06) * (1 - smooth(560, 860, h + 130 * n.n(x / 260, z / 260))) * (1 - smooth(0.8, 1.2, slope)));
     return f * (Math.abs(x - RUNWAY.x) < 520 ? Math.max(smooth(270, 340, Math.abs(x - RUNWAY.x)), smooth(1150, 1350, Math.abs(Math.abs(z) - RUNWAY.z))) : 1);
   }
   private row = { z: NaN, vines: [] as readonly Plot[], fields: [] as readonly (typeof FIELDS)[number][], camps: [] as readonly { x: number; z: number }[] };

@@ -13,15 +13,18 @@ const RIVER_STEP = 4, RIVER_HALF = 16800;
 export class River {
   private readonly px: Float64Array;
   private readonly pw: Float64Array;
-  constructor(rng: Rng) {
-    const a = rng.range(0, 6.28), b = rng.range(0, 6.28), c = rng.range(0, 6.28), n = (2 * RIVER_HALF) / RIVER_STEP + 2;
+  readonly vale: River;
+  constructor(rng: Rng, vale?: readonly [number, number, number]) {
+    const [a, b, c] = vale ?? [rng.range(0, 6.28), rng.range(0, 6.28), rng.range(0, 6.28)], n = (2 * RIVER_HALF) / RIVER_STEP + 2;
     this.px = new Float64Array(n);
     this.pw = new Float64Array(n);
     for (let i = 0; i < n; i++) {
       const z = i * RIVER_STEP - RIVER_HALF, m = Math.abs(z), e = smooth(60, 560, m), far = smooth(1900, 4300, m);
-      this.px[i] = -792 + e * (78 * Math.sin(z / 330 + a) + 30 * Math.sin(z / 158 + b)) + far * (-560 + 330 * Math.sin(z / 1350 + c));
-      this.pw[i] = 14.5 + 2.5 * Math.sin(z / 210 + c) + 22 * smooth(2080, 2700, m);
+      this.px[i] = -792 + e * (78 * Math.sin(z / 330 + a) + 30 * Math.sin(z / 158 + b)) + far * (-560 + 330 * Math.sin(z / 1350 + c)) + (vale ? 0 : smooth(2250, 3300, m)) * (95 * Math.sin(z / 430 + b) + 40 * Math.sin(z / 190 + c));
+      this.pw[i] = 14.5 + 2.5 * Math.sin(z / 210 + c) + (vale ? 22 * smooth(2080, 2700, m) : 0);
     }
+    // The land is raised and worn along this older course: another one would change the heights inside the border too.
+    this.vale = vale ? this : new River(rng, [a, b, c]);
   }
   private sample(t: Float64Array, z: number) {
     const f = clamp((z + RIVER_HALF) / RIVER_STEP, 0, t.length - 1.001), i = f | 0, u = f - i;

@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import type { GameMap } from '../../../world/map.ts';
 import { lookOf, type MapLook } from '../maps/index.ts';
 import { BAKED_GROUND_MAIN, BAKED_GROUND_PARS } from './bakedGround.ts';
-import { LEDGE_PARS, LEDGE_POINT, VERTEX_PARS, boreDefines, gridDefines } from './grid.ts';
+import { LEDGE_PARS, LEDGE_POINT, VERTEX_PARS, boreDefines, gridDefines, wideDefines } from './grid.ts';
 import { groundShader } from './shader.ts';
+import { WIDE_BAKE } from './wideBake.ts';
 import { soilDefines } from './soilGlsl.ts';
 import { soilsOf } from './textures.ts';
 
@@ -13,7 +14,7 @@ export function groundMaterial(u: Uniforms, map: GameMap | null = null, look: Ma
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, depthFunc: THREE.LessDepth });
   const code = groundShader(look);
   m.userData.dry = true;
-  Object.assign((m.defines ??= {}), gridDefines(map), boreDefines(map), soilDefines(soilsOf(look)), ledge ? { LEDGE: '' } : {});
+  Object.assign((m.defines ??= {}), gridDefines(map), boreDefines(map), soilDefines(soilsOf(look)), wideDefines(look), ledge ? { LEDGE: '' } : {});
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${ledge ? LEDGE_PARS : VERTEX_PARS}`).replace('#include <beginnormal_vertex>', ledge ? 'vec3 objectNormal = normal;' : 'vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );').replace('#include <begin_vertex>', ledge ? LEDGE_POINT : 'vec3 transformed = patchPoint();\nvWp = transformed;');
@@ -28,10 +29,10 @@ export function groundMaterial(u: Uniforms, map: GameMap | null = null, look: Ma
   m.customProgramCacheKey = () => `terrain-ground${ledge ? '-ledge' : ''}${code.pars.length}:${code.main.length}:${look.glsl?.before ?? ''}${look.glsl?.after ?? ''}${look.glsl?.cover ?? ''}`;
   return m;
 }
-export function bakedGroundMaterial(u: Uniforms, map: GameMap | null = null): THREE.MeshStandardMaterial {
+export function bakedGroundMaterial(u: Uniforms, map: GameMap | null = null, look: MapLook = lookOf(map?.id ?? 'valley')): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, depthFunc: THREE.LessDepth });
   m.userData.dry = true;
-  Object.assign((m.defines ??= {}), gridDefines(map));
+  Object.assign((m.defines ??= {}), gridDefines(map), { WIDE_BAKE: WIDE_BAKE.toFixed(1) }, wideDefines(look));
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VERTEX_PARS}`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );').replace('#include <begin_vertex>', 'vec3 transformed = patchPoint();\nvWp = transformed;');
@@ -43,7 +44,7 @@ export function bakedGroundMaterial(u: Uniforms, map: GameMap | null = null): TH
       .replace('#include <normal_fragment_maps>', 'normal = normalize( ( viewMatrix * vec4( detailN, 0.0 ) ).xyz );')
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= tAO;\nreflectedLight.indirectSpecular *= tAO * tAO;');
   };
-  m.customProgramCacheKey = () => 'terrain-ground-baked';
+  m.customProgramCacheKey = () => `terrain-ground-baked${look.wide?.dunes ? '-dunes' : ''}`;
   return m;
 }
 export function groundDepth(u: Uniforms, map: GameMap | null = null): THREE.MeshDepthMaterial {

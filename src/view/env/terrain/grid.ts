@@ -1,4 +1,6 @@
 import { CROPS, CROP_STEP } from '../../../world/terrain/ground.ts';
+import type { V3 } from '../../../core/types/ids.ts';
+import type { MapLook } from '../maps/index.ts';
 import type { GameMap } from '../../../world/map.ts';
 
 export function gridDefines(map: Pick<GameMap, 'core' | 'splat'> | null): Record<string, string> {
@@ -9,6 +11,11 @@ export function gridDefines(map: Pick<GameMap, 'core' | 'splat'> | null): Record
 export function boreDefines(map: Pick<GameMap, 'bores'> | null): Record<string, string> {
   const b = map?.bores[0], v = (...n: number[]) => `vec4( ${n.map((q) => q.toFixed(4)).join(', ')} )`;
   return b ? { BORE_AT: v(b.x, b.z, Math.cos(b.yaw), Math.sin(b.yaw)), BORE: v(b.length, b.half, b.y, b.high) } : {};
+}
+export function wideDefines({ wide: w }: MapLook): Record<string, string> {
+  if (!w) return { WIDE_DRY: '0.0' };
+  const v = (c: V3) => `vec3( ${c.map((q) => q.toFixed(4)).join(', ')} )`, at = (n: number) => n.toFixed(2);
+  return { WIDE_FROM: at(w.from), WIDE_DRY: `( ${at(w.dry)} )`, ...(w.lane ? { WIDE_LANE: at(w.lane), WIDE_LANE_FROM: at(w.laneFrom ?? 1960), WIDE_LANE_TONE: v(w.laneTone ?? [1.28, 1.24, 1.16]) } : {}), ...(w.road ? { WIDE_ROAD: at(w.road), WIDE_ROAD_TONE: v(w.tone ?? [1, 1, 1]) } : {}), ...(w.dunes ? { WIDE_DUNES: '' } : {}), ...(w.deep ? { RIVER_DEEP: v(w.deep) } : {}) };
 }
 export const HEIGHT_GLSL = /* glsl */ `
 uniform highp sampler2D tH;

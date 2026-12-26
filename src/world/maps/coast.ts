@@ -7,6 +7,7 @@ import { Dresser } from './coast/dress.ts';
 import { rowsAt } from './coast/fields.ts';
 import { Land } from './coast/land.ts';
 import { Layout } from './coast/layout.ts';
+import { wideOf } from './coast/wide.ts';
 
 const LIVED: Habits = { street: { flowerbox: 0.06, bicycle: 0.03, cafe: 0.1, dustbin: 0.015, newsstand: 0.03 }, yard: { bicycle: 0.02, dustbin: 0.02, ladder: 0.02, flowerbox: 0.03 }, open: { laundry: 0.3, handpump: 0.05, doghouse: 0.05 } };
 
@@ -30,6 +31,7 @@ export const recipe: MapRecipe = {
       woodFar: (x, z, y, slope) => growth.woodFar(x, z, y, slope),
       cover: (c) => growth.cover(c),
       coverFar: (c) => growth.coverFar(c),
+      wide: wideOf(L),
       rows: (x, z) => rowsAt(x, z),
       dress: (s) => { dresser.dress(); camps(s); live(s, LIVED); welcome(s, 7); },
       scenery: { kinds: ['stonepine', 'cypress', 'oak'], half: 4700, step: 17, pick: (_x, _z, y, r) => (r < 0.5 - 0.3 * smooth(120, 300, y) ? 0 : r < 0.62 ? 1 : 2) },

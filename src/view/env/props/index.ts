@@ -19,6 +19,7 @@ import { aheadBaked, loadBaked } from './baked.ts';
 import { Forest } from '../plants/forest.ts';
 import { Field } from './field.ts';
 import { Grass } from '../plants/grass.ts';
+import { Outlying } from './outlying.ts';
 import { Structures } from './structures.ts';
 import { Trample } from '../plants/trample.ts';
 import { TREE_KINDS, loadPlants, loadedPlants } from '../plants/treeGeom.ts';
@@ -59,6 +60,7 @@ export class PropsView {
   private readonly tramples: boolean;
   private readonly grass: Grass;
   private readonly undergrowth: Undergrowth;
+  private readonly outlying: Outlying;
   private readonly extras: Extras | undefined;
   private readonly cover: SkyCover | null;
   private readonly rock: THREE.Mesh | null;
@@ -77,6 +79,8 @@ export class PropsView {
     this.grass = new Grass(map, low, this.field, this.trample, lookOf(map.id).grass);
     this.undergrowth = new Undergrowth(map, low, this.field, this.trample, loadedPlants().herbs);
     this.group.add(this.forest.group, this.structures.group, this.houses.group, this.grass.group, this.undergrowth.group);
+    this.outlying = new Outlying(map.wide.houses, map.id === 'desert');
+    this.group.add(this.outlying.group);
     this.rock = rock(map.decks.map((d) => d.prop));
     if (this.rock) this.group.add(this.rock);
     this.cover = q.levels.shadows === 'low' ? null : new SkyCover(q.levels.shadows, { gather: (x, z, reach) => [...this.structures.gather(x, z, reach), ...houses.shells, ...(this.rock ? [this.rock] : [])], release: () => { this.structures.release(); } }, (x, z, y) => map.height(x, z, y));
@@ -163,5 +167,5 @@ export class PropsView {
     for (const c of craters) if (c.wall || c.shift) this.pit(c, true); else this.heap(c);
   }
   get stats() { return { ...this.forest.stats, ...this.structures.stats, ...this.houses.stats, ...this.grass.stats, ...this.undergrowth.stats }; }
-  dispose() { this.group.removeFromParent(); this.extras?.dispose(); this.cover?.dispose(); this.rock?.geometry.dispose(); this.forest.dispose(); this.structures.dispose(); this.houses.dispose(); this.grass.dispose(); this.undergrowth.dispose(); this.trample.dispose(); this.field.dispose(); }
+  dispose() { this.group.removeFromParent(); this.extras?.dispose(); this.cover?.dispose(); this.rock?.geometry.dispose(); this.forest.dispose(); this.outlying.dispose(); this.structures.dispose(); this.houses.dispose(); this.grass.dispose(); this.undergrowth.dispose(); this.trample.dispose(); this.field.dispose(); }
 }

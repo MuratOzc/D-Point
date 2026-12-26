@@ -21,6 +21,8 @@ import { MAX_RUNWAYS } from './soilGlsl.ts';
 import { atmo } from '../air.ts';
 import { anisotropyFor, soilFor, loadNoise, noiseTexture, placeholderSoil, soilsOf, waveTexture, type SoilTextures } from './textures.ts';
 import { WaterView, waterMaterial } from './water.ts';
+import { WideBake } from './wideBake.ts';
+import { WIDE } from '../../../world/design/wide.ts';
 
 const REACH: Record<Quality['tier'], readonly [low: number, high: number]> = { low: [1.5, 2.5], medium: [3.0, 3.6], high: [5.2, 5.2], ultra: [7, 7] };
 interface Dirty { i0: number; j0: number; i1: number; j1: number; }
@@ -94,6 +96,8 @@ export class TerrainView {
   private readonly norFar: THREE.DataTexture;
   private readonly road: THREE.DataTexture;
   private readonly splat: THREE.DataArrayTexture;
+  private readonly wide: THREE.DataTexture;
+  private readonly wideBake: WideBake | null;
   private readonly uniforms: Uniforms;
   private readonly reach: readonly [low: number, high: number];
   private readonly dirty: Dirty[] = [];
@@ -143,6 +147,8 @@ export class TerrainView {
       uCrown: { value: crown.map((c) => new THREE.Vector3(...c)) }, uSnowLine: { value: new THREE.Vector2(...(look.snowLine ?? [820, 1080])) },
       ...look.uniforms?.(map),
     };
+    this.wide = byteTexture(map.wide.data.length ? map.wide.data : new Uint8Array([255, 255, 255, 0]), map.wide.data.length ? WIDE.n : 1, aniso);
+    this.uniforms.tWide = { value: this.wide };
     this.useBake = (q.levels.textures === 'low' || q.levels.textures === 'medium') && map.bores.length === 0;
     this.isLow = q.levels.textures === 'low';
     if (this.useBake) {
@@ -157,6 +163,7 @@ export class TerrainView {
       this.uniforms.tBakedMid = { value: this.midBake.texture };
       this.uniforms.tBaked = { value: this.coreBake.texture };
       this.uniforms.tBakedFar = { value: this.farBake.texture };
+      this.wideBake = new WideBake(this.uniforms, map.core.half, mkRT, aniso, map.wide.data.length > 0);
       this.uniforms.uMidBake = { value: new THREE.Vector4(0, 0, 0, 0) };
       this.nearNodes = new Float32Array(this.tree.nodes.length);
       this.farNodes = new Float32Array(this.tree.nodes.length);
@@ -165,7 +172,7 @@ export class TerrainView {
       const qg = new THREE.PlaneGeometry(2, 2);
       this.bakeScene.add(new THREE.Mesh(qg, this.bakeMat));
     } else {
-      this.midBake = this.coreBake = this.farBake = null;
+      this.midBake = this.coreBake = this.farBake = this.wideBake = null;
       this.bakeMat = null;
       this.bakeScene = null;
       this.nearNodes = this.farNodes = null;
@@ -247,6 +254,7 @@ export class TerrainView {
         this.midZ = Math.round(mtz / 4) * 4;
         this.midDirty = true;
       }
+      if (this.soilsLoaded) this.wideBake?.follow(x, z);
       const canBake = this.bakedReady && (this.isLow || atmo[33] <= 0.001) && zoom <= 1.8;
       const bakeDist = (this.isLow ? 45 : 110) * Math.max(1, zoom);
       const src = this.tree.nodes, dstN = this.nearNodes, dstF = this.farNodes;
@@ -320,6 +328,7 @@ export class TerrainView {
       this.bake(renderer, this.coreBake, 0, 0, this.map.core.half, 120.0);
       this.bake(renderer, this.farBake, 0, 0, 16384.0, 2600.0);
     }
+    if (this.bakedReady) this.wideBake?.draw((rt, bx, bz, half, dist) => { this.bake(renderer, rt, bx, bz, half, dist); });
     if (this.midBake && this.soilsLoaded && this.midDirty) {
       this.midDirty = false;
       this.bake(renderer, this.midBake, this.midX, this.midZ, 180.0, 90.0);
@@ -355,6 +364,7 @@ export class TerrainView {
     this.midBake?.dispose();
     this.coreBake?.dispose();
     this.farBake?.dispose();
+    this.wideBake?.dispose();
     this.bakeMat?.dispose();
     if (this.bakeScene) (this.bakeScene.children[0] as THREE.Mesh).geometry.dispose();
     this.depth.dispose();
@@ -364,6 +374,6 @@ export class TerrainView {
     this.ledges.dispose();
     this.ice?.dispose();
     this.dropPlaceholder();
-    for (const t of [this.heights, this.far, this.norCore, this.norFar, this.road, this.splat]) t.dispose();
+    for (const t of [this.heights, this.far, this.norCore, this.norFar, this.road, this.splat, this.wide]) t.dispose();
   }
 }

@@ -32,19 +32,35 @@ export class Growth {
   woodFar(x: number, z: number, h: number, slope: number) {
     const az = Math.abs(z), ax = Math.abs(x), no = this.noise;
     const wild = no.fbm(x / 900 + 5, z / 900, 3) + 0.46 * smooth(1900, 3600, ax) + 0.34 * smooth(6400, 7600, az) - 0.2;
-    if (wild <= 0.04 || slope >= 1.2) return 0;
+    const e = Math.max(ax, az), near = e < 2010 ? 0 : smooth(2010, 2090, e) * (1 - smooth(5200, 6600, e)), rim = smooth(1620, 2100, ax) * (1 - smooth(1990, 2500, ax + 520 * no.n(x / 640 + 3, z / 640)));
+    const strewn = near > 0 && slope < 0.8 ? near * smooth(0.3, 0.46, no.fbm(x / 420 + 5, z / 420, 3) + 0.8 * rim) * (1 - smooth(0.42, 0.62, no.n(x / 95 + 60, z / 95 + 7))) * smooth(45, 80, this.L.river.dist(x, z)) * (ax < 480 && Math.abs(az - 5200) < 1500 ? Math.max(smooth(270, 330, ax), smooth(1250, 1400, Math.abs(az - 5200))) : 1) : 0;
+    if (wild <= 0.04 || slope >= 1.2) return strewn;
     let f = smooth(0.04, 0.26, wild) * (1 - smooth(640, 900, h + 130 * no.n(x / 260, z / 260))) * (1 - smooth(0.8, 1.2, slope));
     if (f > 0 && ax < 480 && Math.abs(az - 5200) < 1500) f *= Math.max(smooth(270, 330, ax), smooth(1250, 1400, Math.abs(az - 5200)));
-    return f > 0 ? f * smooth(45, 80, this.L.river.dist(x, z)) : 0;
+    return Math.max(strewn, f > 0 ? f * smooth(45, 80, this.L.river.dist(x, z)) : 0);
+  }
+  hedgerows(put: (x: number, z: number, kind: number, scale: number) => void) {
+    const F = this.fields, H = (a: number, b: number, k: number) => F.hash(a, b, k);
+    const row = (u: number, v: number, a: number, b: number) => { const p = F.toWorld(u, v), r = H(a, b, 23); if (Math.max(Math.abs(p.x), Math.abs(p.z)) < 5400 && Math.abs(p.x) < 3300 && (Math.abs(p.x) > 260 || Math.abs(Math.abs(p.z) - 5200) > 1200) && this.L.river.dist(p.x, p.z) > 40) put(p.x, p.z, r < 0.7 ? 2 : r < 0.82 ? 3 : 0, 0.65 + 0.5 * H(a, b, 24)); };
+    for (let j = -34; j < 34; j++) {
+      for (let u = -5400; u < 5400; u += 26) if (H(j, Math.floor(u / 240), 7) < 0.46 && H(j, u, 21) < 0.5) row(u + 12 * H(j, u, 22), j * F.rowH, j, u);
+      for (let col = -34; col < 34; col++) if (H(j, col, 9) < 0.46) for (let k = 0; k < 7; k++) if (H(j * 40 + k, col, 21) < 0.5) row(col * F.colW(j) - F.colOff(j), (j + (k + 0.5) / 7) * F.rowH, j * 40 + k, col);
+    }
   }
   farmed(x: number, z: number, slope: number, wood: number) {
     const az = Math.abs(z), ax = Math.abs(x);
     if (wood > 0.3 || ax > 1640 || az > 1900 || slope > 0.2) return 0;
     return (1 - smooth(0.11, 0.2, slope)) * (1 - smooth(0.02, 0.25, wood)) * (1 - smooth(1500, 1640, ax)) * (1 - smooth(1720, 1900, az)) * smooth(22, 40, this.L.river.dist(x, z) - this.L.river.half(z)) * smooth(1, 1.12, this.plan.clearance(x, z));
   }
+  open(x: number, z: number) { return this.noise.fbm(x / 1500 + 31, z / 1500 + 8, 3) + 1.6 * (1 - smooth(2200, 3100, Math.max(Math.abs(x), Math.abs(z)))); }
+  tilled(x: number, z: number, slope: number, wood: number) {
+    const far = this.farmed(x, z, slope, wood);
+    if (far >= 1 || wood > 0.3 || slope > 0.2) return far;
+    return Math.max(far, (1 - smooth(0.11, 0.2, slope)) * (1 - smooth(0.02, 0.25, wood)) * smooth(22, 40, this.L.river.dist(x, z) - this.L.river.half(z)) * smooth(1, 1.12, this.plan.clearance(x, z)));
+  }
   private row = { z: NaN, camps: [] as readonly { x: number; z: number }[] };
   cover(c: Cover) {
-    const { x, z, n1, n3 } = c, L = this.L, farm = this.farmed(x, z, c.slope, c.wood);
+    const { x, z, n1, n3 } = c, L = this.L, farm = this.tilled(x, z, c.slope, c.wood);
     if (farm > 0) {
       const f = this.fields.at(x, z), k = smooth(0.35, 0.6, farm + 0.12 * n3) * smooth(1.2, 3.5, f.edge);
       c.tint = f.kind === 2 || f.kind === 3 ? f.id : lerp(c.tint, f.id, farm);

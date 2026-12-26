@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { brotliCompressSync, constants } from 'node:zlib';
 import { World, type MapParts } from '../map.ts';
 import type { BuildingShape } from '../structures/types.ts';
+import { HOUSE, WIDE } from '../design/wide.ts';
 import type { IceSpec } from '../terrain/ice.ts';
 import { Ledges } from '../terrain/ledges.ts';
 import type { MapProp, PropKind } from '../types.ts';
@@ -70,7 +71,7 @@ export function packMap(parts: MapParts): Uint8Array {
   const props = columns(parts.props.filter((p) => !p.part), kinds), bytes = (a: ArrayBufferView) => new Uint8Array(a.buffer as ArrayBuffer, a.byteOffset, a.byteLength), copy = (a: Float32Array) => Float32Array.from(a);
   const all = [
     split('rest', new TextEncoder().encode(exact(rest)), 1, 1), split('props', props, 8, 1), split('scenery', copy(parts.scenery), 4, 5), split('wood', copy(parts.wood), 4, Math.sqrt(parts.wood.length)),
-    heights('core', map.core.data, n), heights('coarse', map.coarse.data, map.coarse.n), split('roads', bytes(parts.roadMap), 4, n), split('splat', bytes(parts.splat.data), 4, parts.splat.n), split('cost', bytes(map.cost), 1, n),
+    heights('core', map.core.data, n), heights('coarse', map.coarse.data, map.coarse.n), split('roads', bytes(parts.roadMap), 4, n), split('splat', bytes(parts.splat.data), 4, parts.splat.n), split('wide', bytes(parts.wide.data), 4, WIDE.n), split('houses', copy(parts.wide.houses), 4, HOUSE), split('cost', bytes(map.cost), 1, n),
   ];
   const sheets = all.map(([s]) => s), body = all.flatMap(([, planes]) => planes), print = body.reduce((h, b) => h.update(b), createHash('sha256').update(JSON.stringify(sheets))).digest('base64url').replaceAll(/[-_]/g, '').slice(0, 12);
   const head = new TextEncoder().encode(JSON.stringify({ print, sheets } satisfies Head)), out = new Uint8Array(HEAD_AT + head.length + body.reduce((sum, b) => sum + b.length, 0)), v = new DataView(out.buffer);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { COPING, Canal, QUAY, SQUARE, STATION, WORKS } from '../../../../world/maps/city/layout.ts';
+import { MAIN, RAILS } from '../../../../world/maps/city/wide.ts';
 import { smooth } from '../../../../world/terrain/grid.ts';
 import type { GameMap } from '../../../../world/map.ts';
 import { Crowd } from '../../../gpu/crowd.ts';
@@ -72,7 +73,8 @@ function skyline(map: GameMap, material: THREE.Material, canal: Canal, plain: bo
   const KINDS = 5, entries: { kind: number; matrix: THREE.Matrix4 }[] = [], e0 = map.groundHalf + 26;
   for (let z = -1500; z <= 1500; z += 62) for (let x = -1540; x <= 1540; x += 80) {
     const i = x * 3.7 + z * 1.3, px = x + (hash01(i, 1) - 0.5) * 16 + 14 * Math.sin(z / 160), pz = z + (hash01(i, 2) - 0.5) * 12 + 12 * Math.sin(x / 190), e = Math.max(Math.abs(px), Math.abs(pz));
-    if (e < e0 + 20 || Math.hypot(px, pz) > 1180 + 330 * hash01(i, 3) || Math.abs(canal.off(px, pz)) < canal.half(pz) + 46 || hash01(i, 4) < 0.16) continue;
+    const gap = 150 * smooth(0, 0.8, Math.sin(px / 83 + 1.1) * Math.cos(pz / 97 + 0.6) + 0.45 * Math.sin((px - pz) / 61)) + 110 * smooth(780, 960, Math.hypot(px, pz)) * (0.5 + 0.5 * Math.sin((px + pz) / 140));
+    if (e < e0 + 20 + gap || Math.hypot(px, pz) > 1180 + 330 * hash01(i, 3) || Math.abs(canal.off(px, pz)) < canal.half(pz) + 46 || MAIN.some((w) => Math.abs(w.off(px, pz)) < 34) || Math.abs(RAILS[0].off(px, pz)) < 36 || hash01(i, 4) < 0.16) continue;
     let y = Infinity;
     for (const [u, v] of [[-26, -18], [26, -18], [-26, 18], [26, 18]] as const) y = Math.min(y, map.height(px + u, pz + v));
     if (y < map.waterLevel + 1) continue;

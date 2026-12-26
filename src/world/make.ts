@@ -3,6 +3,7 @@ import { Plan } from './design/plan.ts';
 import type { MapRecipe } from './design/recipe.ts';
 import { Scatter } from './design/scatter.ts';
 import { plantScenery } from './design/scenery.ts';
+import { layWide } from './design/wide.ts';
 import { World, type GameMap, type MapParts } from './map.ts';
 import { loadRecipe } from './maps/index.ts';
 import { loosen } from './props/yield.ts';
@@ -39,6 +40,6 @@ export async function partsOf(id: MapId, recipe: MapRecipe, onProgress?: (label:
   const { zones, spawns, roads, bores, runways, fieldAngle } = plan, { props, buildings, decks, ledges, ice } = s;
   return {
     id, seed: plan.seed, size: plan.size, water: recipe.water, base: recipe.base ?? 'grass', zones, spawns, roads: roads.map(({ sink: _, ...r }) => r), bores, runways, fieldAngle, props, buildings, decks, ledges, ice,
-    core: t.core, coarse: t.coarse, roadMap: t.roadMap, splat: s.g.splat, wood: s.g.wood, scenery: plantScenery(D, t, s.g, plan), sceneryKinds: D.scenery?.kinds ?? [], ways: { rows: D.rows, shore: D.shore, flow: D.flow },
+    core: t.core, coarse: t.coarse, roadMap: t.roadMap, splat: s.g.splat, wood: s.g.wood, scenery: plantScenery(D, t, s.g, plan), wide: layWide(D.wide, t, s.g, D.shore), sceneryKinds: D.scenery?.kinds ?? [], ways: { rows: D.rows, shore: D.shore, flow: D.flow },
   };
 }

@@ -28,7 +28,7 @@ export class Land {
   }
   private runway(x: number, z: number) { return (1 - smooth(260, 620, Math.abs(x))) * (1 - smooth(1080, 1650, Math.abs(Math.abs(z) - RUNWAY.z))); }
   relief(x: number, z: number) {
-    const na = this.na, nb = this.nb, ax = Math.abs(x), az = Math.abs(z), river = this.L.river, dr = river.dist(x, z);
+    const na = this.na, nb = this.nb, ax = Math.abs(x), az = Math.abs(z), river = this.L.river.vale, dr = river.dist(x, z);
     let h = 11 + 24 * na.fbm(x / 560 + 3, z / 560, 3) + 5 * smooth(-420, 260, x) * (1 - smooth(1700, 2600, az));
     if (ax < 2500 && az < 2500) {
       const wx = x + 34 * na.n(x / 260, z / 260 + 40), wz = z + 34 * nb.n(x / 260, z / 260 + 11);
@@ -63,7 +63,8 @@ export class Land {
     if (rw > 0) y = lerp(y, RUNWAY.y, smooth(0, 0.92, rw));
     if (Math.abs(x - river.x(z)) > 400) return Math.max(y, 2.5);
     const hw = river.half(z);
-    return lerp(-6, Math.max(y, 2.8), smooth(hw - 18, hw + 26, river.dist(x, z)));
+    const d = river.dist(x, z);
+    return lerp(0.1 * (d - hw - 4), Math.max(y, 2.8), smooth(34, 90, d));
   }
   near(x: number, z: number, y: number, k: number, jag: number) {
     const river = this.L.river;

@@ -6,6 +6,7 @@ import { camps } from './camps.ts';
 import { Town } from './city/build.ts';
 import { cover } from './city/cover.ts';
 import { Dresser } from './city/dress.ts';
+import { wideOf } from './city/wide.ts';
 import { BED, Layout, QUAY, STRIP, TAG, WATER, riverOf } from './city/layout.ts';
 
 const LIVED: Habits = { street: { bicycle: 0.05, dustbin: 0.04, cafe: 0.14, newsstand: 0.06, flowerbox: 0.05 }, yard: { dustbin: 0.08, bicycle: 0.05, ladder: 0.03 }, open: { laundry: 0.25, handpump: 0.04 } };
@@ -61,6 +62,7 @@ export const recipe: MapRecipe = {
         }
       },
       shore: river,
+      wide: wideOf(n, canal),
       build: (s) => { town.it = new Town(s, L); town.it.build(); },
       cover: (c) => cover(c, L, n),
       woodFar: (x, z, y) => {

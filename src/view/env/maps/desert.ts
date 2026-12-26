@@ -55,9 +55,13 @@ export const look: MapLook = {
   },
   glsl: {
     pars: 'uniform vec4 uYard;',
-    before: 's4.r = max( s4.r, smoothstep( 0.08, 0.6, sf.g ) * ( 1.0 - inside ) );',
+    before: /* glsl */ `if ( beyond > 0.0 ) {
+  float crust = smoothstep( 0.54, 0.76, texture2D( tNoise, P / 2600.0 + 0.7 ).g * 0.62 + q2.b * 0.26 + ( q0.r + q1.g ) * 0.06 );
+  s4.r = min( 1.0, s4.r + smoothstep( 0.08, 0.6, sf.g ) * ( 1.0 - 0.75 * crust ) * beyond );
+}`,
     after: AFTER,
   },
+  wide: { from: 2130, dry: 0, lane: 2.8, laneFrom: 2130, road: 4, tone: [0.62, 0.62, 0.64], dunes: true },
   uniforms: () => ({ uYard: { value: new THREE.Vector4(PLANT.x, PLANT.z, Math.cos(PLANT.a), Math.sin(PLANT.a)) } }),
   grass: { species: 'dune', height: 0.6, density: 0.34 },
   props: ARID_ART,

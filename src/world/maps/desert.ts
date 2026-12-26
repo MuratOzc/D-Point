@@ -10,6 +10,7 @@ import { Oasis } from './desert/oasis.ts';
 import { Places } from './desert/places.ts';
 import { Plant } from './desert/plant.ts';
 import { Town } from './desert/town.ts';
+import { wideOf } from './desert/wide.ts';
 
 const LIVED: Habits = { street: { ladder: 0.025, bicycle: 0.02 }, yard: { ladder: 0.03, bicycle: 0.015 }, open: { laundry: 0.25, handpump: 0.08 } };
 
@@ -37,6 +38,7 @@ export const recipe: MapRecipe = {
         for (const p of [town, plant, oasis, places]) p.build(s);
       },
       cover: (c) => cover(c, land),
+      wide: wideOf(),
       coverFar: (c) => coverFar(c, land),
       dress: (s) => { for (const p of parts) p.dress(s); camps(s); live(s, LIVED); welcome(s, 4); },
     };

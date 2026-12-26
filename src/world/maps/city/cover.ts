@@ -7,7 +7,7 @@ export const inPark = (x: number, z: number): number => 1 - smooth(0.86, 1.06, M
 const box = (x: number, z: number, cx: number, cz: number, hx: number, hz: number, soft: number) => 1 - smooth(0, soft, Math.max(Math.abs(x - cx) - hx, Math.abs(z - cz) - hz));
 
 export function cover(c: Cover, L: Layout, n: Noise): void {
-  const { x, z } = c, town = L.town(x, z), park = inPark(x, z), patch = n.n(x / 23 + 40, z / 23), fine = n.n(x / 7, z / 7 + 9), yard = box(x, z, 492, 0, 66, 300, 16), works = box(x, z, WORKS.x - 10, WORKS.z, 100, 128, 14), forecourt = box(x, z, STATION.x - 56, STATION.z, 24, 70, 5), square = 1 - smooth(46, 56, Math.hypot(x - SQUARE.x, z - SQUARE.z)), ash = Math.max(yard, works), open = town * (1 - park);
+  const { x, z } = c, town = Math.max(L.town(x, z), 1 - smooth(1180, 1300, Math.hypot(x, z))), park = inPark(x, z), patch = n.n(x / 23 + 40, z / 23), fine = n.n(x / 7, z / 7 + 9), yard = box(x, z, 492, 0, 66, 300, 16), works = box(x, z, WORKS.x - 10, WORKS.z, 100, 128, 14), forecourt = box(x, z, STATION.x - 56, STATION.z, 24, 70, 5), square = 1 - smooth(46, 56, Math.hypot(x - SQUARE.x, z - SQUARE.z)), ash = Math.max(yard, works), open = town * (1 - park);
   c.crop = c.plough = c.litter = 0;
   if (town > 0.02) {
     const court = smooth(0.28, 0.42, n.n(x / 41 + 7, z / 41 - 3) + 0.12 * fine) * (1 - ash), paved = Math.max(square, forecourt, court * 0.9, works * smooth(0.1, 0.4, patch + 0.7 * fine));

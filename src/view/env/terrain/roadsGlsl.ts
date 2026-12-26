@@ -1,6 +1,6 @@
 export const ROADS = /* glsl */ `
 float paved = 0.0, rut = 0.0, loose = max( smoothstep( 0.5, 0.95, s0.g ) * 0.45, smoothstep( 0.35, 0.8, s1.r ) * 0.7 ) * ( 1.0 - s4.g ) * ( 1.0 - rockK );
-float roadCover = 0.0, wheelK = 0.0, asphalt = 0.0;
+float roadCover = wideRoad, wheelK = 0.0, asphalt = 0.0;
 vec2 wheelN = vec2( 0.0 );
 vec4 rd = texture2D( tRoad, cuv );
 float edge = rd.g * 15.9375 - 4.0;

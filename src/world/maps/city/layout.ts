@@ -14,7 +14,7 @@ export class Canal {
   constructor() {
     for (let i = 0; i < this.px.length; i++) {
       const z = i * STEP - REACH, m = Math.abs(z), far = smooth(700, 2600, m);
-      this.px[i] = -186 + 20 * Math.sin(z / 175 + 0.7) + far * (420 * Math.sin(z / 1500 + 0.4) + 160 * Math.sin(z / 610));
+      this.px[i] = -186 + 20 * Math.sin(z / 175 + 0.7) + far * (420 * Math.sin(z / 1500 + 0.4) + 160 * Math.sin(z / 610)) - 330 * smooth(2300, 3500, m) * (1 - smooth(5400, 7200, m));
     }
   }
   x(z: number) {

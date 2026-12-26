@@ -2,6 +2,7 @@ import type { MapLook } from '../maps/index.ts';
 import { ICE_AND_PAVING, LAYERS } from './layersGlsl.ts';
 import { ROADS, RUNWAYS } from './roadsGlsl.ts';
 import { SOIL_PARS } from './soilGlsl.ts';
+import { WIDE_LINES, WIDE_PARS, WIDE_READ, WIDE_TILT } from './wideGlsl.ts';
 
 const FRAME = /* glsl */ `
 #ifdef BORE
@@ -52,7 +53,7 @@ vec4 s0 = texture( tSplat, vec3( suv, 0.0 ) ) * inside, s1 = texture( tSplat, ve
 #ifdef LEDGE
 if ( cut ) { s0 = vec4( 0.0, 1.0, 0.0, 0.0 ); s1 = vec4( 0.0 ); s2 *= 0.0; s4 = vec4( 0.0 ); }
 #endif
-vec4 sf = inside > 0.99 ? vec4( 0.0 ) : texture( tSplat, vec3( ( ( W + 16384.0 ) / 32768.0 * ( SPLAT_N - 1.0 ) + 0.5 ) / SPLAT_N, 3.0 ) );
+vec4 sf = max( abs( W.x ), abs( W.y ) ) < CORE_HALF - 116.0 ? vec4( 0.0 ) : texture( tSplat, vec3( ( ( W + 16384.0 ) / 32768.0 * ( SPLAT_N - 1.0 ) + 0.5 ) / SPLAT_N, 3.0 ) );
 vec2 PR = rot( P, vec2( 0.8192, 0.5736 ) );
 #ifdef HD_LITE
 vec4 q0 = texture2D( tNoise, P / 11.3 ), q1 = texture2D( tNoise, P / 97.0 + 0.31 ), q2 = texture2D( tNoise, P / 610.0 + 0.77 );
@@ -65,7 +66,8 @@ float tint = mix( sf.g, s2.r, inside ), wood = mix( sf.r, s2.b, inside ), damp =
 ivec2 pc = ivec2( clamp( ( M + CORE_HALF ) / SPLAT_CELL + 0.5, vec2( 0.0 ), vec2( SPLAT_N - 1.0 ) ) );
 float plot = texelFetch( tSplat, ivec3( pc, 2 ), 0 ).r;
 float dry = clamp( mix( sf.b, s0.r, inside ) + ( q1.g - 0.5 ) * 0.55 + ( q0.r - 0.5 ) * 0.35, 0.0, 1.0 );
-float pale = 0.0;`;
+float pale = 0.0;
+${WIDE_READ}`;
 
 const STONES_AND_WOODS = /* glsl */ `
 #if !defined( HD_SUN ) || HD_SUN > 0
@@ -150,6 +152,6 @@ diffuseColor.rgb = clamp( g.c, 0.0, 0.9 );
 
 const ground = ({ glsl }: MapLook) => `${FRAME}
 ${glsl?.before ?? ''}${LAYERS}
-${glsl?.after ?? ''}${ICE_AND_PAVING}${ROADS}${RUNWAYS}${STONES_AND_WOODS}${SHADE}
+${glsl?.after ?? ''}${ICE_AND_PAVING}${WIDE_LINES}${ROADS}${RUNWAYS}${STONES_AND_WOODS}${SHADE}
 ${glsl?.cover ?? FALLEN}${WETNESS}`;
-export const groundShader = (look: MapLook): { pars: string; main: string } => ({ pars: `${SOIL_PARS}\n${look.glsl?.pars ?? ''}`, main: ground(look) });
+export const groundShader = (look: MapLook): { pars: string; main: string } => ({ pars: `${SOIL_PARS}\n${WIDE_PARS}${WIDE_TILT}\n${look.glsl?.pars ?? ''}`, main: ground(look) });

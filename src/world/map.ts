@@ -15,6 +15,7 @@ import { ROADS, roadKind, type Bore, type Road, type Runway } from './design/pla
 import { PropGrid } from './props/proptree.ts';
 import { TerrainRay } from './terrain/raycast.ts';
 import type { MapDesign } from './design/recipe.ts';
+import type { Wide } from './design/wide.ts';
 import type { Deck } from './design/scatter.ts';
 import type { Building } from './structures/types.ts';
 import { floorCells, floorKey } from './structures/place.ts';
@@ -41,6 +42,7 @@ export interface TerrainSource {
   rows(x: number, z: number): number;
   scenery: Float32Array;
   sceneryKinds: PropKind[];
+  wide: Wide;
   shore(x: number, z: number): number;
   flow(x: number, z: number): Pt;
   bind(destroyed: ReadonlySet<number>): void;
@@ -62,7 +64,7 @@ export interface MapParts {
   core: Float32Array; coarse: Float32Array; roadMap: Uint8Array; splat: Splat; wood: Float32Array;
   roads: Road[]; bores: readonly Bore[]; runways: Runway[]; fieldAngle: number;
   props: MapProp[]; buildings: readonly Building[]; decks: Deck[]; ledges: Ledges; ice: IceSheet | null;
-  scenery: Float32Array; sceneryKinds: PropKind[];
+  scenery: Float32Array; sceneryKinds: PropKind[]; wide: Wide;
   ways: Ways;
   cost?: Uint8Array;
   print?: string;
@@ -98,6 +100,7 @@ export class World implements BattleMap, TerrainSource {
   readonly roadMap: Uint8Array;
   scenery: Float32Array;
   readonly sceneryKinds: PropKind[];
+  readonly wide: Wide;
   private readonly base: SurfaceKind;
   private readonly ways: Ways;
   private readonly wood: Float32Array;
@@ -153,6 +156,7 @@ export class World implements BattleMap, TerrainSource {
     this.roadMap = m.roadMap;
     this.scenery = m.scenery;
     this.sceneryKinds = m.sceneryKinds;
+    this.wide = m.wide;
     this.wood = m.wood;
     this.woods = grid(g.half, WOOD_CELL);
     this.rays = new TerrainRay(m.core, g, m.coarse);

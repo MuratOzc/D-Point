@@ -3,6 +3,7 @@ import { Noise } from '../../terrain/noise.ts';
 import { Path } from '../../design/path.ts';
 import type { Plan } from '../../design/plan.ts';
 import type { Terrain } from '../../terrain/relief.ts';
+import { cleared } from './wide.ts';
 import { ICE, MINE, PLATEAU, RUNWAY, SPUR, TUNNEL, thin, type Layout } from './layout.ts';
 
 export const TAG = { none: 0, slag: 1, yard: 2, sawdust: 3, spur: 4, path: 5, worn: 6 } as const;
@@ -90,7 +91,8 @@ export class Land {
   woodFar(x: number, z: number, y: number, slope: number) {
     if (slope >= 1.2 || y > 520) return 0;
     const n = this.na.n(x / 420 + 5, z / 420) + 0.5 * this.nb.n(x / 150, z / 150), low = 1 - smooth(260, 400, y + 60 * n);
-    return low && smooth(-0.45, 0.25, n + 0.5 * smooth(-150, 120, this.foot(x, z))) * low * (1 - smooth(0.85, 1.2, slope)) * (1 - smooth(0, 0.25, this.runway(x, z)));
+    const foot = this.foot(x, z), open = foot > 0 ? 1 : Math.max(smooth(-150, 0, foot), cleared(x, z, this.na.n(x / 330, z / 330)));
+    return low && open * smooth(-0.45, 0.25, n + 0.5 * smooth(-150, 120, foot)) * low * (1 - smooth(0.85, 1.2, slope)) * (1 - smooth(0, 0.25, this.runway(x, z)));
   }
   sculpt(t: Terrain) {
     for (const p of this.L.spawns) t.level(p.x, p.z, 52, 100, 0.94);
