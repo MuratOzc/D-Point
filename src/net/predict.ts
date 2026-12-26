@@ -13,7 +13,7 @@ import { selectAmmo, selectSalvo, stepWeapons } from '../battle/match/fire.ts';
 import { moveVehicle } from '../battle/match/movement.ts';
 import { usualStakes } from '../battle/match/size.ts';
 import { Neighbours, type Heard } from './neighbours.ts';
-import { newPose, type Pose, copyPose } from './protocol.ts';
+import { newPose, copyPose, type Pose } from './protocol/pose.ts';
 
 /** Predicted objects use ids the server can never hand out, so both can live in the same maps. */
 const LOCAL_IDS = 2 ** 40;

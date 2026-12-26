@@ -1,7 +1,7 @@
 import type { Quaternion, Vector3 } from 'three';
 import { clamp } from '../core/math.ts';
 import type { FlapSetting } from '../core/types/state.ts';
-import type { Pose } from './protocol.ts';
+import type { Pose } from './protocol/pose.ts';
 import { ANG, POS, TIME_HZ, VEL, type ByteReader, type ByteWriter } from './wire.ts';
 
 /** A pose in whole steps, the only form that travels. `at` in 1/TIME_HZ s. Both ends keep the last one of each vehicle, because the next is told as the difference from it. */

@@ -9,7 +9,7 @@ import { stepGround, stepHulk } from '../battle/ground/index.ts';
 import { groundSpec } from '../battle/ground/spec.ts';
 import { pull } from '../battle/ground/tow.ts';
 import { TICK, neutralInput } from '../battle/match/index.ts';
-import { copyPose, newPose, type Pose } from './protocol.ts';
+import { copyPose, newPose, type Pose } from './protocol/pose.ts';
 
 export interface Heard { t: number; pose: Pose; }
 interface Past { t: number; pos: Vector3; quat: Quaternion; vel: Vector3; }

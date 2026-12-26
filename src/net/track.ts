@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { clamp, lerp, wrapPi } from '../core/math.ts';
-import { copyPose, type Pose } from './protocol.ts';
+import { copyPose, type Pose } from './protocol/pose.ts';
 
 const EXTRAPOLATE_S = 0.25, GAP_S = 0.25, KEEP = 16, BLEND_M = 8;
 const q = new Quaternion(), err = new Vector3();
