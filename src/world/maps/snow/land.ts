@@ -1,5 +1,6 @@
 import { clamp, lerp, smooth } from '../../terrain/grid.ts';
 import { Noise } from '../../terrain/noise.ts';
+import { Path } from '../../design/path.ts';
 import type { Plan } from '../../design/plan.ts';
 import type { Terrain } from '../../terrain/relief.ts';
 import { ICE, MINE, PLATEAU, RUNWAY, SPUR, TUNNEL, thin, type Layout } from './layout.ts';
@@ -102,6 +103,11 @@ export class Land {
       if (out < 32 && x < 1010) t.tag[o] = TAG.spur;
       return Math.max(y, lerp(SPUR.y, Math.min(y, SPUR.y), Math.max(smooth(0, 26, out), smooth(1040, 1100, x))));
     });
+    for (const [i, r] of this.L.spurRoads.entries()) t.along(r.pts, 50, (y, d, side, s, o) => {
+      const h = SPUR.y - 0.2 * Math.max(0, s - 12), z = (Math.floor(o / t.g.n) * t.g.cell - t.g.half) * (i ? -1 : 1);
+      if (h < 5 || s === 0 || z < 0) return y;
+      return side === (i ? 1 : -1) && y < h ? h : lerp(h, y, smooth(3, 10 + 1.1 * Math.abs(h - y), d));
+    });
     t.box(930, -330, 1360, 330, (x, z, y) => this.massif(x, z, y));
     for (const [x, z, r, h] of SLAG) t.disc(x, z, r * 1.25, (y, d, px, pz, o) => {
       const q = d / r + 0.13 * this.nb.n(px / 24, pz / 24);
@@ -112,7 +118,11 @@ export class Land {
     t.rect(700, 0, 0, 150, 78, 20, (y, out, _u, _v, o) => { if (out < 16 && t.tag[o] === TAG.none && y > 2) t.tag[o] = TAG.sawdust; return y; });
   }
   finish(t: Terrain) {
-    t.box(862, -34, 930, 34, (_x, z, y) => { const out = Math.max(0, Math.abs(z) - 5.5); return Math.max(y, SPUR.y - 0.5 * out - 0.6 * Math.max(0, out - 18)); });
+    const cut = this.L.spurRoads.map((r) => new Path(r.pts, 24));
+    t.box(862, -34, 930, 34, (x, z, y) => {
+      const out = Math.max(0, Math.abs(z) - 5.5), road = Math.min(...cut.map((p) => p.dist(x, z)));
+      return lerp(y, Math.max(y, SPUR.y - 0.5 * out - 0.6 * Math.max(0, out - 18)), Math.max(1 - smooth(0, 3, out), smooth(3.5, 10, road)));
+    });
     t.box(TUNNEL.x - 9, -18, TUNNEL.x + 20, 18, (x, z, y) => {
       const rock = this.massif(x, z, SPUR.y);
       return rock > SPUR.y ? Math.max(y, rock) : lerp(SPUR.y, y, Math.max(smooth(7, 14, Math.abs(z)), smooth(4, 9, TUNNEL.x - x)));

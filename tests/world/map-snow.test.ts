@@ -47,6 +47,14 @@ test('snow: every spawn reaches every site, and both teams take equally long', a
   fairWays(await get(), 'snow', [1 / 1.08, 1.08], { pace: (r) => (r.kind && r.edge < 64 ? 11 : 7) });
 });
 
+test('snow: a tank can drive the side roads up to the railway', async () => {
+  const m = await get();
+  for (const r of m.roads.filter((q) => q.kind === 'dirt')) for (let i = 2; i < r.pts.length; i++) {
+    const a = r.pts[i - 2], b = r.pts[i], steep = Math.abs(m.height(b.x, b.z, -Infinity) - m.height(a.x, a.z, -Infinity)) / Math.hypot(b.x - a.x, b.z - a.z);
+    assert.ok(steep < 0.4, `${(steep * 100).toFixed(0)} % at ${b.x.toFixed(0)},${b.z.toFixed(0)}`);
+  }
+});
+
 test('snow: nothing stands in water, on a road or in the air', async () => {
   const m = await get(), H = m.core.half;
   for (const p of m.props) {

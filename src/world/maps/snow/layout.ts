@@ -57,6 +57,7 @@ export class Layout {
   readonly shoreRoad: Road;
   readonly forestRoad: Road;
   readonly ramps: Road[] = [];
+  readonly spurRoads: Road[] = [];
   readonly streets: Road[] = [];
   readonly viaduct: Span;
   readonly spawns: Pt[];
@@ -91,7 +92,7 @@ export class Layout {
       this.ramps.push(road('dirt', 5.5, [{ x: -40, z: 262 * s }, P(60, 330 * s), P(150, 440 * s), P(196, 560 * s), P(290, 660 * s), P(400, 716 * s)]));
       road('gravel', 6, [south[0], south[1], south[2]].map((_, k) => (s > 0 ? south : north)[k]).flatMap((p, k, a) => (k < 2 ? [p, P((p.x + a[k + 1].x) / 2, 1340 * s)] : [p])));
       road('dirt', 5, [P(-350, 1330 * s), P(-330, 1080 * s), P(-388, 900 * s), P(-330, 700 * s), P(-390, 480 * s), P(-300, 300 * s), { x: -232, z: 212 * s }]);
-      road('dirt', 5.5, [{ x: SPUR.x - 10, z: 12 * s }, { x: SPUR.x + 26, z: 60 * s }, P(1034, 170 * s, 3), P(1062, 290 * s, 3), P(1036, 420 * s, 3)]);
+      this.spurRoads.push(road('dirt', 5.5, [{ x: SPUR.x - 38, z: 10 * s }, { x: SPUR.x - 14, z: 20 * s }, { x: SPUR.x + 26, z: 60 * s }, P(1034, 170 * s, 3), P(1062, 290 * s, 3), P(1036, 420 * s, 3)]));
       road('dirt', 5, [P(-716, 740 * s), P(-560, 640 * s), P(-420, 620 * s), P(-250, 600 * s), P(-60, 610 * s)]);
       road('dirt', 5, [P(-610, 1400 * s), P(-700, 1560 * s), P(-520, 1730 * s), P(-260, 1760 * s), P(0, 1720 * s)]);
       road('dirt', 5, [P(320, 1350 * s), P(420, 1540 * s), P(700, 1600 * s), P(900, 1420 * s), P(860, 1230 * s), { x: (s > 0 ? south : north)[2].x, z: 1236 * s }]);
