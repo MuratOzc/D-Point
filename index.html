@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="D Point: tanks and aircraft fight for three sites, in your browser. Real armour, real ballistics, ten against ten." />
+    <meta name="theme-color" content="#0e1310" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/favicon-180.png" />
+    <link rel="preload" href="/fonts/stencil.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/sofia-extra.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/sofia-semi.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/key/sunset_advance.webp" as="image" type="image/webp" />
+    <title>D Point</title>
+  </head>
+  <body>
+    <canvas id="stage"></canvas>
+    <canvas id="hud"></canvas>
+    <div id="root">
+      <style>
+        .boot { position: fixed; inset: 0; background: #0e1310 url(/assets/key/sunset_advance.webp) center / cover; color: #ece6d7; font: 450 18px/1.4 'HD Text', 'Segoe UI', sans-serif; }
+        .boot div { position: absolute; left: 6vw; right: 6vw; bottom: 9vh; }
+        .boot b { display: block; font: 800 clamp(64px, 9vw, 150px)/.85 'HD Stencil', 'Arial Narrow', sans-serif; }
+        .boot i { display: block; height: 4px; margin: 28px 0 14px; background: #4b534c; }
+        .boot i::before { content: ''; display: block; height: 100%; width: calc(var(--f, 0) * 100%); background: #ead94e; transition: width .3s; }
+      </style>
+      <main class="boot"><div><b>D Point</b><i></i><span role="status">Loading the game</span></div></main>
+      <script>
+        (() => {
+          const box = document.querySelector('.boot'), say = box.querySelector('span'), born = performance.now();
+          let broken = false;
+          addEventListener('error', (e) => { if (box.isConnected && /^(SCRIPT|LINK)$/.test(e.target?.tagName ?? '')) { broken = true; say.textContent = 'The game could not be loaded. Check your connection and reload the page'; } }, true);
+          const timer = setInterval(() => {
+            if (!box.isConnected) return clearInterval(timer);
+            const want = [...document.querySelectorAll('link[rel=preload], link[rel=modulepreload], link[rel=stylesheet], script[src]')].map((e) => e.href || e.src), have = new Set(performance.getEntriesByType('resource').filter((e) => e.responseEnd > 0).map((e) => e.name));
+            box.style.setProperty('--f', 0.08 + 0.87 * want.filter((u) => have.has(u)).length / Math.max(1, want.length));
+            if (!broken && performance.now() - born > 12000) say.textContent = 'Still loading. Your connection seems slow';
+          }, 100);
+        })();
+      </script>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
