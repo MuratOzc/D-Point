@@ -180,3 +180,4 @@ export function scripted(sim: MatchSim): (tick: number) => void {
     }
   };
 }
+export const total = (n: number[]) => n.reduce((a, b) => a + b, 0);
