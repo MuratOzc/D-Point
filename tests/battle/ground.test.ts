@@ -26,12 +26,12 @@ test('the registry has every ground vehicle', () => {
   assert.deepEqual(DEFS.flatMap((d) => (d.winterId ? [d.id, getGround(d.winterId).id] : [d.id])).sort(), Object.keys(GROUND_TRAITS).sort());
 });
 
+const grass = new Map<string, GroundTrial>(DEFS.map((d) => [d.id, driveTrial(d, 'grass')]));
 test('road and cross-country performance matches the real vehicles', () => {
-  const road = new Map<string, GroundTrial>(), grass = new Map<string, GroundTrial>();
+  const road = new Map<string, GroundTrial>();
   for (const d of DEFS) {
-    const r = driveTrial(d, 'road'), g = driveTrial(d, 'grass');
+    const r = driveTrial(d, 'road'), g = grass.get(d.id)!;
     road.set(d.id, r);
-    grass.set(d.id, g);
     within(r.top / d.topKmh, 0.93, 1.02, `${d.id} road top speed ratio`);
     within(g.top / r.top, 0.45, 0.8, `${d.id} grass/road top speed`);
     within(r.to20, 2.6, 7, `${d.id} road 0-20`);
@@ -51,7 +51,7 @@ test('road and cross-country performance matches the real vehicles', () => {
 
 test('30 Hz and 60 Hz drive the same', () => {
   for (const d of DEFS) {
-    const a = driveTrial(d, 'grass', 1 / 60), b = driveTrial(d, 'grass', 1 / 30);
+    const a = grass.get(d.id)!, b = driveTrial(d, 'grass', 1 / 30);
     for (const k of ['top', 'to20', 'turnTop', 'pivot'] as const) within(b[k] / a[k], 0.94, 1.06, `${d.id} ${k} 30/60 Hz`);
   }
 });
