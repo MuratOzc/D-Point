@@ -1,0 +1,49 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: ${{ github.event_name == 'workflow_dispatch' && 'long tests' || 'checks' }} (${{ startsWith(matrix.folder, '!') && 'the rest' || matrix.folder }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: ${{ github.event_name != 'workflow_dispatch' }}
+      matrix:
+        folder: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["battle", "!(battle)"]' || '["net", "!(net)"]') }}
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 20 || 10 }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Commit rules
+        if: matrix.folder == 'net' && github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node tools/commit-message.mjs --range HEAD^1..HEAD^2
+      - run: npm ci
+      - name: Type check
+        if: matrix.folder == 'net'
+        run: npm run check
+      - name: Build
+        if: matrix.folder == 'net'
+        run: npx vite build
+      - name: Tests
+        env:
+          FILES: tests/${{ matrix.folder }}/**/${{ github.event_name == 'workflow_dispatch' && '*.long' || '!(*.long)' }}.test.ts
+        run: node --test --test-concurrency=2 "$FILES"
