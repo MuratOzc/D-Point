@@ -1,0 +1,166 @@
+import { randomBytes, randomInt } from 'node:crypto';
+import { setFlagsFromString } from 'node:v8';
+import { Worker } from 'node:worker_threads';
+import type { BotFill, LobbyInfo } from '../src/core/types/lobby.ts';
+import type { Era, MapId } from '../src/core/types/ids.ts';
+import { blocsFor } from '../src/content/blocs.ts';
+import { MAPS } from '../src/world/maps/list.ts';
+import { TEAMS } from '../src/net/sides.ts';
+import { runRoom, type RoomRunner } from './runner.ts';
+import type { BattleNote } from './stats/battle.ts';
+import { stakesOf, type FromRoom, type Payload, type RoomInfo, type RoomOptions, type RoomStats, type ToRoom } from './roomTypes.ts';
+
+setFlagsFromString('--expose-gc');
+
+const SEEDS = [7, 21, 44, 90];
+/** How long a lobby outlives its last player: long enough for an invite link to a private one to stay useful. */
+const IDLE_MS = 120_000, EMPTY_MS = 5_000, PRIVATE_MS = 300_000;
+
+export interface Lobby {
+  id: string;
+  name: string;
+  host: string;
+  hostIp: string;
+  era: Era;
+  sleds?: boolean;
+  countries?: boolean;
+  max: number;
+  map: MapId | null;
+  private: boolean;
+  official: boolean;
+  bots: BotFill;
+  info: RoomInfo;
+  stats: RoomStats | null;
+  engine: Engine | null;
+  emptyAt: number;
+}
+interface Engine { post(m: ToRoom): void; stop(): unknown; runner: RoomRunner | null; }
+export interface LobbyHooks {
+  out(lobby: Lobby, cids: number[], data: Payload): void;
+  drop(lobby: Lobby, cid: number, reason: string): void;
+  crashed(lobby: Lobby, why: unknown): void;
+  note(lobby: Lobby, n: BattleNote | null): void;
+  changed(): void;
+}
+export interface LobbyConfig { threads: boolean; maxCustom: number; perIp: number; bots?: BotFill; countries?: boolean; tickets?: number; durationS?: number; warmupS?: number; seeds?: number[]; origin?: string; }
+
+const anyMap = () => MAPS[randomInt(MAPS.length)].id;
+const OFFICIAL: { name: string; era: Era; max: number }[] = [
+  { name: 'Steel Front', era: 'ww2', max: 20 },
+  { name: 'Combined Arms', era: 'modern', max: 20 },
+  { name: 'Hedgerow Skirmish', era: 'ww2', max: 10 },
+  { name: 'Rapid Reaction', era: 'modern', max: 10 },
+];
+
+export class LobbyManager {
+  readonly lobbies = new Map<string, Lobby>();
+  private readonly cfg: LobbyConfig;
+  private readonly hooks: LobbyHooks;
+  private readonly sweep: NodeJS.Timeout;
+
+  constructor(cfg: LobbyConfig, hooks: LobbyHooks) {
+    this.cfg = cfg;
+    this.hooks = hooks;
+    OFFICIAL.forEach((o, i) => this.add({ ...o, id: `official-${i + 1}`, host: 'Official', hostIp: '', map: null, private: false, official: true, bots: cfg.bots ?? 'mixed', countries: cfg.countries ?? true }));
+    this.sweep = setInterval(() => this.clean(), 1000);
+    this.sweep.unref();
+  }
+  private add(o: Pick<Lobby, 'id' | 'name' | 'host' | 'hostIp' | 'era' | 'sleds' | 'countries' | 'max' | 'map' | 'private' | 'official' | 'bots'>): Lobby {
+    const l: Lobby = { ...o, info: this.blank(o), stats: null, engine: null, emptyAt: Date.now() };
+    this.lobbies.set(l.id, l);
+    return l;
+  }
+  private blank(l: Pick<Lobby, 'map' | 'max' | 'bots' | 'era' | 'sleds' | 'countries'>): RoomInfo {
+    const first = l.map ?? anyMap(), t = stakesOf({ ...l, tickets: this.cfg.tickets }, first).tickets;
+    return { players: 0, seats: 0, sides: { blue: [], red: [] }, tickets: { blue: t, red: t }, phase: 'warmup', map: first, host: null, ...(l.countries && !l.sleds && { blocs: blocsFor(l.era, TEAMS[randomInt(2)]) }) };
+  }
+  create(o: { name: string; host: string; hostIp: string; era: Era; sleds?: boolean; countries?: boolean; max: number; map: MapId | null; private: boolean; bots?: BotFill }): Lobby | string {
+    const custom = [...this.lobbies.values()].filter((l) => !l.official);
+    if (custom.length >= this.cfg.maxCustom) return 'The server has no room for another lobby right now';
+    if (custom.filter((l) => l.hostIp === o.hostIp).length >= this.cfg.perIp) return 'You already host the maximum number of lobbies';
+    const l = this.add({ ...o, id: randomBytes(9).toString('base64url'), name: o.name || `${o.host}'s battle`, official: false, bots: o.bots ?? 'off' });
+    l.info.seats = 1;
+    this.hooks.changed();
+    return l;
+  }
+  post(l: Lobby, m: ToRoom) {
+    if (!l.engine) {
+      if (m.k !== 'join') return;
+      l.engine = this.start(l);
+    }
+    if (m.k === 'join') l.emptyAt = Infinity;
+    l.engine.post(m);
+  }
+  private start(l: Lobby) {
+    const { seeds = SEEDS, tickets, durationS, warmupS, origin = null } = this.cfg;
+    const options: RoomOptions = { id: l.id, name: l.name, official: l.official, private: l.private, era: l.era, sleds: l.sleds, blocs: l.info.blocs, max: l.max, bots: l.bots, map: l.map, first: l.info.map, origin, seeds, tickets, durationS, warmupS };
+    const receive = (m: FromRoom) => {
+      if (l.engine !== engine) return;
+      if (m.k === 'out') for (const [cids, data] of m.list) this.hooks.out(l, cids, data);
+      else if (m.k === 'drop') {
+        if (!l.info.seats && l.emptyAt === Infinity) l.emptyAt = Date.now();
+        this.hooks.drop(l, m.cid, m.reason);
+      }
+      else {
+        const before = JSON.stringify(l.info);
+        l.info = m.i;
+        l.host = m.i.host ?? l.host;
+        l.stats = m.s;
+        this.hooks.note(l, m.n);
+        if (m.i.seats) l.emptyAt = Infinity;
+        else if (l.emptyAt === Infinity) l.emptyAt = Date.now();
+        if (before !== JSON.stringify(m.i)) this.hooks.changed();
+      }
+    };
+    let engine: Engine;
+    if (!this.cfg.threads) {
+      const runner = runRoom(options, (m) => queueMicrotask(() => receive(m)));
+      engine = { post: (m) => runner.receive(m), stop: () => runner.stop(), runner };
+      return engine;
+    }
+    const w = new Worker(new URL('./roomWorker.ts', import.meta.url), { workerData: options, name: `lobby ${l.id}` });
+    engine = { post: (m) => w.postMessage(m), stop: () => w.terminate(), runner: null };
+    const down = (why: unknown): void => {
+      if (l.engine !== engine) return;
+      console.error(`[lobby ${l.id}]`, why);
+      l.engine = null;
+      l.info = this.blank(l);
+      l.emptyAt = Date.now();
+      this.hooks.crashed(l, why);
+      this.hooks.changed();
+    };
+    w.on('message', receive);
+    w.on('error', down);
+    w.on('exit', (code) => down(`worker exited with code ${code}`));
+    return engine;
+  }
+  private clean() {
+    const now = Date.now();
+    for (const l of this.lobbies.values()) {
+      const empty = now - l.emptyAt;
+      if (l.engine && empty > (l.official ? IDLE_MS : EMPTY_MS)) this.stop(l, l.emptyAt);
+      if (!l.official && empty > (l.private ? PRIVATE_MS : EMPTY_MS)) { this.lobbies.delete(l.id); this.hooks.changed(); }
+    }
+  }
+  private stop(l: Lobby, emptyAt: number): void {
+    const e = l.engine;
+    l.engine = null;
+    l.stats = null;
+    l.info = this.blank(l);
+    l.emptyAt = emptyAt;
+    void e?.stop();
+    this.hooks.changed();
+  }
+  list(): LobbyInfo[] {
+    return [...this.lobbies.values()].filter((l) => !l.private).map((l) => ({
+      id: l.id, name: l.name, host: l.host, map: l.map, playing: l.info.map, era: l.era, ...(l.sleds && { sleds: true }), ...(l.info.blocs && { blocs: l.info.blocs }), players: l.info.seats, max: l.max, sides: l.info.sides, bots: l.bots, tickets: l.info.tickets, official: l.official, phase: l.info.phase,
+    }));
+  }
+  async close() {
+    clearInterval(this.sweep);
+    const all = [...this.lobbies.values()].map((l) => l.engine);
+    for (const l of this.lobbies.values()) l.engine = null;
+    this.lobbies.clear();
+    await Promise.all(all.map((e) => e?.stop()));
+  }
+}

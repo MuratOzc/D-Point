@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e1310">
+<title>D Point: statistics</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/stats/look">
+</head>
+<body>
+<main class="page">
+<header class="top">
+<svg class="board" viewBox="0 0 210 300" aria-hidden="true"><path fill-rule="evenodd" d="M8 0H202Q210 0 210 8V202Q210 210 202 210H122V262L105 300 88 262V210H8Q0 210 0 202V8Q0 0 8 0ZM46 28V182H80V28ZM92 28V60H107C125 60 132 68 132 88V122C132 142 125 150 107 150H92V182H113C151 182 168 162 168 124V86C168 48 151 28 113 28Z"/></svg>
+<div><h1>Statistics</h1><p id="fresh">Loading</p></div>
+<form method="post" action="/stats/out"><button class="quiet">Sign out</button></form>
+</header>
+<div class="alarm" id="alarm" role="alert" hidden><b>Nothing is being recorded</b><span></span><code hidden></code></div>
+
+<section aria-labelledby="h-now">
+<h2 id="h-now">Now</h2>
+<dl class="facts" id="now-facts"></dl>
+<div class="block"><h3>Who is here</h3><div id="here"></div></div>
+<div class="block" id="lobbies-block"><h3>Lobbies in use</h3><div id="lobbies"></div></div>
+</section>
+
+<section aria-labelledby="h-past">
+<div class="title"><h2 id="h-past">History</h2><a class="btn" id="table" href="/stats/table" download>Download everything (CSV)</a></div>
+<div class="period" role="radiogroup" aria-label="Period">
+<label><input type="radio" name="period" value="1">Today</label>
+<label><input type="radio" name="period" value="7">7 days</label>
+<label><input type="radio" name="period" value="30">30 days</label>
+<label><input type="radio" name="period" value="0">All</label>
+</div>
+<div id="past">
+<dl class="facts" id="past-facts"></dl>
+<div class="charts" id="charts">
+<figure><figcaption><h3 id="days-title">Per day</h3><p class="key"><span class="people">People</span><span>Visits</span></p></figcaption><svg class="chart" id="days" role="group" aria-labelledby="days-title"></svg></figure>
+<figure><figcaption><h3 id="hours-title">By time of day</h3><p class="key"><span class="people">People</span><span>Visits</span></p></figcaption><svg class="chart" id="hours" role="group" aria-labelledby="hours-title"></svg></figure>
+</div>
+<div class="block"><h3>People</h3><div id="people"></div><p class="note">Bots never count. A person is one browser, whatever name is used in it. Wins, kills and deaths are from battles online.</p></div>
+<div class="block"><h3>Visits</h3><div id="visits"></div></div>
+<div class="block"><h3>Battles</h3><div id="battles"></div></div>
+</div>
+</section>
+
+<section aria-labelledby="h-log">
+<h2 id="h-log">Log <small>Starts, stops, errors and refused connections, same period as above</small></h2>
+<div id="log"></div>
+</section>
+</main>
+<script src="/stats/work" defer></script>
+</body>
+</html>
