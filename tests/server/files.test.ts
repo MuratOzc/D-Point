@@ -18,12 +18,13 @@ test('every file fetched ahead exists, and every map has a list', () => {
 });
 test('a file is kept for good only under its own fingerprint, and goes out as the build packed it', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'dpoint-static-')), model = Buffer.alloc(5000, 'model'), packed = brotliCompressSync(model);
-  mkdirSync(join(dir, 'assets'));
+  for (const d of ['assets', 'maps']) mkdirSync(join(dir, d));
+  for (const f of ['city-abcdefgh1234.bin', 'maps.json']) writeFileSync(join(dir, 'maps', f), model);
   writeFileSync(join(dir, 'assets', 'tank.glb.bin'), model);
   writeFileSync(join(dir, 'assets', 'tank.glb.bin.br'), packed);
   const handle = staticHandler(dir), server = createServer((q, r) => { void handle(q, r); });
   await new Promise<void>((r) => { server.listen(0, '127.0.0.1', r); });
-  const get = async (v: string, coding: string) => { const r = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/assets/tank.glb.bin${v}`, { headers: { 'accept-encoding': coding } }); return { keep: r.headers.get('cache-control')!, size: Number(r.headers.get('content-length')), body: Buffer.from(await r.arrayBuffer()) }; };
+  const get = async (v: string, coding: string, file = '/assets/tank.glb.bin') => { const r = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}${file}${v}`, { headers: { 'accept-encoding': coding } }); return { status: r.status, type: r.headers.get('content-type'), keep: r.headers.get('cache-control')!, size: Number(r.headers.get('content-length')), body: Buffer.from(await r.arrayBuffer()) }; };
   try {
     const own = `?v=${createHash('sha1').update(model).digest('base64url').slice(0, 8)}`, a = await get(own, 'br');
     assert.match(a.keep, /immutable/);
@@ -31,5 +32,10 @@ test('a file is kept for good only under its own fingerprint, and goes out as th
     for (const [v, coding] of [[own, 'identity'], [own, 'gzip'], ['?v=AAAAAAAA', 'br'], ['', 'br']]) assert.deepEqual((await get(v, coding)).body, model);
     assert.doesNotMatch((await get('?v=AAAAAAAA', 'br')).keep, /immutable/);
     assert.doesNotMatch((await get('', 'br')).keep, /immutable/);
+    const map = await get('', 'br', '/maps/city-abcdefgh1234.bin');
+    assert.deepEqual([map.type, map.body.equals(model)], ['application/octet-stream', true]);
+    assert.match(map.keep, /immutable/);
+    assert.match((await get('', 'br', '/maps/maps.json')).keep, /no-cache/);
+    assert.equal((await get('', 'br', '/maps/city-00000000old0.bin')).status, 404);
   } finally { server.close(); rmSync(dir, { recursive: true, force: true }); }
 });

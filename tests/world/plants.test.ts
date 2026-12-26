@@ -11,7 +11,8 @@ import type { Trample } from '../../src/view/env/plants/trample.ts';
 import { TREE_KINDS, LEVELS, kindsOn, levels, shapeFor, type PlantSet, type Shape } from '../../src/view/env/plants/treeGeom.ts';
 import { plantSquare, share, type Ground, type HerbKind } from '../../src/view/env/plants/undergrowth.ts';
 import { QUALITY } from '../../src/view/gpu/quality.ts';
-import { buildMap, type GameMap } from '../../src/world/map.ts';
+import { buildMap } from '../../src/world/make.ts';
+import type { GameMap } from '../../src/world/map.ts';
 import { recipe } from '../../src/world/maps/sample.ts';
 import { PLANTS, isPlant, type PlantKind } from '../../src/world/props/plants.ts';
 

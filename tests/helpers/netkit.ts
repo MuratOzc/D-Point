@@ -9,7 +9,8 @@ import type { LobbySeat } from '../../src/net/protocol.ts';
 import type { OnlineSession } from '../../src/net/session.ts';
 import { neutralInput } from '../../src/battle/match/index.ts';
 import './fixed-battle.ts';
-import { createMap, storeEverywhere, type GameMap } from './maps.ts';
+import { openMap } from '../../server/maps.ts';
+import { storeEverywhere, type GameMap } from './maps.ts';
 
 storeEverywhere();
 
@@ -37,7 +38,7 @@ export async function undisturbed(ms: number, take: () => void): Promise<void> {
   }
 }
 export async function sharedMap(id: MapId): Promise<GameMap> {
-  if (!maps.has(id)) maps.set(id, createMap(id));
+  if (!maps.has(id)) maps.set(id, openMap(id));
   const real = await maps.get(id)!, seen = new Set<string>();
   return Object.create(real, { applyCrater: { value: (c: Crater) => { const k = `${c.x},${c.z},${c.depth}`; if (!seen.has(k)) seen.add(k); } } }) as GameMap;
 }

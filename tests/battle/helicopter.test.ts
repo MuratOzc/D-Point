@@ -8,7 +8,7 @@ import type { VehicleState } from '../../src/core/types/state.ts';
 import { DEG, Rng } from '../../src/core/math.ts';
 import { AIR_IDS, enlisted, getAir } from '../../src/content/index.ts';
 import { RotorHands } from '../../src/play/input/rotorHands.ts';
-import { createMap } from '../../src/world/map.ts';
+import { createMap } from '../../src/world/make.ts';
 import { stepAir } from '../../src/battle/air/index.ts';
 import { breakRotor, heliReadout, rotorGone } from '../../src/battle/air/heli.ts';
 import { stakesFor } from '../../src/battle/match/size.ts';

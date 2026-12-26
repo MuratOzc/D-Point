@@ -5,7 +5,7 @@ import { Rng } from '../../src/core/math.ts';
 import type { MapProp } from '../../src/world/types.ts';
 import { ARID } from '../../src/world/props/arid.ts';
 import { LARGE } from '../../src/world/terrain/grid.ts';
-import { createMap } from '../../src/world/map.ts';
+import { createMap } from '../../src/world/make.ts';
 import { recipe } from '../../src/world/maps/desert.ts';
 import { createMap as stored } from '../helpers/maps.ts';
 import { bareGround, exactRays, fairWays, goodStarts, hiddenStarts, long, mapOf, repeats, roadAt } from '../helpers/survey.ts';

@@ -7,14 +7,17 @@ import { join } from 'node:path';
 import { setTimeout as nap } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import type { MapId } from '../../src/core/types/ids.ts';
-import { createMap as build, type GameMap } from '../../src/world/map.ts';
+import { createMap as build } from '../../src/world/make.ts';
+import type { GameMap } from '../../src/world/map.ts';
 import { shelve, type Numbers } from '../../src/dev/mapStore.ts';
+import { BUILT, madeMaps } from '../../tools/made-maps.ts';
 import { mapFiles } from '../../tools/map-files.ts';
 
 export type { GameMap };
 
 export const createMap = (id: MapId, onProgress?: (label: string, f: number) => void): Promise<GameMap> => on.run(true, () => build(id, onProgress));
-export const storeEverywhere = (): void => { everywhere = true; };
+export const storeEverywhere = (): void => { everywhere = true; finished(); };
+export const finished = (): void => { madeMaps(); process.env.MAPS_FOLDER = BUILT; };
 
 interface Entry { fd: number; path: string; index: Record<string, [at: number, bytes: number]>; writing: boolean; at: number; id: MapId; key: string; }
 

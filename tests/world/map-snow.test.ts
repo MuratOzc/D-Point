@@ -5,7 +5,7 @@ import type { MapProp } from '../../src/world/types.ts';
 import type { VehicleId } from '../../src/core/types/ids.ts';
 import { getDef } from '../../src/content/index.ts';
 import { MatchSim } from '../../src/battle/match/index.ts';
-import { createMap } from '../../src/world/map.ts';
+import { createMap } from '../../src/world/make.ts';
 import { createMap as stored } from '../helpers/maps.ts';
 import { NONE, alongRoads, fairWays, goodStarts, hiddenStarts, mapOf, repeats, roadAt, type Pt } from '../helpers/survey.ts';
 import { ICE, THIN, TUNNEL, VIADUCT } from '../../src/world/maps/snow/layout.ts';

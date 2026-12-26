@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Vector3 } from 'three';
-import { createMap } from '../../src/world/map.ts';
+import { createMap } from '../../src/world/make.ts';
 import { fairWays, goodStarts, hiddenStarts, long, mapOf, repeats, type Pt } from '../helpers/survey.ts';
 import { Canal } from '../../src/world/maps/city/layout.ts';
 import { runBattle } from '../helpers/battle.ts';

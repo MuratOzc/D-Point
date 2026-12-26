@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { MapProp } from '../../src/world/types.ts';
-import { createMap } from '../../src/world/map.ts';
+import { createMap } from '../../src/world/make.ts';
 import { fairWays, goodStarts, hiddenStarts, mapOf, repeats, roadAt, type Pt } from '../helpers/survey.ts';
 import { TUNNEL, VIADUCT } from '../../src/world/maps/coast/layout.ts';
 import { isPlant } from '../../src/world/props/plants.ts';

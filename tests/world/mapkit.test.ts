@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Vector3 } from 'three';
 import { recipe } from '../../src/world/maps/sample.ts';
-import { buildMap, type GameMap } from '../../src/world/map.ts';
+import { buildMap } from '../../src/world/make.ts';
+import type { GameMap } from '../../src/world/map.ts';
 
 const NONE = new Set<number>();
 let made: Promise<GameMap> | null = null;
