@@ -6,7 +6,7 @@ export class Fields {
   readonly rowH: number;
   private readonly c: number;
   private readonly s: number;
-  private readonly seed: number;
+  readonly seed: number;
   constructor(angle: number, seed: number, rowH = 178) {
     this.angle = angle;
     this.rowH = rowH;

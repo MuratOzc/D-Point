@@ -23,6 +23,7 @@ import { anisotropyFor, soilFor, loadNoise, noiseTexture, placeholderSoil, soils
 import { WaterView, waterMaterial } from './water.ts';
 import { WideBake } from './wideBake.ts';
 import { WIDE } from '../../../world/design/wide.ts';
+import { FARM_SIDE } from '../../../world/terrain/farm.ts';
 
 const REACH: Record<Quality['tier'], readonly [low: number, high: number]> = { low: [1.5, 2.5], medium: [3.0, 3.6], high: [5.2, 5.2], ultra: [7, 7] };
 interface Dirty { i0: number; j0: number; i1: number; j1: number; }
@@ -97,6 +98,7 @@ export class TerrainView {
   private readonly road: THREE.DataTexture;
   private readonly splat: THREE.DataArrayTexture;
   private readonly wide: THREE.DataTexture;
+  private readonly farm: THREE.DataTexture;
   private readonly wideBake: WideBake | null;
   private readonly uniforms: Uniforms;
   private readonly reach: readonly [low: number, high: number];
@@ -149,6 +151,9 @@ export class TerrainView {
     };
     this.wide = byteTexture(map.wide.data.length ? map.wide.data : new Uint8Array([255, 255, 255, 0]), map.wide.data.length ? WIDE.n : 1, aniso);
     this.uniforms.tWide = { value: this.wide };
+    this.farm = new THREE.DataTexture(map.wide.farm.length ? map.wide.farm : new Float32Array(FARM_SIDE * FARM_SIDE * 4), FARM_SIDE, FARM_SIDE, THREE.RGBAFormat, THREE.FloatType);
+    this.farm.needsUpdate = true;
+    this.uniforms.tFarm = { value: this.farm };
     this.useBake = (q.levels.textures === 'low' || q.levels.textures === 'medium') && map.bores.length === 0;
     this.isLow = q.levels.textures === 'low';
     if (this.useBake) {
@@ -374,6 +379,6 @@ export class TerrainView {
     this.ledges.dispose();
     this.ice?.dispose();
     this.dropPlaceholder();
-    for (const t of [this.heights, this.far, this.norCore, this.norFar, this.road, this.splat, this.wide]) t.dispose();
+    for (const t of [this.heights, this.far, this.norCore, this.norFar, this.road, this.splat, this.wide, this.farm]) t.dispose();
   }
 }

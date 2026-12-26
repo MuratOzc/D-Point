@@ -1,4 +1,5 @@
 import { clamp, grid, len, spline, type Grid, type Pt } from '../terrain/grid.ts';
+import type { Farm } from '../terrain/farm.ts';
 import type { Terrain } from '../terrain/relief.ts';
 import type { Ground } from '../terrain/ground.ts';
 
@@ -32,11 +33,12 @@ export interface WideDesign {
   main: readonly Way[];
   lanes: readonly Way[];
   river: boolean;
+  farm?: Farm;
   use(x: number, z: number, y: number, slope: number, wood: number): number;
   houses?(put: (x: number, z: number, yaw: number, w: number, d: number, h: number, kind: number) => void, t: Terrain): void;
 }
-export interface Wide { data: Uint8Array; houses: Float32Array; }
-export const NO_WIDE: Wide = { data: new Uint8Array(0), houses: new Float32Array(0) };
+export interface Wide { data: Uint8Array; houses: Float32Array; farm: Float32Array; }
+export const NO_WIDE: Wide = { data: new Uint8Array(0), houses: new Float32Array(0), farm: new Float32Array(0) };
 
 const signed = (ways: readonly Way[], x: number, z: number) => {
   let d = 1e6, side = 1;
@@ -61,5 +63,5 @@ export function layWide(W: WideDesign | undefined, t: Terrain, ground: Ground, s
     const y = Math.min(t.height(x, z), t.height(x + w / 2, z), t.height(x - w / 2, z), t.height(x, z + w / 2), t.height(x, z - w / 2));
     if (Math.max(Math.abs(x), Math.abs(z)) > t.g.half + 20 && y > t.water + 1.5 && (!shore || shore(x, z) > 14) && (Math.max(Math.abs(x), Math.abs(z)) < t.g.half ? 0 : ground.woodFar(x, z, y, 0)) < 0.25) houses.push(x, y, z, yaw, w, d, h, kind);
   }, t);
-  return { data, houses: new Float32Array(houses) };
+  return { data, houses: new Float32Array(houses), farm: W.farm?.table ?? new Float32Array(0) };
 }

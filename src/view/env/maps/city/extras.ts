@@ -45,20 +45,28 @@ function quay(map: GameMap, canal: Canal) {
   return kits;
 }
 
-function block(kind: number, plain: boolean) {
-  const k = new Kit(), r = (i: number) => hash01(kind * 91 + 7, i), FRONT = [0xd8c39a, 0xc9a88a, 0xb9bba6, 0xd6cdb8, 0xb58f66, 0xa9b0ad], roofs = [M.tile, M.tileDark, M.slate];
+function mound(k: Kit, x: number, z: number, r: number, h: number, seed: number) {
+  const at = (i: number, q: number, y: number): P3 => { const a = (i % 7) * 0.8976 + seed, w = r * q * (0.75 + 0.45 * hash01(seed * 9 + (i % 7), q * 10)); return [x + Math.cos(a) * w * 1.35, y, z + Math.sin(a) * w]; };
+  for (let i = 0; i < 7; i++) { k.poly([at(i + 1, 1, -0.6), at(i, 1, -0.6), at(i, 0.45, h * 0.75), at(i + 1, 0.45, h * 0.75)], i % 3 ? M.worn(0xa39684) : M.brick); k.poly([at(i + 1, 0.45, h * 0.75), at(i, 0.45, h * 0.75), [x, h, z]], M.worn(0x9a8d7c)); }
+}
+function block(kind: number, plain: boolean, fallen: number) {
+  const k = new Kit(), r = (i: number) => hash01(kind * 91 + 7, i), FRONT = fallen ? [0x8f887b, 0x857c70, 0x979184, 0x7c766c, 0x8a8076, 0x858883] : [0xd8c39a, 0xc9a88a, 0xb9bba6, 0xd6cdb8, 0xb58f66, 0xa9b0ad], roofs = [M.tile, M.tileDark, M.slate];
   k.occ = (_x, y) => 1 - 0.35 * Math.exp(-Math.max(0, y) * 0.5);
   const house = (x: number, z: number, yaw: number, w: number, d: number, i: number) => {
-    const h = 11 + r(i) * 8, gone = r(i + 1) < 0.42, m = r(i + 2) < 0.3 ? M.brick : M.worn(FRONT[Math.floor(r(i + 3) * FRONT.length)]), floors = Math.floor(h / 3.3), n = Math.max(2, Math.floor(w / 2.6));
+    const h = (11 + r(i) * 8) * (1 - 0.45 * fallen * r(i + 6)), gone = r(i + 1) < 0.42 + 0.5 * fallen, m = r(i + 2) < (fallen ? 0.12 : 0.3) ? M.brick : M.worn(FRONT[Math.floor(r(i + 3) * FRONT.length)]), floors = Math.floor(h / 3.3), n = Math.max(2, Math.floor(w / 2.6));
     k.push(x, 0, z, yaw);
-    if (gone && plain) k.box(0, h * 0.35 - 1, 0, w, h * 0.7 + 2, d, m, { skip: 'y' });
+    const window = (q: number, y: number, side: number, shade: number) => { k.push(0, 0, 0, side > 0 ? 0 : Math.PI).poly([[q - 0.58, y, d / 2 + 0.04], [q + 0.58, y, d / 2 + 0.04], [q + 0.58, y + 1.7, d / 2 + 0.04], [q - 0.58, y + 1.7, d / 2 + 0.04]], fitting(shade), { uv: fitUv('windowBroken') }); k.pop(); };
+    if (gone && plain) {
+      k.box(0, h * 0.35 - 1, 0, w, h * 0.7 + 2, d, m, { skip: 'y' });
+      if (fallen) for (let f = 0; f * 3.3 + 3 < h * 0.7; f++) for (let j = 0; j < n; j++) window(-w / 2 + (w / n) * (j + 0.5), f * 3.3 + 0.9, 1, 0x3a3835);
+    }
     else if (gone) {
       const top = (q: number) => h * (0.62 + 0.3 * Math.sin(q * 0.5 + i) + 0.12 * Math.sin(q * 1.7 + i * 2)), ops = Array.from({ length: n * floors }, (_, j) => ({ x: (w / n) * ((j % n) + 0.5), y: Math.floor(j / n) * 3.3 + 0.9, w: 1.2, h: 1.7 })).filter((o) => o.y < 7);
       for (const [px, pz, py, l] of [[-w / 2, d / 2, 0, w], [w / 2, -d / 2, Math.PI, w]] as const) k.push(px, 0, pz, py).broken(l, 0.5, top, m, M.worn(0xb8a98f), M.brick, ops, 2.6, -2), k.pop();
       for (const s of [1, -1]) k.push((s * w) / 2, 0, (s * d) / 2, (s * Math.PI) / 2).broken(d, 0.5, (q) => h * (0.7 + 0.25 * Math.cos(q * 0.45 + i + s)), M.brick, M.worn(0xb8a98f), M.brick, [], 3, -2), k.pop();
     } else {
       k.box(0, h / 2 - 1, 0, w, h + 2, d, m, { skip: 'yY' });
-      for (let f = 0; f < floors; f++) for (const s of plain ? [1] : [1, -1]) for (let j = 0; j < n; j++) { const q = -w / 2 + (w / n) * (j + 0.5), y = f * 3.3 + 0.9; k.push(0, 0, 0, s > 0 ? 0 : Math.PI).poly([[q - 0.58, y, d / 2 + 0.04], [q + 0.58, y, d / 2 + 0.04], [q + 0.58, y + 1.7, d / 2 + 0.04], [q - 0.58, y + 1.7, d / 2 + 0.04]], fitting(r(i * 7 + f * 9 + j) < 0.5 ? 0x5a5a58 : 0xffffff), { uv: fitUv('windowBroken') }); k.pop(); }
+      for (let f = 0; f < floors; f++) for (const s of plain ? [1] : [1, -1]) for (let j = 0; j < n; j++) window(-w / 2 + (w / n) * (j + 0.5), f * 3.3 + 0.9, s, r(i * 7 + f * 9 + j) < 0.5 ? 0x5a5a58 : 0xffffff);
       gableRoof(k, roofs[Math.floor(r(i + 4) * 3)], { L: w / 2, R: d / 2, y0: h, y1: h + 4.4, lod: 1 });
       for (const s of [1, -1]) k.push((s * w) / 2, 0, 0, (s * Math.PI) / 2).poly([[-d / 2, h, 0], [d / 2, h, 0], [0, h + 4.4, 0]], M.brick), k.pop();
       chimney(k, w * 0.25, 0, h + 2, h + 5.6, M.brick, 1.1, 0.7, 1);
@@ -66,23 +74,23 @@ function block(kind: number, plain: boolean) {
     k.pop();
   };
   let i = 0;
-  for (const s of [1, -1]) { let x = -30; while (x < 27) { const w = Math.min(30 - x, 13 + r(i) * 8); if (r(i + 5) > 0.13) house(x + w / 2, s * 16, s > 0 ? 0 : Math.PI, w - 0.2, 12, i); x += w; i += 11; } house(s * 24, 0, (s * Math.PI) / 2, 19, 11, i); i += 11; }
+  for (const s of [1, -1]) { let x = -30; while (x < 27) { const w = Math.min(30 - x, 13 + r(i) * 8); if (r(i + 5) > 0.13 + 0.4 * fallen) house(x + w / 2, s * 16, s > 0 ? 0 : Math.PI, w - 0.2, 12, i); else if (fallen) mound(k, x + w / 2, s * (15 + 2 * r(i + 7)), w * 0.42, 1.6 + 2 * r(i + 8), i); x += w; i += 11; } if (r(i + 9) > 0.55 * fallen) house(s * 24, 0, (s * Math.PI) / 2, 19, 11, i); else mound(k, s * 24, 0, 7, 2.6, i); i += 11; }
   return k;
 }
 function skyline(map: GameMap, material: THREE.Material, canal: Canal, plain: boolean): Crowd | null {
-  const KINDS = 5, entries: { kind: number; matrix: THREE.Matrix4 }[] = [], e0 = map.groundHalf + 26;
+  const KINDS = 5, RUINS = 8, entries: { kind: number; matrix: THREE.Matrix4 }[] = [], e0 = map.groundHalf + 26;
   for (let z = -1500; z <= 1500; z += 62) for (let x = -1540; x <= 1540; x += 80) {
     const i = x * 3.7 + z * 1.3, px = x + (hash01(i, 1) - 0.5) * 16 + 14 * Math.sin(z / 160), pz = z + (hash01(i, 2) - 0.5) * 12 + 12 * Math.sin(x / 190), e = Math.max(Math.abs(px), Math.abs(pz));
-    const gap = 150 * smooth(0, 0.8, Math.sin(px / 83 + 1.1) * Math.cos(pz / 97 + 0.6) + 0.45 * Math.sin((px - pz) / 61)) + 110 * smooth(780, 960, Math.hypot(px, pz)) * (0.5 + 0.5 * Math.sin((px + pz) / 140));
-    if (e < e0 + 20 + gap || Math.hypot(px, pz) > 1180 + 330 * hash01(i, 3) || Math.abs(canal.off(px, pz)) < canal.half(pz) + 46 || MAIN.some((w) => Math.abs(w.off(px, pz)) < 34) || Math.abs(RAILS[0].off(px, pz)) < 36 || hash01(i, 4) < 0.16) continue;
+    if (e < e0 + 6 || Math.hypot(px, pz) > 1180 + 330 * hash01(i, 3) || Math.abs(canal.off(px, pz)) < canal.half(pz) + 46 || MAIN.some((w) => Math.abs(w.off(px, pz)) < 34) || Math.abs(RAILS[0].off(px, pz)) < 36 || hash01(i, 4) < 0.16) continue;
     let y = Infinity;
     for (const [u, v] of [[-26, -18], [26, -18], [-26, 18], [26, 18]] as const) y = Math.min(y, map.height(px + u, pz + v));
     if (y < map.waterLevel + 1) continue;
-    const kind = Math.floor(hash01(i, 5) * KINDS);
+    const hit = 1 - smooth(60, 400, e - e0 + 150 * Math.sin(px / 83 + 1.1) * Math.cos(pz / 97 + 0.6)), ruined = hash01(i, 8) < hit, kind = ruined ? KINDS + Math.floor(hash01(i, 5) * RUINS) : Math.floor(hash01(i, 5) * KINDS);
+    if (hash01(i, 9) < 0.36 * hit) continue;
     entries.push({ kind, matrix: new THREE.Matrix4().compose(new THREE.Vector3(px, y, pz), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.16 * Math.sin(x / 300 + z / 260) + (hash01(i, 6) < 0.5 ? Math.PI : 0)), new THREE.Vector3(1, 0.86 + 0.34 * hash01(i, 7), 1)) });
   }
   if (!entries.length) return null;
-  const shapes = Array.from({ length: KINDS }, (_, i) => block(i, plain).geometry());
+  const shapes = Array.from({ length: KINDS + RUINS }, (_, i) => block(i, plain, i < KINDS ? 0 : i % 2 ? 1 : 0.6).geometry());
   let verts = 0, indices = 0;
   for (const g of shapes) { verts += g.getAttribute('position').count; indices += g.index!.count; }
   const crowd = new Crowd(entries.length, verts, indices, material);

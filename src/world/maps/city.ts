@@ -21,14 +21,15 @@ export const recipe: MapRecipe = {
   design(plan) {
     const n = new Noise(plan.seed), L = new Layout(plan), { canal } = L, town = { it: null as Town | null };
     const river = riverOf(canal);
+    const relief = (x: number, z: number): number => {
+      const r = Math.hypot(x, z), d = Math.max(0, river(x, z)), flat = QUAY + 7.5 * smooth(40, 520, d) * (0.8 + 0.4 * n.n(x / 330, z / 330)), out = smooth(700, 5200, r);
+      const y = flat + out * (26 * smooth(100, 1500, d) + 90 * smooth(400, 3200, d) * (0.45 + n.fbm(x / 1700, z / 1700, 4)) + 340 * smooth(6500, 14000, r) * n.ridged(x / 5200, z / 5200, 4));
+      return canal.half(z) > 20 ? lerp(-3.2, y, smooth(-6, 26, river(x, z))) : y;
+    };
     return {
       rough: 0.35,
       erosion: { near: 6000, strength: 0.5 },
-      relief: (x, z) => {
-        const r = Math.hypot(x, z), d = Math.max(0, river(x, z)), flat = QUAY + 7.5 * smooth(40, 520, d) * (0.8 + 0.4 * n.n(x / 330, z / 330)), out = smooth(700, 5200, r);
-        const y = flat + out * (26 * smooth(100, 1500, d) + 90 * smooth(400, 3200, d) * (0.45 + n.fbm(x / 1700, z / 1700, 4)) + 340 * smooth(6500, 14000, r) * n.ridged(x / 5200, z / 5200, 4));
-        return canal.half(z) > 20 ? lerp(-3.2, y, smooth(-6, 26, river(x, z))) : y;
-      },
+      relief,
       far: (x, z, y) => {
         const k = (1 - smooth(220, 620, Math.abs(x))) * (1 - smooth(720, 1250, Math.abs(Math.abs(z) - STRIP.z)));
         return lerp(y, STRIP.y, k);
@@ -62,7 +63,7 @@ export const recipe: MapRecipe = {
         }
       },
       shore: river,
-      wide: wideOf(n, canal),
+      wide: wideOf(n, canal, plan.seed, relief),
       build: (s) => { town.it = new Town(s, L); town.it.build(); },
       cover: (c) => cover(c, L, n),
       woodFar: (x, z, y) => {

@@ -1,21 +1,26 @@
-import { Fields } from '../../terrain/fields.ts';
+import type { Fields } from '../../terrain/fields.ts';
+import { HEDGED, TRACKED, type Farm } from '../../terrain/farm.ts';
 import { clamp, len, lerp, smooth } from '../../terrain/grid.ts';
-import { CROPS, type Cover, type FarCover } from '../../terrain/ground.ts';
+import { CROPS, FALLOW, type Cover, type FarCover } from '../../terrain/ground.ts';
 import { Noise } from '../../terrain/noise.ts';
 import { PAVEMENT, ROAD_KERB, type Plan } from '../../design/plan.ts';
 import type { Terrain } from '../../terrain/relief.ts';
 import { DUG, GARDEN, GREEN, ORCHARD, SHELLED, SQUARE, VINES, YARD } from './land.ts';
 import type { Layout } from './layout.ts';
 
+const rowed = (id: number, turned: boolean) => { const step = id > 0.85 ? -1 : 1; let b = Math.floor(id * 255); while ((((b / 255) * 7.31) % 1 > 0.5) !== turned) b += step; return (b + 0.5) / 255; };
+
 export class Growth {
   readonly fields: Fields;
+  readonly farm: Farm;
   private readonly L: Layout;
   private readonly plan: Plan;
   private readonly noise: Noise;
-  constructor(plan: Plan, L: Layout) {
+  constructor(plan: Plan, L: Layout, farm: Farm) {
     this.L = L;
     this.plan = plan;
-    this.fields = new Fields(plan.fieldAngle, plan.seed);
+    this.fields = farm.fields;
+    this.farm = farm;
     this.noise = new Noise(plan.seed * 53 + 29);
   }
   wood(x: number, z: number, t: Terrain) {
@@ -34,18 +39,21 @@ export class Growth {
     const wild = no.fbm(x / 900 + 5, z / 900, 3) + 0.46 * smooth(1900, 3600, ax) + 0.34 * smooth(6400, 7600, az) - 0.2;
     const e = Math.max(ax, az), near = e < 2010 ? 0 : smooth(2010, 2090, e) * (1 - smooth(5200, 6600, e)), rim = smooth(1620, 2100, ax) * (1 - smooth(1990, 2500, ax + 520 * no.n(x / 640 + 3, z / 640)));
     const strewn = near > 0 && slope < 0.8 ? near * smooth(0.3, 0.46, no.fbm(x / 420 + 5, z / 420, 3) + 0.8 * rim) * (1 - smooth(0.42, 0.62, no.n(x / 95 + 60, z / 95 + 7))) * smooth(45, 80, this.L.river.dist(x, z)) * (ax < 480 && Math.abs(az - 5200) < 1500 ? Math.max(smooth(270, 330, ax), smooth(1250, 1400, Math.abs(az - 5200))) : 1) : 0;
-    if (wild <= 0.04 || slope >= 1.2) return strewn;
+    const copse = e > 2300 && e < 5600 && slope < 0.3 && this.L.river.dist(x, z) > 60 && (ax > 480 || Math.abs(az - 5200) > 1500) ? this.farm.at(x, z) : null, stand = Math.max(strewn, copse?.copse ? 0.9 * smooth(2, 9, copse.edge) : 0);
+    if (wild <= 0.04 || slope >= 1.2) return stand;
     let f = smooth(0.04, 0.26, wild) * (1 - smooth(640, 900, h + 130 * no.n(x / 260, z / 260))) * (1 - smooth(0.8, 1.2, slope));
     if (f > 0 && ax < 480 && Math.abs(az - 5200) < 1500) f *= Math.max(smooth(270, 330, ax), smooth(1250, 1400, Math.abs(az - 5200)));
-    return Math.max(strewn, f > 0 ? f * smooth(45, 80, this.L.river.dist(x, z)) : 0);
+    return Math.max(stand, f > 0 ? f * smooth(45, 80, this.L.river.dist(x, z)) : 0);
   }
   hedgerows(put: (x: number, z: number, kind: number, scale: number) => void) {
-    const F = this.fields, H = (a: number, b: number, k: number) => F.hash(a, b, k);
-    const row = (u: number, v: number, a: number, b: number) => { const p = F.toWorld(u, v), r = H(a, b, 23); if (Math.max(Math.abs(p.x), Math.abs(p.z)) < 5400 && Math.abs(p.x) < 3300 && (Math.abs(p.x) > 260 || Math.abs(Math.abs(p.z) - 5200) > 1200) && this.L.river.dist(p.x, p.z) > 40) put(p.x, p.z, r < 0.7 ? 2 : r < 0.82 ? 3 : 0, 0.65 + 0.5 * H(a, b, 24)); };
-    for (let j = -34; j < 34; j++) {
-      for (let u = -5400; u < 5400; u += 26) if (H(j, Math.floor(u / 240), 7) < 0.46 && H(j, u, 21) < 0.5) row(u + 12 * H(j, u, 22), j * F.rowH, j, u);
-      for (let col = -34; col < 34; col++) if (H(j, col, 9) < 0.46) for (let k = 0; k < 7; k++) if (H(j * 40 + k, col, 21) < 0.5) row(col * F.colW(j) - F.colOff(j), (j + (k + 0.5) / 7) * F.rowH, j * 40 + k, col);
-    }
+    const H = (a: number, b: number, k: number) => this.fields.hash(a, b, k), stand = (p: { x: number; z: number }, a: number, b: number) => {
+      const r = H(a, b, 23);
+      if (Math.max(Math.abs(p.x), Math.abs(p.z)) < 5400 && Math.abs(p.x) < 3300 && (Math.abs(p.x) > 260 || Math.abs(Math.abs(p.z) - 5200) > 1200) && this.L.river.dist(p.x, p.z) > 40) put(p.x, p.z, r < 0.7 ? 2 : r < 0.82 ? 3 : 0, 0.65 + 0.5 * H(a, b, 24));
+    };
+    this.farm.parcels(5600, ({ row, col, u, v, w, h, point }) => {
+      for (let d = 13; d < w; d += 26) if (H(row, 3, 17) >= TRACKED && H(row, Math.floor((u + d) / 240), 7) < HEDGED && H(row, col * 40 + d, 21) < 0.5) stand(point(u + d + 12 * H(row, d, 22), v), row, col * 40 + d);
+      if (H(row, col, 9) < HEDGED) for (let d = 13; d < h; d += 26) if (H(row * 40 + d, col, 21) < 0.5) stand(point(u, v + d), row * 40 + d, col);
+    });
   }
   farmed(x: number, z: number, slope: number, wood: number) {
     const az = Math.abs(z), ax = Math.abs(x);
@@ -62,11 +70,15 @@ export class Growth {
   cover(c: Cover) {
     const { x, z, n1, n3 } = c, L = this.L, farm = this.tilled(x, z, c.slope, c.wood);
     if (farm > 0) {
-      const f = this.fields.at(x, z), k = smooth(0.35, 0.6, farm + 0.12 * n3) * smooth(1.2, 3.5, f.edge);
-      c.tint = f.kind === 2 || f.kind === 3 ? f.id : lerp(c.tint, f.id, farm);
+      const f = this.farm.at(x, z), k = smooth(0.35, 0.6, farm + 0.12 * n3) * smooth(1.2, 3.5, f.edge);
+      c.tint = f.kind === 2 || f.kind === 3 ? rowed(f.id, f.turned) : lerp(c.tint, f.id, farm);
       if (f.kind === 1) c.dry = lerp(c.dry, 0.95, k);
       else if (f.kind === 0) c.dry = lerp(c.dry, 0.1, k * 0.8);
-      else if (f.kind === 2) c.plough = k;
+      else if (f.kind === 2) {
+        const old = this.fields.at(x, z), before = old.kind === 2 ? smooth(0.35, 0.6, this.farmed(x, z, c.slope, c.wood) + 0.12 * n3) * smooth(1.2, 3.5, old.edge) : 0;
+        if (before > 0.47) c.plough = before;
+        else { c.plough = k; c.kind = FALLOW; }
+      }
       else if (f.kind === 3) {
         c.crop = k;
         c.kind = CROPS.indexOf(f.id < 0.3 ? 'wheat' : f.id < 0.48 ? 'stubble' : f.id < 0.62 ? 'barley' : f.id < 0.76 ? 'beet' : f.id < 0.9 ? 'maize' : 'sunflower');
@@ -97,7 +109,7 @@ export class Growth {
     if (tag !== SHELLED) c.crop = c.plough = 0;
     if (tag === SQUARE) { c.pave = 1; c.gravel = c.dirt = 0; }
     else if (tag === YARD) { c.dirt = Math.max(c.dirt, 0.72 + 0.3 * n3); c.gravel = clamp(0.35 + 0.6 * n1, 0, 0.8); }
-    else if (tag === GARDEN) { c.gravel = 0; c.plough = smooth(-0.15, 0.25, n3) * 0.9; c.dirt = 0.25; c.dry = 0.1; }
+    else if (tag === GARDEN) { c.kind = c.gravel = 0; c.plough = smooth(-0.15, 0.25, n3) * 0.9; c.dirt = 0.25; c.dry = 0.1; }
     else if (tag === GREEN) { c.gravel = c.dirt = 0; c.dry = 0.12; }
     else if (tag === SHELLED) { c.dirt = 0.9; c.mud = Math.max(c.mud, smooth(0, 0.5, n3) * 0.4); c.crop *= 0.2; }
     else if (tag === ORCHARD) { c.dry = 0.2 + 0.2 * n1; c.litter = Math.max(0, 0.2 * n3); }
@@ -105,6 +117,6 @@ export class Growth {
   }
   coverFar(c: FarCover) {
     const flat = 1 - smooth(0.1, 0.2, c.slope);
-    if (flat > 0) c.tint = clamp(lerp(0.5, this.fields.at(c.x, c.z).id, flat), 0, 1);
+    if (flat > 0) c.tint = clamp(lerp(0.5, this.farm.at(c.x, c.z).id, flat), 0, 1);
   }
 }

@@ -66,7 +66,8 @@ float tint = mix( sf.g, s2.r, inside ), wood = mix( sf.r, s2.b, inside ), damp =
 ivec2 pc = ivec2( clamp( ( M + CORE_HALF ) / SPLAT_CELL + 0.5, vec2( 0.0 ), vec2( SPLAT_N - 1.0 ) ) );
 float plot = texelFetch( tSplat, ivec3( pc, 2 ), 0 ).r;
 float dry = clamp( mix( sf.b, s0.r, inside ) + ( q1.g - 0.5 ) * 0.55 + ( q0.r - 0.5 ) * 0.35, 0.0, 1.0 );
-float pale = 0.0;
+float pale = 0.0, turned = -1.0;
+vec4 way = vec4( uField.xy, 0.0, 0.0 );
 ${WIDE_READ}`;
 
 const STONES_AND_WOODS = /* glsl */ `

@@ -5,7 +5,7 @@ import type { Terrain } from './relief.ts';
 
 export const SPLAT_LAYERS = 5;
 export const CROPS = ['none', 'wheat', 'stubble', 'beet', 'maize', 'sunflower', 'barley', 'lavender', 'reeds'] as const;
-export const CROP_STEP = 28;
+export const CROP_STEP = 28, FALLOW = CROPS.length;
 export const WOOD_CELL = 8;
 const BLADES = 2.4;
 export interface Splat { n: number; cell: number; data: Uint8Array; }
@@ -88,7 +88,7 @@ export class Ground {
         put(2 * N2 + o, c.tint); put(2 * N2 + o + 1, c.wet + 0.25 * c.n2); put(2 * N2 + o + 2, c.wood);
         put(2 * N2 + o + 3, c.h < T.water + 0.4 || (c.cls > 0 && c.edge < 0) ? 0 : c.grass >= 0 ? c.grass : 1 - bare * 1.25);
         put(4 * N2 + o, c.sand); put(4 * N2 + o + 1, c.pave); put(4 * N2 + o + 2, c.ice);
-        d[4 * N2 + o + 3] = c.crop > 0 ? c.kind * CROP_STEP : 0;
+        d[4 * N2 + o + 3] = c.crop > 0 || (c.plough > 0 && c.kind === FALLOW) ? c.kind * CROP_STEP : 0;
       }
     }
     this.buildFar();

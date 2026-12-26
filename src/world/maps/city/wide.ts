@@ -1,3 +1,5 @@
+import { Farm, leanOf } from '../../terrain/farm.ts';
+import { Fields } from '../../terrain/fields.ts';
 import { hash2, type Noise } from '../../terrain/noise.ts';
 import { clamp, smooth } from '../../terrain/grid.ts';
 import { Way, type WideDesign } from '../../design/wide.ts';
@@ -10,10 +12,12 @@ export const MAIN: readonly Way[] = [
 export const RAILS: readonly Way[] = [new Way('z', [[-8300, 1500], [-4200, 900], [-2200, 640], [-1200, 505], [-444, 467], [0, 440], [448, 467], [1200, 520], [2400, 690], [4300, 1020], [8300, 1700]])];
 export const suburb = (x: number, z: number): number => 1 - smooth(1500, 3300, Math.hypot(x, z));
 
-export function wideOf(n: Noise, canal: Canal): WideDesign {
+export function wideOf(n: Noise, canal: Canal, seed: number, height: (x: number, z: number) => number): WideDesign {
   const clear = (x: number, z: number) => clamp(smooth(150, 230, Math.abs(x)) + smooth(760, 860, Math.abs(Math.abs(z) - STRIP.z)), 0, 1);
+  const lead = (reach: number, off: (x: number, z: number) => number) => ({ reach, off });
+  const farm = new Farm(new Fields(0, seed), 0, leanOf([lead(700, (x, z) => canal.off(x, z)), ...[...MAIN, ...RAILS].map((w) => lead(520, (x, z) => w.off(x, z)))], height, (x, z) => 1.4 * n.n(x / 2300 + 8, z / 2300)));
   return {
-    main: MAIN, lanes: RAILS, river: true,
+    main: MAIN, lanes: RAILS, river: true, farm,
     use: (x, z, y, slope, wood) => smooth(1500, 1900, Math.hypot(x, z) + 300 * n.n(x / 400, z / 400)) * (1 - smooth(0.1, 0.2, slope)) * (1 - smooth(0.05, 0.3, wood)) * (1 - smooth(160, 260, y)) * smooth(-0.45, -0.2, n.fbm(x / 1400 + 5, z / 1400, 3)) * smooth(60, 90, Math.abs(canal.off(x, z))) * clear(x, z),
     houses(put) {
       for (let j = -96; j <= 96; j++) for (let i = -88; i <= 88; i++) {

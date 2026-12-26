@@ -55,9 +55,15 @@ export const look: MapLook = {
   },
   glsl: {
     pars: 'uniform vec4 uYard;',
-    before: /* glsl */ `if ( beyond > 0.0 ) {
+    before: /* glsl */ `if ( rimward > 1740.0 ) {
+  vec4 d0 = texture2D( tNoise, P / 4100.0 + 0.37 ), d1 = texture2D( tNoise, PR / 1500.0 + 0.11 );
+  float bare = smoothstep( 0.0, 0.07, d0.r * 0.55 + d1.b * 0.45 + ( q1.r - 0.5 ) * 0.05 - 0.59 - 0.05 * smoothstep( 3000.0, 6500.0, rimward ) ) * smoothstep( 1740.0, 1980.0, rimward + ( q2.r - 0.5 ) * 260.0 );
+  if ( beyond > 0.0 ) {
   float crust = smoothstep( 0.54, 0.76, texture2D( tNoise, P / 2600.0 + 0.7 ).g * 0.62 + q2.b * 0.26 + ( q0.r + q1.g ) * 0.06 );
   s4.r = min( 1.0, s4.r + smoothstep( 0.08, 0.6, sf.g ) * ( 1.0 - 0.75 * crust ) * beyond );
+  }
+  s4.r *= 1.0 - bare;
+  dry = mix( dry, 0.35 + 0.5 * q1.g, bare * 0.8 );
 }`,
     after: AFTER,
   },

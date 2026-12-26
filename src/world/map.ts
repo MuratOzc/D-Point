@@ -5,7 +5,7 @@ import type { Crater } from '../core/types/state.ts';
 import type { SurfaceKind } from '../core/types/events.ts';
 import { mapInfo } from './maps/list.ts';
 import { FAR, bilinear, bspline, clamp, grid, type Grid, type MapSize, type Pt } from './terrain/grid.ts';
-import { CROP_STEP, WOOD_CELL, type Splat } from './terrain/ground.ts';
+import { CROP_STEP, FALLOW, WOOD_CELL, type Splat } from './terrain/ground.ts';
 import type { IceSheet } from './terrain/ice.ts';
 import { KINDS } from './props/kinds.ts';
 import type { Ledges, Ledge } from './terrain/ledges.ts';
@@ -346,7 +346,7 @@ export class World implements BattleMap, TerrainSource {
 function soilOf({ n, data: d }: Splat) {
   const out = new Uint8Array(n * n), L = n * n * 4;
   for (let o = 0, q = 0; o < out.length; o++, q += 4) {
-    const here = d[4 * L + q + 2] > 120 ? 4 : d[L + q + 3] > 120 ? 3 : d[4 * L + q + 1] > 120 ? 2 : d[q + 3] > 150 || d[4 * L + q] > 120 ? 1 : d[L + q] > 130 ? 2 : d[q + 1] > 120 || d[L + q + 1] > 120 || d[q + 2] > 190 ? 0 : BASE;
+    const here = d[4 * L + q + 2] > 120 ? 4 : d[L + q + 3] > 120 ? 3 : d[4 * L + q + 1] > 120 ? 2 : d[q + 3] > 150 || d[4 * L + q] > 120 ? 1 : d[L + q] > 130 ? 2 : d[q + 1] > 120 || (d[L + q + 1] > 120 && d[4 * L + q + 3] !== FALLOW * CROP_STEP) || d[q + 2] > 190 ? 0 : BASE;
     out[o] = here | (d[3 * L + q + 3] > 120 ? FAR_ROCK : 0);
   }
   return out;

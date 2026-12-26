@@ -6,7 +6,7 @@ import { Growth } from './valley/cover.ts';
 import { Dresser } from './valley/dress.ts';
 import { Land } from './valley/land.ts';
 import { Layout } from './valley/layout.ts';
-import { wideOf } from './valley/wide.ts';
+import { farmOf, wideOf } from './valley/wide.ts';
 
 const LIVED: Habits = { street: { flowerbox: 0.12, bicycle: 0.06, dustbin: 0.03, churns: 0.03, cafe: 0.06, newsstand: 0.04 }, yard: { churns: 0.04, ladder: 0.04, dustbin: 0.04, bicycle: 0.04, flowerbox: 0.04 }, open: { laundry: 0.3, doghouse: 0.18, handpump: 0.18 } };
 
@@ -16,7 +16,7 @@ export const recipe: MapRecipe = {
   size: LARGE,
   water: 0,
   design(plan) {
-    const L = new Layout(plan), land = new Land(plan, L), growth = new Growth(plan, L);
+    const L = new Layout(plan), land = new Land(plan, L), growth = new Growth(plan, L, farmOf(plan, L, land));
     let dresser: Dresser;
     return {
       relief: (x, z) => land.relief(x, z),
