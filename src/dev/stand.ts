@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { WebGLRenderer } from 'three';
 import { App } from '../menu/App.tsx';
 import { Game } from '../play/Game.ts';
+import { store } from '../play/store.ts';
 import { gpu } from '../view/xray/gpu.ts';
 import type { GameMap } from '../world/map.ts';
 import { Debug } from './debug/index.ts';
@@ -47,6 +48,8 @@ function open(): void {
   page.standRenderer = game.picture.renderer;
   inner.style.display = 'contents';
   box.replaceChildren(inner);
+  // The menu would build its hangar behind the first order and leave it in the memory that is measured.
+  store.set({ screen: 'loading' });
   root.render(createElement(App, { game }));
   page.debug = new Debug(game);
   page.stand = {

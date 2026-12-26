@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { git, root } from './code.mjs';
 import { differ, sheet } from './images.mjs';
 import { joined, ms, rank } from './numbers.mjs';
-import { Stage } from './stage.mjs';
+import { Stage, real } from './stage.mjs';
 import { tally } from './tally.mjs';
 
 const ground = (id) => (q) => [`map ${id} veh=tiger1 q=${q}`, 'cam me dist=30 dir=160 up=9'];
@@ -23,6 +23,9 @@ const SCENES = {
 };
 const PLACES = [...['low', 'high'].flatMap((q) => Object.entries(SCENES).map(([k, f]) => ({ name: `${k}-${q}`, group: q, hud: k === 'xray' ? 'on' : 'off', orders: f(q) }))), { name: 'hangar', group: 'high', hud: 'on', menu: true, orders: ['page vehicles'] }];
 
+/** The game keeps files nobody uses for 30 s more; the memory of a place must not hold those of the place before. */
+function tidy() { const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms === 30000 ? 0 : ms, ...a); }
+
 /** The game's files as they were at a commit, in a folder of their own; of public/ only what is different now. */
 function checkout(commit) {
   const dir = mkdtempSync(join(tmpdir(), 'dpoint-old-')), env = { ...process.env, GIT_INDEX_FILE: join(dir, 'index') }, run = (args, input) => { const r = spawnSync('git', ['-C', root, ...args], { env, input, encoding: 'utf8', windowsHide: true, maxBuffer: 1e9 }); if (r.status) throw new Error(`git ${args[0]}: ${r.stderr.trim()}`); return r.stdout; };
@@ -35,14 +38,14 @@ function checkout(commit) {
 export class Compare {
   constructor(owner) { this.owner = owner; }
   async open(than) {
-    const folder = existsSync(than) && statSync(than).isDirectory(), commit = folder ? than : git('rev-parse', '--verify', '--quiet', `${than}^{commit}`);
+    const folder = existsSync(than) && statSync(than).isDirectory(), commit = folder ? than : than ? git('rev-parse', '--verify', '--quiet', `${than}^{commit}`) : git('merge-base', 'HEAD', 'origin/master');
     if (!commit) throw new Error(`"${than}" is no commit and no folder`);
     if (this.stage && this.commit === commit) { this.stage.say = this.owner.say; return; }
     await this.close();
     this.commit = commit;
     this.dir = folder ? null : checkout(commit);
     const { owner } = this;
-    this.stage = new Stage(owner.say, { port: owner.port + 2, against: folder ? than : this.dir, browser: owner.browser, early: tally, quiet: true });
+    this.stage = new Stage(owner.say, { port: owner.port + 2, against: folder ? than : this.dir, browser: owner.browser, early: [tally, tidy], quiet: true });
     await this.stage.open(owner.size);
   }
   async place(p) {
@@ -56,7 +59,7 @@ export class Compare {
     }
     const made = [];
     for (const s of stage.sides) {
-      const { bytes, blank } = await stage.take(s, p.hud, { type: 'jpeg', quality: 92 });
+      const { bytes, blank } = await stage.take(s, p.hud);
       if (blank) throw new Error(`${p.name}, ${s.name}: ${blank}`);
       made.push(bytes);
     }
@@ -75,8 +78,8 @@ export class Compare {
     const known = [...new Set(PLACES.flatMap((p) => [p.name, p.name.split('-')[0], p.group]))], odd = names.find((n) => !known.includes(n));
     if (odd) throw new Error(`no place "${odd}", only ${known.join(' ')}`);
     const list = PLACES.filter((p) => !names.length || names.some((n) => n === p.name || n === p.group || p.name.startsWith(`${n}-`)));
-    await this.open(o.against ?? 'origin/master');
-    const pair = ([now, old], f = ms) => `${f(old)} > ${f(now)}`, whole = (x) => x.toFixed(0), done = [], lines = [`old > new; old is ${o.against ?? 'origin/master'}, new is code ${this.owner.code}`];
+    await this.open(o.against ? real(o.against) : '');
+    const pair = ([now, old], f = ms) => `${f(old)} > ${f(now)}`, whole = (x) => x.toFixed(0), done = [], lines = [`old > new; old is ${o.against ?? `origin/master where this branch left it, ${this.commit.slice(0, 7)}`}, new is code ${this.owner.code}`];
     for (const p of list) {
       const r = await this.place(p), told = `${r.name.padEnd(15)} ${(r.share * 100).toFixed(2).padStart(6)} % changed  light ${pair(r.light, (x) => x.toFixed(1))}${r.gpu ? `  graphics card ${pair(r.gpu)} ms  processor ${pair(r.cpu)} ms` : ''}  card ${pair(r.mb.map((x) => x[0]), whole)} MB  script ${pair(r.mb.map((x) => x[1]), whole)} MB`;
       lines.push(told);
