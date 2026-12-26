@@ -26,12 +26,13 @@ export type Tear = 'block' | 'crack' | 'splinter' | 'none';
 export interface WallLook { out: Surf; core: Surf; inside: Surf; tear: Tear; tooth: readonly [number, number]; trim: Surf; }
 const plastered = (l: Layer, core: Layer): WallLook => ({ out: surf(l, { slot: 'wall', core }), core: surf(core, { tri: true, k: 0.72 }), inside: surf('wallpaper', { slot: 'room', core }), tear: 'block', tooth: [0.3, 0.13], trim: surf('trim', { slot: 'trim' }) });
 const bare = (l: Layer, core: Layer, tooth: readonly [number, number]): WallLook => ({ out: surf(l, { slot: 'wall' }), core: surf(core, { tri: true, k: 0.72 }), inside: surf('inside', { slot: 'room', core }), tear: 'block', tooth, trim: surf('trim', { slot: 'trim' }) });
+const clay = (l: Layer): WallLook => ({ ...plastered(l, 'mudbrick'), inside: surf(l, { slot: 'wall', core: 'mudbrick', k: 0.9 }) });
 export const WALL_LOOK: Record<WallId, WallLook> = {
   plaster: plastered('plaster', 'stone'), plaster_worn: plastered('plaster_worn', 'brick'), plaster_moss: plastered('plaster_moss', 'stone'), stucco: plastered('stucco', 'brick_dark'),
   limewash: { ...plastered('stucco', 'stone'), out: { ...surf('stucco', { slot: 'wall', core: 'stone' }), c: [1.57, 1.78, 2.3] } },
   stone: bare('stone', 'stone', [0.24, 0.16]), ashlar: bare('ashlar', 'stone', [0.4, 0.2]), fieldstone: bare('fieldstone', 'stone', [0.3, 0.17]), brick: bare('brick', 'brick_dark', [0.24, 0.13]), brick_dark: bare('brick_dark', 'brick_dark', [0.24, 0.13]),
-  mud: plastered('stucco', 'mudbrick'), mud_worn: plastered('plaster_worn', 'mudbrick'),
-  adobe: { ...plastered('adobe', 'mudbrick'), tear: 'crack', tooth: [0.4, 0.13] },
+  mud: clay('stucco'), mud_worn: clay('plaster_worn'),
+  adobe: { ...clay('adobe'), tear: 'crack', tooth: [0.4, 0.13] },
   planks: { out: surf('boards', { slot: 'wall' }), core: surf('timber', { tri: true, k: 1.6 }), inside: surf('boards', { k: 0.8 }), tear: 'splinter', tooth: [0.2, 0.24], trim: surf('timber', { k: 1.2 }) },
   log: { out: surf('timber', { slot: 'wall', k: 1.3 }), core: surf('timber', { tri: true, k: 1.8 }), inside: surf('timber', { k: 1.1 }), tear: 'splinter', tooth: [0.25, 0.2], trim: surf('timber') },
   halftimber: { ...plastered('plaster', 'brick_dark'), trim: surf('timber', { k: 0.9 }) },
