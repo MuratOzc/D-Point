@@ -7,16 +7,14 @@ import { Unpacker } from '../../src/world/made/sheets.ts';
 import { BUILT, madeMaps } from '../../tools/made-maps.ts';
 import { SRC, mapFiles } from '../../tools/map-files.ts';
 import { openMap } from '../../server/maps.ts';
-import { differences } from '../helpers/differences.ts';
-import { proveFile } from '../helpers/made.ts';
+import { proveFile, sameButRounded } from '../helpers/made.ts';
 import { makeMap } from '../helpers/map-store.ts';
 import { finished } from '../helpers/maps.ts';
 
 proveFile('snow', 1900);
-for (const id of ['city', 'coast', 'desert', 'valley'] as const) test(`${id}: another making puts the same things in the same places as the file`, async () => {
+for (const id of ['city', 'coast', 'desert', 'valley'] as const) test(`${id}: another making gives the map in the file, apart from rounded heights`, async () => {
   finished();
-  const made = await makeMap(id), read = await openMap(id);
-  for (const k of ['roadMap', 'splat', 'scenery', 'props', 'buildings', 'decks', 'ledges', 'roads', 'spawns', 'zones'] as const) assert.deepEqual(differences(made[k], read[k]).found, [], k);
+  sameButRounded(await makeMap(id), await openMap(id));
 });
 test('a file arrives in any pieces, and a short or foreign one is refused', () => {
   const file = readFileSync(join(BUILT, madeMaps().city!)), rng = new Rng(9), u = new Unpacker();

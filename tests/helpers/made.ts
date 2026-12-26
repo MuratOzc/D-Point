@@ -14,6 +14,13 @@ import { finished } from './maps.ts';
 
 const off = (a: Float32Array, b: Float32Array) => a.reduce((most, v, i) => Math.max(most, Math.abs(v - b[i])), 0);
 
+const PLACED = ['roadMap', 'splat', 'scenery', 'props', 'buildings', 'decks', 'ledges', 'roads', 'spawns', 'zones'] as const;
+export function sameButRounded(made: GameMap, read: GameMap): void {
+  assert.ok(off(made.core.data, read.core.data) <= 0.5 / STEPS.core + 1e-9);
+  assert.ok(off(made.coarse.data, read.coarse.data) <= 0.5 / STEPS.coarse + 1e-9);
+  for (const k of PLACED) assert.deepEqual(differences(made[k], read[k]).found, [], k);
+}
+
 export function proveFile(id: MapId, reach: number): void {
   describe(id, () => {
     let raw: World, computed: World, read: GameMap;
@@ -31,11 +38,7 @@ export function proveFile(id: MapId, reach: number): void {
       assert.ok(numbers > 3e7, `${numbers} numbers compared`);
       assert.equal(madeMaps()[id], `${id}-${read.print}.bin`);
     });
-    test('only the heights are rounded, by half a step at most', () => {
-      assert.ok(off(raw.core.data, read.core.data) <= 0.5 / STEPS.core + 1e-9);
-      assert.ok(off(raw.coarse.data, read.coarse.data) <= 0.5 / STEPS.coarse + 1e-9);
-      for (const k of ['roadMap', 'splat', 'scenery', 'props', 'buildings', 'decks', 'ledges', 'roads', 'spawns', 'zones'] as const) assert.deepEqual(differences(raw[k], read[k]).found, [], k);
-    });
+    test('only the heights are rounded, by half a step at most', () => sameButRounded(raw, read));
     test('the rounding changes no surface, no way and no line of sight', () => {
       const rng = new Rng(3), at = () => rng.range(-reach, reach), none = new Set<number>(), a = new Vector3(), b = new Vector3(), dir = new Vector3();
       let sight = 0, ground = 0, ways = 0, far = 0;
