@@ -7,7 +7,7 @@ import { flatDist, headingTo, type Ctx } from './context.ts';
 import { look, type View } from './dogfight.ts';
 import type { Senses, Contact } from './senses.ts';
 import { planRun, type Run } from './strike.ts';
-import { mark, friendNear, type AirArms } from './arms.ts';
+import { friendNear, type AirArms } from './arms.ts';
 import type { Sway } from './sway.ts';
 import { flakAt, armsAt } from './prey.ts';
 
@@ -71,6 +71,7 @@ export class Raid {
         if (!high && !fits && now - run.from < 70) return this.leave(to, 2400);
         this.running = true;
         this.runAt = now;
+        this.arms.mark.copy(to);
       } else {
         this.frame.toward(c, x, Math.max(to.y + run.height + (run.low ? 0 : 50), run.floor), z);
         this.frame.hold(c, Math.max(def.cornerMs * 1.1, def.stallMs * 2));
@@ -92,7 +93,7 @@ export class Raid {
     shot.copy(line).add(this.lay).normalize();
     dir.copy(shot);
     this.sway.bias(dir);
-    this.frame.sight(c, gun ? to : mark, dir);
+    this.frame.sight(c, gun ? to : this.arms.mark, dir);
     if (gun && k.seen && slant < run.open * lerp(1.5, 1, craft) && this.frame.ahead.angleTo(dir) < Math.max(0.006, 2.2 / slant) && !friendNear(c, to, 20)) this.arms.squeeze(c, lerp(0.7, 2, craft), 0.3);
     return null;
   }
@@ -127,7 +128,7 @@ export class Raid {
   private layStore(c: Ctx<AirDef>, run: Run, k: Contact) {
     if (c.now < this.layAt) return;
     this.layAt = c.now + 0.05;
-    const { me } = c, w = run.def, rocket = run.kind === 'rockets', at = this.arms.fall(c, run.index);
+    const { me } = c, { mark } = this.arms, w = run.def, rocket = run.kind === 'rockets', at = this.arms.fall(c, run.index);
     if (!at) return;
     const flat = Math.hypot(me.vel.x, me.vel.z), slant = to.distanceTo(me.pos), eta = rocket ? slant / (this.frame.speed + 280) : flatDist(at, me.pos) / Math.max(30, flat);
     mark.copy(to).addScaledVector(k.vel, eta * run.lead);
@@ -141,7 +142,7 @@ export class Raid {
     this.arms.storeAt = c.now + Math.max(0.35, w.reloadS + 0.05);
   }
   private level(c: Ctx<AirDef>, run: Run, k: Contact, height: number) {
-    const { me } = c, at = this.arms.fall(c, run.index), flat = Math.max(30, Math.hypot(me.vel.x, me.vel.z)), ux = me.vel.x / flat, uz = me.vel.z / flat;
+    const { me } = c, { mark } = this.arms, at = this.arms.fall(c, run.index), flat = Math.max(30, Math.hypot(me.vel.x, me.vel.z)), ux = me.vel.x / flat, uz = me.vel.z / flat;
     mark.copy(to).addScaledVector(k.vel, at ? (flatDist(at, me.pos) / flat) * run.lead : 0);
     const h = headingTo(me.pos, mark), el = clamp((Math.max(to.y + height, floorAt(c, me.pos.x + me.vel.x * 2, me.pos.z + me.vel.z * 2) + height * 0.7) - me.pos.y) / 450, -0.35, 0.3);
     this.frame.sight(c, mark, dir.set(Math.sin(h) * Math.cos(el), Math.sin(el), Math.cos(h) * Math.cos(el)));

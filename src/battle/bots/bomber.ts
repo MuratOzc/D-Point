@@ -3,7 +3,7 @@ import type { AirDef } from '../../core/types/vehicles.ts';
 import { floorAt, type Airframe } from './airframe.ts';
 import { foe } from './board.ts';
 import { flatDist, headingTo, type Ctx } from './context.ts';
-import { mark, friendNear, type AirArms } from './arms.ts';
+import { friendNear, type AirArms } from './arms.ts';
 import type { Sway } from './sway.ts';
 
 interface Pt { x: number; z: number; }
@@ -29,7 +29,7 @@ export class Bomber {
   }
 
   fly(c: Ctx<AirDef>, leaving: Pt | null, since: number): Pt | 'back' | null {
-    const { me, now, world, map, input } = c, bombs = this.arms.store(c, 'bombs');
+    const { me, now, world, map, input } = c, { mark } = this.arms, bombs = this.arms.store(c, 'bombs');
     if (now >= this.siteAt) {
       this.siteAt = now + 12;
       let best = -1e9, pick = this.site;
@@ -88,7 +88,7 @@ export class Bomber {
       best = s;
       this.massed = n;
       this.next = k.id;
-      mark.set(sx / n, 0, sz / n);
+      this.arms.mark.set(sx / n, 0, sz / n);
     }
     if (best > 0) this.hurt = this.next;
     return best > 0;

@@ -8,13 +8,12 @@ import { flatDist, type Ctx } from './context.ts';
 import type { Contact } from './senses.ts';
 import type { Run } from './strike.ts';
 
-/** One for all pilots: a run between two looks steers by the mark that was set last, whoever set it. */
-export const mark = new Vector3();
 const ZEROED_M = 400;
 const hit = new Vector3(), tmp = new Vector3(), from = new Vector3();
 export interface Store { def: WeaponDef; index: number; }
 
 export class AirArms {
+  readonly mark = new Vector3();
   storeAt = 0;
   private lockAt = 0;
   private burstUntil = 0;
