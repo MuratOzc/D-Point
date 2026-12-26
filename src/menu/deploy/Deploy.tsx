@@ -94,6 +94,7 @@ function Desk({ game }: { game: Game }) {
   useLayoutEffect(() => { muster.onTap = step === 'vehicle' ? null : back; return () => { muster.onTap = null; }; }, [muster, step]);
   useLayoutEffect(() => {
     const place = () => {
+      if (!innerWidth || !innerHeight) return;
       if (onPhone()) { Object.assign(muster.frame, phoneFrame()); return; }
       const { w, h } = inRem(), low = h - FOOT, beside = editing || step === 'team' ? EDIT : taking ? TAKE : step === 'spawn' && w - SIDE - MAP > 24 ? MAP : 0, band = beside ? 2 : BAND;
       Object.assign(muster.frame, { left: (SIDE + (beside ? GAP + beside + 1 : 1)) / w, right: 1 - 1 / w, top: band / h, bottom: (low - band) / h });

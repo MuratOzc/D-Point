@@ -29,7 +29,7 @@ interface Film { id: string; w: number; h: number; buffer: WebGLBuffer; fence: W
 const UP = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3(), _q = new THREE.Quaternion();
 const props: MapProp[] = [];
-const smoothTo = (from: number, to: number, k: number) => from + (to - from) * k;
+const smoothTo = (from: number, to: number, k: number) => (k === 1 ? to : from + (to - from) * k);
 
 function findSpot({ map, sun, destroyed }: Stage, at: { x: number; z: number; yaw: number }): Spot {
   const found: { x: number; z: number; cost: number }[] = [], H = map.groundHalf - 24;
@@ -301,7 +301,7 @@ export class Muster {
     const want = (Math.max(wide, tall) * 1.06 + (sin * half.x + cos * half.z) * 0.8) * (u.rig ? shot.zoom : 1) * me.zoom;
     const art = this.focused === 'art' ? this.picture(u, angle) : null;
     c.dist = smoothTo(c.dist, art ? Math.min(want, art.radius * 19) * me.zoom : want, k);
-    c.at.lerp(art?.center ?? u.centre, k);
+    if (this.cut) c.at.copy(art?.center ?? u.centre); else c.at.lerp(art?.center ?? u.centre, k);
     this.cut = false;
 
     const heading = Math.atan2(_a.set(0, 0, 1).applyQuaternion(st.quat).x, _a.z), az = heading + angle, at = _b.copy(c.at).applyQuaternion(st.quat).add(st.pos);

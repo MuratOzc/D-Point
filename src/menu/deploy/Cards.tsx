@@ -30,6 +30,7 @@ export function Cards({ game, cards, stage, taken, onOpen }: { game: Game; cards
         return { x, y, shown: facing && v.z < 1 && x > s.x && x < s.x + s.w && y > s.y && y < s.y + s.h };
       });
       const free = taken ? [1, 2, 3] : [0, 1, 2, 3], best = assign(at, corners, free), now = performance.now();
+      if (!best.places.length) return;
       if (!places) places = best.places;
       else if (!game.muster.turning && best.cost + 400 < assign(at, corners, free, places).cost) { bad += now - before; if (bad > 450) { places = best.places; bad = 0; el.classList.add('moves'); } } else bad = 0;
       before = now;
