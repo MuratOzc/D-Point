@@ -62,7 +62,7 @@ async function readSheets(into: Sheets, names: readonly string[]) {
   into.color.value = color;
   into.form.value = form;
 }
-export function sendCabin(r: THREE.WebGLRenderer): void { for (const s of [sheets, ...prints.values()]) for (const t of [s.color.value, s.form.value]) r.initTexture(t); }
+export const cabinPictures = (): THREE.Texture[] => [sheets, ...prints.values()].flatMap((s) => [s.color.value, s.form.value]);
 export function loadCabin(id: AirId, half = small): Promise<void> {
   small = half;
   const s = stockOf(id), print = printOf(id);

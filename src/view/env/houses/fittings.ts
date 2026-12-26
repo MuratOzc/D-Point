@@ -42,6 +42,11 @@ async function read(name: string) {
   hang(name, piecesOf(model.parts.get('all')!.lods));
   pack.dispose();
 }
+const coming = new Map<string, Promise<void>>();
 export async function loadFittings(shapes: Iterable<BuildingShape>): Promise<void> {
-  await Promise.all([...new Set([...shapes].map((s) => s.name))].filter((n) => FITTED.includes(n) && !hung(n)).map(read));
+  await Promise.all([...new Set([...shapes].map((s) => s.name))].filter((n) => FITTED.includes(n) && !hung(n)).map((n) => {
+    let p = coming.get(n);
+    if (!p) coming.set(n, p = read(n).finally(() => { coming.delete(n); }));
+    return p;
+  }));
 }

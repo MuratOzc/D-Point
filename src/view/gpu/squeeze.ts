@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Pieces } from './pieces.ts';
 
 export interface Fill { picture: ImageBitmap; to: THREE.CompressedArrayTexture; layer: number; }
 
@@ -85,9 +86,14 @@ const VERTEX = 'in vec3 position; void main() { gl_Position = vec4( position, 1.
 
 export const squeezeMaterial = (): THREE.RawShaderMaterial => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { tFrom: { value: null }, uLevel: { value: 0 }, uAt: { value: new THREE.Vector2() }, uSrgb: { value: false } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
 
-export function squeeze(r: THREE.WebGLRenderer, fills: readonly Fill[]): void {
+const sideOf = (fills: readonly Fill[]) => Math.max(...fills.map((f) => f.to.image.width)) / 4, AT_ONCE = 8;
+/** Takes the pictures out of `fills` as they go. All parts share one `side`: it decides where the last level of a picture comes from. */
+export function* squeezing(r: THREE.WebGLRenderer, fills: Fill[]): Pieces<void> {
+  for (const side = sideOf(fills); fills.length;) { squeeze(r, fills.splice(0, AT_ONCE), side); if (fills.length) yield; }
+}
+export function squeeze(r: THREE.WebGLRenderer, fills: readonly Fill[], side = sideOf(fills)): void {
   if (!fills.length) return;
-  const gl = r.getContext() as WebGL2RenderingContext, side = Math.max(...fills.map((f) => f.to.image.width)) / 4;
+  const gl = r.getContext() as WebGL2RenderingContext;
   const target = new THREE.WebGLRenderTarget(side * 1.5, side, { format: THREE.RGBAIntegerFormat, type: THREE.UnsignedIntType, internalFormat: 'RGBA32UI', minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   const m = squeezeMaterial();
   const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), quad = new THREE.Mesh(g, m), eye = new THREE.Camera(), blocks = gl.createBuffer(), BLOCK = 16;

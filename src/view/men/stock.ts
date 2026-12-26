@@ -69,7 +69,7 @@ export async function loadMen(small = false): Promise<void> {
     model = m;
   }));
 }
-export function sendMen(r: THREE.WebGLRenderer): void { for (const t of Object.values(sheets)) r.initTexture(t.value); }
+export const menPictures = (): THREE.Texture[] => Object.values(sheets).map((t) => t.value);
 export const bonesOf = (face: Face): Bones => bones!.get(face)!;
 
 const dressed = new Map<string, THREE.BufferGeometry>();

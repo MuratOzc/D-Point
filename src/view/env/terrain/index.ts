@@ -3,13 +3,14 @@ import { ORDER } from '../order.ts';
 import type { Crater } from '../../../core/types/state.ts';
 import type { GameMap } from '../../../world/map.ts';
 import type { Quality } from '../../gpu/quality.ts';
+import type { Pieces } from '../../gpu/pieces.ts';
 import { send } from '../../gpu/send.ts';
 import { occlusion } from '../../gpu/occlusion.ts';
 import { ghost } from '../../vehicles/lod.ts';
 import { NOWHERE, cascades, castBy } from '../sky/csm.ts';
 import { IceView } from './ice.ts';
 import { LedgeView } from './ledges.ts';
-import { TerrainLight } from './light.ts';
+import { TerrainLight, loadLight } from './light.ts';
 import { lookOf } from '../maps/index.ts';
 import { PATCH, PatchTree } from './quadtree.ts';
 import { RoadTrim } from './roads.ts';
@@ -17,7 +18,7 @@ import { bakeGroundMaterial } from './bakedGround.ts';
 import { bakedGroundMaterial, groundDepth, groundMaterial, type Uniforms } from './ground.ts';
 import { MAX_RUNWAYS } from './soilGlsl.ts';
 import { atmo } from '../air.ts';
-import { anisotropyFor, soilFor, noiseTexture, placeholderSoil, soilsOf, waveTexture, type SoilTextures } from './textures.ts';
+import { anisotropyFor, soilFor, loadNoise, noiseTexture, placeholderSoil, soilsOf, waveTexture, type SoilTextures } from './textures.ts';
 import { WaterView, waterMaterial } from './water.ts';
 
 const REACH: Record<Quality['tier'], readonly [low: number, high: number]> = { low: [1.5, 2.5], medium: [3.0, 3.6], high: [5.2, 5.2], ultra: [7, 7] };
@@ -57,6 +58,7 @@ function byteTexture(data: Uint8Array, n: number, aniso: number) {
 }
 
 export class TerrainView {
+  static load(map: GameMap): Promise<unknown> { return Promise.all([loadNoise(), loadLight(map)]); }
   readonly group = new THREE.Group();
   readonly ready: Promise<void>;
   readonly light: TerrainLight;
@@ -210,6 +212,9 @@ export class TerrainView {
       this.soilsLoaded = true;
       this.dropPlaceholder();
     }, (e: unknown) => { console.warn('ground textures unavailable', e); });
+  }
+  *uploads(renderer: THREE.WebGLRenderer): Pieces<void> {
+    for (const { value: t } of [...Object.values(this.uniforms), ...Object.values(this.water.uniforms)]) if (t instanceof THREE.Texture && t.version > 0 && !t.isRenderTargetTexture) { yield; renderer.initTexture(t); }
   }
   private dropPlaceholder() {
     this.placeholder?.albedo.dispose();

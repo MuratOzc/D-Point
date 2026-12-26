@@ -4,7 +4,8 @@ import type { GameMap } from '../../../world/map.ts';
 import { choose } from '../../../world/props/models.ts';
 import { AssetPack, picture, type Part, type Surface } from '../../gpu/assets.ts';
 import type { Quality } from '../../gpu/quality.ts';
-import { squeeze, squeezed, type Fill } from '../../gpu/squeeze.ts';
+import { rests, type Pieces } from '../../gpu/pieces.ts';
+import { squeezed, squeezing, type Fill } from '../../gpu/squeeze.ts';
 import { surfaceLayer, type SurfaceLayer } from './assets.ts';
 import { BARE } from './structMaterial.ts';
 
@@ -210,6 +211,7 @@ export class BakedSet {
       const url = `props/${kind}.glb`, { parts } = await files.model(url), pick = (name: string) => { const p = parts.get(name); if (p?.lods.length !== 3) throw new Error(`${url}: ${name} needs _lod0, _lod1 and _lod2`); return p; };
       return { kind, url, looks: [...used].map((v) => ({ v, whole: pick(`v${v}`), left: parts.has(`v${v}x`) ? pick(`v${v}x`) : null })) };
     }));
+    const rest = rests(30);
     for (const { kind, url, looks } of found) {
       const row = BAKED[kind]!, sheets = sheetsOf(kind), detail = row.bare ? BARE : row.detail ? surfaceLayer(row.detail) + 1 : 0, made: BakedKind = { whole: [], left: [] };
       const layer = (material: string): number => {
@@ -217,6 +219,7 @@ export class BakedSet {
         if (!name) throw new Error(`${url} uses material "${material}", the row in baked.ts allows ${[...sheets.keys()].join(', ')}`);
         return names.includes(name) ? names.indexOf(name) : names.push(name) - 1;
       };
+      await rest();
       for (const { v, whole, left } of looks) { made.whole[v] = look(url, whole, layer, detail); made.left[v] = left && look(url, left, layer, detail); }
       this.kinds.set(kind, made);
     }
@@ -235,7 +238,7 @@ export class BakedSet {
     ]));
     return this;
   }
-  upload(r: THREE.WebGLRenderer) { squeeze(r, this.waiting); this.waiting = []; }
+  uploads(r: THREE.WebGLRenderer): Pieces<void> { return squeezing(r, this.waiting); }
   dispose() {
     this.color.dispose();
     this.normal.dispose();
@@ -247,7 +250,7 @@ export class BakedSet {
 
 let current: BakedSet | null = null, coming: { key: string; set: Promise<BakedSet> } | null = null;
 const spare = (s: BakedSet | null): void => { if (s && s !== current && s.users === 0) s.dispose(); };
-export function loadBaked(map: GameMap, q: Quality): Promise<BakedSet> {
+export function aheadBaked(map: GameMap, q: Quality): Promise<BakedSet> {
   const size = q.tier === 'low' || q.tier === 'medium' ? 512 : 1024, kinds = new Map<PropKind, Set<number>>();
   for (const p of map.props) {
     const row = p.part || p.floe ? undefined : BAKED[p.kind];
@@ -256,8 +259,7 @@ export function loadBaked(map: GameMap, q: Quality): Promise<BakedSet> {
     kinds.get(p.kind)!.add(choose(p).v);
   }
   const key = `${size}|${[...kinds].map(([k, v]) => `${k}:${[...v].sort((a, b) => a - b).join('.')}`).sort().join()}`;
-  const claim = (s: BakedSet) => { s.due++; return s.shapes(); };
-  if (coming?.key === key) return coming.set.then(claim);
+  if (coming?.key === key) return coming.set;
   const made = { key, set: new BakedSet(key, kinds).load(size) };
   coming = made;
   made.set.then((s) => {
@@ -266,7 +268,12 @@ export function loadBaked(map: GameMap, q: Quality): Promise<BakedSet> {
     current = s;
     spare(old);
   }, () => { if (coming === made) coming = null; });
-  return made.set.then(claim);
+  return made.set;
+}
+export async function loadBaked(map: GameMap, q: Quality): Promise<BakedSet> {
+  const s = await aheadBaked(map, q);
+  s.due++;
+  return s.shapes();
 }
 export function takeBaked(): BakedSet {
   if (!current) throw new Error('PropsView.load must finish before the view is built');

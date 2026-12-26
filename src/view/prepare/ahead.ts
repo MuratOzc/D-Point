@@ -4,9 +4,9 @@ import { fielded, roster } from '../../content/index.ts';
 import { DECALS } from '../../content/looks.ts';
 import { loadPropAssets } from '../env/props/assets.ts';
 import { FxSystem } from '../fx/index.ts';
-import { noiseTexture, soilFor, waveTexture } from '../env/terrain/textures.ts';
+import { loadNoise, soilFor } from '../env/terrain/textures.ts';
 import { fetchNeeds } from './needs.ts';
-import { prime } from './programs.ts';
+import { prime, ready } from './programs.ts';
 import type { Quality } from '../gpu/quality.ts';
 import { CABINS, loadCabin } from '../vehicles/air/interior.ts';
 import { loadAirSkin } from '../vehicles/air/skins.ts';
@@ -46,11 +46,10 @@ export function ahead(r: THREE.WebGLRenderer, q: Quality, era: Era): void {
   const quiet = (p: Promise<unknown>) => { p.catch(() => {}); };
   whenIdle(() => { prime(r, q, false); });
   whenIdle(() => { quiet(soilFor(q)); });
-  whenIdle(() => { quiet(FxSystem.load(r, q)); });
+  whenIdle(() => { quiet(ready(r).then(() => FxSystem.load(r, q))); });
   whenIdle(() => { quiet(loadPropAssets(q)); quiet(loadLeaves()); quiet(loadSkin()); quiet(loadMen(q.levels.textures === 'low')); });
   whenIdle(() => { void fetchNeeds(undefined, era, q); });
-  whenIdle(noiseTexture);
-  whenIdle(waveTexture);
+  whenIdle(() => { void loadNoise(); });
   whenIdle(() => { for (const { id } of roster(era)) quiet(loadModel(id).then(() => { whenIdle(() => { build(id); }); })); });
   for (const d of DECALS) whenIdle(() => { artTexture(d.id); });
 }

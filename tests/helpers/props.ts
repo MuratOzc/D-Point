@@ -27,7 +27,7 @@ export async function build(map: GameMap): Promise<Raised> {
   const meshes: THREE.BatchedMesh[] = [];
   await loadLook(map.id);
   const baked = await loadBaked(map, QUALITY.high);
-  baked.upload = () => {};
+  baked.uploads = function* () {};
   const view = new Structures(map, QUALITY.high, () => {});
   view.group.traverse((o) => { if ((o as THREE.BatchedMesh).isBatchedMesh) meshes.push(o as THREE.BatchedMesh); });
   return { map, view, items: (view as unknown as { items: Placed[] }).items, meshes, megabytes: baked.megabytes, look: (cam, vehicles = [], dt = 1 / 60) => { cam.updateMatrixWorld(); view.update(cam, dt, null as never, vehicles); } };

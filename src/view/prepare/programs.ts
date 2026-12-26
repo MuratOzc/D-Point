@@ -29,15 +29,17 @@ import { FxSystem } from '../fx/index.ts';
 import { flashCount } from '../fx/lights.ts';
 import { PostFX } from '../post/index.ts';
 import { makeMenMaterial } from '../men/material.ts';
-import { sendMen } from '../men/stock.ts';
+import { menPictures } from '../men/stock.ts';
+import type { Pieces } from '../gpu/pieces.ts';
 import type { Quality } from '../gpu/quality.ts';
 import { squeezeMaterial } from '../gpu/squeeze.ts';
-import { cabinMaterial, sendCabin } from '../vehicles/air/interior.ts';
+import { cabinMaterial, cabinPictures } from '../vehicles/air/interior.ts';
 import { airMaterials, instrumentMaterial } from '../vehicles/air/materials.ts';
 import { casterMaterial } from '../vehicles/air/sunmap.ts';
 import { makeMaterials, paintMaterial } from '../vehicles/kit.ts';
 import { decalMaterial } from '../vehicles/look/decal.ts';
 import { leafMaterial, leafShadow, leafUniforms } from '../vehicles/look/leaves.ts';
+import { skinMap } from '../vehicles/skin.ts';
 
 type Program = NonNullable<THREE.WebGLRenderer['info']['programs']>[number] & { usedTimes: number; isReady(): boolean; destroy(): void };
 interface Stock { key: string; lit: Iterable<THREE.Material>; bare: Iterable<THREE.Material>; held: Program[]; }
@@ -165,9 +167,11 @@ export function early(r: THREE.WebGLRenderer, scene: THREE.Scene, bare: Iterable
   compile(r, scene, scene, main);
   compileBare(r, bare);
 }
+/** What all vehicles share. */
+export function* sharedPictures(r: THREE.WebGLRenderer): Pieces<void> {
+  for (const t of [...cabinPictures(), ...menPictures(), skinMap.value]) { yield; r.initTexture(t); }
+}
 export async function link(r: THREE.WebGLRenderer, d: Drawn, part?: (f: number) => void): Promise<void> {
-  sendCabin(r);
-  sendMen(r);
   compile(r, d.scene, d.scene, main);
   compileBare(r, sort(d).bare);
   await ready(r, part);

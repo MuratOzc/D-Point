@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { AudioEngine } from '../../sound/index.ts';
+import { inPieces, type Pieces } from '../../view/gpu/pieces.ts';
 import type { GameSession } from '../../battle/session.ts';
 import { FxSystem } from '../../view/fx/index.ts';
 import { PropsView } from '../../view/env/props/index.ts';
@@ -7,7 +8,7 @@ import { SkyView } from '../../view/env/sky/index.ts';
 import { TerrainView } from '../../view/env/terrain/index.ts';
 import type { Quality } from '../../view/gpu/quality.ts';
 import { PostFX } from '../../view/post/index.ts';
-import { hold, link, type Drawn } from '../../view/prepare/programs.ts';
+import { hold, link, sharedPictures, type Drawn } from '../../view/prepare/programs.ts';
 import type { VehicleRig } from '../../view/vehicles/kit.ts';
 import type { GameMap } from '../../world/map.ts';
 import { canSnow } from '../../world/weather.ts';
@@ -17,8 +18,25 @@ export interface Lens { readonly renderer: THREE.WebGLRenderer; readonly camera:
 
 const ahead = new THREE.Vector3();
 
+interface Field { scene: THREE.Scene; sky: SkyView; terrain: TerrainView; props: PropsView; }
+function* field(s: GameSession, { renderer, camera, quality: q }: Lens): Pieces<Field> {
+  const map = s.map as GameMap, scene = new THREE.Scene(), made: { dispose(): void }[] = [], keep = <T extends { dispose(): void }>(x: T) => { made.unshift(x); return x; };
+  let whole = false;
+  try {
+    const sky = keep(new SkyView(scene, renderer, camera, s.world, q, map));
+    yield;
+    const terrain = keep(new TerrainView(map, q));
+    yield;
+    const props = keep(yield* PropsView.pieces(map, q));
+    yield;
+    whole = true;
+    return { scene, sky, terrain, props };
+  } finally { if (!whole) for (const x of made) x.dispose(); }
+}
+
 export class Stage {
-  readonly scene = new THREE.Scene();
+  static *pieces(s: GameSession, lens: Lens, audio: AudioEngine): Pieces<Stage> { return new Stage(s, lens, audio, yield* field(s, lens)); }
+  readonly scene: THREE.Scene;
   readonly sky: SkyView;
   readonly terrain: TerrainView;
   readonly props: PropsView;
@@ -30,13 +48,14 @@ export class Stage {
   private readonly lens: Lens;
   private readonly session: GameSession;
 
-  constructor(s: GameSession, lens: Lens, audio: AudioEngine) {
-    const { scene } = this, { renderer, camera, quality: q } = lens, map = s.map as GameMap;
+  private constructor(s: GameSession, lens: Lens, audio: AudioEngine, { scene, sky, terrain, props }: Field) {
+    const { renderer, camera, quality: q } = lens, map = s.map as GameMap;
     this.lens = lens;
     this.session = s;
-    this.sky = new SkyView(scene, renderer, camera, s.world, q, map);
-    this.terrain = new TerrainView(map, q);
-    this.props = new PropsView(map, q);
+    this.scene = scene;
+    this.sky = sky;
+    this.terrain = terrain;
+    this.props = props;
     this.fx = new FxSystem(map, q);
     scene.add(this.terrain.group, this.props.group, this.fx.group);
     this.post = new PostFX(renderer, scene, camera, q, this.sky.sunDir);
@@ -69,7 +88,10 @@ export class Stage {
       scene.add(r.root);
     }
     const drawn: Drawn = { scene, bare: [...this.post.passes, this.sky, this.fx.nested, ...this.bakes] };
-    await link(renderer, drawn, progress);
+    const live = () => !this.gone;
+    await Promise.all([link(renderer, drawn, progress), inPieces(this.uploads(), live)]);
+    // Drawing into the packed pictures needs a linked program.
+    if (!this.gone) await inPieces(this.props.uploads(renderer), live);
     if (this.gone) return;
     this.linked = true;
     this.fx.rehearse();
@@ -78,6 +100,12 @@ export class Stage {
     if (this.gone) return;
     hold(renderer, drawn, lens.quality, canSnow(this.session.map.climate));
     for (const r of fleet.spares) scene.remove(r.root);
+  }
+
+  private *uploads(): Pieces<void> {
+    const { renderer } = this.lens;
+    yield* this.terrain.uploads(renderer);
+    yield* sharedPictures(renderer);
   }
 
   dispose() {

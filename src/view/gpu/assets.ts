@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { asset } from '../../core/files.ts';
 import { lend } from './lent.ts';
+import { breathe } from './pieces.ts';
 
 export interface Surface { geometry: THREE.BufferGeometry; material: THREE.MeshStandardMaterial; }
 export interface Part { name: string; matrix: THREE.Matrix4; lods: Surface[][]; box: THREE.Box3; radius: number; tris: number[]; }
@@ -61,7 +62,9 @@ async function readTexture(url: string, o: TextureOptions) {
 async function layers(urls: readonly string[], o: ArrayOptions) {
   const n = o.size, data = new Uint8Array(n * n * 4 * urls.length);
   await Promise.all(urls.map(async (url, i) => {
-    const img = await bitmap(url, o.flipY ?? true, n), g = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true })!;
+    const img = await bitmap(url, o.flipY ?? true, n);
+    await breathe();
+    const g = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true })!;
     g.drawImage(img, 0, 0);
     img.close();
     data.set(g.getImageData(0, 0, n, n).data, i * n * n * 4);

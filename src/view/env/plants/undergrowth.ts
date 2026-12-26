@@ -3,6 +3,7 @@ import { ORDER } from '../order.ts';
 import { Rng, clamp, smooth } from '../../../core/math.ts';
 import type { GameMap } from '../../../world/map.ts';
 import type { AssetPack } from '../../gpu/assets.ts';
+import type { Pieces } from '../../gpu/pieces.ts';
 import type { Quality } from '../../gpu/quality.ts';
 import { lookOf, type GrassLook } from '../maps/index.ts';
 import { FIELD_GLSL, type Field } from '../props/field.ts';
@@ -253,6 +254,7 @@ export class Undergrowth {
   private readonly reach: number;
   private readonly layers = new Map<HerbKind, Layer>();
   private readonly squares = new Map<string, Square>();
+  private readonly sheets: readonly THREE.Texture[];
   private readonly mat: THREE.MeshStandardMaterial;
   private readonly seen = new Float64Array(5).fill(NaN);
   private readonly look = new THREE.Vector3();
@@ -264,6 +266,7 @@ export class Undergrowth {
     this.reeds = look.grass?.reeds !== false && !(look.water?.swell && look.water.swell > 0.1);
     this.density = q.tier === 'low' ? 0.5 : q.tier === 'medium' ? 0.75 : 1;
     this.reach = q.tier === 'low' ? 0.45 : q.tier === 'medium' ? 0.7 : q.tier === 'ultra' ? 1.2 : 1;
+    this.sheets = [sheets.color, sheets.normal];
     this.mat = herbMaterial({ ...field.uniforms, ...trample.uniforms, tHerb: { value: sheets.color }, tHerbN: { value: sheets.normal }, uFaded: { value: look.grass?.species === 'winter' ? 0.9 : 0 } });
     if (!this.species) return;
     const rng = new Rng(41);
@@ -278,6 +281,9 @@ export class Undergrowth {
       this.group.add(mesh);
       this.layers.set(kind, { kind, far: k.far * this.reach, mesh, data, root, n: 0 });
     }
+  }
+  *uploads(renderer: THREE.WebGLRenderer): Pieces<void> {
+    if (this.species) for (const t of this.sheets) { renderer.initTexture(t); yield; }
   }
   clear(x: number, z: number, r: number) {
     for (const [key, s] of this.squares) {

@@ -8,10 +8,11 @@ import { toLocal } from '../../../world/structures/place.ts';
 import type { Building, BuildingShape, Cell } from '../../../world/structures/types.ts';
 import { AssetPack } from '../../gpu/assets.ts';
 import { Crowd } from '../../gpu/crowd.ts';
+import type { Pieces } from '../../gpu/pieces.ts';
 import type { Quality } from '../../gpu/quality.ts';
 import { letGo } from '../../gpu/send.ts';
 import { Chunks, type Ground, type Hull } from './chunks.ts';
-import { drawShape } from './draw.ts';
+import { cutsOf } from './cuts.ts';
 import { spill } from './mound.ts';
 import type { Detail } from './site.ts';
 import { Falls, type Landed } from './falls.ts';
@@ -28,7 +29,7 @@ import { Posters } from './posters.ts';
 import { Rims, brokenStuff, facing, flat, hollow, outward, stacked } from './rims.ts';
 import { Rubble } from './rubble.ts';
 import { HOLLOW, Scraps } from './scraps.ts';
-import { LOST, distantClean, layered, type Packed } from './shell.ts';
+import { LOST, type Packed } from './shell.ts';
 import { layerOf, linear } from './surfaces.ts';
 import type { TearDone, TearJob } from './tear.worker.ts';
 
@@ -163,30 +164,25 @@ export class Houses {
   }
   /** Apart from the constructor: whatever a closure in there can see lives as long as the battle, and these shapes weigh 32 MB. */
   private stock(low: boolean, room: number, worn: Set<number>): Crowd {
-    const noted = (p: Packed) => { for (let i = 0; i < p.aDat.length; i += 4) worn.add(p.aDat[i]).add(p.aDat[i + 3]); return p; };
     const drawn = this.shapes.map((shape) => ({
       shape,
-      geo: (low ? (['far'] as const) : (['whole', 'far'] as const)).map((d) => {
-        const p = noted(drawShape(shape, d, low, false).pack()), part = layered(p);
-        const c = noted(drawShape(shape, d, low, true).pack()), distCount = distantClean(c);
-        return { g: geometryOf(p, true), cg: geometryOf(c, true), part, distCount };
-      }),
+      geo: cutsOf(shape, low).map(({ all, clean, veil, bulk, distant, worn: layers }) => { for (const l of layers) worn.add(l); return { g: geometryOf(all, true), cg: geometryOf(clean, true), shaded: this.castM ? bulk : veil, distant }; }),
     }));
     const sum = (f: (g: THREE.BufferGeometry) => number) => Math.max(3, drawn.reduce((a, d) => a + d.geo.reduce((c, { g, cg }) => c + f(g) + f(cg), 0), 0));
     const verts = sum((g) => g.getAttribute('position').count);
     const batch = new Crowd(room, verts, sum((g) => g.index!.count), this.batchMat);
     for (const { shape, geo } of drawn) {
-      const built = geo.map(({ g, cg, part, distCount }): Shapes => {
+      const built = geo.map(({ g, cg, shaded, distant }): Shapes => {
         const all = batch.addGeometry(g), clean = batch.addGeometry(cg);
         g.dispose(); cg.dispose();
-        return { all, clean, distant: batch.addPart(clean, distCount), shade: batch.addPart(all, this.castM ? part.bulk : part.veil) };
+        return { all, clean, distant: batch.addPart(clean, distant), shade: batch.addPart(all, shaded) };
       });
       this.ids.set(shape, { whole: built[0]!, far: built.at(-1)! });
     }
     this.stats.houseVerts = verts;
     return batch.seal();
   }
-  upload(r: THREE.WebGLRenderer) { this.skins.upload(r, this.u); }
+  uploads(r: THREE.WebGLRenderer): Pieces<void> { return this.skins.uploads(r, this.u); }
   private ask(shape: BuildingShape) {
     if (this.asked.has(shape)) return;
     this.asked.add(shape);

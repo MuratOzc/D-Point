@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { atOnce } from '../../../view/gpu/pieces.ts';
 import { DEG } from '../../../core/math.ts';
 import type { MapProp } from '../../../world/types.ts';
 import { Houses } from '../../../view/env/houses/index.ts';
@@ -55,7 +56,7 @@ export default function run({ scene, camera, renderer, params, onFrame }: Bench)
     tris += renderer.info.render.triangles; calls += renderer.info.render.calls;
     renderer.info.reset();
     sky.update(camera, dt);
-    houses.upload(renderer);
+    atOnce(houses.uploads(renderer));
     houses.update(camera, dt);
     n++; acc += dt;
     if (acc > 2) { console.log(`[lab] ${(n / acc).toFixed(0)} fps, ${(tris / n / 1000).toFixed(0)} k tris, ${(calls / n).toFixed(0)} calls, ${JSON.stringify(houses.stats)}`); n = acc = tris = calls = 0; }

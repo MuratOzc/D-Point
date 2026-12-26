@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { picture } from '../../gpu/assets.ts';
+import { atOnce, type Pieces } from '../../gpu/pieces.ts';
 import type { Quality } from '../../gpu/quality.ts';
-import { squeeze, squeezed, type Fill } from '../../gpu/squeeze.ts';
+import { squeezed, squeezing, type Fill } from '../../gpu/squeeze.ts';
 
 const BUILDING = ['plaster', 'plaster_worn', 'plaster_moss', 'brick', 'stone', 'fieldstone', 'tile', 'tile_dark', 'slate', 'planks', 'beam', 'concrete', 'corrugated', 'rust', 'rock', 'rock_moss', 'rubble', 'hay', 'fittings'] as const;
 export type SurfaceLayer = (typeof BUILDING)[number];
@@ -14,7 +15,8 @@ let waiting: Fill[] = [];
 async function read(end: string, size: number, to: THREE.CompressedArrayTexture) {
   waiting.push(...await Promise.all(BUILDING.map(async (name, layer) => ({ picture: await picture(`buildings/${name}${end}.webp`, size, true), to, layer }))));
 }
-export function uploadPropAssets(r: THREE.WebGLRenderer): void { squeeze(r, waiting); waiting = []; }
+export const propAssetUploads = (r: THREE.WebGLRenderer): Pieces<void> => squeezing(r, waiting);
+export const uploadPropAssets = (r: THREE.WebGLRenderer): void => { atOnce(propAssetUploads(r)); };
 let color: Promise<void> | null = null, normal: Promise<void> | null = null;
 export function loadPropAssets(q: Quality): Promise<unknown> {
   color ??= read('', COLOR, surfaceColor);

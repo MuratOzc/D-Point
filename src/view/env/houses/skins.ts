@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import { picture } from '../../gpu/assets.ts';
-import { squeeze, squeezed, type Fill } from '../../gpu/squeeze.ts';
+import type { Pieces } from '../../gpu/pieces.ts';
+import { squeezed, squeezing, type Fill } from '../../gpu/squeeze.ts';
 import type { HouseUniforms } from './material.ts';
 import { LAYER_NAMES, SKINS } from './surfaces.ts';
 
@@ -16,10 +17,9 @@ export class Skins {
       ...(normal ? [picture(`houses/${n}_n.webp`, size / 2, true).then((p) => ({ picture: p, to: normal, layer }))] : []),
     ])).then((f) => { this.fills = f; }, (e: unknown) => { console.warn('house textures unavailable', e); });
   }
-  upload(r: THREE.WebGLRenderer, u: HouseUniforms) {
+  *uploads(r: THREE.WebGLRenderer, u: HouseUniforms): Pieces<void> {
     if (!this.fills.length || !this.maps) return;
-    squeeze(r, this.fills);
-    this.fills = [];
+    yield* squeezing(r, this.fills);
     for (const [to, map] of [[u.tSur, this.maps.color], [u.tSurN, this.maps.normal]] as const) if (map) { to.value.dispose(); to.value = map; }
     u.uAt.value = this.maps.at;
   }

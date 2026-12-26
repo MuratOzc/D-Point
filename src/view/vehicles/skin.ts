@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { asset } from '../../core/files.ts';
 import { lend } from '../gpu/lent.ts';
+import { rests } from '../gpu/pieces.ts';
 
 const N = 1024;
 export const skinMap: { value: THREE.DataArrayTexture } = { value: (() => {
@@ -13,12 +14,14 @@ async function pixels(): Promise<Uint8Array<ArrayBuffer>> {
   const r = await fetch(asset('vehicles/skin.webp'));
   if (!r.ok) throw new Error(`skin.webp: ${r.status}`);
   const bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none' }), g = new OffscreenCanvas(N, N).getContext('2d', { willReadFrequently: true })!;
-  const grey = Array.from({ length: 8 }, (_, i): Uint8Array => {
+  const grey: Uint8Array[] = [], rest = rests(20);
+  for (let i = 0; i < 8; i++) {
     g.drawImage(bmp, (i % 4) * N, (i >> 2) * N, N, N, 0, 0, N, N);
     const from = g.getImageData(0, 0, N, N).data, out = new Uint8Array(N * N);
     for (let k = 0; k < out.length; k++) out[k] = from[k * 4];
-    return out;
-  });
+    grey.push(out);
+    await rest();
+  }
   bmp.close();
   const [chip, scratch, grunge, streak, cast, plate, mud, rust] = grey as [Uint8Array, Uint8Array, Uint8Array, Uint8Array, Uint8Array, Uint8Array, Uint8Array, Uint8Array], data = new Uint8Array(N * N * 12), M = N * N * 4;
   const slope = (h: Uint8Array, at: number, y: number, x: number, gain: number) => {
@@ -26,14 +29,17 @@ async function pixels(): Promise<Uint8Array<ArrayBuffer>> {
     data[at] = Math.min(255, Math.max(0, 128 + a * gain));
     data[at + 1] = Math.min(255, Math.max(0, 128 + b * gain));
   };
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const i = y * N + x, o = i * 4;
-    data[o] = chip[i]; data[o + 1] = scratch[i]; data[o + 2] = grunge[i]; data[o + 3] = streak[i];
-    slope(cast, M + o, y, x, 1.5);
-    slope(plate, M + o + 2, y, x, 3);
-    slope(mud, M * 2 + o, y, x, 0.8);
-    data[M * 2 + o + 2] = mud[i]; data[M * 2 + o + 3] = rust[i];
-  }
+  const fill = (y: number) => {
+    for (let x = 0; x < N; x++) {
+      const i = y * N + x, o = i * 4;
+      data[o] = chip[i]; data[o + 1] = scratch[i]; data[o + 2] = grunge[i]; data[o + 3] = streak[i];
+      slope(cast, M + o, y, x, 1.5);
+      slope(plate, M + o + 2, y, x, 3);
+      slope(mud, M * 2 + o, y, x, 0.8);
+      data[M * 2 + o + 2] = mud[i]; data[M * 2 + o + 3] = rust[i];
+    }
+  };
+  for (let y = 0; y < N; y++) { fill(y); if (y % 32 === 31) await rest(); }
   return data;
 }
 async function read() {

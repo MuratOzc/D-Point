@@ -1,4 +1,5 @@
 import type { AudioEngine } from '../../sound/index.ts';
+import { atOnce, inPieces } from '../../view/gpu/pieces.ts';
 import type { Era, MapId } from '../../core/types/ids.ts';
 import type { WeatherPlan } from '../../core/types/weather.ts';
 import { fielded, roster } from '../../content/index.ts';
@@ -8,6 +9,8 @@ import { SoloSession } from '../../battle/solo.ts';
 import { loadLook } from '../../view/env/maps/index.ts';
 import { loadPropAssets } from '../../view/env/props/assets.ts';
 import { PropsView } from '../../view/env/props/index.ts';
+import { TerrainView } from '../../view/env/terrain/index.ts';
+import { loadNoise } from '../../view/env/terrain/textures.ts';
 import { FxSystem } from '../../view/fx/index.ts';
 import { lower } from '../../view/gpu/pace.ts';
 import { preset, qualityOf, type Graphics } from '../../view/gpu/quality.ts';
@@ -49,7 +52,9 @@ export class Launch {
     this.progress.begin();
     store.set({ screen: 'loading', battlefield: id });
     this.loadRest(id, era).catch(() => {});
+    void loadNoise();
     const map = await openMap(id, (label, f) => this.progress.map(label, f));
+    Promise.all([PropsView.ahead(map, this.parts.picture.quality), TerrainView.load(map)]).catch(() => {});
     await loadRoster(era, mapInfo(id).climate);
     this.progress.set('map', 1);
     return map;
@@ -59,6 +64,7 @@ export class Launch {
     const { renderer, quality: q } = this.parts.picture;
     return Promise.all([loadLook(id), loadPropAssets(q), ready(renderer).then(() => FxSystem.load(renderer, q)), loadLeaves(), loadSkin(), loadMen(q.levels.textures === 'low'), buildRoster(era, q, mapInfo(id).climate, (f) => this.progress.set('vehicles', f))]);
   }
+  private loadField(map: GameMap) { return Promise.all([PropsView.load(map, this.parts.picture.quality), TerrainView.load(map)]); }
   async startSolo(id: MapId = store.get().solo.map, weather?: WeatherPlan): Promise<void> {
     this.leave(false);
     const { picture } = this.parts, { solo, callsign } = store.get();
@@ -76,8 +82,11 @@ export class Launch {
     battle.session = session;
     audio.setMap(session.map, session.localPlayerId);
     await new Promise((r) => setTimeout(r));
-    await Promise.all([loadLook(session.map.id), PropsView.load(session.map as GameMap, picture.quality)]);
-    this.buildStage(session);
+    await Promise.all([loadLook(session.map.id), this.loadField(session.map as GameMap)]);
+    this.dropStage();
+    const stage = await inPieces(Stage.pieces(session, picture, audio), () => battle.session === session);
+    if (!stage) return;
+    this.setStage(session, stage);
     early(renderer, battle.stage!.scene, battle.stage!.bakes);
     for (const d of DECALS) artTexture(d.id);
     await this.loadRest(session.map.id, session.world.era);
@@ -117,9 +126,10 @@ export class Launch {
   async restyle(s: GameSession) {
     const { battle, picture } = this.parts, { renderer, quality: q } = picture;
     prime(renderer, q, canSnow(s.map.climate));
-    await Promise.all([ready(renderer), PropsView.load(s.map as GameMap, q), FxSystem.load(renderer, q)]);
+    await Promise.all([ready(renderer), this.loadField(s.map as GameMap), FxSystem.load(renderer, q)]);
     if (battle.session !== s || picture.quality !== q) return;
-    this.buildStage(s);
+    this.dropStage();
+    this.setStage(s, atOnce(Stage.pieces(s, picture, this.parts.audio)));
     await this.warm();
   }
   leave(toMenu = true) {
@@ -135,10 +145,10 @@ export class Launch {
     if (toMenu) store.set({ screen: 'menu', escOpen: false, loading: null });
   }
 
-  private buildStage(s: GameSession) {
-    const { battle, picture, audio, muster } = this.parts;
+  private setStage(s: GameSession, st: Stage) {
+    const { battle, picture, muster } = this.parts;
     this.dropStage();
-    const st = battle.stage = new Stage(s, picture, audio);
+    battle.stage = st;
     muster.attach({ scene: st.scene, map: s.map, sun: st.sky.sunDir, destroyed: s.world.destroyed, adopt: (o) => st.adopt(o) });
     picture.resize();
   }

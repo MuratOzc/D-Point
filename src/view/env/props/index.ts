@@ -3,16 +3,19 @@ import type { Crater, VehicleState } from '../../../core/types/state.ts';
 import type { MapProp } from '../../../world/types.ts';
 import type { SimEvent } from '../../../core/types/events.ts';
 import type { V3 } from '../../../core/types/ids.ts';
+import { atOnce, type Pieces } from '../../gpu/pieces.ts';
 import { heftOf } from '../../../world/props/heft.ts';
 import type { GameMap } from '../../../world/map.ts';
+import type { BuildingShape } from '../../../world/structures/types.ts';
 import { skinTo } from '../../../world/props/shape.ts';
 import { at, type Quality } from '../../gpu/quality.ts';
 import type { Landed } from '../houses/falls.ts';
+import { loadCuts } from '../houses/cuts.ts';
 import { loadFittings } from '../houses/fittings.ts';
 import { Houses } from '../houses/index.ts';
 import { lookOf, type Extras } from '../maps/index.ts';
 import { loadPropAssets, shared } from './assets.ts';
-import { loadBaked } from './baked.ts';
+import { aheadBaked, loadBaked } from './baked.ts';
 import { Forest } from '../plants/forest.ts';
 import { Field } from './field.ts';
 import { Grass } from '../plants/grass.ts';
@@ -23,8 +26,29 @@ import { Undergrowth } from '../plants/undergrowth.ts';
 import { SkyCover, covers, rock } from '../sky/cover.ts';
 import { invalidateStaticShadows } from '../sky/csm.ts';
 
+async function loadHouses(shapes: readonly BuildingShape[], low: boolean) {
+  await loadFittings(shapes);
+  await loadCuts(shapes, low);
+}
+
+interface Large { forest: Forest; houses: Houses; structures: Structures; }
+function* large(map: GameMap, q: Quality): Pieces<Large> {
+  const far = at(q, 'distance'), made: Partial<Large> = {};
+  let whole = false;
+  try {
+    const forest = made.forest = new Forest(map.props.filter((p) => TREE_KINDS.has(p.kind)), map, far), houses = made.houses = new Houses(map.buildings ?? [], far, (x, z, y) => map.height(x, z, y), map.id);
+    yield;
+    const structures = made.structures = new Structures(map, far, (p, dir) => houses.burst(p, dir));
+    yield;
+    whole = true;
+    return { forest, houses, structures };
+  } finally { if (!whole) for (const x of Object.values(made)) x.dispose(); }
+}
+
 export class PropsView {
-  static load(map: GameMap, q: Quality): Promise<unknown> { return Promise.all([loadPlants(map, at(q, 'textures')), loadPropAssets(q), loadBaked(map, at(q, 'textures')), loadFittings((map.buildings ?? []).map((b) => b.shape))]); }
+  static ahead(map: GameMap, q: Quality): Promise<unknown> { return Promise.all([loadPlants(map, at(q, 'textures')), aheadBaked(map, at(q, 'textures')), loadHouses((map.buildings ?? []).map((b) => b.shape), at(q, 'distance').tier === 'low')]); }
+  static *pieces(map: GameMap, q: Quality): Pieces<PropsView> { return new PropsView(map, q, yield* large(map, q)); }
+  static load(map: GameMap, q: Quality): Promise<unknown> { return Promise.all([loadPlants(map, at(q, 'textures')), loadPropAssets(q), loadBaked(map, at(q, 'textures')), loadHouses((map.buildings ?? []).map((b) => b.shape), at(q, 'distance').tier === 'low')]); }
   readonly group = new THREE.Group();
   private readonly forest: Forest;
   private readonly structures: Structures;
@@ -41,12 +65,12 @@ export class PropsView {
   private readonly heaps = new Set<Crater>();
   private readonly near: MapProp[] = [];
   private baked = false;
-  constructor(map: GameMap, q: Quality) {
+  constructor(map: GameMap, q: Quality, { forest, houses, structures } = atOnce(large(map, q))) {
     const far = at(q, 'distance'), low = at(q, 'grass');
-    this.forest = new Forest(map.props.filter((p) => TREE_KINDS.has(p.kind)), map, far);
+    this.forest = forest;
+    this.houses = houses;
+    this.structures = structures;
     this.map = map;
-    const houses = (this.houses = new Houses(map.buildings ?? [], far, (x, z, y) => map.height(x, z, y), map.id));
-    this.structures = new Structures(map, far, (p, dir) => houses.burst(p, dir));
     this.field = new Field(map);
     this.trample = new Trample(map);
     this.tramples = q.grass > 0 || map.id === 'snow';
@@ -60,13 +84,20 @@ export class PropsView {
     this.extras = lookOf(map.id).extras?.({ map, quality: far });
     if (this.extras) this.group.add(this.extras.object);
   }
+  *uploads(renderer: THREE.WebGLRenderer): Pieces<void> {
+    yield* this.forest.uploads(renderer);
+    yield* this.undergrowth.uploads(renderer);
+    yield* this.structures.uploads(renderer);
+    yield;
+    yield* this.houses.uploads(renderer);
+  }
   update(camera: THREE.PerspectiveCamera, dt: number, renderer: THREE.WebGLRenderer, vehicles: Iterable<VehicleState> = []) {
     if (!this.baked) { this.baked = true; this.forest.bake(renderer); }
     shared.uEye.value.copy(camera.position);
     this.forest.update(camera, dt);
     this.structures.update(camera, dt, renderer, vehicles);
     this.extras?.update?.(camera, dt);
-    this.houses.upload(renderer);
+    atOnce(this.houses.uploads(renderer));
     this.houses.update(camera, dt, vehicles);
     this.cover?.update(camera, dt);
     if (this.tramples) {

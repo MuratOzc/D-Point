@@ -11,7 +11,8 @@ import { topOf } from '../../../world/props/shape.ts';
 import type { Quality } from '../../gpu/quality.ts';
 import { lookOf } from '../maps/index.ts';
 import { covers } from '../sky/cover.ts';
-import { uploadPropAssets } from './assets.ts';
+import { atOnce, type Pieces } from '../../gpu/pieces.ts';
+import { propAssetUploads } from './assets.ts';
 import { BAKED, leaveBaked, spendBaked, takeBaked, type BakedSet, type Look } from './baked.ts';
 import { Batch } from './batch.ts';
 import { floored, split } from './carve.ts';
@@ -336,9 +337,13 @@ export class Structures {
     return this.batches.slice(0, 2).map((b) => { b.roofs = true; return b.mesh; });
   }
   release() { for (const b of this.batches) b.roofs = false; }
+  *uploads(renderer: THREE.WebGLRenderer): Pieces<void> {
+    yield* propAssetUploads(renderer);
+    yield;
+    yield* this.baked.uploads(renderer);
+  }
   update(cam: THREE.PerspectiveCamera, dt: number, renderer: THREE.WebGLRenderer, vehicles: Iterable<VehicleState> = []) {
-    uploadPropAssets(renderer);
-    this.baked.upload(renderer);
+    atOnce(this.uploads(renderer));
     if (dt > 0) { this.animate(dt); this.slide(dt); this.shake(dt); for (const w of this.wires.values()) w.update(dt, this.fallen); }
     this.press.update(dt, vehicles);
     const zoom = Math.tan((cam.fov * DEG) / 2) / Math.tan(31 * DEG);

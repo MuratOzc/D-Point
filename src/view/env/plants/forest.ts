@@ -7,6 +7,7 @@ import type { MapProp } from '../../../world/types.ts';
 import type { V3 } from '../../../core/types/ids.ts';
 import type { GameMap } from '../../../world/map.ts';
 import { PLANTS, isPlant, type PlantKind } from '../../../world/props/plants.ts';
+import type { Pieces } from '../../gpu/pieces.ts';
 import type { Quality } from '../../gpu/quality.ts';
 import { CRUSH } from './foliageMaterial.ts';
 import { FarTrees, type Stand } from './farTrees.ts';
@@ -65,6 +66,10 @@ export class Forest {
   private lastFx = NaN; private lastFy = NaN; private lastFz = NaN;
   private lastFov = NaN;
 
+  *uploads(renderer: THREE.WebGLRenderer): Pieces<void> {
+    const { tFol, tFolN } = this.set.uniforms;
+    for (const { value } of [tFol, tFolN]) if (value) { renderer.initTexture(value); yield; }
+  }
   constructor(props: MapProp[], map: GameMap, q: Quality) {
     this.map = map;
     this.set = loadedPlants();
