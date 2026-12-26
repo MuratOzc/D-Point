@@ -78,12 +78,13 @@ async function sheet(name: string) {
   return t;
 }
 async function build(r: THREE.WebGLRenderer, tile: number): Promise<Books> {
-  const [nm, cut] = atlasPasses(), noise = new THREE.WebGL3DRenderTarget(NOISE, NOISE, NOISE, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
-  noise.texture.wrapS = noise.texture.wrapT = noise.texture.wrapR = THREE.RepeatWrapping;
+  const [nm, cut] = atlasPasses(), noise = new THREE.WebGL3DRenderTarget(NOISE, NOISE, NOISE, { depthBuffer: false });
+  // WebGL3DRenderTarget and WebGLArrayRenderTarget drop the texture settings among their options.
+  Object.assign(noise.texture, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, wrapR: THREE.RepeatWrapping });
   fill(r, nm, noise, NOISE, (i) => { nm.uniforms.z.value = (i + 0.5) / NOISE; });
   const bind = async (names: readonly string[], size: number, format: THREE.PixelFormat, wide: number): Promise<THREE.Texture> => {
-    const from: THREE.Texture[] = [], rt = new THREE.WebGLArrayRenderTarget(size, size, LAYERS, { depthBuffer: false, format: format as THREE.AnyPixelFormat, minFilter: wide > 1 ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: wide === 1 });
-    rt.texture.format = format;
+    const from: THREE.Texture[] = [], rt = new THREE.WebGLArrayRenderTarget(size, size, LAYERS, { depthBuffer: false });
+    Object.assign(rt.texture, { format, minFilter: wide > 1 ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: wide === 1 });
     // One upload per task: together they would hold a frame for a tenth of a second.
     for (const n of names) { const t = await sheet(n); r.initTexture(t); (t.image as ImageBitmap).close(); from.push(t); await new Promise((f) => { setTimeout(f); }); }
     for (let i = 0; i < 4; i++) cut.uniforms[`s${i}`].value = from[i % from.length];
