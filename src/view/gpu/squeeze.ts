@@ -1,15 +1,31 @@
 import * as THREE from 'three';
+import { ETC2_MAIN } from './etc2.ts';
 import type { Pieces } from './pieces.ts';
 
-/** Not every graphics card has the packed format, mostly those of phones. */
-export const packing = { on: false };
-export function askPacking(r: THREE.WebGLRenderer): void { packing.on = r.extensions.has('WEBGL_compressed_texture_s3tc') && r.extensions.has('WEBGL_compressed_texture_s3tc_srgb'); }
+interface Format { name: 's3tc' | 'etc2'; three: THREE.CompressedPixelFormat; plain: number; srgb: number; }
+const S3TC: Format = { name: 's3tc', three: THREE.RGBA_S3TC_DXT5_Format, plain: 0x83f3, srgb: 0x8c4f }, ETC2: Format = { name: 'etc2', three: THREE.RGBA_ETC2_EAC_Format, plain: 0x9278, srgb: 0x9279 };
+export const packing: { on: boolean; format: Format } = { on: false, format: S3TC };
+const early: THREE.CompressedArrayTexture[] = [];
+let asked = false;
+export function askPacking(r: THREE.WebGLRenderer): void {
+  const s3tc = r.extensions.has('WEBGL_compressed_texture_s3tc') && r.extensions.has('WEBGL_compressed_texture_s3tc_srgb');
+  packing.on = s3tc || r.extensions.has('WEBGL_compressed_texture_etc');
+  packing.format = s3tc || !packing.on ? S3TC : ETC2;
+  asked = true;
+  for (const t of early.splice(0)) t.format = packing.format.three;
+}
 
 export interface Fill { picture: ImageBitmap; to: THREE.CompressedArrayTexture; layer: number; }
 
+const mipsOf = (size: number) => Array.from({ length: Math.log2(size) + 1 }, (_, i) => ({ data: null as unknown as Uint8Array<ArrayBuffer>, width: size >> i, height: size >> i }));
+/** Only before the first picture is put in. */
+export function resize(t: THREE.CompressedArrayTexture, size: number): void {
+  t.mipmaps = mipsOf(size);
+  Object.assign(t.image, { width: size, height: size });
+}
 export function squeezed(size: number, layers: number, srgb: boolean, anisotropy = 8): THREE.CompressedArrayTexture {
-  const mips = Array.from({ length: Math.log2(size) + 1 }, (_, i) => ({ data: null as unknown as Uint8Array<ArrayBuffer>, width: size >> i, height: size >> i }));
-  const t = new THREE.CompressedArrayTexture(mips, size, size, layers, THREE.RGBA_S3TC_DXT5_Format, THREE.UnsignedByteType);
+  const t = new THREE.CompressedArrayTexture(mipsOf(size), size, size, layers, packing.format.three, THREE.UnsignedByteType);
+  if (!asked) early.push(t);
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;
@@ -20,7 +36,7 @@ export function squeezed(size: number, layers: number, srgb: boolean, anisotropy
   return t;
 }
 
-const FRAGMENT = /* glsl */`
+const HEAD = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
 uniform sampler2D tFrom;
 uniform int uLevel;
@@ -31,7 +47,7 @@ vec3 q[ 16 ];
 vec4 texel( ivec2 p ) {
   vec4 c = texelFetch( tFrom, min( p, textureSize( tFrom, uLevel ) - 1 ), uLevel );
   return uSrgb ? vec4( mix( c.rgb * 12.92, 1.055 * pow( c.rgb, vec3( 1.0 / 2.4 ) ) - 0.055, step( 0.0031308, c.rgb ) ), c.a ) : c.bgar;
-}
+}`, S3TC_MAIN = /* glsl */`
 const vec3 BITS = vec3( 31.0, 63.0, 31.0 );
 uint pack( vec3 c ) { uvec3 v = uvec3( clamp( c, 0.0, 1.0 ) * BITS + 0.5 ); return v.r << 11 | v.g << 5 | v.b; }
 vec3 unpack( uint v ) { return vec3( v >> 11, v >> 5 & 63u, v & 31u ) / BITS; }
@@ -88,7 +104,7 @@ void main() {
 }`;
 const VERTEX = 'in vec3 position; void main() { gl_Position = vec4( position, 1.0 ); }';
 
-export const squeezeMaterial = (): THREE.RawShaderMaterial => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { tFrom: { value: null }, uLevel: { value: 0 }, uAt: { value: new THREE.Vector2() }, uSrgb: { value: false } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
+export const squeezeMaterial = (): THREE.RawShaderMaterial => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERTEX, fragmentShader: HEAD + (packing.format === ETC2 ? ETC2_MAIN : S3TC_MAIN), uniforms: { tFrom: { value: null }, uLevel: { value: 0 }, uAt: { value: new THREE.Vector2() }, uSrgb: { value: false } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
 
 const sideOf = (fills: readonly Fill[]) => Math.max(...fills.map((f) => f.to.image.width)) / 4, AT_ONCE = 8;
 /** Takes the pictures out of `fills` as they go. All parts share one `side`: it decides where the last level of a picture comes from. */
@@ -130,7 +146,7 @@ export function squeeze(r: THREE.WebGLRenderer, fills: readonly Fill[], side = s
     r.initTexture(to);
     r.state.bindTexture(gl.TEXTURE_2D_ARRAY, (r.properties.get(to) as { __webglTexture: WebGLTexture }).__webglTexture);
     gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, blocks);
-    for (const [i, { w, n, at }] of levels.entries()) gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, i, 0, 0, layer, w, w, 1, srgb ? 0x8c4f : 0x83f3, n * n * BLOCK, at);
+    for (const [i, { w, n, at }] of levels.entries()) gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, i, 0, 0, layer, w, w, 1, srgb ? packing.format.srgb : packing.format.plain, n * n * BLOCK, at);
     gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
     r.state.unbindTexture();
     from.dispose();

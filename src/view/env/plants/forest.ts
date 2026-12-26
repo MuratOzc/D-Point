@@ -19,7 +19,7 @@ import { NEEDLES, loadedPlants, shapeFor, type PlantSet, type Shape } from './tr
 const CELL = 64, REGION = 256, REF = Math.tan(31 * DEG), FAR = 8500;
 const REACH = { low: [8, 52], medium: [26, 220], high: [40, 350], ultra: [56, 450] } as const;
 const SHADOW = 2;
-const CAPS = [400, 800, 1500, 3000, 6000], SHADOW_CAPS = [60, 200, 500, 1500, 6000];
+const CAPS = [400, 800, 1500, 3000, 6000], SHADOW_CAPS = [60, 200, 500, 1500, 6000], PHONE_CAP = 1000;
 const CLEAR: Partial<Record<PlantKind, number>> = { willow: 0.998, birch: 0.998, baretree: 0.998, pine: 0.998, bush: 0.78, apple: 0.7, poplar: 0.65, palm: 0.6, spruce: 0.4, cypress: 0.4, oak: 0.38, linden: 0.34, acacia: 0.3, olive: 0.28, hedge: 0.38, vine: 0.15, stonepine: 0.02 };
 const GAPS: Partial<Record<PlantKind, number>> = { pine: 0.5, birch: 0.42, willow: 0.39, oak: 0.36, spruce: 0.34 };
 const LOW = new Set<PlantKind>(['agave', 'scrub']);
@@ -112,8 +112,8 @@ export class Forest {
         sources.push({ geometry: shape.lods.at(-1)!, keep: this.batches.keep(this.end * (1 - this.batches.blend / 2)), cut: GAPS[shape.kind] ?? 0.3, center: new THREE.Vector3(0, shape.mid, 0), radius: shape.radius });
         pages.set(shape.kind, layer);
       }
-      const lods = shape.lods.map((g, l) => this.batches.lit(g, Math.min(cap, CAPS[l]!), l));
-      const shadows = shape.lods.map((g, l) => this.batches.casters(g, Math.min(cap, SHADOW_CAPS[l]!)));
+      const lods = shape.lods.map((g, l) => this.batches.lit(g, Math.min(cap, CAPS[l]!, q.phone ? PHONE_CAP : Infinity), l));
+      const shadows = shape.lods.map((g, l) => this.batches.casters(g, Math.min(cap, q.phone ? 1 : SHADOW_CAPS[l]!)));
       const stump = shape.stump && this.batches.lit(shape.stump, Math.min(cap, 300));
       this.models.push({
         shape, layer: layer < 0 ? -1 : layer + (NEEDLES.has(shape.kind) ? 0.25 : 0), near: low ? 0.45 : mass ? 0.7 : 1,

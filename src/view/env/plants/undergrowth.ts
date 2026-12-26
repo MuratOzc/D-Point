@@ -366,7 +366,7 @@ export class Undergrowth {
     this.mat.dispose();
   }
 }
-export const loadHerbs = async (pack: AssetPack, low: boolean): Promise<{ color: THREE.Texture; normal: THREE.Texture }> => {
-  const o = { flipY: false, repeat: false, max: low ? 1024 : 2048 }, [color, normal] = await Promise.all([pack.texture('foliage/herbs.webp', { ...o, srgb: true }), pack.texture('foliage/herbs_n.webp', o)]);
+export const loadHerbs = async (pack: AssetPack, max: number): Promise<{ color: THREE.Texture; normal: THREE.Texture }> => {
+  const o = { flipY: false, repeat: false, max }, [color, normal] = await Promise.all([pack.texture('foliage/herbs.webp', { ...o, srgb: true }), pack.texture('foliage/herbs_n.webp', o)]);
   return { color, normal };
 };

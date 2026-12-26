@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { handheld } from '../../core/handheld.ts';
 import { followTargets } from '../../view/gpu/depth.ts';
 import { settle } from '../../view/gpu/lent.ts';
 import { Pace } from '../../view/gpu/pace.ts';
-import { isLarge, qualityOf, type Quality } from '../../view/gpu/quality.ts';
+import { phone } from '../../view/gpu/phone.ts';
+import { isLarge, preset, qualityOf, type Quality } from '../../view/gpu/quality.ts';
 import { askPacking } from '../../view/gpu/squeeze.ts';
 import type { PostFX } from '../../view/post/index.ts';
 import { Queue } from '../../view/prepare/queue.ts';
@@ -27,7 +29,9 @@ export class Picture {
 
   constructor(canvas: HTMLCanvasElement, battle: Battle) {
     this.battle = battle;
-    this.quality = qualityOf(store.get().settings.graphics);
+    const { graphics } = store.get().settings;
+    this.quality = qualityOf(graphics.preset === 'auto' && handheld() ? preset('phone') : graphics);
+    phone.on = this.quality.phone;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', depth: false, stencil: false, reverseDepthBuffer: true });
     this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     followTargets(this.renderer);

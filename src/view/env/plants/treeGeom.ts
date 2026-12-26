@@ -144,13 +144,13 @@ async function read(kinds: PlantKind[], size: number, pack: AssetPack): Promise<
   const [color, normal, herbs] = await Promise.all([
     pack.array(list.map((s) => `foliage/${s}.webp`), { size, srgb: true, flipY: false }),
     pack.array(list.map((s) => `foliage/${s}_n.webp`), { size, flipY: false }),
-    loadHerbs(pack, size < 1024),
+    loadHerbs(pack, Math.min(2048, size * 2)),
   ]);
   return { shapes: new Map(kinds.map((k, i) => [k, shapesOf(k, models[i], layer)])), uniforms: { tFol: { value: color }, tFolN: { value: normal }, uLeaves: { value: leaves.length }, uNeedles: { value: needles.length }, uTwigs: { value: sheets.has(TWIGS) ? leaves.length - 1 : leaves.length } }, herbs };
 }
 /** Loads the plants a map uses; must have finished before its `PropsView` is built. */
 export function loadPlants(map: Pick<GameMap, 'props' | 'sceneryKinds'>, q: Quality): Promise<PlantSet> {
-  const kinds = kindsOn(map), size = q.tier === 'low' ? 512 : 1024, key = `${kinds.join()}|${size}`;
+  const kinds = kindsOn(map), size = q.phone ? 256 : q.tier === 'low' ? 512 : 1024, key = `${kinds.join()}|${size}`;
   if (current?.key === key) return current.set;
   const old = current, pack = new AssetPack(), next: NonNullable<typeof current> = { key, pack, set: read(kinds, size, pack), done: null };
   current = next;

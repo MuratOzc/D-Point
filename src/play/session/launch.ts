@@ -93,7 +93,7 @@ export class Launch {
     if (!stage) return;
     this.setStage(session, stage);
     early(renderer, battle.stage!.scene, battle.stage!.bakes);
-    for (const d of DECALS) artTexture(d.id);
+    if (!picture.quality.phone) for (const d of DECALS) artTexture(d.id);
     await rest;
     await this.warm();
     this.progress.set('graphics', 1);
@@ -109,7 +109,7 @@ export class Launch {
   }
   private easeOff() {
     const { picture } = this.parts, { settings } = store.get(), { graphics } = settings;
-    if (picture.pace.strain <= 6 || graphics.preset !== 'auto') return;
+    if (picture.pace.strain <= 6 || graphics.preset !== 'auto' || graphics.phone) return;
     const less: Graphics = { ...preset(lower(picture.quality.tier), picture.large), preset: 'auto', brightness: graphics.brightness, cap: graphics.cap };
     picture.quality = qualityOf(less);
     picture.pace.reset();

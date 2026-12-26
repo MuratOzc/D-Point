@@ -4,12 +4,14 @@ import { thermalUniform } from '../kit.ts';
 import { asset } from '../../../core/files.ts';
 import { drop, dropCanvas, unpacking } from '../../gpu/drop.ts';
 import { lend } from '../../gpu/lent.ts';
+import { phone } from '../../gpu/phone.ts';
 import { breathe } from '../../gpu/pieces.ts';
 
 export const LEAF = { oak: 0, birch: 1, bush: 2, spruce: 3 } as const;
 export const CLOTH = 4;
 export const STICK = 5;
-const SIZE = 768, LAYERS = 5;
+const LAYERS = 5;
+let SIZE = 768;
 
 const blank = () => {
   const t = new THREE.DataArrayTexture(new Uint8Array(4 * LAYERS), 1, 1, LAYERS);
@@ -97,6 +99,7 @@ async function layers(): Promise<Uint8Array<ArrayBuffer>> {
 }
 let loading: Promise<void> | null = null;
 export const loadLeaves = (): Promise<void> => (loading ??= (async () => {
+  if (phone.on) SIZE /= 2;
   const data = await layers();
   sheet.dispose();
   sheet.image = { data, width: SIZE, height: SIZE, depth: LAYERS };
@@ -139,7 +142,7 @@ float ln(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lh(i)
 vec4 leafAt(out float eaten){
   if(vFol.x>4.5){eaten=uBurn>.55&&fract(vFol.y*5.3)>.72?1.:uBurn>0.?min(.28,uBurn*1.2-.5):-1.;return vec4(.105,.075,.045,1.);}
   vec4 c=texture(tLeaf,vec3(vLeaf,floor(vFol.x+.5)));
-  vec2 dx=dFdx(vLeaf)*768., dy=dFdy(vLeaf)*768.;
+  float size=float(textureSize(tLeaf,0).x); vec2 dx=dFdx(vLeaf)*size, dy=dFdy(vLeaf)*size;
   c.a*=1.+max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy))))*.2;
   bool cloth=vFol.x>3.5;
   float n=ln(vLeaf*22.+vFol.y*31.)*.6+ln(vLeaf*61.)*.25+.15*vFol.y;

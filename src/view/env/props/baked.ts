@@ -251,7 +251,7 @@ export class BakedSet {
 let current: BakedSet | null = null, coming: { key: string; set: Promise<BakedSet> } | null = null;
 const spare = (s: BakedSet | null): void => { if (s && s !== current && s.users === 0) s.dispose(); };
 export function aheadBaked(map: GameMap, q: Quality): Promise<BakedSet> {
-  const size = q.tier === 'low' || q.tier === 'medium' ? 512 : 1024, kinds = new Map<PropKind, Set<number>>();
+  const size = q.phone ? 256 : q.tier === 'low' || q.tier === 'medium' ? 512 : 1024, kinds = new Map<PropKind, Set<number>>();
   for (const p of map.props) {
     const row = p.part || p.floe ? undefined : BAKED[p.kind];
     if (!row) continue;

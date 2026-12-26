@@ -4,6 +4,7 @@ import type { AirId, V3 } from '../../../core/types/ids.ts';
 import type { VehicleState } from '../../../core/types/state.ts';
 import type { Body } from '../../../content/air/lines.ts';
 import { AssetPack } from '../../gpu/assets.ts';
+import { phone } from '../../gpu/phone.ts';
 import { sunMap, type SunMap } from './sunmap.ts';
 
 export interface CabinShape { fuselage: Body; glass: Body; panel: { o: V3; n: V3 }; roof?: { x: number[]; z: number[]; y: number[][]; panes: [number, number][][] }; }
@@ -57,7 +58,7 @@ const shapeOf = (id: AirId, part: string) => {
   return g;
 };
 async function readSheets(into: Sheets, names: readonly string[]) {
-  const size = small ? 512 : 1024, at = (end: string) => names.map((l) => `air/cabin/${l}${end}.webp`);
+  const size = phone.on ? 256 : small ? 512 : 1024, at = (end: string) => names.map((l) => `air/cabin/${l}${end}.webp`);
   const [color, form] = await Promise.all([pack.array(at(''), { size, srgb: true }), pack.array(at('_n'), { size })]);
   into.color.value = color;
   into.form.value = form;

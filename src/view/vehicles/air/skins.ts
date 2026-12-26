@@ -3,6 +3,7 @@ import { unpacking } from '../../gpu/drop.ts';
 import type { AirId } from '../../../core/types/ids.ts';
 import { asset } from '../../../core/files.ts';
 import { forget, lend } from '../../gpu/lent.ts';
+import { phone } from '../../gpu/phone.ts';
 
 type Slot = { value: THREE.Texture };
 interface Skin { skin: Slot; form: Slot; loading: Promise<void> | null; half: boolean; }
@@ -20,7 +21,7 @@ async function picture(name: string, half: boolean): Promise<ImageBitmap> {
   if (!r.ok) throw new Error(`${name}: ${r.status}`);
   const o: ImageBitmapOptions = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }, file = await r.blob();
   return unpacking(async () => {
-    const full = await createImageBitmap(file, o), img = half ? await createImageBitmap(full, { ...o, resizeWidth: full.width / 2, resizeHeight: full.height / 2, resizeQuality: 'high' }) : full;
+    const full = await createImageBitmap(file, o), part = phone.on ? 4 : 2, img = half ? await createImageBitmap(full, { ...o, resizeWidth: full.width / part, resizeHeight: full.height / part, resizeQuality: 'high' }) : full;
     if (img !== full) full.close();
     return img;
   });

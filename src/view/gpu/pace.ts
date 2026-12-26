@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { grainMap } from './grain.ts';
-import { TIERS, type QualityTier } from './quality.ts';
+import { handheld } from '../../core/handheld.ts';
+import { TIERS, type QualityTier, type Step } from './quality.ts';
 
 const STEPS = [1, 0.92, 0.84, 0.76, 0.69, 0.62, 0.55] as const;
 const WINDOW_MS = 500;
@@ -132,7 +133,8 @@ export function probe(r: THREE.WebGLRenderer): number {
 export const lower = (t: QualityTier): QualityTier => TIERS[Math.max(0, TIERS.indexOf(t) - 1)];
 
 const COST: [QualityTier, number][] = [['ultra', 28], ['high', 14], ['medium', 7.4], ['low', 0]];
-export function suggest(r: THREE.WebGLRenderer): QualityTier {
+export function suggest(r: THREE.WebGLRenderer): Step {
+  if (handheld()) return 'phone';
   const gl = r.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
   if (/swiftshader|llvmpipe|software|basic render/i.test(name)) return 'low';
   const ms = probe(r), area = (innerWidth * innerHeight * Math.min(devicePixelRatio, 2) ** 2) / (1920 * 1080), small = /intel(?!.*\barc\b)|uhd|iris|mali|adreno|vega \d\b|radeon\(tm\) graphics|radeon graphics/i.test(name);

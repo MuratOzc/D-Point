@@ -1,6 +1,7 @@
 import type { AudioEngine } from '../sound/index.ts';
 import { suggest } from '../view/gpu/pace.ts';
-import { preset, qualityOf, type Graphics, type QualityTier } from '../view/gpu/quality.ts';
+import { phone } from '../view/gpu/phone.ts';
+import { preset, qualityOf, type Graphics, type Step } from '../view/gpu/quality.ts';
 import { prime } from '../view/prepare/programs.ts';
 import type { Input } from './input/Input.ts';
 import type { Battle } from './session/battle.ts';
@@ -30,6 +31,7 @@ export class Tuning {
     const q = qualityOf(s.graphics);
     if (q !== picture.quality && !battle.autoplay) {
       picture.quality = q;
+      phone.on = q.phone;
       clearTimeout(this.styling);
       this.styling = window.setTimeout(() => { if (battle.session) void launch.restyle(battle.session); else prime(picture.renderer, picture.quality, false); }, RESTYLE_MS);
     }
@@ -41,7 +43,7 @@ export class Tuning {
     if (patch.fullScreen !== undefined) void this.parts.input.grip.setFull(patch.fullScreen).catch(() => {});
     this.apply();
   }
-  setPreset(p: 'auto' | QualityTier) {
+  setPreset(p: 'auto' | Step) {
     const { picture } = this.parts, { graphics } = store.get().settings, tier = p === 'auto' ? suggest(picture.renderer) : p;
     picture.pace.reset();
     this.set({ graphics: { ...preset(tier, picture.large), preset: p, brightness: graphics.brightness, cap: graphics.cap } });

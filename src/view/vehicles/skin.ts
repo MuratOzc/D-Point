@@ -2,22 +2,23 @@ import * as THREE from 'three';
 import { asset } from '../../core/files.ts';
 import { drop, dropCanvas } from '../gpu/drop.ts';
 import { lend } from '../gpu/lent.ts';
+import { phone } from '../gpu/phone.ts';
 import { rests } from '../gpu/pieces.ts';
 
-const N = 1024;
+const SHEET = 1024;
 export const skinMap: { value: THREE.DataArrayTexture } = { value: (() => {
   const t = new THREE.DataArrayTexture(new Uint8Array(12).fill(128), 1, 1, 3);
   Object.assign(t, { format: THREE.RGBAFormat, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 8, needsUpdate: true });
   return t;
 })() };
 
-async function pixels(): Promise<Uint8Array<ArrayBuffer>> {
+async function pixels(N: number): Promise<Uint8Array<ArrayBuffer>> {
   const r = await fetch(asset('vehicles/skin.webp'));
   if (!r.ok) throw new Error(`skin.webp: ${r.status}`);
   const bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none' }), g = new OffscreenCanvas(N, N).getContext('2d', { willReadFrequently: true })!;
   const grey: Uint8Array[] = [], rest = rests(20);
   for (let i = 0; i < 8; i++) {
-    g.drawImage(bmp, (i % 4) * N, (i >> 2) * N, N, N, 0, 0, N, N);
+    g.drawImage(bmp, (i % 4) * SHEET, (i >> 2) * SHEET, SHEET, SHEET, 0, 0, N, N);
     const from = g.getImageData(0, 0, N, N).data, out = new Uint8Array(N * N);
     for (let k = 0; k < out.length; k++) out[k] = from[k * 4];
     drop(from);
@@ -47,11 +48,11 @@ async function pixels(): Promise<Uint8Array<ArrayBuffer>> {
   return data;
 }
 async function read() {
-  const data = await pixels(), t = skinMap.value;
+  const N = phone.on ? SHEET / 2 : SHEET, data = await pixels(N), t = skinMap.value;
   t.dispose();
   t.image = { data, width: N, height: N, depth: 3 };
   t.needsUpdate = true;
-  lend(t, async () => { t.image.data = await pixels(); });
+  lend(t, async () => { t.image.data = await pixels(N); });
 }
 let loading: Promise<void> | null = null;
 export const loadSkin = (): Promise<void> => (loading ??= read());

@@ -6,7 +6,8 @@ import { getDef, mayField, startsForward } from '../../content/index.ts';
 import { isMapId, mapInfo } from '../../world/maps/list.ts';
 import { store } from '../../play/store.ts';
 import { prime } from '../../view/prepare/programs.ts';
-import { QUALITY, type QualityTier } from '../../view/gpu/quality.ts';
+import { phone } from '../../view/gpu/phone.ts';
+import { QUALITY, type Step } from '../../view/gpu/quality.ts';
 import type { Difficulty } from '../../battle/bots/index.ts';
 import { TICK } from '../../battle/match/index.ts';
 import { SoloSession } from '../../battle/solo.ts';
@@ -38,7 +39,7 @@ export class Scene {
   private async load(id: string, o: Opts): Promise<object> {
     const { game } = this.held, veh = o.veh as VehicleId | undefined, era = (o.era ?? (veh ? getDef(veh).era : 'ww2')) as Era, shared = window as { standMap?: GameMap | null }, was = (game.session?.map ?? shared.standMap) as GameMap | undefined;
     if (!isMapId(id)) throw new Error(`no map "${id}"`);
-    if (o.q) { game.picture.quality = need(QUALITY[o.q as QualityTier], `no quality "${o.q}"`); this.camera.sharp(); }
+    if (o.q) { game.picture.quality = need(QUALITY[o.q as Step], `no quality "${o.q}"`); phone.on = game.picture.quality.phone; this.camera.sharp(); }
     const { climate } = mapInfo(id), difficulty = (o.level ?? 'regular') as Difficulty, own = Math.max(1, num(o.bots, 0)), foes = num(o.foes ?? o.bots, 0), t0 = this.held.clock.wall();
     const weather = sky(o.weather ?? 'fair@14', climate, SEED);
     this.held.dice = new Rng(this.held.seed = SEED);

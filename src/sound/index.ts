@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { BattleMap } from '../world/types.ts';
+import { handheld } from '../core/handheld.ts';
 import type { Era, MapId, V3 } from '../core/types/ids.ts';
 import type { SimEvent, SurfaceKind } from '../core/types/events.ts';
 import type { WorldState } from '../core/types/state.ts';
@@ -55,7 +56,7 @@ export class AudioEngine {
     if (this.closed) return;
     if (this.live) { if (this.live.state !== 'running' && !document.hidden) void this.live.resume(); return; }
     if (this.rig || typeof AudioContext === 'undefined') return;
-    const ctx = new AudioContext({ latencyHint: 'interactive' });
+    const ctx = new AudioContext({ latencyHint: 'interactive', ...(handheld() && { sampleRate: 24000 }) });
     this.live = ctx;
     this.build(ctx);
     void ctx.resume();

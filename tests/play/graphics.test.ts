@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import type { BufferGeometry, Material, Mesh, Object3D, WebGLRenderer } from 'three';
 import { cleanSettings } from '../../src/play/store.ts';
+import { Halved } from '../../src/view/env/terrain/halved.ts';
 import { RoadTrim } from '../../src/view/env/terrain/roads.ts';
 import { FxSystem } from '../../src/view/fx/index.ts';
 import { Pace } from '../../src/view/gpu/pace.ts';
@@ -28,6 +29,25 @@ test('a new scene is needed for a level and never for a slider', () => {
   const g = preset('high'), q = qualityOf(g);
   for (const patch of [{ scale: 0.5 }, { floor: 0 }, { cap: 60 }, { bloom: 0 }, { shafts: false }, { sharpen: 2 }, { grain: 0 }, { brightness: 1.3 }, { preset: 'custom' }] as Partial<Graphics>[]) assert.equal(qualityOf({ ...g, ...patch }), q, JSON.stringify(patch));
   for (const p of PARTS) for (const l of LEVELS[p]) assert.equal(qualityOf({ ...g, [p]: l }) === q, l === g[p], `${p} ${l}`);
+});
+
+test('Phone is Low with small textures, stays chosen and ends with better textures', () => {
+  const g = preset('phone'), q = qualityOf(g), low = qualityOf(preset('low'));
+  assert.notEqual(q, low);
+  assert.deepEqual({ ...q, key: '', phone: false }, { ...low, key: '' });
+  for (const t of TIERS) assert.equal(qualityOf(preset(t)).phone, false, t);
+  for (const kept of [g, { ...g, preset: 'auto' }, { ...g, preset: 'custom', grass: 'low' }]) assert.deepEqual(cleanGraphics(JSON.parse(JSON.stringify(kept))), kept);
+  assert.equal(qualityOf({ ...g, textures: 'high' }).phone, false);
+});
+
+test('half a ground map holds the mean of every four points and redraws only what changed', () => {
+  const n = 5, from = new Uint8Array(n * n * 4).map((_, i) => (i * 7) % 251), h = new Halved(from, n), at = (i: number, j: number, k: number) => from[(Math.min(j, n - 1) * n + Math.min(i, n - 1)) * 4 + k]!;
+  const holds = () => { for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) assert.equal(h.data[(j * 3 + i) * 4 + k], (at(2 * i, 2 * j, k) + at(2 * i + 1, 2 * j, k) + at(2 * i, 2 * j + 1, k) + at(2 * i + 1, 2 * j + 1, k) + 2) >> 2); };
+  assert.equal(h.n, 3);
+  holds();
+  from.fill(9, (3 * n + 1) * 4, (3 * n + 4) * 4);
+  assert.deepEqual(h.draw({ i0: 1, j0: 3, i1: 3, j1: 3 }), { i0: 0, j0: 1, i1: 1, j1: 1 });
+  holds();
 });
 
 test('each part follows its own level and "off" takes it away', () => {

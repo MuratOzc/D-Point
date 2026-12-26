@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { picture } from '../../gpu/assets.ts';
 import { atOnce, type Pieces } from '../../gpu/pieces.ts';
 import type { Quality } from '../../gpu/quality.ts';
-import { squeezed, squeezing, type Fill } from '../../gpu/squeeze.ts';
+import { resize, squeezed, squeezing, type Fill } from '../../gpu/squeeze.ts';
 
 const BUILDING = ['plaster', 'plaster_worn', 'plaster_moss', 'brick', 'stone', 'fieldstone', 'tile', 'tile_dark', 'slate', 'planks', 'beam', 'concrete', 'corrugated', 'rust', 'rock', 'rock_moss', 'rubble', 'hay', 'fittings'] as const;
 export type SurfaceLayer = (typeof BUILDING)[number];
@@ -12,16 +12,18 @@ const COLOR = 1024, NORMAL = 512;
 export const surfaceColor = squeezed(COLOR, BUILDING.length, true), surfaceNormal = squeezed(NORMAL, BUILDING.length, false);
 
 const waiting: Fill[] = [];
-async function read(end: string, size: number, to: THREE.CompressedArrayTexture) {
+async function read(end: string, small: boolean, to: THREE.CompressedArrayTexture) {
+  if (small) resize(to, to.image.width / 2);
+  const size = to.image.width;
   waiting.push(...await Promise.all(BUILDING.map(async (name, layer) => ({ picture: await picture(`buildings/${name}${end}.webp`, size, true), to, layer }))));
 }
-export const propAssetUploads = (r: THREE.WebGLRenderer): Pieces<void> => squeezing(r, waiting, COLOR / 4);
+export const propAssetUploads = (r: THREE.WebGLRenderer): Pieces<void> => squeezing(r, waiting, surfaceColor.image.width / 4);
 export const uploadPropAssets = (r: THREE.WebGLRenderer): void => { atOnce(propAssetUploads(r)); };
 let color: Promise<void> | null = null, normal: Promise<void> | null = null;
 export function loadPropAssets(q: Quality): Promise<unknown> {
-  color ??= read('', COLOR, surfaceColor);
+  color ??= read('', q.phone, surfaceColor);
   // The shaders of Low (HD_LITE) never read the normals.
-  if (q.levels.textures !== 'low') normal ??= read('_n', NORMAL, surfaceNormal);
+  if (q.levels.textures !== 'low') normal ??= read('_n', q.phone, surfaceNormal);
   return Promise.all([color, normal]);
 }
 

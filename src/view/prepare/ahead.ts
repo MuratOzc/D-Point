@@ -55,5 +55,5 @@ export function ahead(r: THREE.WebGLRenderer, q: Quality, era: Era): void {
   whenIdle(() => { void fetchNeeds(undefined, era, q); });
   whenIdle(() => { void loadNoise(); });
   whenIdle(() => { for (const { id } of roster(era)) quiet(loadModel(id).then(() => { whenIdle(() => { build(id); }); })); });
-  for (const d of DECALS) whenIdle(() => { artTexture(d.id); });
+  if (!q.phone) for (const d of DECALS) whenIdle(() => { artTexture(d.id); });
 }

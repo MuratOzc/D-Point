@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { CARD_GLSL, DITHER_GLSL, LEVEL_GLSL, TWIG_GLSL, LEAF_LIGHT_GLSL, after, before, patchMaterial } from './foliageMaterial.ts';
+import { phone } from '../../gpu/phone.ts';
 import type { PlantUniforms } from './treeGeom.ts';
 
-const YAWS = 8, ELEVS = [0, 24, 50, 80].map((d) => (d * Math.PI) / 180), TILE = 128, MARGIN = 0.94;
+const YAWS = 8, ELEVS = [0, 24, 50, 80].map((d) => (d * Math.PI) / 180), TILE = 128, PHONE_TILE = 96, MARGIN = 0.94;
 const ELEV_GLSL = `const float EL[4] = float[4]( ${ELEVS.map((e) => e.toFixed(5)).join(', ')} );`;
 
 const BAKE_VERT = /* glsl */`
@@ -57,8 +58,9 @@ export class ImpostorAtlas {
       t.texture.anisotropy = 4;
       return t;
     };
-    this.color = make(TILE);
-    this.normal = make(TILE / 2);
+    const tile = phone.on ? PHONE_TILE : TILE;
+    this.color = make(tile);
+    this.normal = make(tile / 2);
   }
   bake(renderer: THREE.WebGLRenderer, plants: PlantUniforms) {
     const mat = bakeMaterial();

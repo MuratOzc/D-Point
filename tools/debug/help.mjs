@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import { SITUATIONS } from './situations.mjs';
 
 const TOPICS = {
-  scene: { what: 'a battle, vehicles, weather, camera, places', example: '"map city veh=tiger1 weather=storm@17.5 q=low" "foe t34_85 as=T1 at=me dist=80 dir=front" "cam T1 dist=12 up=3" "shot a.jpg"', text: `map <id> [veh=tiger1 at=<place> weather=storm@17.5 era=ww2 bots=0 foes=0 q=low|medium|high|ultra view=chase countries=1]   same map again: a fresh battle in 1 to 2 s, with another q= in 5 to 12 s; anew=1 builds it again
+  scene: { what: 'a battle, vehicles, weather, camera, places', example: '"map city veh=tiger1 weather=storm@17.5 q=low" "foe t34_85 as=T1 at=me dist=80 dir=front" "cam T1 dist=12 up=3" "shot a.jpg"', text: `map <id> [veh=tiger1 at=<place> weather=storm@17.5 era=ww2 bots=0 foes=0 q=phone|low|medium|high|ultra view=chase countries=1]   same map again: a fresh battle in 1 to 2 s, with another q= in 5 to 12 s; anew=1 builds it again
      countries: 1 as it is played (your side fits veh), or your side: germany allies nato russia
 veh <id> [at=<place> kmh= up= view= foliage=3 decal= paint=]  your vehicle              foe | friend <id> [as=T1 at=<place> up=<m higher>]      others; they stand still, aircraft fly on straight
 put <me|T1> <place> [kmh=40]                           weather <kind[@hour]>    hour 21

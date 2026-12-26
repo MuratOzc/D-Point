@@ -9,7 +9,7 @@ import { getDef } from '../content/index.ts';
 import type { InviteLink, NewLobby } from '../net/client.ts';
 import type { Wish } from '../net/sides.ts';
 import { occlusion } from '../view/gpu/occlusion.ts';
-import type { Graphics, QualityTier } from '../view/gpu/quality.ts';
+import type { Graphics, Step } from '../view/gpu/quality.ts';
 import type { PostParams } from '../view/post/index.ts';
 import { ahead } from '../view/prepare/ahead.ts';
 import { HitCam, type Use } from '../view/scenes/hitcam.ts';
@@ -116,7 +116,7 @@ export class Game {
   get hudFrame() { return this.display.frame; }
   get lobby() { return this.online.lobby; }
   setSettings(patch: Partial<Settings>) { this.tuning.set(patch); }
-  setPreset(p: 'auto' | QualityTier) { this.tuning.setPreset(p); }
+  setPreset(p: 'auto' | Step) { this.tuning.setPreset(p); }
   setGraphics(patch: Partial<Graphics>) { this.tuning.setGraphics(patch); }
   startSolo(id?: MapId, weather?: WeatherPlan) { return this.launch.startSolo(id, weather); }
   leave(toMenu = true) { this.launch.leave(toMenu); }

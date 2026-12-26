@@ -21,12 +21,12 @@ import { MAX_RUNWAYS } from './soilGlsl.ts';
 import { atmo } from '../air.ts';
 import { anisotropyFor, soilFor, loadNoise, noiseTexture, placeholderSoil, soilsOf, waveTexture, type SoilTextures } from './textures.ts';
 import { WaterView, waterMaterial } from './water.ts';
+import { Halved, type Dirty } from './halved.ts';
 import { WideBake } from './wideBake.ts';
 import { WIDE } from '../../../world/design/wide.ts';
 import { FARM_SIDE } from '../../../world/terrain/farm.ts';
 
 const REACH: Record<Quality['tier'], readonly [low: number, high: number]> = { low: [1.5, 2.5], medium: [3.0, 3.6], high: [5.2, 5.2], ultra: [7, 7] };
-interface Dirty { i0: number; j0: number; i1: number; j1: number; }
 
 function patchGeometry(nodes: Float32Array) {
   const g = new THREE.InstancedBufferGeometry(), n = PATCH + 1, pos = new Float32Array(n * n * 3), index = new Uint16Array(PATCH * PATCH * 6);
@@ -94,6 +94,7 @@ export class TerrainView {
   private readonly heights: THREE.DataTexture;
   private readonly far: THREE.DataTexture;
   private readonly norCore: THREE.DataTexture;
+  private readonly halved: Halved | null;
   private readonly norFar: THREE.DataTexture;
   private readonly road: THREE.DataTexture;
   private readonly splat: THREE.DataArrayTexture;
@@ -127,7 +128,8 @@ export class TerrainView {
     const aniso = anisotropyFor(q);
     this.heights = gridTexture(map.core.data, map.core.n);
     this.far = gridTexture(map.coarse.data, map.coarse.n);
-    this.norCore = byteTexture(this.light.core, map.core.n, aniso);
+    this.halved = q.phone ? new Halved(this.light.core, map.core.n) : null;
+    this.norCore = byteTexture(this.halved?.data ?? this.light.core, this.halved?.n ?? map.core.n, aniso);
     this.norFar = byteTexture(this.light.coarse, map.coarse.n, aniso);
     this.road = byteTexture(map.roadMap, map.core.n, aniso);
     const s = map.splat, layers = s.data.length / (s.n * s.n * 4);
@@ -162,7 +164,7 @@ export class TerrainView {
         rt.texture.anisotropy = a;
         return rt;
       };
-      this.midBake = mkRT(2048, 4);
+      this.midBake = mkRT(q.phone ? 1024 : 2048, 4);
       this.coreBake = mkRT(2048, 4);
       this.farBake = mkRT(512, aniso);
       this.uniforms.tBakedMid = { value: this.midBake.texture };
@@ -343,7 +345,10 @@ export class TerrainView {
     const batch = this.dirty.splice(0, 6);
     batch.forEach((d, k) => {
       const last = k === batch.length - 1;
-      for (const t of [this.heights, this.norCore, this.road]) send(renderer, t, d.i0, d.j0, d.i1 - d.i0 + 1, d.j1 - d.j0 + 1, last && t !== this.heights);
+      for (const t of [this.heights, this.norCore, this.road]) {
+        const { i0, j0, i1, j1 } = t === this.norCore && this.halved ? this.halved.draw(d) : d;
+        send(renderer, t, i0, j0, i1 - i0 + 1, j1 - j0 + 1, last && t !== this.heights);
+      }
       if (this.bakedReady && this.coreBake) {
         const { n, cell, half } = this.map.core, s = this.coreBake.width / (n - 1);
         const x0 = Math.max(0, Math.floor(d.i0 * s) - 2), y0 = Math.max(0, Math.floor(d.j0 * s) - 2);
