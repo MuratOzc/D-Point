@@ -3,6 +3,7 @@ import { followTargets } from '../../view/gpu/depth.ts';
 import { settle } from '../../view/gpu/lent.ts';
 import { Pace } from '../../view/gpu/pace.ts';
 import { isLarge, qualityOf, type Quality } from '../../view/gpu/quality.ts';
+import { askPacking } from '../../view/gpu/squeeze.ts';
 import type { PostFX } from '../../view/post/index.ts';
 import { Queue } from '../../view/prepare/queue.ts';
 import type { Battle } from '../session/battle.ts';
@@ -30,6 +31,7 @@ export class Picture {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', depth: false, stencil: false, reverseDepthBuffer: true });
     this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     followTargets(this.renderer);
+    askPacking(this.renderer);
     const corner = this.renderer.getContext().getExtension('WEBGL_provoking_vertex') as { FIRST_VERTEX_CONVENTION_WEBGL: number; provokingVertexWEBGL(mode: number): void } | null;
     corner?.provokingVertexWEBGL(corner.FIRST_VERTEX_CONVENTION_WEBGL);
     this.pace = new Pace(this.renderer);

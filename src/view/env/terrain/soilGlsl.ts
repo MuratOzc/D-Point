@@ -58,7 +58,7 @@ Soil soil( int l, vec2 p, vec2 dx, vec2 dy ) {
   Soil s;
   s.c = uTint[ l ] * mix( vec3( 1.0 ), a.rgb * 4.0, g.w ) * mix( vec3( 1.0 ), b.rgb * 4.0, ( 0.35 + 0.4 * mid ) * g.w );
   s.h = mix( a.a, b.a, 0.3 + 0.3 * mid );
-  vec2 dn = ( n.xy * 2.0 - 1.0 ) * g.y, dm = ( m.xy * 2.0 - 1.0 ) * g.y;
+  vec2 dn = ( n.ag * 2.0 - 1.0 ) * g.y, dm = ( m.ag * 2.0 - 1.0 ) * g.y;
   s.n = dn + rot( dm, vec2( A.x, - A.y ) ) * ( 0.35 + 0.5 * mid );
   s.r = clamp( g.z + ( 0.5 - s.h ) * 0.16, 0.05, 1.0 );
   s.c *= 0.72 + 0.56 * smoothstep( 0.05, 0.75, s.h );

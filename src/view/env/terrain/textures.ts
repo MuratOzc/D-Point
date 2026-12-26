@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Quality } from '../../gpu/quality.ts';
+import { packing, squeezed, type Fill } from '../../gpu/squeeze.ts';
 import { lookOf, type MapLook } from '../maps/index.ts';
 import { asset } from '../../../core/files.ts';
 import { workshop } from '../workshop.ts';
@@ -33,7 +34,8 @@ export function soilsOf(look: MapLook): Soils {
   return { slots, specs: slots.map((s) => ({ ...SOIL[s], ...look.soil?.[s] })) };
 }
 
-export interface SoilTextures { albedo: THREE.DataArrayTexture; normal: THREE.DataArrayTexture; }
+/** The shader takes the slope from alpha and green, the two channels that packing keeps best. `fills` waits to be packed into the two by the first who draws them. */
+export interface SoilTextures { albedo: THREE.Texture; normal: THREE.Texture; fills: Fill[]; }
 
 function arrayTex(data: Uint8Array, n: number, srgb: boolean, aniso: number) {
   const layers = data.length / (n * n * 4);
@@ -54,9 +56,9 @@ export function placeholderSoil(layers: number): SoilTextures {
   const a = new Uint8Array(layers * 4), b = new Uint8Array(layers * 4);
   for (let i = 0; i < layers; i++) {
     a.set([137, 137, 137, 128], i * 4);
-    b.set([128, 128, 255, 128], i * 4);
+    b.set([255, 128, 255, 128], i * 4);
   }
-  return { albedo: arrayTex(a, 1, true, 1), normal: arrayTex(b, 1, false, 1) };
+  return { albedo: arrayTex(a, 1, true, 1), normal: arrayTex(b, 1, false, 1), fills: [] };
 }
 const toLinear = new Float32Array(256).map((_, i) => { const v = i / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 const toSrgb = (v: number) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.min(1, v) ** (1 / 2.4) - 0.055));
@@ -71,8 +73,13 @@ async function pixels(url: string, n: number): Promise<Uint8ClampedArray> {
   img.close();
   return g.getImageData(0, 0, n, n).data;
 }
+async function packed(data: Uint8Array, n: number, srgb: boolean, aniso: number, fills: Fill[]) {
+  const size = n * n * 4, to = squeezed(n, data.length / size, srgb, aniso);
+  for (let layer = 0; layer < data.length / size; layer++) fills.push({ picture: await createImageBitmap(new ImageData(new Uint8ClampedArray(data.buffer as ArrayBuffer, layer * size, size), n, n), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), to, layer });
+  return to;
+}
 async function build(specs: readonly SoilSpec[], n: number, aniso: number, lite: boolean): Promise<SoilTextures> {
-  const size = n * n * 4, albedo = new Uint8Array(size * specs.length), normal = lite ? null : new Uint8Array(size * specs.length);
+  const size = n * n * 4, albedo = new Uint8Array(size * specs.length), normal = lite ? null : new Uint8Array(size * specs.length), pack = packing.on, x = pack ? 0 : 3;
   await Promise.all(specs.map(async (l, k) => {
     const [name, ext = 'jpg'] = l.file.split('.'), read = (q: string) => pixels(asset(`terrain/${name}_${q}.${ext}`), n), [c, h, m] = await Promise.all([read('c'), read('h'), lite ? null : read('n')]);
     const mean = [0, 0, 0], tilt = [0, 0];
@@ -85,21 +92,21 @@ async function build(specs: readonly SoilSpec[], n: number, aniso: number, lite:
       for (let q = 0; q < 3; q++) albedo[o + i + q] = SRGB_LUT[Math.min(4095, (toLinear[c[i + q]] * gain[q] * 4095) | 0)];
       albedo[o + i + 3] = h[i];
       if (!normal || !m) continue;
-      normal[o + i] = Math.max(0, Math.min(255, m[i] + off[0]));
+      normal[o + i + x] = Math.max(0, Math.min(255, m[i] + off[0]));
       normal[o + i + 1] = 255 - Math.max(0, Math.min(255, m[i + 1] + off[1]));
-      normal[o + i + 2] = 255;
-      normal[o + i + 3] = h[i];
+      normal[o + i + 2] = normal[o + i + 3 - x] = 255;
     }
     await new Promise((r) => { setTimeout(r, 0); });
   }));
-  return { albedo: arrayTex(albedo, n, true, aniso), normal: normal ? arrayTex(normal, n, false, aniso) : placeholderSoil(specs.length).normal };
+  const fills: Fill[] = [], made = (data: Uint8Array, srgb: boolean) => (pack ? packed(data, n, srgb, aniso, fills) : arrayTex(data, n, srgb, aniso));
+  return { albedo: await made(albedo, true), normal: normal ? await made(normal, false) : placeholderSoil(specs.length).normal, fills };
 }
 let current: { key: string; soil: Promise<SoilTextures> } | null = null;
 export function soilFor(q: Quality, soils: Soils = soilsOf(lookOf('valley'))): Promise<SoilTextures> {
   // The ground shaders of Low (HD_LITE) never read the normals.
   const lite = q.levels.textures === 'low', n = lite ? 512 : 1024, key = `${n}|${anisotropyFor(q)}|${soils.specs.map((s) => s.file).join()}`;
   if (current?.key === key) return current.soil;
-  current?.soil.then((t) => { t.albedo.dispose(); t.normal.dispose(); }, () => {});
+  current?.soil.then((t) => { t.albedo.dispose(); t.normal.dispose(); for (const f of t.fills.splice(0)) f.picture.close(); }, () => {});
   const soil = build(soils.specs, n, anisotropyFor(q), lite), mine = (current = { key, soil });
   soil.catch(() => { if (current === mine) current = null; });
   return soil;

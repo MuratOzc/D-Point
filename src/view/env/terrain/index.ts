@@ -5,6 +5,7 @@ import type { GameMap } from '../../../world/map.ts';
 import type { Quality } from '../../gpu/quality.ts';
 import type { Pieces } from '../../gpu/pieces.ts';
 import { send } from '../../gpu/send.ts';
+import { squeeze, type Fill } from '../../gpu/squeeze.ts';
 import { occlusion } from '../../gpu/occlusion.ts';
 import { ghost } from '../../vehicles/lod.ts';
 import { NOWHERE, cascades, castBy } from '../sky/csm.ts';
@@ -97,6 +98,7 @@ export class TerrainView {
   private readonly reach: readonly [low: number, high: number];
   private readonly dirty: Dirty[] = [];
   private placeholder: SoilTextures | null;
+  private fills: Fill[] = [];
   private dead = false;
   constructor(map: GameMap, q: Quality) {
     const look = lookOf(map.id), soils = soilsOf(look), crown = look.crown ?? [[0.020, 0.032, 0.012], [0.062, 0.082, 0.026], [0.017, 0.032, 0.019]], runs = map.runways.slice(0, MAX_RUNWAYS), pad = (n: number): number[] => Array.from({ length: MAX_RUNWAYS - n }, () => 0);
@@ -209,6 +211,7 @@ export class TerrainView {
       if (this.dead) return;
       this.uniforms.tAlb.value = t.albedo;
       this.uniforms.tNrm.value = t.normal;
+      this.fills = t.fills;
       this.soilsLoaded = true;
       this.dropPlaceholder();
     }, (e: unknown) => { console.warn('ground textures unavailable', e); });
@@ -311,6 +314,7 @@ export class TerrainView {
     renderer.toneMapping = prevTone;
   }
   private flush(renderer: THREE.WebGLRenderer) {
+    if (this.fills.length) squeeze(renderer, this.fills.splice(0));
     if (this.useBake && this.soilsLoaded && !this.bakedReady && this.coreBake && this.farBake) {
       this.bakedReady = true;
       this.bake(renderer, this.coreBake, 0, 0, this.map.core.half, 120.0);

@@ -1,16 +1,20 @@
 import * as THREE from 'three';
 import type { Pieces } from './pieces.ts';
 
+/** Not every graphics card has the packed format, mostly those of phones. */
+export const packing = { on: false };
+export function askPacking(r: THREE.WebGLRenderer): void { packing.on = r.extensions.has('WEBGL_compressed_texture_s3tc') && r.extensions.has('WEBGL_compressed_texture_s3tc_srgb'); }
+
 export interface Fill { picture: ImageBitmap; to: THREE.CompressedArrayTexture; layer: number; }
 
-export function squeezed(size: number, layers: number, srgb: boolean): THREE.CompressedArrayTexture {
+export function squeezed(size: number, layers: number, srgb: boolean, anisotropy = 8): THREE.CompressedArrayTexture {
   const mips = Array.from({ length: Math.log2(size) + 1 }, (_, i) => ({ data: null as unknown as Uint8Array<ArrayBuffer>, width: size >> i, height: size >> i }));
   const t = new THREE.CompressedArrayTexture(mips, size, size, layers, THREE.RGBA_S3TC_DXT5_Format, THREE.UnsignedByteType);
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;
   t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.anisotropy = 8;
+  t.anisotropy = anisotropy;
   t.source.dataReady = false;
   t.needsUpdate = true;
   return t;
