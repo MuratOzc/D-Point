@@ -3,7 +3,7 @@ import type { VehicleId } from '../../core/types/ids.ts';
 import { DRAFT_DEFAULTS, Drafting, type DraftOptions } from '../xray/drafting.ts';
 import { gpu, present, reserve, whenIdle } from '../xray/gpu.ts';
 import type { Overlay } from '../xray/overlay.ts';
-import { subject, type Subject } from '../xray/subject.ts';
+import { returnHulls, subject, type Subject } from '../xray/subject.ts';
 
 export const FOV = 26;
 
@@ -17,6 +17,7 @@ function upload(id: VehicleId) {
   primerView.position.set(far, far * 0.4, far);
   primerView.lookAt(0, 0, 0);
   primer.render(s, primerView, DRAFT_DEFAULTS);
+  if (![...drawn.values()].includes(s)) s.returnHull();
 }
 
 export function prepareDrawings(ids: readonly VehicleId[]): void {
@@ -35,10 +36,12 @@ export interface Board {
   release(owner: object): void;
 }
 let draft: Drafting | null = null;
+const drawn = new Map<object, Subject>();
 export const shared: Board = {
   paint(owner, { subject: s, round, overlay, camera, options: o, t, alpha, w, h, px, fine }) {
     const r = gpu();
     draft ??= new Drafting();
+    drawn.set(owner, s);
     reserve(owner, w, h);
     r.setRenderTarget(null);
     r.setViewport(0, 0, w, h);
@@ -53,5 +56,10 @@ export const shared: Board = {
     round.removeFromParent();
   },
   copy: present,
-  release(owner) { draft?.setSize(4, 4); reserve(owner, 0, 0); },
+  release(owner) {
+    draft?.setSize(4, 4);
+    reserve(owner, 0, 0);
+    drawn.delete(owner);
+    returnHulls(new Set(drawn.values()));
+  },
 };

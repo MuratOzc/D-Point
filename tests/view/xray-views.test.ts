@@ -5,7 +5,9 @@ import type { HitReport } from '../../src/core/types/hits.ts';
 import type { VehicleId } from '../../src/core/types/ids.ts';
 import { getDef } from '../../src/content/index.ts';
 import { HitCam, type Board, type Picture, type Use } from '../../src/view/scenes/hitcam.ts';
+import { getModel } from '../../src/view/vehicles/index.ts';
 import { hush } from '../../src/view/xray/gpu.ts';
+import { subject } from '../../src/view/xray/subject.ts';
 
 hush(true);
 Object.assign(globalThis, { window: { devicePixelRatio: 1 } });
@@ -106,4 +108,15 @@ test('the replay is drawn fine enough for its thin lines at every size of the bo
     const { fine, w: px } = v.desk.seen.at(-1)!;
     assert.ok(fine >= least && px === Math.round(w * dpr), `${w}x${h}@${dpr}: ${fine} times, ${px} px`);
   }
+});
+
+test('the outer hull of the X-ray shares its numbers with the model and nothing else, also after a barrel broke', () => {
+  const s = subject('tiger1'), def = getDef('tiger1'), models = new Set([...getModel('tiger1').groups.values()].flatMap((p) => [...p.values()])), barrel = def.crew.length + def.modules.findIndex((m) => m.type === 'barrel');
+  const check = () => { s.shell.traverse((o) => { if (o instanceof Mesh && o.visible) { assert.ok(!models.has(o.geometry)); assert.deepEqual(Object.keys(o.geometry.attributes), ['position', 'normal']); } }); };
+  const hull = [...getModel('tiger1').groups.get('hull')!.values()][0].getAttribute('position');
+  let shared = 0;
+  s.shell.traverse((o) => { if (o instanceof Mesh && o.geometry.getAttribute('position').array === hull.array) { shared++; assert.notEqual(o.geometry.getAttribute('position'), hull); } });
+  assert.equal(shared, 1);
+  check();
+  for (const damage of [1, 0]) { s.setPart(barrel, damage, 0, 0); s.pose(0, 0); check(); }
 });

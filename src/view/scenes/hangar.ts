@@ -16,7 +16,7 @@ import { dirt, Hall } from '../xray/hall.ts';
 import { hallFor } from '../xray/hallBuild.ts';
 import { Showpiece } from '../xray/showpiece.ts';
 import { ArmourMap, type FaceHit } from '../xray/heat.ts';
-import { mainShell, subject, type Subject } from '../xray/subject.ts';
+import { mainShell, returnHulls, subject, type Subject } from '../xray/subject.ts';
 import { HangarLabels } from './hangarLabels.ts';
 import { legendOf, type HangarLegend, type HangarMode, type Measure, type Threat } from './hangarLegend.ts';
 import { HangarOrbit } from './hangarOrbit.ts';
@@ -186,6 +186,7 @@ export class Hangar {
     for (const h of this.halls.values()) h.sleep();
     this.finish.setSize(4, 4);
     this.draft.setSize(4, 4);
+    returnHulls();
     this.piece = this.map = this.hall = this.sub = this.def = null;
   }
 

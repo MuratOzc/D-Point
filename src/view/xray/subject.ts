@@ -32,6 +32,20 @@ export const mainShell = (def: VehicleDef): ShellDef | null => {
   return w?.ammo[0]?.shell ?? null;
 };
 
+const hulls = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+/** The numbers of the model under attributes of its own: it can leave the graphics card while the hangar still draws the model. */
+function hullOf(src: THREE.BufferGeometry): THREE.BufferGeometry {
+  let g = hulls.get(src);
+  if (g) return g;
+  const own = (a: THREE.BufferAttribute) => new THREE.BufferAttribute(a.array, a.itemSize, a.normalized);
+  hulls.set(src, g = new THREE.BufferGeometry());
+  for (const name of ['position', 'normal']) g.setAttribute(name, own(src.getAttribute(name) as THREE.BufferAttribute));
+  if (src.index) g.setIndex(own(src.index));
+  g.boundingSphere = src.boundingSphere ?? (src.computeBoundingSphere(), src.boundingSphere);
+  hulls.set(g, g);
+  return g;
+}
+
 export class Subject {
   readonly def: VehicleDef;
   readonly shell = new THREE.Scene();
@@ -43,6 +57,7 @@ export class Subject {
   private readonly rig: VehicleRig;
   private readonly still: VehicleState;
   private readonly rigTurret: THREE.Object3D | null;
+  private readonly skins: THREE.Mesh[] = [];
   private gone = false;
 
   constructor(id: VehicleId) {
@@ -61,6 +76,7 @@ export class Subject {
       if (HIDE.has(key)) { o.visible = false; return; }
       o.material = shellMaterial(key);
       o.castShadow = o.receiveShadow = false;
+      this.skins.push(o);
     });
     for (const p of def.plates) this.plates.set(p.id, p);
     const { hull, turret, gun } = this.frames;
@@ -120,6 +136,7 @@ export class Subject {
     still.turretYaw = turretYaw;
     still.gunPitch = gunPitch;
     this.rig.update(still, 0);
+    for (const m of this.skins) m.geometry = hullOf(m.geometry);
     if (def.kind === 'ground') {
       const [x, y, z] = def.turret.pivot;
       for (const t of [frames.turret, this.rigTurret]) if (t) {
@@ -156,8 +173,10 @@ export class Subject {
     crew.forEach((_, i) => { this.setPart(i, 0, 0, 0); });
     modules.forEach((m, i) => { this.setPart(crew.length + i, 0, 0, 0, m.type === 'track_l' || m.type === 'track_r'); });
   }
+  returnHull() { for (const m of this.skins) hulls.get(m.geometry)?.dispose(); }
   dispose() {
     this.gone = true;
+    this.returnHull();
     this.inner.traverse((o) => { if (o instanceof THREE.Mesh) (o.geometry as THREE.BufferGeometry).dispose(); });
     this.rig.dispose();
   }
@@ -175,3 +194,4 @@ export function subject(id: VehicleId): Subject {
   cache.set(id, s);
   return s;
 }
+export function returnHulls(drawn: ReadonlySet<Subject> = new Set()): void { for (const s of cache.values()) if (!drawn.has(s)) s.returnHull(); }
