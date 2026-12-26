@@ -63,7 +63,10 @@ compare [place ...] [against=<commit or folder> fresh=1]      every place: city 
                         * marks numbers of master kept from an earlier call; fresh=1 measures both in turn, for differences of the ms
 --against <commit|master|dir>   a second page with an older build, or with the files in <dir>/src and <dir>/public laid over the present game. Every order goes to both, \`cost\` measures them in turn, \`shot x.png\` adds x-old.png, x-diff.png and
                         the share of changed pixels. An empty <dir> shows how much is only noise
-owners [n=10]           who holds the triangles and the memory, largest first; with --against also what changed:   --against master "map city veh=tiger1 q=low" "owners" "cost"` },
+owners [n=10]           who holds the triangles and the memory, largest first; with --against also what changed:   --against master "map city veh=tiger1 q=low" "owners" "cost"
+Address of the page, also on a phone
+?look=<words with commas>  hangar and battle, to find what a device draws wrong: bad (pixels that are no number turn magenta)  nobloom  nobeams  nosmooth  highp (no short numbers in shaders)  noshadow
+     hangar only: noao  nomirror` },
 };
 const page = (k) => `${k}: ${TOPICS[k].what}\n  node tools/debug.mjs ${TOPICS[k].example}\n\n${TOPICS[k].text}\n`;
 export const HELP = `Everything about the running game in one command. The page stays open between calls; every order runs on the code as it is on the disk.

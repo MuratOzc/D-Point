@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lookAt } from '../gpu/look.ts';
 
 let shared: THREE.WebGLRenderer | null = null;
 const demands = new Map<object, [number, number]>();
@@ -13,6 +14,7 @@ export function gpu(): THREE.WebGLRenderer {
     shared.setClearColor(0x000000, 0);
     shared.shadowMap.enabled = true;
     shared.shadowMap.type = THREE.PCFShadowMap;
+    lookAt(shared);
     shared.toneMapping = THREE.NoToneMapping;
     shared.info.autoReset = false;
   }

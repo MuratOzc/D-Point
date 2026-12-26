@@ -5,6 +5,7 @@ import { air } from '../env/air.ts';
 import { draw, pass, target } from '../env/sky/gpu.ts';
 import type { Look } from '../env/sky/look.ts';
 import { IMAGERS } from '../../content/imagers.ts';
+import { BAD_GLSL, look } from '../gpu/look.ts';
 import { preset, type Tune } from '../gpu/quality.ts';
 
 const PREFILTER = /* glsl */ `
@@ -52,7 +53,7 @@ void main(){
   t+=lines*.22*(rnd(vec2(cell.y,tick))-.5)+noise*(rnd(cell+fract(tick*.137)*719.)+rnd(cell.yx+fract(tick*.291)*433.)-1.);
   gl_FragColor=vec4(mix(clamp(t,0.,1.),clamp(texture2D(prev,vUv).r,0.,1.),keep));
 }`;
-const GRADE = /* glsl */ `${DEPTH_GLSL}
+const GRADE = /* glsl */ `${DEPTH_GLSL}${BAD_GLSL}
 varying vec2 vUv;
 uniform sampler2D src,bloomTex,shaftTex;uniform highp sampler2D depthTex;
 uniform vec2 res,lens;uniform float bloom,shafts,scope,g,hurt,flash,speed,time;
@@ -170,7 +171,7 @@ void main(){
   if(g>0.){float k=clamp(g,0.,1.);c=mix(c,vec3(l2),min(k*1.7,1.));c*=1.-smoothstep(mix(2.3,-.35,k),mix(3.4,.45,k),r);c*=1.-smoothstep(.85,1.,k);}
   if(g<0.){float k=clamp(-g,0.,1.);c=mix(c,vec3(l2*.9+.12,l2*.12,l2*.08),k*(.45+.5*smoothstep(0.,1.5,r)));c*=1.-k*.35*smoothstep(.6,1.9,r);}
   c=mix(c,vec3(1.,.995,.98),smoothstep(0.,.75,flash));
-  gl_FragColor=vec4(c,1.);
+  gl_FragColor=vec4(bad(c,texture2D(src,vUv).rgb),1.);
 }`;
 
 export interface GradeState { scope: number; g: number; hurt: number; flash: number; speed: number; glass: number; thermal: 0 | 1 | 2 | 3; sun: THREE.Vector3 | null; readonly lens: THREE.Vector2; }
@@ -228,8 +229,8 @@ export class GradePass extends Pass {
   override render(r: THREE.WebGLRenderer, input: THREE.WebGLRenderTarget, output: THREE.WebGLRenderTarget, dt = 0) {
     const s = this.state, u = this.u, { grade, shafts } = this.look;
     this.time = (this.time + dt) % 1000;
-    const needShafts = !!(s.sun && this.tune.shafts && shafts > 0 && !s.thermal);
-    const needBloom = this.tune.bloom > 0 || s.thermal > 0;
+    const needShafts = !!(s.sun && this.tune.shafts && !look('nobeams') && shafts > 0 && !s.thermal);
+    const bloom = look('nobloom') ? 0 : this.tune.bloom, needBloom = bloom > 0 || s.thermal > 0;
     if (needBloom || needShafts) {
       this.pre.uniforms.src.value = input.texture;
       draw(r, this.pre, this.half);
@@ -241,7 +242,7 @@ export class GradePass extends Pass {
     u.tint.value.set(...grade.tint);
     u.sat.value = grade.sat;
     u.warm.value = grade.warm;
-    u.bloom.value = 0.55 * this.tune.bloom;
+    u.bloom.value = 0.55 * bloom;
     u.lift.value = 1 / this.tune.brightness;
     if (needShafts && s.sun) {
       const fade = 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(s.sun.x - 0.5), Math.abs(s.sun.y - 0.5)), 0.5, 1.1);

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { fullRatio, handheld } from '../../core/handheld.ts';
 import { followTargets } from '../../view/gpu/depth.ts';
 import { settle } from '../../view/gpu/lent.ts';
+import { lookAt } from '../../view/gpu/look.ts';
 import { Pace } from '../../view/gpu/pace.ts';
 import { phone } from '../../view/gpu/phone.ts';
 import { isLarge, preset, qualityOf, type Quality } from '../../view/gpu/quality.ts';
@@ -42,6 +43,7 @@ export class Picture {
     this.queue = new Queue(this.renderer.getContext() as WebGL2RenderingContext);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    lookAt(this.renderer);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
   }
 

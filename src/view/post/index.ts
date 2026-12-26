@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { lensOf, picture, reversed } from '../gpu/depth.ts';
 import type { SkyView } from '../env/sky/index.ts';
 import { blankLook } from '../env/sky/look.ts';
+import { look } from '../gpu/look.ts';
 import { FinishPass, GradePass } from './grade.ts';
 import { mainView } from '../fx/common.ts';
 import { Underlay } from './underlay.ts';
@@ -40,7 +41,7 @@ export class PostFX {
 
   constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, q: Quality, sunDir: THREE.Vector3) {
     this.renderer = renderer; this.camera = camera; this.sunDir = sunDir;
-    this.hasAA = q.aa;
+    this.hasAA = q.aa && !look('nosmooth');
     this.old = { tone: renderer.toneMapping, auto: renderer.autoClear };
     renderer.toneMapping = THREE.NoToneMapping;
     const sky = scene.userData.sky as SkyView | undefined;
@@ -50,7 +51,7 @@ export class PostFX {
     this.grade = new GradePass(sky?.look ?? blankLook(), q.tier === 'low' || q.tier === 'medium' ? 4 : 7);
     c.addPass(main);
     c.addPass(this.grade);
-    if (q.aa) c.addPass(new EffectPass(camera, new SMAAEffect({ preset: SMAA[q.levels.aa] })));
+    if (this.hasAA) c.addPass(new EffectPass(camera, new SMAAEffect({ preset: SMAA[q.levels.aa] })));
     c.addPass(this.finish);
     const own = c as unknown as { depthRenderTarget: THREE.WebGLRenderTarget; outputBuffer: THREE.WebGLRenderTarget };
     this.depth = own.depthRenderTarget;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BAD_GLSL, look } from '../gpu/look.ts';
 import { blit, gpu, passMaterial, precompile } from './gpu.ts';
 
 const hdr = (w: number, h: number, o: THREE.RenderTargetOptions = {}) =>
@@ -60,24 +61,25 @@ const UP = /* glsl */ `
 in vec2 vUv; out vec4 o; uniform sampler2D tMap,tBase; uniform vec2 uPx;
 void main(){ vec3 c=vec3(0.); for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++) c+=texture(tMap,vUv+vec2(x,y)*uPx).rgb*(x==0?2.:1.)*(y==0?2.:1.)/16.; o=vec4(texture(tBase,vUv).rgb+c*.82,1.); }`;
 const FINAL = /* glsl */ `
-in vec2 vUv; out vec4 o; uniform sampler2D tMap,tAo,tBeam,tBloom; uniform vec3 uSun; uniform float uExposure,uTime,uDim;${DEPTH}
+in vec2 vUv; out vec4 o; uniform sampler2D tMap,tAo,tBeam,tBloom; uniform vec3 uSun; uniform float uExposure,uTime,uDim;${DEPTH}${BAD_GLSL}
 vec2 half2(float z){ vec2 n=vec2(textureSize(tAo,0)), q=vUv*n-.5, b=floor(q), f=q-b, s=vec2(0.); float w=0.; for(int i=0;i<4;i++){ vec2 k=vec2(i&1,i>>1); ivec2 t=ivec2(clamp(b+k,vec2(0.),n-1.)); vec4 a=texelFetch(tAo,t,0); float g=(k.x>.5?f.x:1.-f.x)*(k.y>.5?f.y:1.-f.y)+.02; g/=.002+abs(a.g-z)/z; s+=g*vec2(a.r,texelFetch(tBeam,t,0).r); w+=g; } return s/w; }
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 aces(vec3 v){ v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v; vec3 a=v*(v+.0245786)-.000090537, b=v*(.983729*v+.4329510)+.238081; v=a/b; return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*v,0.,1.); }
 void main(){
-  vec3 c=texture(tMap,vUv).rgb; vec2 hf=half2(max(-viewPos(vUv).z,.05)); float ao=hf.x, l=dot(c,vec3(.3,.6,.1));
+  vec3 c=texture(tMap,vUv).rgb, raw=c; vec2 hf=half2(max(-viewPos(vUv).z,.05)); float ao=${look('noao') ? '1.' : 'hf.x'}, l=dot(c,vec3(.3,.6,.1));
   c*=mix(mix(vec3(.10,.09,.085),vec3(1.),ao),vec3(1.),smoothstep(1.2,5.,l)*.6);
-  c+=hf.y*uSun;
-  c=mix(c,texture(tBloom,vUv).rgb*.34,.16);
+  ${look('nobeams') ? '' : 'c+=hf.y*uSun;'}
+  ${look('nobloom') ? '' : 'c=mix(c,texture(tBloom,vUv).rgb*.34,.16);'}
   vec2 q=vUv-.5; float vig=1.-dot(q,q)*.95; c*=vig*vig*uExposure*uDim;
   c=aces(c);
   float y=dot(c,vec3(.3,.6,.1)); c=mix(vec3(y),c,1.08);
   c+=vec3(-.006,.0015,.009)*(1.-smoothstep(0.,.35,y)); c=max(c,0.);
   c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c));
   c+=(h(gl_FragCoord.xy+fract(uTime)*91.)-.5)*.013;
-  o=vec4(c,1.);
+  o=vec4(bad(c,raw),1.);
 }`;
 
+const NO_MIRROR = look('nomirror');
 export interface FinishView { scene: THREE.Scene; camera: THREE.PerspectiveCamera; sun: THREE.DirectionalLight; floor: THREE.Mesh; noise: THREE.Texture; exposure: number; time: number; far: number; dim: number; haze: number; }
 export class Finish {
   private w = 0;
@@ -103,7 +105,7 @@ export class Finish {
     this.free();
     this.w = w; this.h = h;
     const hw = Math.ceil(w / 2), hh = Math.ceil(h / 2);
-    this.main = hdr(w, h, { samples: 4, depthBuffer: true, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
+    this.main = hdr(w, h, { samples: look('nosmooth') ? 0 : 4, depthBuffer: true, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
     this.mirror = hdr(hw, hh, { depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     this.ao = [hdr(hw, hh), hdr(hw, hh)];
     this.beam = [hdr(hw, hh), hdr(hw, hh)];
@@ -139,6 +141,7 @@ export class Finish {
     v.floor.visible = false;
     r.setRenderTarget(this.mirror);
     r.clear(true, true, false);
+    if (NO_MIRROR) { v.floor.visible = true; return; }
     r.render(v.scene, m);
     v.floor.visible = true;
   }
