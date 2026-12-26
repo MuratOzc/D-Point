@@ -205,7 +205,7 @@ void main(){
   gl_FragColor=cloudMarch(vec3(eye.x,20.,eye.z),rd.xzy,1e6,.5,d);
 }`;
 
-const DETAILS: Record<QualityTier, { steps: number; scale: number; pano: number }> = { low: { steps: 40, scale: 0.33, pano: 32 }, medium: { steps: 48, scale: 0.36, pano: 48 }, high: { steps: 96, scale: 0.55, pano: 90 }, ultra: { steps: 140, scale: 0.55, pano: 90 } };
+const DETAILS: Record<QualityTier, { steps: number; scale: number; pano: number }> = { low: { steps: 40, scale: 0.33, pano: 60 }, medium: { steps: 48, scale: 0.36, pano: 60 }, high: { steps: 96, scale: 0.55, pano: 90 }, ultra: { steps: 140, scale: 0.55, pano: 90 } };
 const defines = (steps: number): Record<string, unknown> => ({ CLOUD_STEPS: steps, CLOUD_GAIN: '5.4', ...(steps > 60 ? { CLOUD_RELIEF: '' } : {}) });
 const panoDefines = (steps: number) => ({ ...defines(steps), NO_HAZE: '' });
 const marcher = (steps: number, uniforms: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FS_VERT, fragmentShader: LIVE, defines: defines(steps), depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms });

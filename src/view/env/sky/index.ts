@@ -33,6 +33,7 @@ const CLOUD_SHADE_SUN = 0.2, BROKEN_SKY_FILL = 0.4;
 const CYCLE_S = 0.7;
 const CUT_M = 150;
 const _v = new THREE.Vector3();
+const SETTLE_ROUNDS = 4;
 
 export interface Clock { readonly weatherPlan: WeatherPlan; readonly weather: WeatherNow; }
 
@@ -147,10 +148,9 @@ export class SkyView {
     this.shade.update(r, this.sunDir, 0, CLOUD_SHADE_SUN * this.look.broken);
     this.clouds.pano.draw(r, 1);
     this.clouds.pano.turn();
-    const rounds = this.lite ? 2 : 4;
-    for (let i = 0; i < rounds; i++) {
+    for (let i = 0; i < SETTLE_ROUNDS; i++) {
       this.measure(camera);
-      if (i < rounds - 1) for (let k = 0; k < 2; k++) { this.clouds.pano.draw(r, 1); this.clouds.pano.turn(); }
+      if (i < SETTLE_ROUNDS - 1) for (let k = 0; k < 2; k++) { this.clouds.pano.draw(r, 1); this.clouds.pano.turn(); }
     }
     this.env.rebuild(r, this.sky);
     this.cycle = this.envSteps = 0;
