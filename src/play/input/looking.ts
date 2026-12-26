@@ -11,7 +11,7 @@ import type { Input } from './Input.ts';
 import { graspOf } from './keys.ts';
 import type { Overlays } from './overlays.ts';
 
-const TURN = 0.0021;
+export const TURN = 0.0021;
 
 export class Looking {
   steps = 0;

@@ -1,0 +1,33 @@
+.pad-picture { display: grid; grid-template-columns: 1fr 17rem 1fr; gap: 0 1.6rem; align-items: center; padding: 0.4rem 0 1.8rem; }
+.pad-picture ul { display: grid; gap: 0.35rem; }
+.pad-picture li { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.7rem; height: 2.5rem; line-height: 1.15; }
+.pad-picture ul:first-child li { grid-template-columns: 1fr auto; text-align: right; }
+.pad-picture ul:first-child kbd { order: 1; }
+.pad-picture small { display: block; color: var(--dim); font-size: 0.92rem; }
+.pad-picture svg { width: 100%; fill: none; stroke: var(--dim); stroke-width: 2.5; stroke-linejoin: round; }
+.pad-picture .body { fill: var(--ink-2); stroke: var(--paper); }
+.pad-picture .lever { fill: var(--ink-3); }
+.pad-picture .knob { fill: var(--paper); stroke: none; }
+.pad-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem 2.4rem; align-items: end; padding: 1.2rem 0 2.2rem; border-top: 1px solid var(--rule); }
+.keys-buttons .keys-list li { grid-template-columns: 1fr auto 1.5rem 9rem; }
+
+html[data-pad] :is(.pad-form, .keys-list) :is(button, label) { scroll-margin: 13rem 0 2rem; }
+html[data-pad] body, html[data-pad] body * { cursor: none; }
+html[data-pad] kbd, .pad-picture kbd, .keys-buttons .slot > button:first-child { font-size: 1.35rem; }
+html[data-pad] kbd, .pad-picture kbd { min-width: 0; padding: 0; background: none; color: inherit; line-height: 1; }
+.keys-buttons .slot > button:first-child { background: var(--ink-3); color: var(--paper); }
+.keys-buttons .slot > button:first-child:hover { background: var(--rule-2); }
+.keys-buttons .slot.vacant > button:first-child { background: none; color: var(--faint); }
+.keys-buttons .slot.on > button:first-child { background: none; color: var(--signal); font-size: 0.92rem; }
+.keys-buttons .slot .off { color: var(--paper); }
+html[data-pad] :is(button, input, select, a):focus { outline: 0.2rem solid var(--signal); outline-offset: 0.2rem; }
+html[data-pad] :is(.choice label, .kinds label, .toggle, .slider):has(:focus) { outline: 0.2rem solid var(--signal); outline-offset: 0.3rem; }
+html[data-pad] .tally:has(:focus) .tally-row { outline: 0.2rem solid var(--signal); outline-offset: 0.3rem; }
+html[data-pad] :is(.choice, .kinds, .toggle, .slider, .tally) input:focus { outline: none; }
+html[data-pad] .go kbd { margin-left: 0.9rem; font-size: 0.75em; vertical-align: 0.1em; }
+html[data-pad] .toggle:has(:focus) i { outline: none; }
+html[data-pad] :is(.car, .veh, .lob, .lob-side):focus { outline-offset: -0.2rem; }
+html[data-pad] :is(.go, .strike, .btn-go):focus { outline-color: var(--ink); outline-offset: -0.45rem; }
+html[data-pad] .btn-go:focus { box-shadow: 0 0 0 0.2rem var(--signal); }
+html[data-pad] .more-line:focus { outline: none; }
+html[data-pad] .more-line:focus b { outline: 0.2rem solid var(--signal); outline-offset: 0.3rem; }

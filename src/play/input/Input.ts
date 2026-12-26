@@ -1,5 +1,5 @@
 import { Grip, typing } from './Grip.ts';
-import { ACTIONS, codeOf, codesOf, graspOf, hits, type ActionId } from './keys.ts';
+import { ACTIONS, codeOf, graspOf, hits, isHeld, tiltOf, type ActionId } from './keys.ts';
 
 const HELD_BIT: Record<string, number> = { Mouse0: 1, Mouse1: 4, Mouse2: 2, Mouse3: 8, Mouse4: 16 };
 const CLICK_MS = 120;
@@ -8,6 +8,7 @@ const BROWSER = new Set(['F5', 'F11', 'F12']);
 
 export class Input {
   readonly held = new Set<string>();
+  readonly tilts = new Map<string, number>();
   realm: 'ground' | 'air' = 'ground';
   dx = 0;
   dy = 0;
@@ -58,12 +59,13 @@ export class Input {
   }
 
   on(id: ActionId) { return graspOf(id) === 'toggle' ? this.switched.has(id) : this.down(id); }
-  down(id: ActionId) { return codesOf(id, this.realm).some((c) => this.held.has(c)); }
-  axis(pos: ActionId, neg: ActionId) { return (this.down(pos) ? 1 : 0) - (this.down(neg) ? 1 : 0); }
+  down(id: ActionId) { return isHeld(this.held, id, this.realm); }
+  axis(pos: ActionId, neg: ActionId) { return this.push(pos) - this.push(neg); }
+  private push(id: ActionId) { return (this.tilts.size && tiltOf(this.tilts, id, this.realm)) || (this.down(id) ? 1 : 0); }
   flip(code: string) {
     for (const { id } of ACTIONS) if (graspOf(id) === 'toggle' && hits(code, id, this.realm)) { if (this.switched.has(id)) this.switched.delete(id); else this.switched.add(id); }
   }
-  release() { this.held.clear(); this.clicked.clear(); this.switched.clear(); this.dx = this.dy = 0; this.onRelease?.(); }
+  release() { this.held.clear(); this.tilts.clear(); this.clicked.clear(); this.switched.clear(); this.dx = this.dy = 0; this.onRelease?.(); }
   consume() {
     const r = { dx: this.dx, dy: this.dy }, now = performance.now();
     this.dx = this.dy = 0;

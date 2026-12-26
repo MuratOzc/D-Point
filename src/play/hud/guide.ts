@@ -10,6 +10,7 @@ import { indicated } from '../../battle/air/flaps.ts';
 import { ARTY, NUKE } from '../../battle/match/consts.ts';
 import { dustAt, sightRange } from '../../world/weather.ts';
 import { codeOf, graspOf, hits, keyLabel, pairLabel, type ActionId } from '../input/keys.ts';
+import { either } from '../input/pad/layout.ts';
 import { store } from '../store.ts';
 import { salvoOf } from '../../battle/match/fire.ts';
 import type { HudFrame } from './frame.ts';
@@ -47,6 +48,7 @@ interface Step { id: string; wait: number; tell?: number; when?: (c: Ctx) => boo
 const km = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 10) * 10} m`);
 const far = (v: VehicleState, z: { x: number; z: number }) => Math.hypot(z.x - v.pos.x, z.z - v.pos.z);
 const kmh = (v: VehicleState) => (Math.abs(v.trackL + v.trackR) / 2) * 3.6;
+const mouse = () => `[${either('Mouse', 'Rs')}]`;
 const live = (c: Ctx) => c.w.phase === 'battle';
 const sightDir = new Vector3();
 /** A tip on an enemy that leaves or haze still hide would give it away. */
@@ -68,29 +70,29 @@ const GROUND: Step[] = [
   { id: 'zero', wait: 0.5, tell: 14, when: ({ f, v }) => f.view === 'sight' && v.rangeM !== null, done: ({ life }) => life.set, text: ({ f, v }) => `Target at ${Math.round(v.rangeM! / 50) * 50} m. [${pairLabel('zeroUp', 'zeroDown')}] sets the sight, now ${f.zeroM} m` },
   { id: 'mark', wait: 0.6, when: (c) => { const t = c.f.hovered; return !!t?.alive && t.team !== c.team && t.spottedUntil < c.w.time && inTheOpen(c, t); }, done: () => marked, text: () => `${cap('scout')} shows your team the place where you see this enemy now` },
   { id: 'drive', wait: 1.5, done: ({ life, v }) => life.age > 0.5 && kmh(v) > 6, text: ({ def }) => `${cap('forward')} ${cap('left')} ${cap('back')} ${cap('right')} drive the ${def.kind === 'ground' && def.airscrew ? 'sled' : 'tank'}` },
-  { id: 'aim', wait: 1.5, done: ({ life }) => life.turned > 0.5, text: () => '[Mouse] aims. The turret needs a moment to follow' },
+  { id: 'aim', wait: 1.5, done: ({ life }) => life.turned > 0.5, text: () => `${mouse()} aims. The turret needs a moment to follow` },
   { id: 'site', wait: 1, done: ({ life }) => life.took > 3, when: ({ site }) => site !== null, text: ({ v, site }) => `Drive to site ${site!.id}, ${km(far(v, site!))} away, and stay inside to take it` },
   { id: 'sight', wait: 1.5, done: ({ life }) => life.sight, text: () => `${cap('sight', 'ground')} opens the gunner sight` },
   { id: 'fire', wait: 2, when: live, done: ({ life, def }) => life.fired.has('cannon') || life.fired.has('autocannon') || life.fired.has('atgm') || life.fired.has(def.weapons[0].kind), text: ({ f }) => `${cap('fire', 'ground')} ${f.view === 'sight' ? 'fires at the centre mark' : 'fires once the small cross is inside the ring'}` },
   { id: 'rails', wait: 1.5, tell: 14, when: (c) => live(c) && c.def.weapons.some((w) => w.byHandS), done: ({ life }) => life.fired.has('rockets'), text: (c) => (held(c)?.byHandS ? `${cap('fire', 'ground')} fires one rocket. Go close, they scatter` : `${cap('round2', 'ground')} takes the rockets, ${cap('round1', 'ground')} the machine gun`) },
   { id: 'back', wait: 6, when: ({ f, life }) => f.view === 'sight' && life.fired.size > 0, done: ({ f, life }) => life.sight && f.view === 'chase', text: () => `${cap('sight', 'ground')} closes the sight again` },
-  { id: 'map', wait: 4, done: () => store.get().mapMode === 'map', text: () => `${graspOf('map') === 'hold' ? `Hold ${cap('map')} for` : `${cap('map')} opens`} the map. A click there warns your team` },
+  { id: 'map', wait: 4, done: () => store.get().mapMode === 'map', text: () => `${graspOf('map') === 'hold' ? `Hold ${cap('map')} for` : `${cap('map')} opens`} the map. ${either('A click', 'A')} there warns your team` },
   { id: 'artillery', wait: 4, when: live, done: () => store.get().mapMode === 'artillery', text: () => `${cap('artillery')} calls artillery. One call every ${ARTY.cooldownS} s is free` },
 ];
 const ROTOR: Step[] = [
   { id: 'lift', wait: 1, tell: 30, when: ({ v }) => v.grounded, done: ({ v, f, life }) => life.parked && !v.grounded && v.pos.y - f.session.map.height(v.pos.x, v.pos.z) > 12, text: () => `Hold ${cap('powerUp')} to go up, ${cap('powerDown')} to come down` },
-  { id: 'ring', wait: 1, tell: 20, when: ({ v }) => !v.grounded, done: ({ life, v }) => life.turned > 0.4 && Math.hypot(v.vel.x, v.vel.z) > 18, text: () => '[Mouse] points the nose. Ring down: fly ahead. Ring up: slow down' },
+  { id: 'ring', wait: 1, tell: 20, when: ({ v }) => !v.grounded, done: ({ life, v }) => life.turned > 0.4 && Math.hypot(v.vel.x, v.vel.z) > 18, text: () => `${mouse()} points the nose. Ring down: fly ahead. Ring up: slow down` },
   { id: 'hover', wait: 1.5, tell: 14, when: ({ v }) => !v.grounded, done: ({ life }) => life.hovered, text: () => `${cap('flaps')} stops and hovers on the spot. Press it again to fly on` },
   { id: 'slide', wait: 2, tell: 12, when: ({ v }) => !v.grounded, done: ({ life }) => life.slid > 1, text: () => `${cap('rollLeft')} ${cap('rollRight')} slide sideways, ${cap('rudderLeft')} ${cap('rudderRight')} turn on the spot` },
 ];
 const AIR: Step[] = [
   { id: 'takeoff', wait: 1, tell: 30, when: ({ v }) => v.grounded, done: ({ v, f, life }) => life.parked && !v.grounded && v.pos.y - f.session.map.height(v.pos.x, v.pos.z) > 12, text: ({ def }) => `Hold ${cap('powerUp')} for full power. Raise the ring at ${Math.round(((def as AirDef).stallMs * 3.6 * 1.15) / 10) * 10} km/h` },
-  { id: 'steer', wait: 1.5, done: ({ life }) => life.turned > 0.6, text: () => '[Mouse] moves the ring. The aircraft flies to it' },
+  { id: 'steer', wait: 1.5, done: ({ life }) => life.turned > 0.6, text: () => `${mouse()} moves the ring. The aircraft flies to it` },
   { id: 'climb', wait: 2, when: ({ v }) => !v.grounded, done: ({ life }) => life.climbed > 1.5, text: () => 'Hold the ring above the horizon to climb. Height becomes speed later' },
   { id: 'power', wait: 2, when: ({ v }) => !v.grounded, done: ({ life, v }) => Math.abs(v.throttle - life.throttle0) > 0.08, text: () => `${cap('powerUp')} adds power, ${cap('powerDown')} takes it away` },
   { id: 'guns', wait: 3, when: ({ def, w }) => w.phase === 'battle' && def.weapons.some((x) => x.mount === 'fixed' && x.ammo.some((a) => a.count > 0)), done: ({ life }) => life.fired.has('mg') || life.fired.has('autocannon') || life.fired.has('cannon'), text: ({ f }) => (f.lead ? `Bring the cross onto the yellow circle, then ${cap('fire', 'air')} fires` : `${cap('fire', 'air')} fires the guns. A yellow circle shows where to aim`) },
   { id: 'pick', wait: 2, when: ({ def }) => stores(def).size > 1, done: ({ life, v }) => v.activeWeapon !== life.weapon0, text: ({ def }) => `${cap('switchWeapon', 'air')} switches between ${listed([...stores(def)].map((k) => STORE[k]!))}` },
-  { id: 'mark', wait: 0.4, tell: 14, when: (c) => c.f.view === 'bombsight' && !c.f.aim.visible, done: ({ life }) => life.marked, text: () => '[Mouse] lays the mark on a target. The aircraft steers there by itself' },
+  { id: 'mark', wait: 0.4, tell: 14, when: (c) => c.f.view === 'bombsight' && !c.f.aim.visible, done: ({ life }) => life.marked, text: () => `${mouse()} lays the mark on a target. The aircraft steers there by itself` },
   { id: 'drop', wait: 0.4, tell: 20, when: (c) => c.f.view === 'bombsight' && c.f.aim.visible && bombs(c) > 0, done: ({ life, f }) => f.view === 'bombsight' && life.fired.has('bombs'), text: () => `${cap('drop')} drops when the cross reaches the mark. [${pairLabel('camNear', 'camFar', 'air')}] zooms` },
   { id: 'ride', wait: 0.2, tell: 6, when: ({ f, w, v }) => f.view !== 'bombcam' && falling(w, v.id), done: ({ life }) => life.ride, text: () => `Hold ${cap('follow')} to follow it down` },
   { id: 'bombsight', wait: 1.5, tell: 14, when: (c) => live(c) && level(c) && bombs(c) > 0 && c.f.view !== 'bombsight' && c.v.pos.y - c.f.session.map.height(c.v.pos.x, c.v.pos.z) > 110, done: ({ life }) => life.aimed, text: () => `${cap('sight', 'air')} opens the bombsight` },

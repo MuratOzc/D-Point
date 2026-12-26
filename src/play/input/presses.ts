@@ -17,7 +17,7 @@ import type { Looking } from './looking.ts';
 import type { Overlays } from './overlays.ts';
 
 const ROUNDS = ['round1', 'round2', 'round3', 'round4'] as const, STORES = ['store1', 'store2', 'store3', 'store4', 'store5'] as const;
-const NEXT = new Set(['Mouse0', 'KeyD', 'ArrowRight']), PREVIOUS = new Set(['Mouse2', 'KeyA', 'ArrowLeft']);
+const NEXT = new Set(['Mouse0', 'KeyD', 'ArrowRight', 'PadRT', 'PadRight']), PREVIOUS = new Set(['Mouse2', 'KeyA', 'ArrowLeft', 'PadLT', 'PadLeft']), DONE = new Set(['Space', 'PadA']);
 const PING_M = 4000;
 type On = (id: ActionId) => boolean;
 
@@ -37,7 +37,7 @@ export class Presses {
     if (!again && hits(code, 'scores') && !input.held.has('AltLeft') && !input.held.has('ControlLeft')) store.set({ scoreboard: !scoreboard });
     if (code === 'Escape' && !again && screen === 'battle' && !escOpen) { overlays.escape(); return; }
     if (escOpen || life.nuke.on) return;
-    if (!v) { if (life.ride.on) this.riding(code, again); else if (code === 'Space' && !again && screen === 'battle') life.skip(); return; }
+    if (!v) { if (life.ride.on) this.riding(code, again); else if (DONE.has(code) && !again && screen === 'battle') life.skip(); return; }
     if (overlays.paused) return;
     const def = getDef(v.defId), on: On = (id) => hits(code, id, def.kind);
     if (def.kind === 'ground' && station.view === 'sight') { if (on('zeroUp')) station.zeroing.step(1); if (on('zeroDown')) station.zeroing.step(-1); }
@@ -58,7 +58,7 @@ export class Presses {
     if (again) return;
     if (NEXT.has(code)) life.ride.turn(1);
     if (PREVIOUS.has(code)) life.ride.turn(-1);
-    if (code === 'Space') life.endRide();
+    if (DONE.has(code)) life.endRide();
   }
   private crew(on: On, s: GameSession, v: VehicleState, def: GroundDef, mapMode: ClientState['mapMode']) {
     const { station, overlays, display } = this.parts, { cruise } = station;

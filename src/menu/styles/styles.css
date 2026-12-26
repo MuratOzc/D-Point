@@ -4,7 +4,7 @@
   color-scheme: dark;
   --ink: #0e1310; --ink-2: #161d18; --ink-3: #222b25; --paper: #ece6d7; --dim: #b8b3a4; --faint: #8b887c; --rule: #333b34; --rule-2: #4b534b;
   --signal: #ead94e; --blue: #74b6f7; --red: #f4584f; --blue-ink: #1f5fa8; --red-ink: #b0261c; --map: #d9d0b7; --cut: var(--ink);
-  --head: 'HD Head', 'Arial Narrow', sans-serif; --text: 'HD Text', 'Segoe UI', sans-serif; --stencil: 'HD Stencil', 'HD Head', sans-serif;
+  --head: 'HD Head', 'HD Signs', 'Arial Narrow', sans-serif; --text: 'HD Text', 'HD Signs', 'Segoe UI', sans-serif; --stencil: 'HD Stencil', 'HD Head', sans-serif;
 }
 html[data-teams='wide'] { --blue: #8cc8ff; --red: #f0382c; --blue-ink: #2a78d6; --red-ink: #8c1408; }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }

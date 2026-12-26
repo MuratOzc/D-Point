@@ -2,6 +2,7 @@ import type { GameSession } from '../../../battle/session.ts';
 import { artilleryOffer, artilleryRadius, artilleryRefusal } from '../../../battle/match/actions.ts';
 import { ARTY, SP } from '../../../battle/match/consts.ts';
 import { freeRoam } from '../../../battle/match/size.ts';
+import { either } from '../../input/pad/layout.ts';
 import { store, waitS } from '../../store.ts';
 import type { Feeds } from '../feeds.ts';
 import type { HudFrame } from '../frame.ts';
@@ -101,7 +102,7 @@ export class BigMap {
   }
 
   private warning(p: Pen, f: HudFrame, x: number, y: number) {
-    const { k } = p, wait = waitS('mark'), lines = [wait ? `Too many marks. Again in ${wait} s` : '[Left mouse] warns your team', `The mark stays for ${NOTE_S.ping} s`, ...(f.def!.kind === 'ground' ? [`${cap('artillery')} calls artillery`] : []), '[Right mouse] closes the map'];
+    const { k } = p, wait = waitS('mark'), lines = [wait ? `Too many marks. Again in ${wait} s` : `[${either('Left mouse', 'A')}] warns your team`, `The mark stays for ${NOTE_S.ping} s`, ...(f.def!.kind === 'ground' ? [`${cap('artillery')} calls artillery`] : []), `[${either('Right mouse', 'B')}] closes the map`];
     p.rect(x, y, PANEL * k, (52 + lines.length * 27) * k, 'rgba(12,16,14,.86)');
     p.text('Map', x + 14 * k, y + 32 * k, 26, C.paper, -1, 'head', 0);
     this.lines(p, lines, x, y + 62 * k, wait ? C.red : C.paper);
@@ -124,7 +125,7 @@ export class BigMap {
       p.rect(x, y + 276 * k, wide, 32 * k, no ? C.red : 'rgba(244,88,79,.16)');
       p.text(why, x + 14 * k, y + 297 * k, Math.min(16, ((PANEL - 28) * k * 16) / p.width(why, 16)), no ? C.ink : C.red, -1, 'text', 0);
     }
-    this.lines(p, ['[Left mouse] calls it there', '[Right mouse] closes the map'], x, y + 340 * k);
+    this.lines(p, [`[${either('Left mouse', 'A')}] calls it there`, `[${either('Right mouse', 'B')}] closes the map`], x, y + 340 * k);
   }
   private lines(p: Pen, lines: readonly string[], x: number, y: number, first: string = C.paper) {
     lines.forEach((t, i) => {

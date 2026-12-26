@@ -6,7 +6,8 @@ import { artilleryOffer, repairSeconds } from '../../battle/match/actions.ts';
 import { ARTY, SPAWN_PROTECT_S } from '../../battle/match/consts.ts';
 import { towOffer, towedBy } from '../../battle/ground/tow.ts';
 import { isSecondary, salvoOf } from '../../battle/match/fire.ts';
-import { codeOf, codesOf, hits, keyLabel, type ActionId, type Realm } from '../input/keys.ts';
+import { codeNow, codeOf, hits, keyLabel, type ActionId, type Realm } from '../input/keys.ts';
+import { isSign } from '../input/pad/signs.ts';
 import { store } from '../store.ts';
 import { heliReadout } from '../../battle/air/heli.ts';
 import { needOf } from './approach.ts';
@@ -194,7 +195,7 @@ export class ActionBar {
   }
 
   private keycap(p: Pen, id: ActionId, x: number, y: number, room: number, ink: string) {
-    const { k } = p, code = codesOf(id, this.realm)[0] ?? '', button = /^Mouse([0-2])$/.exec(code);
+    const { k } = p, code = codeNow(id, this.realm) ?? '', button = /^Mouse([0-2])$/.exec(code);
     if (button) {
       const w = 9 * k, h = 13 * k, b = Number(button[1]);
       p.path.fixed(`mouse${b}${ink}`, x - w / 2, y - h / 2, [-k, -k, w + k, h + k], (c) => {
@@ -208,7 +209,8 @@ export class ActionBar {
       });
       return w;
     }
-    return this.squeezed(p, keyLabel(id, this.realm), x, y + 4.8 * k, 14, room, ink, 0);
+    const label = keyLabel(id, this.realm), sign = isSign(label);
+    return this.squeezed(p, label, x, y + (sign ? 5.4 : 4.8) * k, sign ? 15.5 : 14, room, ink, 0);
   }
   private squeezed(p: Pen, text: string, x: number, y: number, size: number, room: number, ink: string, halo: number) {
     const { c } = p, wide = p.width(text, size), fit = Math.min(1, room / wide);
@@ -226,7 +228,7 @@ export class ActionBar {
     let x = x0;
     for (const { w, i } of list) {
       const s = v.weapons[i], total = sum(s), most = this.full[i].reduce((a, b) => a + b, 0), key: ActionId = def.kind === 'ground' && isSecondary(def, w) ? 'mg' : 'fire', busy = reloading(s), share = busy ? 1 - s.reload / s.reloadTotal : w.magazine ? s.magazine / w.magazine : total / most;
-      const label = codesOf(key, this.realm)[0]?.startsWith('Mouse') ? 9 * k : Math.min(40 * k, p.width(keyLabel(key, this.realm), 14)), belt = 52 * k, digits = String(total), cell = label + 73 * k + belt + p.width(digits, 16, 'head') + 34 * k;
+      const label = codeNow(key, this.realm)?.startsWith('Mouse') ? 9 * k : Math.min(40 * k, p.width(keyLabel(key, this.realm), 14)), belt = 52 * k, digits = String(total), cell = label + 73 * k + belt + p.width(digits, 16, 'head') + 34 * k;
       p.plate(x, y, p.snap(cell), high, `rgba(12,16,14,${Math.max(0.8, p.veil).toFixed(2)})`);
       let q = x + 7 * k;
       this.keycap(p, key, q + label / 2, y + high / 2, 40 * k, C.dim);

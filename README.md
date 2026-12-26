@@ -50,7 +50,45 @@ These are the keys at the start. You can change all of them in the settings.
 | F | Flaps | Hover on the spot |
 | G | Flares | Flares |
 
-After a loss, **Ride along** (R) in the deploy menu shows the battle from behind a teammate until you return: left and right mouse for the next and the previous one, Space to go back and deploy.
+### Controller
+
+An Xbox or PlayStation controller works in the browser, in the menus too: connect it and press a button. The game shows its buttons while you use it and the keys again as soon as you touch the mouse or the keyboard. You can change the buttons, the sensitivity and the vibration in the settings.
+
+| Button (PlayStation) | Tank | Plane | Helicopter |
+| --- | --- | --- | --- |
+| Left stick | Drive and steer | Power, roll | Climb or sink, slide |
+| Right stick | Aim | Steer | Steer |
+| RT (R2) | Fire the main gun | Fire the guns | Fire the guns |
+| LT (L2) | Gunner sight, while held | Zoom | Zoom |
+| RB (R1) | Machine guns | Drop or launch | Launch |
+| A (Cross) | Repair, put out a fire | Flaps | Hover on the spot |
+| B (Circle) | Smoke | Flares | Flares |
+| X (Square) | Measure the distance | Lock an aircraft | |
+| Y (Triangle) | Next weapon | Next weapon | Next weapon |
+| D-pad | Kind of round | Weapon | Weapon |
+| Press the left stick | Mark an enemy | Follow the bomb | Follow the missile |
+| Press the right stick | Magnify, in the sight | Cockpit | Cockpit |
+| View (Create) | Map | Map | Map |
+| Menu (Options) | Pause menu | Pause menu | Pause menu |
+
+Hold LB (L1) for the second meaning:
+
+| LB (L1) and | Tank | Plane | Helicopter |
+| --- | --- | --- | --- |
+| Left stick | | Rudder, nose | Turn, fly ahead or back |
+| LT (L2) | Look around | Look around | Look around |
+| RB (R1) | Show your team a point | Show your team a point | Show your team a point |
+| A (Cross) | Tow | Landing gear | |
+| B (Circle) | Radio messages, choose with a stick | Radio messages | Radio messages |
+| X (Square) | Artillery | Bombs or rockets for each press | Rockets for each press |
+| Y (Triangle) | Thermal picture | Bombsight | |
+| D-pad up, down | Set the sight, or move the camera | Move the camera | Move the camera |
+| D-pad right, left | Drive by itself, faster or slower | | |
+| Press the left stick | Leave the vehicle, hold | Leave the vehicle, hold | Leave the vehicle, hold |
+| Press the right stick | Binoculars | | |
+| View (Create) | Scores | Scores | Scores |
+
+After a loss, **Ride along** (R) in the deploy menu shows the battle from behind a teammate until you return: left and right mouse for the next and the previous one, Space to go back and deploy. On a controller: X in the deploy menu, then RT, LT and A.
 
 ## Run it yourself
 

@@ -1,4 +1,5 @@
 import { keyLabel, pairLabel } from '../play/input/keys.ts';
+import { either } from '../play/input/pad/layout.ts';
 import type { Difficulty } from '../battle/bots/index.ts';
 import type { Daytime, WeatherChoice } from '../world/weather.ts';
 import type { BotFill } from '../core/types/lobby.ts';
@@ -51,7 +52,7 @@ const TIPS: readonly (string | (() => string))[] = [
   'A broken track holds a tank still long enough for a friend to flank it.',
   'Stop before you shoot. A moving hull throws the gun off target.',
   'High explosive opens thin roofs and open-topped vehicles that armour piercing passes through.',
-  () => `Raise the binoculars with ${keyLabel('binoculars', 'ground')} and click to turn the gun to where you look. The small ring shows where it points.`,
+  () => `Raise the binoculars with ${keyLabel('binoculars', 'ground')} and ${either('click', `press ${keyLabel('fire', 'ground')}`)} to turn the gun to where you look. The small ring shows where it points.`,
   () => `Look at an enemy and press ${keyLabel('scout')} to mark them for your team. You earn points when a friend hits them.`,
   'Smoke blocks sight both ways. Use it to back out, then repair.',
   'Two of the three sites are enough. The other team loses tickets while you hold them.',

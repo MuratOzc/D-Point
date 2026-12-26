@@ -24,6 +24,7 @@ export class HangarOrbit {
     this.settle();
     this.orbit.zoom = clamp(this.orbit.zoom * Math.exp(clamp(delta, -240, 240) * 0.0011), 0.34, 1.7);
   }
+  get middle(): readonly [number, number] { return [0.5 + this.offset.x, 0.5 + this.offset.y]; }
   setOffset(x: number, y: number, room: number) { Object.assign(this.offset, { x, y, room }); }
   face(yawDeg: number, pitchDeg: number, zoom: number) { this.settle(); Object.assign(this.orbit, { yaw: this.orbit.vYaw + wrapPi(yawDeg * DEG - this.orbit.vYaw), pitch: pitchDeg * DEG, zoom }); }
   enter(mode: HangarMode, flat: boolean, fresh: boolean) {

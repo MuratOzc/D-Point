@@ -4,13 +4,14 @@ import type { HitCam } from '../../view/scenes/hitcam.ts';
 import type { HitClock } from '../../view/xray/turn.ts';
 import type { Cameraman } from '../camera/cameraman.ts';
 import type { HudOverlay } from '../hud/index.ts';
+import type { Pad } from '../input/pad/Pad.ts';
 import type { Life } from '../life.ts';
 import type { Station } from '../station.ts';
 import { startWait, store } from '../store.ts';
 import type { Battle } from './battle.ts';
 import type { Launch } from './launch.ts';
 
-export interface NewsParts { battle: Battle; station: Station; life: Life; cameraman: Cameraman; launch: Launch; audio: AudioEngine; hud: HudOverlay; hits: HitCam; blindHits: HitClock; }
+export interface NewsParts { battle: Battle; station: Station; life: Life; cameraman: Cameraman; launch: Launch; audio: AudioEngine; hud: HudOverlay; hits: HitCam; blindHits: HitClock; pad: Pad; }
 
 export class News {
   private readonly parts: NewsParts;
@@ -18,7 +19,7 @@ export class News {
   constructor(parts: NewsParts) { this.parts = parts; }
 
   tell(e: SimEvent) {
-    const { battle, station, life, cameraman, launch, audio, hud } = this.parts, s = battle.session!, st = battle.stage!, mine = battle.me?.vehicleId ?? null;
+    const { battle, station, life, cameraman, launch, audio, hud, pad } = this.parts, s = battle.session!, st = battle.stage!, mine = battle.me?.vehicleId ?? null;
     if (e.t === 'shot') {
       st.rigs.get(e.vehicleId)?.recoil(e.weapon);
       if (e.vehicleId === mine) cameraman.feel.shot(e.shell, e.dir);
@@ -33,6 +34,7 @@ export class News {
     st.fx.onEvent(e, s.world, st.rigs);
     st.props.onEvent(e);
     audio.onEvent(e, s.world, mine);
+    pad.feel(e, mine);
     hud.onEvent(e, s);
     if (e.t === 'wait') startWait(e.what, e.s);
   }

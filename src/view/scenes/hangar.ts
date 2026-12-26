@@ -160,6 +160,13 @@ export class Hangar {
     this.pointer.moved = true;
   }
   getThreat() { const def = this.goal.id ? getDef(this.goal.id) : this.def; return this.threat ?? (def ? rival(def) : null); }
+  turn(dx: number, dy: number) {
+    this.orbit.settle();
+    this.orbit.drag(dx, dy, this.canvas.clientHeight);
+    if (this.mode === 'showcase') return;
+    const r = this.canvas.getBoundingClientRect(), [x, y] = this.orbit.middle;
+    this.canvas.dispatchEvent(new PointerEvent('pointermove', { pointerId: -1, clientX: r.left + r.width * x, clientY: r.top + r.height * y, bubbles: true }));
+  }
   setOffset(x: number, y: number, room = 1) { this.orbit.setOffset(x, y, room); }
   view(yawDeg: number, pitchDeg: number, zoom = 1) { this.orbit.face(yawDeg, pitchDeg, zoom); }
 

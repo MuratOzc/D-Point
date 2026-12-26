@@ -25,6 +25,7 @@ import { Commands } from './input/commands.ts';
 import { Input } from './input/Input.ts';
 import { Looking } from './input/looking.ts';
 import { Overlays } from './input/overlays.ts';
+import { Pad } from './input/pad/Pad.ts';
 import { Presses } from './input/presses.ts';
 import { Life } from './life.ts';
 import { autoplay } from './session/autoplay.ts';
@@ -56,6 +57,7 @@ export class Game {
   readonly cameraman: Cameraman;
   readonly display: Display;
   readonly presses: Presses;
+  readonly pad: Pad;
   readonly launch: Launch;
   readonly online: Online;
   readonly news: News;
@@ -81,9 +83,10 @@ export class Game {
     const cameraman = this.cameraman = new Cameraman(camera, { battle, station, commands, life, input, muster });
     const display = this.display = new Display({ battle, station, life, input, camera, hud, hits, blindHits });
     this.presses = new Presses({ battle, station, input, overlays, looking, life, display, camera });
+    const pad = this.pad = new Pad({ battle, station, input, overlays, camera, audio, isMine: (id) => life.isMine(id) });
     const launch = this.launch = new Launch({ battle, picture, audio, hud, display, station, life, muster, input });
     this.online = new Online(launch);
-    this.news = new News({ battle, station, life, cameraman, launch, audio, hud, hits, blindHits });
+    this.news = new News({ battle, station, life, cameraman, launch, audio, hud, hits, blindHits, pad });
     this.tuning = new Tuning({ battle, picture, launch, audio, input });
     addEventListener('resize', () => picture.refit());
     addEventListener('pointerdown', () => audio.resume(), { once: true });
@@ -137,6 +140,7 @@ export class Game {
     if (passed === null) return;
     const dt = clamp(passed, 0, 0.1), s = battle.session, st = battle.stage;
     hush(store.get().screen === 'battle');
+    this.pad.update(dt);
     if (!s || !st?.linked) return;
     const { paused } = this.overlays, v = battle.vehicle, flow = paused ? 0 : dt;
     this.looking.look(v, dt);

@@ -18,6 +18,7 @@ import { SIDE_MAX } from '../battle/match/size.ts';
 import { cleanMix } from '../battle/ammo.ts';
 import type { MouseState } from './input/Grip.ts';
 import { applyKeys, cleanGrasps, cleanKeys, noChoice, type GraspChoice, type KeyChoice } from './input/keys.ts';
+import { applyPad, cleanPad, type PadKind } from './input/pad/layout.ts';
 import { isDaytime, isWeatherKind, type Daytime, type WeatherChoice } from '../world/weather.ts';
 
 export type Screen = 'menu' | 'solo' | 'online' | 'hangar' | 'loading' | 'deploy' | 'battle' | 'results';
@@ -34,6 +35,8 @@ export interface Settings {
   grasps: GraspChoice;
   reverse: 'nose' | 'car';
   cleanWords: boolean;
+  padSensitivity: number; padSightSensitivity: number; padInvert: boolean; padInvertPitch: boolean; rumble: number;
+  padKeys: KeyChoice; padGrasps: GraspChoice;
 }
 export interface SoloSetup { map: MapId; era: Era; sleds?: boolean; home?: MapId; countries?: boolean; difficulty: Difficulty; own: number; foes: number; weather: WeatherChoice; daytime: Daytime; }
 export interface VehicleLoad { mix?: number[]; last?: number[]; stores?: 'guns' | 'full'; }
@@ -48,6 +51,7 @@ export interface ClientState {
   loads: Loads;
   escOpen: boolean;
   mouse: MouseState;
+  pad: PadKind | null;
   scoreboard: boolean;
   mapMode: 'off' | 'map' | 'artillery';
   loading: { label: string; f: number } | null;
@@ -66,21 +70,22 @@ export interface ClientState {
 }
 const KEY = 'hulldown.v1';
 const defaults: ClientState = {
-  screen: 'menu', callsign: '', escOpen: false, mouse: 'free', scoreboard: false, mapMode: 'off', loading: null, battlefield: 'valley', netStatus: 'offline', lobbies: [], lobby: null, ballot: null, waits: {}, toast: null, dusk: false, rehearsal: false, lastDeath: null, filmed: false, fps: 0,
-  settings: { master: 0.45, engines: 0.5, combat: 0.8, ui: 0.6, sensitivity: 1, sightSensitivity: 1, invertPitch: false, graphics: { ...preset('high'), preset: 'auto' }, fov: 62, hitcam: true, killCam: true, showFps: false, teamColours: 'standard', tips: true, fullScreen: false, radioVoices: 'all', shake: 1, keys: noChoice(), grasps: {}, reverse: 'nose', cleanWords: true },
+  screen: 'menu', callsign: '', escOpen: false, mouse: 'free', pad: null, scoreboard: false, mapMode: 'off', loading: null, battlefield: 'valley', netStatus: 'offline', lobbies: [], lobby: null, ballot: null, waits: {}, toast: null, dusk: false, rehearsal: false, lastDeath: null, filmed: false, fps: 0,
+  settings: { master: 0.45, engines: 0.5, combat: 0.8, ui: 0.6, sensitivity: 1, sightSensitivity: 1, invertPitch: false, graphics: { ...preset('high'), preset: 'auto' }, fov: 62, hitcam: true, killCam: true, showFps: false, teamColours: 'standard', tips: true, fullScreen: false, radioVoices: 'all', shake: 1, keys: noChoice(), grasps: {}, reverse: 'nose', cleanWords: true, padSensitivity: 1, padSightSensitivity: 1, padInvert: false, padInvertPitch: false, rumble: 1, padKeys: noChoice(), padGrasps: {} },
   solo: { map: 'valley', era: 'ww2', difficulty: 'regular', own: 10, foes: 10, weather: 'changing', daytime: 'afternoon', countries: true },
   look: { foliage: 0, decal: null },
   paints: {},
   loads: {},
 };
-const LIMITS: Partial<Record<keyof Settings, readonly [number, number]>> = { master: [0, 1], engines: [0, 1], combat: [0, 1], ui: [0, 1], sensitivity: [0.2, 3], sightSensitivity: [0.2, 3], fov: [50, 90], shake: [0, 1] };
+const LIMITS: Partial<Record<keyof Settings, readonly [number, number]>> = { master: [0, 1], engines: [0, 1], combat: [0, 1], ui: [0, 1], sensitivity: [0.2, 3], sightSensitivity: [0.2, 3], fov: [50, 90], shake: [0, 1], padSensitivity: [0.2, 3], padSightSensitivity: [0.2, 3], rumble: [0, 1] };
 const CHOICES: Partial<Record<keyof Settings, readonly string[]>> = { teamColours: ['standard', 'wide'], radioVoices: ['all', 'team', 'off'], reverse: ['nose', 'car'] };
 export function cleanSettings(raw: unknown): Settings {
   const s = (typeof raw === 'object' && raw ? raw : {}) as Record<string, unknown>, out: Record<string, unknown> = { ...defaults.settings };
   for (const key of Object.keys(out) as (keyof Settings)[]) {
     if (key === 'graphics') { out.graphics = cleanGraphics(s.graphics, s.quality); continue; }
     if (key === 'keys') { out.keys = cleanKeys(s.keys); continue; }
-    if (key === 'grasps') { out.grasps = cleanGrasps(s.grasps); continue; }
+    if (key === 'grasps' || key === 'padGrasps') { out[key] = cleanGrasps(s[key]); continue; }
+    if (key === 'padKeys') { out.padKeys = cleanPad(s.padKeys); continue; }
     const v = s[key], lim = LIMITS[key], list = CHOICES[key];
     if (typeof v !== typeof out[key] || (lim && !Number.isFinite(v)) || (list && !list.includes(v as string))) continue;
     out[key] = lim ? Math.min(lim[1], Math.max(lim[0], v as number)) : v;
@@ -109,13 +114,14 @@ function load(): ClientState {
   } catch { return { ...defaults }; }
 }
 let state = load();
-applyKeys(state.settings.keys, state.settings.grasps);
+const applyHands = ({ keys, grasps, padKeys, padGrasps }: Settings) => { applyKeys(keys, grasps); applyPad(padKeys, padGrasps); };
+applyHands(state.settings);
 const subs = new Set<() => void>();
 export const store = {
   get: (): ClientState => state,
   set(patch: Partial<ClientState>): void {
     state = { ...state, ...patch };
-    if (patch.settings) applyKeys(patch.settings.keys, patch.settings.grasps);
+    if (patch.settings) applyHands(patch.settings);
     if ('callsign' in patch || 'settings' in patch || 'solo' in patch || 'look' in patch || 'paints' in patch || 'loads' in patch) {
       try { localStorage.setItem(KEY, JSON.stringify({ callsign: state.callsign, settings: state.settings, solo: state.solo, look: state.look, paints: state.paints, loads: state.loads })); } catch { }
     }

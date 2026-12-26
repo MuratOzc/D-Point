@@ -1,4 +1,5 @@
 import { codeOf, hits } from '../../input/keys.ts';
+import { hand } from '../../input/pad/layout.ts';
 
 export class MapCursor {
   x = 0.5;
@@ -26,7 +27,7 @@ export class MapCursor {
     addEventListener('blur', () => { this.bailKey = false; });
   }
   tick(dt: number, map: boolean, alive: boolean) {
-    this.active = map && document.pointerLockElement !== null;
+    this.active = map && (hand.on || document.pointerLockElement !== null);
     this.bail = this.bailKey && alive ? Math.min(1, this.bail + dt / 1.5) : 0;
   }
 }

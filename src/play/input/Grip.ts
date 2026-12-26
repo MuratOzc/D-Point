@@ -8,6 +8,8 @@ const keyboard = () => (navigator as Navigator & { keyboard?: KeyLock }).keyboar
 
 export class Grip {
   state: MouseState = 'free';
+  /** The game is played without the mouse, so nothing waits for it. */
+  resting = false;
   onState: ((s: MouseState) => void) | null = null;
   onLost: (() => void) | null = null;
   onLeftFull: (() => void) | null = null;
@@ -43,7 +45,7 @@ export class Grip {
     signal.addEventListener('abort', () => this.drop());
   }
   get locked(): boolean { return document.pointerLockElement === this.target; }
-  get waiting(): boolean { return this.state === 'asking' || this.state === 'click'; }
+  get waiting(): boolean { return !this.resting && (this.state === 'asking' || this.state === 'click'); }
   get settled(): boolean { return this.locked && this.state === 'held' && performance.now() - this.gotAt > SETTLE_MS; }
 
   want() {

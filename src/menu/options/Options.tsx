@@ -2,12 +2,13 @@ import { useState } from 'react';
 import type { Game } from '../../play/Game.ts';
 import type { Realm } from '../../play/input/keys.ts';
 import { GraphicsForm } from './Graphics.tsx';
+import { ControllerPage } from './Controller.tsx';
 import { KeysPage } from './Keys.tsx';
 import { Goal, InterfaceForm, MouseForm, SoundForm } from './Settings.tsx';
 import { Head, uiSound, useEscape } from '../parts.tsx';
 import './options.css';
 
-const TABS = ['Graphics', 'Sound', 'Mouse', 'Controls', 'Interface', 'How to win'] as const;
+const TABS = ['Graphics', 'Sound', 'Mouse', 'Controls', 'Controller', 'Interface', 'How to win'] as const;
 type Tab = (typeof TABS)[number];
 let last: Tab = 'Graphics';
 
@@ -25,6 +26,7 @@ export function Options({ game, kind, onBack }: { game: Game; kind: Realm; onBac
         {tab === 'Sound' && <SoundForm game={game} />}
         {tab === 'Mouse' && <MouseForm game={game} />}
         {tab === 'Controls' && <KeysPage game={game} kind={kind} />}
+        {tab === 'Controller' && <ControllerPage game={game} kind={kind} />}
         {tab === 'Interface' && <InterfaceForm game={game} />}
         {tab === 'How to win' && <Goal />}
       </div>

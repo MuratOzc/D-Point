@@ -4,6 +4,7 @@ import type { Era, MapId } from '../../core/types/ids.ts';
 import { TEAMS, sideFull, sideOf, type Wish } from '../../net/sides.ts';
 import { mapInfo } from '../../world/maps/list.ts';
 import type { Game } from '../../play/Game.ts';
+import { either } from '../../play/input/pad/layout.ts';
 import { shown, store, type SoloSetup } from '../../play/store.ts';
 import { SIDE_MAX } from '../../battle/match/size.ts';
 import { Logo } from '../Brand.tsx';
@@ -138,7 +139,7 @@ export function Invited({ onGo, onBack }: { onGo: () => void; onBack: () => void
     <main className="split invite"><form className="split-side invited" onSubmit={(e) => { e.preventDefault(); if (!ready) { uiSound('error'); return; } store.set({ callsign: s.callsign.trim() }); uiSound('join'); onGo(); }}>
       <Logo />
       <h2>A friend is waiting for you</h2>
-      <label className="callsign"><span>What should your team call you?</span><input ref={field} value={s.callsign} maxLength={18} spellCheck={false} autoComplete="off" onChange={(e) => store.set({ callsign: e.target.value.replace(/\s+/g, ' ') })} /></label>
+      <label className="callsign"><span>What should your team call you?</span><input ref={field} value={s.callsign} maxLength={18} spellCheck={false} autoComplete="off" placeholder={s.pad ? `Press ${either('', 'A')} for one` : undefined} onChange={(e) => store.set({ callsign: e.target.value.replace(/\s+/g, ' ') })} /></label>
       <p><button type="submit" className="btn btn-go" disabled={!ready}>Join the battle</button><Btn kind="line" onClick={onBack}>Not now</Btn></p>
     </form></main>
   );

@@ -162,8 +162,8 @@ export function EscMenu({ game, onResume }: { game: Game; onResume: () => void }
   );
 }
 function Grab({ game }: { game: Game }) {
-  const { mouse } = useStore(), solo = game.session?.mode === 'solo';
-  if (mouse !== 'click' && mouse !== 'asking') return null;
+  const { mouse, pad } = useStore(), solo = game.session?.mode === 'solo';
+  if (pad || (mouse !== 'click' && mouse !== 'asking')) return null;
   return (
     <div className={`grab grab-${mouse}`} role="status">
       <p><b>{mouse === 'asking' ? 'Taking the mouse back' : solo ? 'Click or press a key to go on' : 'Click to take the controls'}</b><span>{solo ? 'The battle waits for you.' : 'The battle goes on without your hand on the mouse.'}</span></p>

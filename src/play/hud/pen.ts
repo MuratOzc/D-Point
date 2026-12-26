@@ -19,7 +19,7 @@ export function setTeamPalette(id: TeamPalette): void {
 
 export type Face = 'text' | 'head' | 'stencil' | 'dial';
 const FACES: Record<Face, [string, string]> = {
-  text: ['600 ', "px 'HD Text',sans-serif"], head: ['800 ', "px 'HD Head',sans-serif"],
+  text: ['600 ', "px 'HD Text','HD Signs',sans-serif"], head: ['800 ', "px 'HD Head','HD Signs',sans-serif"],
   stencil: ['800 ', "px 'HD Stencil',sans-serif"], dial: ['400 ', "px 'HD Dial',monospace"],
 };
 export const loadHudFonts = (): Promise<unknown> =>

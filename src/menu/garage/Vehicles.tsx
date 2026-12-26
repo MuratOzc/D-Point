@@ -26,6 +26,7 @@ const MODES: { id: HangarMode; name: string; note: string }[] = [
   { id: 'xray', name: 'X-ray', note: 'Crew, ammunition and machinery behind the plates.' },
   { id: 'protection', name: 'Protection', note: 'Point at the vehicle to see whether the chosen round goes through.' },
 ];
+const PAD_NOTE: Partial<Record<HangarMode, string>> = { showcase: 'The right stick turns it, the triggers move closer.', armor: 'Thicker plates are drawn darker. The right stick brings one to the middle to read it.', protection: 'The right stick turns it. What stands in the middle is tested against the round.' };
 const mm = (v: number) => String(Math.round(v));
 const RANGES = [100, 500, 1000, 2000];
 
@@ -116,7 +117,7 @@ const rounds = (d: VehicleDef) => { const seen = new Set<string>(); return d.wea
 
 type Panel = 'look' | 'facts';
 export function Vehicles({ hangar, id, onPick, onBack }: { hangar: Hangar | null; id: VehicleId; onPick: (id: VehicleId) => void; onBack: () => void }) {
-  const { solo } = useStore(), climate = mapInfo(solo.map).climate, def = getDef(fielded(id, climate)), [mode, setMode] = useState<HangarMode>('showcase'), [pick, setPick] = useState<HangarPick | null>(null), foes = useMemo(() => threats(def), [def]);
+  const { solo, pad } = useStore(), climate = mapInfo(solo.map).climate, def = getDef(fielded(id, climate)), [mode, setMode] = useState<HangarMode>('showcase'), [pick, setPick] = useState<HangarPick | null>(null), foes = useMemo(() => threats(def), [def]);
   const [foeId, setFoe] = useState<VehicleId | null>(null), foe = foes.find((d) => d.id === foeId) ?? foes[0], list = useMemo(() => rounds(foe), [foe]), [panel, setPanel] = useState<Panel | null>(null);
   const [shellId, setShell] = useState<string | null>(null), shell = list.find((s) => s.id === shellId) ?? list[0], [dist, setDist] = useState(500), [legend, setLegend] = useState<HangarLegend | null>(null), box = useRef<HTMLDivElement>(null);
   const roll = inOrder(roster(def.era), true);
@@ -152,7 +153,7 @@ export function Vehicles({ hangar, id, onPick, onBack }: { hangar: Hangar | null
       )}
       <footer className="view-bar">
         <div className="view-name"><h2>{def.name}</h2><p>{CLASS_NAME[def.cls]}, {def.nation}<br />{def.cost} points</p></div>
-        <Choice label="View" value={mode} options={MODES} onChange={(m) => { setPick(null); if (panel === 'look') setPanel(null); setMode(m); }} />
+        <Choice label="View" value={mode} options={pad ? MODES.map((m) => ({ ...m, note: PAD_NOTE[m.id] ?? m.note })) : MODES} onChange={(m) => { setPick(null); if (panel === 'look') setPanel(null); setMode(m); }} />
         <div className="view-more">{(['look', 'facts'] as const).map((p) => <button key={p} type="button" aria-expanded={panel === p} onMouseEnter={() => uiSound('hover')} onClick={() => toggle(p)}>{p === 'look' ? 'Look' : 'Facts'}</button>)}</div>
       </footer>
       {pick && (mode === 'armor' || mode === 'protection') && <Pick pick={pick} threat={mode === 'protection'} />}

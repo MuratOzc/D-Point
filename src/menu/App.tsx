@@ -12,6 +12,7 @@ import { Deploy } from './deploy/Deploy.tsx';
 import { Loading } from './start/Loading.tsx';
 import { Menu } from './start/Menu.tsx';
 import { Invited, Online, Solo } from './start/Play.tsx';
+import { MenuPad } from './pad.ts';
 import { bindSound, uiSound, useStore } from './parts.tsx';
 import { Vehicles } from './garage/Vehicles.tsx';
 
@@ -58,11 +59,12 @@ function Toast() {
   return <div className="toast" role="alert"><p>{shown(toast)}</p><button type="button" onClick={() => store.set({ toast: null })}>Close</button></div>;
 }
 export function App({ game }: { game: Game }) {
-  const s = useStore(), [shown, setShown] = useState<VehicleId>(lastSeen), [hangar, setHangar] = useState<Hangar | null>(null);
+  const s = useStore(), [shown, setShown] = useState<VehicleId>(lastSeen), [hangar, setHangar] = useState<Hangar | null>(null), [menuPad] = useState(() => new MenuPad(game));
   const [invite, setInvite] = useState(() => invitedTo(location.search));
   const follow = (link: InviteLink) => { setInvite(null); void game.joinInvite(link); };
   useEffect(() => { if (invite && store.get().callsign.trim().length >= 2) follow(invite); }, []);
   useEffect(() => bindSound(game), [game]);
+  useEffect(() => { game.pad.menu = menuPad; menuPad.hangar = hangar; }, [game, menuPad, hangar]);
   useLayoutEffect(() => { document.documentElement.toggleAttribute('data-rehearsal', s.rehearsal); }, [s.rehearsal]);
   const before = useRef(s.screen);
   useEffect(() => { if (before.current === 'loading' && s.screen === 'deploy') uiSound('start'); before.current = s.screen; }, [s.screen]);
