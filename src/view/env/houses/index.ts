@@ -34,7 +34,7 @@ import type { TearDone, TearJob } from './tear.worker.ts';
 
 const GONE = 0, STANDS = 1, POSES = 1024;
 const REACH = { low: [18, 60], medium: [35, 140], high: [60, 320], ultra: [90, 450] } as const;
-const FADE_S = 0.8, HOLD = 0.03, TWINS = 96;
+const CALM_S = 10, FADE_S = 0.8, HOLD = 0.03, TWINS = 96;
 const AHEAD = 170;
 const CAST_M = { low: 0, medium: 25, high: 45, ultra: 60 } as const;
 const FALLS_M = 700;
@@ -76,6 +76,7 @@ export class Houses {
   private readonly shapes: BuildingShape[];
   private worker: Worker | null = null;
   private waiting = 0;
+  private calm = 0;
   private readonly state: Uint16Array;
   private readonly u: HouseUniforms;
   private readonly batchMat: THREE.MeshStandardMaterial;
@@ -194,6 +195,7 @@ export class Houses {
       this.worker.onmessage = ({ data }: MessageEvent<TearDone>) => { this.waiting--; this.tear(this.shapes[data.key], data.packed); };
     }
     this.waiting++;
+    this.calm = 0;
     this.worker.postMessage({ key: this.shapes.indexOf(shape), shape, fittings: fittingsOf(shape) } satisfies TearJob);
   }
   private tear(shape: BuildingShape, packed: Packed) {
@@ -368,6 +370,7 @@ export class Houses {
       if (h.twin >= 0 && h.other !== 'broken' && h.hurt !== h.dressedHurt) this.dress(h, h.twin, h.other, false);
     }
     if (next && !this.waiting) this.ask(next);
+    if (this.worker && !this.waiting && (this.calm += dt) > CALM_S) { this.worker.terminate(); this.worker = null; }
     this.stats.houses = shown;
     this.stats.torn = torn;
     this.stats.falling = this.falls.count;
