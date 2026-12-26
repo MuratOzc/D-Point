@@ -4,7 +4,7 @@ import type { V3 } from '../../../core/types/ids.ts';
 import type { GameMap } from '../../../world/map.ts';
 import { air } from '../air.ts';
 import type { MapLook } from '../maps/index.ts';
-import { HEIGHT_GLSL, gridDefines } from './shader.ts';
+import { HEIGHT_GLSL, gridDefines } from './grid.ts';
 
 export interface WaterLook {
   shallow: V3; deep: V3;
