@@ -3,50 +3,31 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash } from 'node:crypto';
 import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync, writeSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { setTimeout as nap } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import type { MapId } from '../../src/core/types/ids.ts';
-import { MAPS } from '../../src/world/maps/list.ts';
-import { Ground } from '../../src/world/terrain/ground.ts';
 import { createMap as build, type GameMap } from '../../src/world/map.ts';
-import { loadRecipe } from '../../src/world/maps/index.ts';
-import { Nav } from '../../src/world/nav.ts';
-import type { MapDesign } from '../../src/world/design/recipe.ts';
-import { Terrain } from '../../src/world/terrain/relief.ts';
+import { shelve, type Numbers } from '../../src/dev/mapStore.ts';
+import { mapFiles } from '../../tools/map-files.ts';
 
 export type { GameMap };
 
 export const createMap = (id: MapId, seed: number, onProgress?: (label: string, f: number) => void): Promise<GameMap> => on.run(true, () => build(id, seed, onProgress));
 export const storeEverywhere = (): void => { everywhere = true; };
 
-type Numbers = Float32Array | Uint8Array | Uint32Array;
 interface Entry { fd: number; path: string; index: Record<string, [at: number, bytes: number]>; writing: boolean; at: number; id: MapId; key: string; }
 
-const DIR = join(tmpdir(), 'dpoint-maps'), CAP_BYTES = 3e9, WAIT_MS = 120_000, SRC = fileURLToPath(new URL('../../src/', import.meta.url));
+const DIR = join(tmpdir(), 'dpoint-maps'), CAP_BYTES = 3e9, WAIT_MS = 120_000;
 const on = new AsyncLocalStorage<boolean>();
 let everywhere = false;
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch (e) { return (e as NodeJS.ErrnoException).code === 'EPERM'; } };
 
-function filesOf(id: MapId) {
-  const seen = new Set<string>([fileURLToPath(import.meta.url)]), index = join(SRC, 'world', 'maps', 'index.ts');
-  const walk = (file: string) => {
-    if (seen.has(file)) return;
-    seen.add(file);
-    for (const m of readFileSync(file, 'utf8').matchAll(/(?:^|[;\n])\s*(?:import|export)\s+(type\s)?[^;'"]*?from\s*'([^']+)'|import\s*'([^']+)'|import\(\s*'([^']+)'\s*\)/g)) {
-      const to = m[2] ?? m[3] ?? m[4];
-      if (m[1] || (file === index && m[4] && !to.endsWith(`/${id}.ts`))) continue;
-      if (to.startsWith('.')) walk(join(dirname(file), to)); else seen.add(join(SRC, '..', 'node_modules', to, 'package.json'));
-    }
-  };
-  walk(join(SRC, 'world', 'map.ts'));
-  return [...seen].sort();
-}
 const known = new Map<MapId, { files: string[]; key: string }>();
 function keyOf(id: MapId) {
   let k = known.get(id);
   if (!k) {
-    const files = filesOf(id), h = createHash('sha256').update(process.version);
+    const files = [fileURLToPath(import.meta.url), ...mapFiles(id)], h = createHash('sha256').update(process.version);
     for (const f of files) h.update(`\0${f}\0`).update(readFileSync(f));
     known.set(id, (k = { files, key: h.digest('hex').slice(0, 20) }));
   }
@@ -106,54 +87,7 @@ function finish(e: Entry) {
   close(e);
 }
 
-const ids = new WeakMap<MapDesign, MapId>(), entries = new WeakMap<Float32Array, Entry>();
-for (const { id } of MAPS) {
-  const recipe = await loadRecipe(id), { design } = recipe;
-  recipe.design = (plan) => { const D = design(plan); ids.set(D, id); return D; };
-}
-const T = Terrain.prototype, G = Ground.prototype, N = Nav.prototype;
-const far = T['buildCoarse'], mid = T['buildMid'], core = T['buildCore'], carve = T['carve'], stamp = T['stampRoads'], cover = G.build, paint = N['paint'], link = N['link'];
-const state = (t: Terrain): Uint32Array => new Uint32Array([t['rng']['s']]);
-const resume = (t: Terrain, e: Entry, name: string) => { const s = new Uint32Array(1); load(e, `${name}-rng`, [s]); t['rng']['s'] = s[0]; };
-
-T['buildCoarse'] = async function (this: Terrain, ...a) {
-  const id = ids.get(this['D']), e = id && (everywhere || on.getStore()) ? await open(id, this.plan.seed) : null;
-  if (!e) return far.apply(this, a);
-  entries.set(this.core, e);
-  if (e.writing) { await far.apply(this, a); save(e, 'far', [this.coarse]); save(e, 'far-rng', [state(this)]); } else { load(e, 'far', [this.coarse]); resume(this, e, 'far'); }
-};
-const stored = (at: Float32Array): Entry | null => { const e = entries.get(at); return e && !e.writing ? e : null; };
-T['buildMid'] = function (this: Terrain, ...a) { return stored(this.core) ? { h: this.core, g: this.g } : mid.apply(this, a); };
-T['buildCore'] = function (this: Terrain, ...a) {
-  const e = entries.get(this.core);
-  if (e && !e.writing) { load(e, 'core', [this.core]); resume(this, e, 'core'); return; }
-  core.apply(this, a);
-  if (e) { save(e, 'core', [this.core]); save(e, 'core-rng', [state(this)]); }
-};
-T['carve'] = function (this: Terrain, ...a) { if (!stored(this.core)) carve.apply(this, a); };
-T['stampRoads'] = function (this: Terrain, ...a) {
-  const e = entries.get(this.core);
-  if (e && !e.writing) { load(e, 'roads', [this.core, this.roadMap]); return; }
-  stamp.apply(this, a);
-  if (e) save(e, 'roads', [this.core, this.roadMap]);
-};
-G.build = function (this: Ground, ...a) {
-  const e = entries.get(this['T'].core);
-  if (e && !e.writing) { load(e, 'cover', [this.splat.data]); return; }
-  cover.apply(this, a);
-  if (e) save(e, 'cover', [this.splat.data]);
-};
-N['paint'] = function (this: Nav, ...a) {
-  const e = entries.get(this['q'].core);
-  if (e && !e.writing) { load(e, 'cost', [this.cost]); return; }
-  paint.apply(this, a);
-  if (e) save(e, 'cost', [this.cost]);
-};
-N['link'] = function (this: Nav, ...a) {
-  const { core } = this['q'], e = entries.get(core), graph = [this['rx'], this['rz'], this['edge']];
-  if (e && !e.writing) load(e, 'graph', graph); else link.apply(this, a);
-  if (!e) return;
-  if (e.writing) save(e, 'graph', graph);
-  entries.delete(core);
-  finish(e);
-};
+await shelve(async (id, seed) => {
+  const e = everywhere || on.getStore() ? await open(id, seed) : null;
+  return e && { writing: e.writing, save: (name, list) => save(e, name, list), load: (name, list) => load(e, name, list), finish: () => finish(e) };
+});
