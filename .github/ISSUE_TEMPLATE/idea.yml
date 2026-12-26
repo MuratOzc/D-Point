@@ -1,0 +1,16 @@
+name: Idea
+description: Something the game could have
+labels: [enhancement]
+body:
+  - type: input
+    id: idea
+    attributes:
+      label: The idea in one sentence
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why?
+    validations:
+      required: true

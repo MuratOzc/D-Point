@@ -1,0 +1,30 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: happens
+    attributes:
+      label: What happens?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen?
+    validations:
+      required: true
+  - type: dropdown
+    id: map
+    attributes:
+      label: Map
+      options: [Saint-Orme, Qasr Hadid, Hvitdal, Varnburg, Porto Sereno, All or not on a map]
+  - type: input
+    id: vehicle
+    attributes:
+      label: Vehicle
+  - type: dropdown
+    id: graphics
+    attributes:
+      label: Graphics setting
+      options: [Automatic, Low, Medium, High, Ultra, Custom]
