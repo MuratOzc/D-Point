@@ -7,10 +7,12 @@ import type { Game } from '../../play/Game.ts';
 import { drawMapBase, drawMapCalls, drawMapName, drawMapSites, drawMapUnits, toMapX, toMapY, type MapView } from '../../play/hud/map/mapDraw.ts';
 import { drawGrid } from '../../play/hud/map/mapImage.ts';
 import { sheetMargin } from '../../play/hud/panels.ts';
-import { onPhone } from '../../play/input/touching.ts';
+import { onPhone, touching } from '../../play/input/touching.ts';
 import { Pen } from '../../play/hud/pen.ts';
 import { uiSound } from '../parts.tsx';
+import { apart } from './apart.ts';
 
+const FINGER_PX = 41;
 export type Point = SpawnOptions['point'];
 export const pointName = (p: Point): string => (p === 'air' ? 'In the air' : p === 'runway' ? 'Airfield' : `Spawn ${p + 1}`);
 
@@ -98,10 +100,10 @@ export function DeployMap({ game, session, team, air, point, blocked, onPoint }:
     ? [{ p: 'air', x: own.air.x - H * 0.32, z: Math.sign(own.air.z || 1) * H * 0.9 }, { p: 'runway', x: own.airfield.x + H * 0.32, z: Math.sign(own.airfield.z || 1) * H * 0.9 }]
     : own.ground.map((g, i) => ({ p: i, x: g.x, z: g.z }));
   return (
-    <MapSheet game={game} session={session} team={team}>{(at) => <>{own.ground[point as number] && <Way from={own.ground[point as number]} to={nearestSite(session, own.ground[point as number])} at={at} />}{points.map(({ p, x, z }) => (
-      <button key={String(p)} type="button" className={`pt ${team} ${p === point ? 'on' : ''} ${typeof p === 'string' ? 'pt-air' : ''}`} aria-pressed={p === point} title={blocked(p) ?? pointName(p)} style={at(x, z)} onClick={() => { uiSound('click'); onPoint(p); }}>
+    <MapSheet game={game} session={session} team={team}>{(at) => { const real = points.map(({ x, z }) => at(x, z)), spots = touching.on ? apart(real, FINGER_PX) : real; return <>{own.ground[point as number] && <Way from={own.ground[point as number]} to={nearestSite(session, own.ground[point as number])} at={at} />}{points.map(({ p }, i) => (
+      <button key={String(p)} type="button" className={`pt ${team} ${p === point ? 'on' : ''} ${typeof p === 'string' ? 'pt-air' : ''}`} aria-pressed={p === point} title={blocked(p) ?? pointName(p)} style={spots[i]} onClick={() => { uiSound('click'); onPoint(p); }}>
         {typeof p === 'number' ? p + 1 : pointName(p)}
       </button>
-    ))}</>}</MapSheet>
+    ))}</>; }}</MapSheet>
   );
 }

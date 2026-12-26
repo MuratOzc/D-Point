@@ -30,8 +30,17 @@ html[data-touch] {
   .pictures-badge > div { grid-template-columns: repeat(4, 1fr); }
   .mixer li { grid-template-columns: 5rem minmax(0, 1fr) var(--tap) 3.4rem var(--tap); }
   .step, .count { height: var(--tap); }
-  .pt::after { content: ''; position: absolute; inset: -9px; }
+  .pt::after { content: ''; position: absolute; inset: calc(50% - 20px) min(0px, calc(50% - 20px)); }
   .more-line { min-height: var(--tap); }
+  .extras { width: 46rem; }
+  .keys-buttons .keys-list li { grid-template-columns: 1fr auto var(--tap) calc(8rem + var(--tap)); gap: 0 0.5rem; height: 48px; padding: 0; }
+  .slot > button:first-child { height: var(--tap); }
+  .slot .off { position: static; width: var(--tap); height: var(--tap); font-size: 1.4rem; opacity: 0.8; }
+  .grasp { gap: 0; }
+  .grasp button, .back-one { min-width: var(--tap); height: var(--tap); }
+  .back-one svg { width: 1.5rem; height: 1.5rem; vertical-align: middle; }
+  .keys-told button { position: relative; }
+  .keys-told button::after { content: ''; position: absolute; inset: -6px -12px -20px; }
   .options .form-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.6rem; margin-top: 0; }
   .options .form-wide section { display: contents; }
   .options .form-wide .choice-row { gap: 0; }
