@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clamp, DEG, damp, wrapPi } from '../../core/math.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
-import { hallFor, type HallSize } from '../xray/hall.ts';
+import { hallFor, type HallSize } from '../xray/hallBuild.ts';
 import type { HangarMode } from './hangarLegend.ts';
 
 const IDLE_S = 3.5;
