@@ -1,0 +1,143 @@
+import type { GameSession } from '../../battle/session.ts';
+import type { SimEvent } from '../../core/types/events.ts';
+import { AirHud } from './air.ts';
+import { Approach } from './approach.ts';
+import { ActionBar, BAR_HIGH } from './bar.ts';
+import { BigMap } from './map/bigMap.ts';
+import { BombView } from './bombs.ts';
+import { ChaseSight } from './chase.ts';
+import { AssistStack, rehearseAssists } from './assists.ts';
+import { barOf, drawFilm, rehearseFilm } from './film.ts';
+import { Feeds, drawChat, drawNotices, drawRewards } from './feeds.ts';
+import type { HudFrame } from './frame.ts';
+import { glare } from './glare.ts';
+import { Guide } from './guide.ts';
+import { HintLine } from './hint.ts';
+import { drawFrames, drawLanding, drawService } from './landing.ts';
+import { drawKills, rehearseKills } from './kills.ts';
+import { MapCursor } from './map/mapCursor.ts';
+import { LossPlate } from './losses.ts';
+import { drawFoeMarks, drawPings, drawSites, drawTeams } from './markers.ts';
+import { drawInside, drawMinimap, drawScore } from './panels.ts';
+import { C } from '../../view/colours.ts';
+import { Pen, cue, loadHudFonts } from './pen.ts';
+import { ModernSight, Ww2Sight, drawBinocular } from './sight.ts';
+import { Sky } from './sky.ts';
+import { Stamp, drawStruck } from './stamp.ts';
+import { StatusPanel } from './status.ts';
+import { Threats, drawThreats, lookDial } from './threats.ts';
+import { VerdictSign } from './verdict.ts';
+import { store } from '../store.ts';
+
+export type { HudFrame, ScreenPoint, ViewMode } from './frame.ts';
+
+export class HudOverlay {
+  readonly canvas: HTMLCanvasElement;
+  readonly feeds = new Feeds();
+  readonly losses = new LossPlate();
+  chatOpen = false;
+  lowDpr = false;
+  set onPraise(f: (level: number) => void) { this.stamp.onPraise = f; }
+  set onPress(f: ActionBar['onPress']) { this.bar.onPress = f; }
+  private readonly stamp = new Stamp();
+  private readonly assists = new AssistStack();
+  private readonly verdict = new VerdictSign();
+  private readonly pen: Pen;
+  private readonly status = new StatusPanel();
+  private readonly bar = new ActionBar();
+  private readonly chase = new ChaseSight();
+  private readonly glass = new Ww2Sight();
+  private readonly display = new ModernSight();
+  private readonly air = new AirHud();
+  private readonly bombs = new BombView();
+  private readonly sky = new Sky();
+  private readonly cursor = new MapCursor();
+  private readonly sheet = new BigMap();
+  private readonly threats = new Threats();
+  private readonly approach = new Approach();
+  private readonly guide = new Guide();
+  private readonly hint = new HintLine();
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.canvas = canvas;
+    this.pen = new Pen(canvas.getContext('2d')!);
+    void this.bar.pictures.load();
+    void loadHudFonts().then(() => { this.pen.ready = true; });
+  }
+  /** Draws out of sight what first shows in the middle of a fight. The browser builds a program for each at its first use, and the picture stands still for that. */
+  rehearse() {
+    for (const part of [this.stamp, this.status, this.losses]) this.aside(256, 256, 1, (p) => { part.rehearse(p); });
+    this.aside(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), rehearseFilm);
+    this.aside(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), rehearseKills);
+    this.aside(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), rehearseAssists);
+    this.aside(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), (p) => { this.verdict.rehearse(p); });
+  }
+  unroll(s: GameSession) {
+    this.aside(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), (p) => { this.sheet.unroll(p, s); });
+  }
+  private aside(w: number, h: number, dpr: number, draw: (p: Pen) => void) {
+    const cv = new OffscreenCanvas(256, 256), p = new Pen(cv.getContext('2d') as unknown as CanvasRenderingContext2D);
+    p.begin(w, h, dpr);
+    // A canvas of its own, cleared first: otherwise the browser builds other programs than the ones the fight needs.
+    p.c.clearRect(0, 0, w, h);
+    draw(p);
+    cv.transferToImageBitmap().close();
+  }
+  onEvent(e: SimEvent, session: GameSession) { this.feeds.onEvent(e, session); this.threats.onEvent(e, session, this.feeds.clock); }
+  draw(f: HudFrame) {
+    const dpr = this.lowDpr ? 1 : Math.min(devicePixelRatio, 2), p = this.pen, cw = Math.round(f.width * dpr), ch = Math.round(f.height * dpr), v = f.vehicle, fd = this.feeds;
+    if (this.canvas.width !== cw || this.canvas.height !== ch) { this.canvas.width = cw; this.canvas.height = ch; }
+    p.begin(f.width, f.height, dpr);
+    p.veil = f.thermal && f.view === 'sight' ? 0.2 : 0.84 * glare(f.session.world.weather, f.session.map.climate);
+    p.c.clearRect(0, 0, f.width, f.height);
+    fd.tick(Math.max(0, f.dt));
+    if (v && v.id !== this.bar.id) this.threats.clear();
+    this.threats.tick(fd.clock);
+    this.cursor.tick(f.dt, f.keysHeld.map && !!v, !!v);
+    cue.foe = cue.wide ? (f.me.team === 'blue' ? 'red' : 'blue') : null;
+    const home = v && f.def?.kind === 'air' && !f.def.rotor ? this.approach.next(v, f.def, f.session.map) : null, hint = this.guide.next(f, home !== null, this.threats.under(fd.clock));
+
+    if (f.view === 'nuke') { this.bombs.nuke(p, f, fd); if (this.chatOpen || !fd.nuke || fd.clock - fd.nuke.at > 3) drawChat(p, fd, this.chatOpen); return; }
+    if (f.view === 'killcam') { if (f.film) drawFilm(p, f.film); this.verdict.draw(p, f, barOf(p) + 10 * p.k); return; }
+    if (f.keysHeld.map && v) { this.sheet.draw(p, f, fd, this.cursor, this.threats); drawScore(p, f); this.verdict.draw(p, f, 82 * p.k); return; }
+    this.sheet.shut();
+    const ground = f.def?.kind === 'ground', film = f.view === 'bombcam', away = film || f.view === 'bombsight';
+    if (v && ground && f.view === 'sight') (f.def!.era === 'ww2' ? this.glass : this.display).draw(p, f);
+    else if (f.view === 'binocular') drawBinocular(p, f);
+    else if (f.view === 'bombsight') this.bombs.sight(p, f);
+    else if (film) this.bombs.camera(p, f, fd);
+    p.aroundPlates();
+    drawTeams(p, f);
+    p.restore();
+    if (home && !away) drawFrames(p, f, home);
+    if (!film) drawSites(p, f, home, fd.nuke, this.losses.low);
+    if (f.view === 'bombsight') this.bombs.call(p, f);
+    drawFoeMarks(p, f, fd.notes);
+    drawPings(p, f, fd.notes);
+    if (v && ground && f.view === 'chase') this.chase.draw(p, f);
+    if (v && away) this.air.drawAway(p, f);
+    else if (v && f.def?.kind === 'air') this.air.draw(p, f, home?.leg === 'final' || home?.leg === 'flare');
+    drawThreats(p, this.threats.list, fd.clock, lookDial(p, f));
+    drawScore(p, f);
+    const inside = film ? 0 : drawInside(p, f);
+    let floor = f.height - BAR_HIGH * p.k;
+    if (v && !film) {
+      this.status.draw(p, f, dpr);
+      floor = this.bar.draw(p, f, fd, this.cursor.bail);
+      if (home && !away) drawLanding(p, home, v.service ?? null, floor);
+      else if (v.service && (ground || v.service.left > 0) && f.view === 'chase') drawService(p, v.service, 'Taking on ammunition and repairing', floor);
+      if (!store.get().scoreboard) drawMinimap(p, f, fd, this.sky);
+      this.hint.draw(p, this.chatOpen || store.get().scoreboard ? null : hint, 26 * p.k, f.height - 224 * p.k, f.dt);
+    }
+    this.losses.draw(p, f);
+    drawStruck(p, f, fd);
+    drawKills(p, fd.kills, fd.clock);
+    drawChat(p, fd, this.chatOpen);
+    drawRewards(p, fd);
+    const signed = this.verdict.draw(p, f, (v && f.def?.kind === 'air' && !away && !(f.view === 'cockpit' && f.def.era === 'modern') ? 128 : 74) * p.k + inside), below = this.stamp.draw(p, f, fd, signed), free = this.assists.draw(p, fd.assists, fd.clock, f.dt, below, this.stamp.busy);
+    drawNotices(p, f, fd, Math.max(148 * p.k, free + 22 * p.k));
+    if (f.film) drawFilm(p, f.film);
+    if (store.get().settings.showFps) p.text(`${store.get().fps} fps`, 12 * p.k, 18 * p.k, 13, C.dim);
+  }
+  clear() { const c = this.pen.c; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.canvas.width, this.canvas.height); this.bar.id = this.approach.id = -1; this.threats.clear(); }
+}

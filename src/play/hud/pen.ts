@@ -1,0 +1,160 @@
+import type { Team } from '../../core/types/ids.ts';
+import { C, TEAM_INK } from '../../view/colours.ts';
+import { clipTo } from '../../view/gpu/clip.ts';
+import { shown, type TeamPalette } from '../store.ts';
+
+const rimOf = (color: string) => (color === C.etch ? C.rim : C.halo);
+const PALETTES: Record<TeamPalette, { air: Record<Team, string>; ink: Record<Team, string> }> = {
+  standard: { air: { blue: C.blue, red: C.red }, ink: { ...TEAM_INK } },
+  wide: { air: { blue: '#8cc8ff', red: '#f0382c' }, ink: { blue: '#2a78d6', red: '#8c1408' } },
+};
+export const cue: { wide: boolean; foe: Team | null } = { wide: false, foe: null };
+export function setTeamPalette(id: TeamPalette): void {
+  const p = PALETTES[id];
+  Object.assign(C, p.air);
+  Object.assign(TEAM_INK, p.ink);
+  cue.wide = id === 'wide';
+}
+
+export type Face = 'text' | 'head' | 'stencil' | 'dial';
+const FACES: Record<Face, [string, string]> = {
+  text: ['600 ', "px 'HD Text',sans-serif"], head: ['800 ', "px 'HD Head',sans-serif"],
+  stencil: ['800 ', "px 'HD Stencil',sans-serif"], dial: ['400 ', "px 'HD Dial',monospace"],
+};
+export const loadHudFonts = (): Promise<unknown> =>
+  Promise.all(["600 16px 'HD Text'", "800 16px 'HD Head'", "800 16px 'HD Stencil'", "400 16px 'HD Dial'"].map((f) => document.fonts.load(f, 'A1ğ')));
+
+interface Strip { seen: number; image: ImageBitmap | null; w: number; pad: number; rise: number; }
+
+export class Pen {
+  readonly c: CanvasRenderingContext2D;
+  w = 0;
+  h = 0;
+  k = 1;
+  dpr = 1;
+  veil = 0;
+  private readonly fonts = new Map<number, string>();
+  private readonly widths = new Map<string, number>();
+  private readonly strips = new Map<string, Strip>();
+  private font = -1;
+  private align = 0;
+  private plates: [number, number, number, number][] = [];
+  private last: [number, number, number, number][] = [];
+  /** Widths measured before the webfonts arrive must not be cached. */
+  ready = false;
+
+  constructor(c: CanvasRenderingContext2D) { this.c = c; }
+  begin(w: number, h: number, dpr: number) {
+    if (dpr !== this.dpr || h !== this.h || w !== this.w) this.strips.clear();
+    this.w = w;
+    this.h = h;
+    this.dpr = dpr;
+    this.k = Math.max(0.84, Math.min(w / 1600, h / 900));
+    this.font = -1;
+    this.align = 9;
+    this.last = this.plates;
+    this.plates = [];
+    this.c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.c.lineJoin = 'round';
+    this.c.lineCap = 'butt';
+    this.c.globalAlpha = 1;
+    this.c.textBaseline = 'alphabetic';
+  }
+  private key(size: number, face: Face) { return Math.round(Math.max(11, size * this.k) * 2) * 4 + (face === 'text' ? 0 : face === 'head' ? 1 : face === 'stencil' ? 2 : 3); }
+  private css(key: number) {
+    let f = this.fonts.get(key);
+    if (!f) { const [weight, family] = FACES[(['text', 'head', 'stencil', 'dial'] as const)[key % 4]]; f = weight + (key >> 2) / 2 + family; this.fonts.set(key, f); }
+    return f;
+  }
+  setFont(size: number, face: Face) { this.use(this.key(size, face)); }
+  private use(key: number) { if (key !== this.font) { this.font = key; this.c.font = this.css(key); } }
+  resetAlign() { this.align = 9; }
+  width(s: string, size: number, face: Face = 'text') { return this.measure(shown(s), this.key(size, face)); }
+  private measure(s: string, key: number) {
+    const id = key + s;
+    let w = this.widths.get(id);
+    if (w === undefined) {
+      if (this.widths.size > 600) this.widths.clear();
+      this.use(key);
+      w = this.c.measureText(s).width;
+      if (this.ready) this.widths.set(id, w);
+    }
+    return w;
+  }
+  text(raw: string, x: number, y: number, size: number, color: string, align = -1, face: Face = 'text', halo = 3) {
+    const s = shown(raw), c = this.c, key = this.key(size, face), id = key + color + halo + s, t = this.strips.get(id);
+    if (t?.image) {
+      const d = this.dpr, left = x - t.pad - (align < 0 ? 0 : align > 0 ? t.w : t.w / 2);
+      c.drawImage(t.image, Math.round(left * d) / d, Math.round((y - t.rise) * d) / d, t.image.width / d, t.image.height / d);
+      return;
+    }
+    if (t) { if (++t.seen > 8) this.bake(t, s, key, color, halo); } else if (this.ready) {
+      if (this.strips.size > 500) this.strips.clear();
+      this.strips.set(id, { seen: 1, image: null, w: 0, pad: 0, rise: 0 });
+    }
+    this.use(key);
+    if (align !== this.align) { this.align = align; c.textAlign = align < 0 ? 'left' : align > 0 ? 'right' : 'center'; }
+    if (halo > 0) { c.strokeStyle = rimOf(color); c.lineWidth = halo * this.k; c.strokeText(s, x, y); }
+    c.fillStyle = color;
+    c.fillText(s, x, y);
+  }
+  private bake(t: Strip, s: string, key: number, color: string, halo: number) {
+    const d = this.dpr, px = (key >> 2) / 2;
+    t.w = this.measure(s, key);
+    t.pad = halo * this.k + 2;
+    t.rise = px * 1.05 + t.pad;
+    const cv = new OffscreenCanvas(Math.ceil((t.w + t.pad * 2) * d), Math.ceil((px * 1.4 + t.pad * 2) * d)), c = cv.getContext('2d')!;
+    c.scale(d, d);
+    c.font = this.css(key);
+    c.lineJoin = 'round';
+    if (halo > 0) { c.strokeStyle = rimOf(color); c.lineWidth = halo * this.k; c.strokeText(s, t.pad, t.rise); }
+    c.fillStyle = color;
+    c.fillText(s, t.pad, t.rise);
+    t.image = cv.transferToImageBitmap();
+  }
+  ink(color: string, width = 1.5, halo = 2) {
+    const c = this.c, k = this.k;
+    if (halo > 0) { c.strokeStyle = rimOf(color); c.lineWidth = (width + halo) * k; c.stroke(); }
+    c.strokeStyle = color;
+    c.lineWidth = width * k;
+    c.stroke();
+  }
+  line(x0: number, y0: number, x1: number, y1: number, color: string, width = 1.5, halo = 2) {
+    this.c.beginPath();
+    this.c.moveTo(x0, y0);
+    this.c.lineTo(x1, y1);
+    this.ink(color, width, halo);
+  }
+  arc(x: number, y: number, r: number, a0: number, a1: number, color: string, width = 1.5, halo = 2) {
+    this.c.beginPath();
+    this.c.arc(x, y, r, a0, a1);
+    this.ink(color, width, halo);
+  }
+  back(x: number, y: number, w: number, h: number, least = 0) {
+    const c = this.c, veil = Math.max(this.veil, least);
+    if (veil < 0.03 || w <= 0) return;
+    this.plates.push([x, y, w, h]);
+    c.globalCompositeOperation = 'destination-over';
+    c.fillStyle = `rgba(12,16,14,${veil.toFixed(2)})`;
+    c.beginPath();
+    c.roundRect(x, y, w, h, 2 * this.k);
+    c.fill();
+    c.globalCompositeOperation = 'source-over';
+  }
+  plate(x: number, y: number, w: number, h: number, fill: string | CanvasGradient) { this.plates.push([x, y, w, h]); this.rect(x, y, w, h, fill); }
+  snap(v: number) { return Math.round(v * this.dpr) / this.dpr; }
+  clip(x: number, y: number, w: number, h: number) { clipTo(this.c, this.dpr, x, y, w, h); }
+  aroundPlates() {
+    const c = this.c;
+    c.save();
+    for (const [x, y, w, h] of this.last) {
+      c.beginPath();
+      c.rect(0, 0, this.w, this.h);
+      c.rect(x, y, w, h);
+      c.clip('evenodd');
+    }
+  }
+  restore() { this.c.restore(); this.font = -1; this.align = 9; }
+  get mark(): string { return this.veil > 0.5 ? C.etch : C.paper; }
+  rect(x: number, y: number, w: number, h: number, fill: string | CanvasGradient) { this.c.fillStyle = fill; this.c.fillRect(x, y, w, h); }
+}

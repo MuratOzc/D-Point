@@ -1,0 +1,242 @@
+import { clamp, damp } from '../../core/math.ts';
+import { IMAGERS } from '../../content/imagers.ts';
+import { keyLabel } from '../input/keys.ts';
+import { C } from '../../view/colours.ts';
+import type { Pen } from './pen.ts';
+import type { HudFrame } from './frame.ts';
+import { activeWeapon, hasLadder, milStep, rangeMarks, type Active, type RangeMark } from './reticle.ts';
+
+const CHOKE_M = 2.5;
+const CHOKE_AT = [400, 600, 800, 1000, 1500];
+const marks: RangeMark[] = [];
+let key = '';
+
+function ladder(a: Active, f: HudFrame, yMin: number, yMax: number, tickGap: number, labelGap: number): RangeMark[] {
+  const k = `${a.shell.id}|${f.zeroM}|${f.pxPerMrad.toFixed(3)}|${yMin.toFixed(0)}|${yMax.toFixed(0)}|${tickGap}`;
+  if (k !== key) { key = k; rangeMarks(marks, a.shell, f.zeroM, f.pxPerMrad, yMin, yMax, tickGap, labelGap); }
+  return marks;
+}
+export const fieldRadius = (w: number, h: number): number => Math.min(h * 0.62, w * 0.47);
+
+function slew(p: Pen, f: HudFrame, cx: number, cy: number, color: string) {
+  const dx = f.aim.x - cx, dy = f.aim.y - cy, d = Math.hypot(dx, dy), k = p.k;
+  if (d < 5 * k) return;
+  const r = 9 * k, edge = Math.min((fieldRadius(p.w, p.h) - 30 * k) / d, (p.h / 2 - 76 * k) / Math.max(1, Math.abs(dy)));
+  if (edge < 1) {
+    const { c } = p, ux = dx / d, uy = dy / d, x = cx + dx * edge, y = cy + dy * edge;
+    c.beginPath();
+    c.moveTo(x - ux * 13 * k - uy * 12 * k, y - uy * 13 * k + ux * 12 * k); c.lineTo(x, y); c.lineTo(x - ux * 13 * k + uy * 12 * k, y - uy * 13 * k - ux * 12 * k);
+    p.ink(color, 2.6, 2.2);
+    return;
+  }
+  if (d > r + 16 * k) p.line(cx + (dx / d) * 14 * k, cy + (dy / d) * 14 * k, f.aim.x - (dx / d) * r, f.aim.y - (dy / d) * r, color, 1, 1.5);
+  p.arc(f.aim.x, f.aim.y, r, 0, 7, color, 1.5);
+}
+function reloadArc(p: Pen, a: Active, x: number, y: number, r: number, color: string) {
+  if (a.s.reload <= 0 || a.s.reloadTotal < 0.8) return;
+  const t = clamp(1 - a.s.reload / a.s.reloadTotal, 0, 1);
+  p.arc(x, y, r, Math.PI, Math.PI * 2, 'rgba(240,234,219,.25)', 2, 0);
+  p.arc(x, y, r, Math.PI, Math.PI * (1 + t), color, 2.6, 2);
+}
+const metres = (m: number) => `${Math.round(m)} m`;
+
+export class Ww2Sight {
+  private drum = 0;
+  draw(p: Pen, f: HudFrame) {
+    const { c, k, w, h } = p, cx = w / 2, cy = h / 2, R = fieldRadius(w, h), a = f.vehicle && f.def ? activeWeapon(f.vehicle, f.def) : null;
+    c.beginPath();
+    c.rect(0, 0, w, h);
+    c.arc(cx, cy, R, 0, Math.PI * 2, true);
+    c.fillStyle = '#050706';
+    c.fill();
+    c.beginPath();
+    c.arc(cx, cy, R, 0, 7);
+    c.strokeStyle = 'rgba(5,7,6,.55)';
+    c.lineWidth = 14 * k;
+    c.stroke();
+    if (!a) return;
+    const col = p.mark;
+
+    const step = milStep(f.pxPerMrad, 15 * k), gap = 26 * k, px = step * f.pxPerMrad, reach = R * 0.5;
+    c.beginPath();
+    let last = 0;
+    for (let i = 1; i * px < reach; i++) {
+      const x = i * px;
+      if (x < gap) continue;
+      last = x;
+      const len = (i % 4 === 0 ? 11 : i % 2 === 0 ? 7 : 4) * k;
+      for (const s of [-1, 1]) { c.moveTo(cx + s * x, cy); c.lineTo(cx + s * x, cy + len); }
+    }
+    for (const s of [-1, 1]) { c.moveTo(cx + s * gap, cy); c.lineTo(cx + s * last, cy); }
+    p.ink(col, 1.25, 1.8);
+    for (let i = 4; i * px < reach; i += 4) if (i * px > gap) for (const s of [-1, 1]) p.text(String(i * step), cx + s * i * px, cy + 24 * k, 12, col, 0, 'text', 2.4);
+
+    c.beginPath();
+    c.moveTo(cx - 9 * k, cy + 15 * k);
+    c.lineTo(cx, cy);
+    c.lineTo(cx + 9 * k, cy + 15 * k);
+    p.ink(col, 1.75, 2);
+
+    if (hasLadder(a.shell)) {
+      const yMax = Math.min(R * 0.62, h * 0.33), list = ladder(a, f, -R * 0.42, yMax, 5 * k, 15 * k);
+      const top = f.zeroM > 0 ? -1 : 1;
+      let end = 0, begin = 0;
+      c.beginPath();
+      for (const t of list) {
+        end = Math.max(end, t.y);
+        begin = Math.min(begin, t.y);
+        if (Math.abs(t.y) < 17 * k && t.y > -3 * k) continue;
+        const l = (t.major === 2 ? 15 : t.major === 1 ? 10 : 5) * k;
+        c.moveTo(cx - l, cy + t.y);
+        c.lineTo(cx + l, cy + t.y);
+      }
+      if (end > 20 * k) { c.moveTo(cx, cy + 20 * k); c.lineTo(cx, cy + end); }
+      if (top < 0 && begin < -10 * k) { c.moveTo(cx, cy - 10 * k); c.lineTo(cx, cy + begin); }
+      p.ink(col, 1.25, 1.8);
+      for (const t of list) if (t.label && (t.y > 24 * k || t.y < -9 * k)) p.text(String(t.m), cx - 21 * k, cy + t.y + 4 * k, 12, col, 1, 'text', 2.4);
+    }
+    this.choke(p, f, cx + R * 0.36, cy + R * 0.44);
+    slew(p, f, cx, cy, col);
+    reloadArc(p, a, cx, cy, 34 * k, col);
+    this.setting(p, f, a, Math.min(cx + R + 34 * k, w - 190 * k), cy);
+  }
+  private choke(p: Pen, f: HudFrame, x: number, y: number) {
+    const { c, k } = p, dx = 30 * k, col = p.mark;
+    c.beginPath();
+    c.moveTo(x - 6 * k, y);
+    c.lineTo(x + dx * CHOKE_AT.length - 8 * k, y);
+    CHOKE_AT.forEach((m, i) => {
+      const hgt = (CHOKE_M / m) * 1000 * f.pxPerMrad;
+      c.moveTo(x + i * dx, y - hgt);
+      c.lineTo(x + i * dx + 17 * k, y - hgt);
+    });
+    p.ink(col, 1.25, 1.8);
+    CHOKE_AT.forEach((m, i) => p.text(String(m / 100), x + i * dx + 8.5 * k, y + 15 * k, 12, col, 0, 'text', 2.4));
+    p.text('Tank height, range × 100 m', x - 6 * k, y + 31 * k, 12, col, -1, 'text', 2.4);
+  }
+  private setting(p: Pen, f: HudFrame, a: Active, x: number, cy: number) {
+    const { c, k } = p, wd = 104 * k, hd = 132 * k, y = cy - hd / 2, gap = 34 * k;
+    this.drum = Math.abs(this.drum - f.zeroM) > 600 ? f.zeroM : damp(this.drum, f.zeroM, 16, f.dt);
+    p.text('Sight set to', x, y - 14 * k, 14, C.dim, -1, 'text', 0);
+    c.save();
+    p.clip(x, y, wd, hd);
+    p.rect(x, y, wd, hd, '#121713');
+    const at = this.drum / 100;
+    for (let i = Math.max(0, Math.floor(at) - 3); i <= Math.min(40, at + 3); i++) {
+      const o = (at - i) * gap, yy = cy + o, near = Math.abs(o) < gap * 0.5;
+      p.rect(x, yy - 0.75 * k, 14 * k, 1.5 * k, C.dim);
+      if (i < 40) p.rect(x, yy - gap / 2 - 0.5 * k, 7 * k, k, C.faint);
+      p.text(i === 0 ? '0' : String(i * 100), x + wd - 14 * k, yy + 7 * k, near ? 24 : 19, near ? C.paper : C.faint, 1, 'head', 0);
+    }
+    p.restore();
+    c.strokeStyle = C.faint;
+    c.lineWidth = k;
+    c.strokeRect(x, y, wd, hd);
+    c.fillStyle = C.signal;
+    c.beginPath();
+    c.moveTo(x - 9 * k, cy - 6 * k);
+    c.lineTo(x + k, cy);
+    c.lineTo(x - 9 * k, cy + 6 * k);
+    c.fill();
+    const tx = x, ty = y + hd;
+    p.text(`Scale for ${a.shell.name}`, tx, ty + 24 * k, 14, C.dim, -1, 'text', 0);
+    if (f.vehicle!.rangeM !== null) p.text(`Estimated ${metres(Math.round(f.vehicle!.rangeM / 50) * 50)}`, tx, ty + 46 * k, 16, C.paper, -1, 'text', 0);
+    p.text(`Magnification ${f.zoom}×`, tx, ty + (f.vehicle!.rangeM !== null ? 68 : 46) * k, 16, C.paper, -1, 'text', 0);
+  }
+}
+
+export class ModernSight {
+  draw(p: Pen, f: HudFrame) {
+    const { c, k, w, h } = p, cx = w / 2, cy = h / 2, v = f.vehicle, a = v && f.def ? activeWeapon(v, f.def) : null;
+    if (!v || !a) return;
+    const col = p.mark, hw = Math.min(w * 0.5 - 24 * k, h * 0.62), hh = h * 0.36, q = 26 * k;
+    c.beginPath();
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      const x = cx + sx * hw, y = cy + sy * hh;
+      c.moveTo(x, y - sy * q);
+      c.lineTo(x, y);
+      c.lineTo(x - sx * q, y);
+    }
+    p.ink(col, 1.5, 1.5);
+
+    const step = milStep(f.pxPerMrad, 16 * k), px = step * f.pxPerMrad, gap = 15 * k, arm = Math.min(h * 0.28, w * 0.2);
+    c.beginPath();
+    for (const s of [-1, 1]) {
+      c.moveTo(cx + s * gap, cy);
+      c.lineTo(cx + s * arm, cy);
+      for (let i = 1; i * px <= arm; i++) if (i * px > gap) { const l = (i % 5 === 0 ? 8 : 4) * k; c.moveTo(cx + s * i * px, cy - l); c.lineTo(cx + s * i * px, cy + l); }
+    }
+    c.moveTo(cx, cy - gap);
+    c.lineTo(cx, cy - arm * 0.45);
+    p.ink(col, 1.25, 1.8);
+    for (let i = 5; i * px <= arm; i += 5) for (const s of [-1, 1]) p.text(String(i * step), cx + s * i * px, cy - 13 * k, 12, col, 0, 'dial', 2.4);
+    p.rect(cx - 2 * k, cy - 2 * k, 4 * k, 4 * k, C.halo);
+    p.rect(cx - 1.1 * k, cy - 1.1 * k, 2.2 * k, 2.2 * k, col);
+
+    if (hasLadder(a.shell)) {
+      const list = ladder(a, f, -arm * 0.42, hh * 0.86, 5 * k, 16 * k);
+      let end = gap + 8 * k;
+      c.beginPath();
+      for (const t of list) {
+        end = Math.max(end, t.y);
+        if (Math.abs(t.y) < gap * 0.6) continue;
+        const l = (t.major === 2 ? 16 : t.major === 1 ? 10 : 5) * k;
+        c.moveTo(cx, cy + t.y);
+        c.lineTo(cx + l, cy + t.y);
+      }
+      c.moveTo(cx, cy + gap);
+      c.lineTo(cx, cy + end);
+      p.ink(col, 1.25, 1.8);
+      for (const t of list) if (t.label && (t.y > 20 * k || t.y < -10 * k)) p.text(String(t.m), cx + 22 * k, cy + t.y + 4 * k, 12, col, -1, 'dial', 2.4);
+    } else {
+      c.beginPath();
+      c.moveTo(cx, cy + gap);
+      c.lineTo(cx, cy + arm * 0.45);
+      p.ink(col, 1.25, 1.8);
+      const life = a.shell.guidance?.rangeM;
+      p.text(a.shell.guidance?.kind === 'laser' ? 'Keep the laser on the target' : 'Keep the cross on the target', cx, cy + arm * 0.45 + 20 * k, 13, col, 0, 'dial', 2.4);
+      if (life) p.text(`Reach ${metres(life)}`, cx, cy + arm * 0.45 + 38 * k, 13, col, 0, 'dial', 2.4);
+    }
+    if (f.lead) {
+      p.arc(f.lead.x, f.lead.y, 13 * k, 0, 7, C.signal, 2);
+      p.rect(f.lead.x - 1.5 * k, f.lead.y - 1.5 * k, 3 * k, 3 * k, C.signal);
+    }
+    slew(p, f, cx, cy, col);
+    reloadArc(p, a, cx, cy, 34 * k, col);
+    this.readouts(p, f, cx, cy, hw, hh, arm);
+  }
+  private readouts(p: Pen, f: HudFrame, cx: number, cy: number, hw: number, hh: number, arm: number) {
+    const { k } = p, v = f.vehicle!, near = arm + 26 * k, top = cy - hh + 34 * k;
+    this.cell(p, 'Sight set to', metres(f.zeroM), cx - near, cy + 14 * k, 1);
+    this.cell(p, f.def?.kind === 'ground' && f.def.optics.lrf ? 'Laser' : 'Distance', v.rangeM === null ? `${keyLabel('range')} to measure` : metres(v.rangeM), cx + near, cy + 14 * k, -1, v.rangeM !== null);
+    this.cell(p, 'Magnification', `${f.zoom.toFixed(1)}×`, cx - hw + 40 * k, top, -1);
+    this.cell(p, 'Channel', f.thermal && f.def?.kind === 'ground' && f.def.optics.thermal ? `Thermal, ${IMAGERS[f.def.optics.thermal].cols} × ${IMAGERS[f.def.optics.thermal].rows}` : 'Day', cx + hw - 40 * k, top, 1);
+  }
+  private cell(p: Pen, name: string, value: string, x: number, y: number, align: number, strong = true) {
+    p.text(name, x, y - 21 * p.k, 12, C.dim, align, 'dial', 2.2);
+    p.text(value, x, y, 19, strong ? C.paper : C.dim, align, 'dial', 2.6);
+    const k = p.k, bw = Math.max(p.width(name, 12, 'dial'), p.width(value, 19, 'dial')) + 16 * k;
+    p.back(align < 0 ? x - 8 * k : x - bw + 8 * k, y - 36 * k, bw, 44 * k);
+  }
+}
+
+export function drawBinocular(p: Pen, f: HudFrame): void {
+  const { c, k, w, h } = p, cx = w / 2, cy = h / 2, R = h * 0.5, off = h * 0.27;
+  c.beginPath();
+  c.rect(0, 0, w, h);
+  const t = Math.acos(off / R);
+  c.moveTo(cx, cy - R * Math.sin(t));
+  c.arc(cx + off, cy, R, Math.PI + t, Math.PI - t, false);
+  c.arc(cx - off, cy, R, t, -t, false);
+  c.fillStyle = '#050706';
+  c.fill('evenodd');
+  const step = milStep(f.pxPerMrad, 18 * k), px = step * f.pxPerMrad;
+  c.beginPath();
+  for (let i = -8; i <= 8; i++) { const l = (i % 4 === 0 ? 12 : 6) * k; if (i) { c.moveTo(cx + i * px, cy - l); c.lineTo(cx + i * px, cy + l); } }
+  for (let i = 1; i <= 4; i++) { c.moveTo(cx - 5 * k, cy - i * px); c.lineTo(cx + 5 * k, cy - i * px); }
+  p.ink(p.mark, 1.25, 1.8);
+  for (let i = 4; i <= 8; i += 4) for (const s of [-1, 1]) p.text(String(i * step), cx + s * i * px, cy + 27 * k, 12, p.mark, 0);
+  const { x, y } = f.bore, r = 11 * k;
+  if (!f.bore.visible || Math.min(Math.hypot(x - cx - off, y - cy), Math.hypot(x - cx + off, y - cy)) > R - 2 * r) return;
+  p.arc(x, y, r, 0, 7, p.mark, 1.5, 2);
+}
