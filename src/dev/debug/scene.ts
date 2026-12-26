@@ -55,6 +55,7 @@ export class Scene {
     shared.standMap = null;
     game.camera.position.set(0, 0, 0);
     game.camera.quaternion.identity();
+    (window as { wholeFleet?: boolean }).wholeFleet = own > 1 || foes > 0;
     this.held.park();
     this.held.clock.go();
     game.leave(false);

@@ -29,7 +29,7 @@ export async function slot(name) {
       try { mkdirSync(dir); } catch { if (stale(dir)) rmSync(dir, { recursive: true, force: true }); continue; }
       writeFileSync(join(dir, 'pid'), String(process.pid));
       leave();
-      const free = () => rmSync(dir, { recursive: true, force: true });
+      const free = () => { try { if (readFileSync(join(dir, 'pid'), 'utf8') === String(process.pid)) rmSync(dir, { recursive: true, force: true }); } catch { } };
       process.once('exit', free);
       for (let i = 0; freemem() < 3e9 && i < 600; i++) await new Promise((r) => setTimeout(r, 1000));
       return free;

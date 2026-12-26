@@ -5,6 +5,7 @@ import { mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import puppeteer from 'puppeteer-core';
+import { BUTTONS, XBOX, pretendPad } from './debug/pretend.mjs';
 import { slot } from './slots.mjs';
 
 const args = process.argv.slice(2), part = args.shift(), opt = (k, d) => { const i = args.indexOf(`--${k}`); return i < 0 ? d : args[i + 1]; };
@@ -25,13 +26,9 @@ await page.setViewport({ width: 1280, height: 720 });
 page.on('pageerror', (e) => { failed++; console.log('PAGE ERROR', e.stack ?? e.message); });
 await page.evaluateOnNewDocument(() => {
   if (!localStorage.getItem('hulldown.v1')) localStorage.setItem('hulldown.v1', JSON.stringify({ settings: { quality: 'low' }, solo: { own: 2, foes: 2, countries: false } }));
-  const gp = { id: 'Pretend (STANDARD GAMEPAD Vendor: 045e)', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), shakes: 0, vibrationActuator: { playEffect() { gp.shakes++; return Promise.resolve('complete'); }, reset: () => Promise.resolve('complete') } };
-  window.gp = gp;
-  navigator.getGamepads = () => [gp.connected ? gp : null];
-  window.plug = () => { gp.connected = true; dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: gp })); };
 });
-const N = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, View: 8, Menu: 9, L3: 10, R3: 11, Up: 12, Down: 13, Left: 14, Right: 15 };
-const ev = (f, ...a) => page.evaluate(f, ...a), set = (b, on) => ev((i, on) => { window.gp.buttons[i] = { pressed: on, value: on ? 1 : 0 }; }, N[b], on), frames = () => ev(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))); }));
+await page.evaluateOnNewDocument(pretendPad, XBOX);
+const ev = (f, ...a) => page.evaluate(f, ...a), set = (b, on) => ev((i, on) => { window.gp.buttons[i] = { pressed: on, value: on ? 1 : 0 }; }, BUTTONS[b], on), frames = () => ev(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))); }));
 const press = async (...list) => { for (const b of list) { await set(b, true); await frames(); await set(b, false); await frames(); } }, stick = (...axes) => ev((a) => { window.gp.axes = a; }, axes);
 const both = async (b) => { await set('LB', true); await frames(); await press(b); await set('LB', false); await frames(); };
 const state = () => ev(() => { const g = window.game, v = g.vehicle, s = g.station, at = document.activeElement; return { page: document.querySelector('.esc') ? 'menu' : document.querySelector('main')?.className ?? 'battle', on: at?.closest('label')?.innerText || at?.innerText || at?.tagName, def: v?.defId ?? null, view: s.view, speed: v ? v.vel.length() : 0, height: v ? v.pos.y : 0, yaw: v?.turretYaw, look: s.lookDir.toArray(), aim: s.aimDir.toArray(), throttle: g.commands.control.throttle, fire: g.commands.control.fire, shakes: window.gp.shakes, time: g.session?.world.time ?? 0, pad: document.documentElement.dataset.pad ?? null, grab: !!document.querySelector('.grab'), map: g.hudFrame?.keysHeld.map ?? false, shots: v ? v.weapons.map((w) => w.ammo.reduce((a, b) => a + b, 0)) : [] }; });

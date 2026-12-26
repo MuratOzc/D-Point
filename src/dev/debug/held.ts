@@ -126,6 +126,15 @@ export class Held {
     this.solo['smoother'].restore();
     return { ran: Math.round(i * TICK * 1000) / 1000, met };
   }
+  /** Frames for what a hand does: the battle moves with them, a menu only draws. */
+  async beat(ticks: number) {
+    const { screen, escOpen } = store.get(), battle = screen === 'battle' && !escOpen && !!this.game.session;
+    if (!this.clock.held) { for (let i = 0; i < ticks; i++) await this.clock.breathe(); return; }
+    this.dark = true;
+    this.still = !battle;
+    try { for (let i = 0; i < ticks; i++) { this.step(); await new Promise((r) => { setTimeout(r); }); } } finally { this.dark = false; this.still = this.fresh = true; }
+    if (battle) this.solo['smoother'].restore();
+  }
   private get lost(): string { return this.game.picture.renderer.getContext().isContextLost() ? ': the graphics card has dropped the page, order reload' : ''; }
   /** Props near the edge of two levels of detail keep the one they came with; a picture shall not depend on the way the camera came. */
   private level() { const s = this.game.battle.stage!.props['structures']; for (const it of s['items']) { it.step = -1; it.dim = false; } s['due'].fill(0); }

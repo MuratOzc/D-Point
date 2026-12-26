@@ -18,7 +18,7 @@ export function once(to: string, done: () => boolean, work: () => void): void {
       if (pid && !alive(pid)) rmSync(lock, { force: true });
       continue;
     }
-    try { work(); } finally { rmSync(lock, { force: true }); }
+    try { if (!done()) work(); } finally { rmSync(lock, { force: true }); }
   }
   throw new Error(`waited too long for the files in ${to}`);
 }

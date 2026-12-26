@@ -1,23 +1,28 @@
+import { readdirSync } from 'node:fs';
+
 export const HELP = `Pictures and measurements of the running game. The page stays open between calls, and every order runs on the code as it is on the disk:
 change a line, give the order again. Without a new map order the scene is made again by itself.
 
   node tools/debug.mjs "map city veh=tiger1 q=low" "shot a.png"         a battle and its picture          (city valley desert snow coast; q=low|medium|high|ultra)
   node tools/debug.mjs "cam me dist=14 dir=160 up=4" "shot b.png"       another view, same battle         (or cam x,+h,z look=x,z)
-  node tools/debug.mjs "cost"                                           ms of graphics card and processor ("cost s=10" in 10 s of battle)
+  node tools/debug.mjs "lab vehicle id=tiger1 yaw=60" "shot c.png"      a vehicle, house or plant alone       (from nothing in 4 s, a map takes 8 s)
+  node tools/debug.mjs "screen phone" "page settings" "shot d.png"      a menu on a phone                     (then "touch tap Sound"; "pad Down A" is a controller, "key Tab" a key)
+  node tools/debug.mjs "cost"                                           ms of graphics card and processor     ("cost s=10" in 10 s of battle)
   node tools/debug.mjs "compare city-low tank-high"                     master as the branch left it, then the working copy: one sheet, changed pixels, light, ms, memory
-                                                                        (without names every place, about 4 minutes; against=<commit or folder>; unchanged code: Low 0.0 %, High up to 2 %, the turning hangar 10 %)
-  node tools/debug.mjs "eval return v.pos"                              anything else in the page         (d debug, g game, s session, w world, v your vehicle)
+                                                                        (35 s, later 15 s: the pictures of master are kept; unchanged code gives 0.0 %, the turning hangar 10 %)
+  node tools/debug.mjs "eval return v.pos"                              anything else in the page             (d debug, g game, s session, w world, v your vehicle)
 
-Several orders in one call run one after the other. --help all shows every order: fight, bots, X-ray, breaking, menus, films.
+Several orders in one call run one after the other; the first that fails ends the call with one line. --help all shows every order: fight, bots, X-ray, breaking, hands, menus, films.
 `;
 export const ALL = `node tools/debug.mjs [--size 1600x900] [--out dir] [--quiet] [--keep 600 | --once] [--against <dir>] [--port n] "<order>" "<order>" ...     or a file with one order per line (# starts a remark)
 
---keep: idle seconds the page stays open (15 while others wait for a browser); the order close ends it at once, --once closes it after the call.
+--keep: idle seconds the page stays open; while others wait for a browser it lends them its place and stays, only with little memory left it goes after 15 s. The order close ends it at once, --once closes it after the call.
 --port: every copy of the repository has a page and a port of its own; with a port that already serves the game, that server is used and "reload" is up to you.
+A script error, a shader that does not compile or a missing element ends the call at once: one line FAILED, with the place in the code, and what was left out. Calls that need more than 100 s say so first.
 The battle stands on held time: it moves only when an order says so, and then as fast as the processor allows.
 
 Scene
-map <id> [veh=tiger1 at=<place> weather=storm@17.5 era=ww2 bots=0 foes=0 q=low|medium|high|ultra view=chase countries=1]   same map again: a fresh battle in 1 to 2 s; anew=1 builds it again
+map <id> [veh=tiger1 at=<place> weather=storm@17.5 era=ww2 bots=0 foes=0 q=low|medium|high|ultra view=chase countries=1]   same map again: a fresh battle in 1 to 2 s, with another q= in 5 to 12 s; anew=1 builds it again
      countries: 1 as it is played (your side fits veh), or your side: germany allies nato russia
 veh <id> [at=<place> kmh= up= view= foliage=3 decal= paint=]  your vehicle              foe | friend <id> [as=T1 at=<place> up=<m higher>]      others; they stand still, aircraft fly on straight
 put <me|T1> <place> [kmh=40]                           weather <kind[@hour]>    hour 21
@@ -32,7 +37,18 @@ xray <T1> [t=<s>] | off   its last hit, large          kill <T1> [ammo|crew|fire
 break <spot|prop:12|kind:silo> [r=5]      blast <spot> [kg=5 air=1]      heavy [n=32 at=<spot>] | off      a big fight around you that never dies down: for frame times and films
 say kill [by=me|<name>|none veh= on=<name> onveh= with="PzGr. 39" cause=ammo help=me foe=1]      say reward <text> [sp=80]      say notice <text> [tone=good|bad]      say chat <text>      overlay messages without the deed
 Menus
-page menu|solo|online|vehicles|loading      page deploy [veh=t34_85 sp=3000]  (after map)      click <words on a button>      size 1920x1080 [scale=1]  (drawn pixels per pixel; without: 1.75 on ultra, a 4K player has 1)
+page menu|solo|online|host|vehicles|loading|settings [tab=Sound]      page deploy [veh=t34_85 sp=3000] | pause | results  (after map)      click <words on a button>      size 1920x1080 [scale=1]  (drawn pixels per pixel; without: 1.75 on ultra, a 4K player has 1)
+Hands (real events of the browser; the battle moves while they last)
+screen phone|small|android|upright|tablet|laptop|desktop|full|844x390 [touch=1 dpr=2 notch=<left,top,right,bottom>]      stays until the next one; from or to touch the page loads anew and does its orders again
+touch down <finger> <place> [<finger> <place> ...]      touch move <finger> <place> ... [steps=8]      touch up [<finger> ...]      touch tap <place> [hold=0.3]      touch drag <place> <place>
+     two thumbs: "touch down 1 150,300 2 700,200" "touch move 1 150,240" "run 2" "touch up"
+pad <button> ... [hold=0.5]      pad down|up <button> ...      pad stick left|right <x,y> [hold=2]      pad out | plug [kind=ps]      A B X Y LB RB LT RT View Menu L3 R3 Up Down Left Right
+     drive and look into the sight: "pad down LT" "pad stick left 0,-1 hold=2"
+key <Tab|Enter|KeyM> ... [hold=1]      type <text>      hover|press <place> [button=right]      wheel <place> [by=300]
+     <place> on the screen: 420,200   50%,30%   words on a button   a touch button of the game (fire)
+card full|etc2|software      or card= behind map. etc2: your real card says it has no S3TC, quick, shows which way the game then takes and what that costs. software: slow, a processor draws and has ETC2 itself,
+                             the only way to see pictures packed as ETC2. Neither is the speed of a phone
+lab <bench> [name=value ...]      a small scene without a map: ${readdirSync(new URL('../../src/dev/lab/benches', import.meta.url)).filter((f) => f.endsWith('.ts')).map((f) => f.slice(0, -3)).join(' ')}; "lab vehicle id=m26 wreck=ammo"
 Look
 shot <file.png|jpg> [hud=on|off] [wait=<s of battle before it>]      strip <file> n=6 every=0.25      film <file.mp4> [s=5 fps=30 hud=on|off]
 near [kind] [r=150 at=<spot> n=12]      events [type ...] [full=1]      state [js]      hash      eval <js, may await>  or  eval @file.js      reload (loads the page anew; new code is taken without it)
@@ -41,6 +57,8 @@ cost [n=48]             ms of the graphics card and of the processor for the pre
 cost s=10               the same over 10 s of battle, with p99, worst and shaders built: "heavy" "cost s=10"
 cost without=<js>       also without an object or pass of the picture, in turn: without=g.battle.stage.rigs.get(v.id).cockpit   (a group with lamps in it builds shaders anew and changes the light: hide its parts)
 live <s>                real time, frame gaps and the worst of them.
+compare [place ...] [against=<commit or folder> fresh=1]      every place: city xray breaking valley tank plane desert helicopter snow coast, each with -low or -high, low, high, hangar; about 4 minutes, the second time 2. Unchanged code: 0.0 %, breaking-low up to 0.6 %, hangar 10 %
+                        * marks numbers of master kept from an earlier call; fresh=1 measures both in turn, for differences of the ms
 --against <dir>         a second page with the files in <dir>/src and <dir>/public laid over the present game (an older build). Every order goes to both, \`cost\` measures them in turn, \`shot x.png\` adds x-old.png, x-diff.png and
                         the share of changed pixels. An empty <dir> shows how much is only noise
 

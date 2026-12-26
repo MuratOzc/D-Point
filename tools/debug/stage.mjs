@@ -2,124 +2,182 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { dirname, resolve } from 'node:path';
 import { root, short, versionOf } from './code.mjs';
 import { film } from './film.mjs';
+import { Forecast, kindOf } from './forecast.mjs';
+import { Hands, screenOf } from './hands.mjs';
 import { differ, suffix } from './images.mjs';
 import { costs, joined, ms, rank } from './numbers.mjs';
+import { withoutS3tc } from './pretend.mjs';
 import { PageServer } from './server.mjs';
+import { Watch, placeIn } from './watch.mjs';
 
 const PAGE_S = 120, RENEWALS = 12, CHROME = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome'];
-const ARGS = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--force_high_performance_gpu', '--autoplay-policy=no-user-gesture-required', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling'];
-const LOOKS = new Set(['shot', 'strip', 'film', 'cost', 'live', 'events', 'state', 'near', 'hash', 'size', 'scale', 'reload', 'compare']);
+const ARGS = ['--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--force_high_performance_gpu', '--autoplay-policy=no-user-gesture-required', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling'];
+const CARDS = { full: { args: ['--use-angle=d3d11'], early: [] }, etc2: { args: ['--use-angle=d3d11'], early: [withoutS3tc] }, software: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'], early: [withoutS3tc] } };
+const LOOKS = new Set(['shot', 'strip', 'film', 'cost', 'live', 'events', 'state', 'near', 'hash', 'size', 'scale', 'reload', 'compare', 'screen', 'card', 'lab']), TELLS = /^(shot|strip|film|state|events|near|hash|eval|cost|live|hit|compare)\b/;
 export const real = (p) => (process.platform === 'win32' ? p.replace(/^\/([a-z])\//i, '$1:/') : p);
 const up = (p) => fetch(`http://localhost:${p}`).then(() => true, () => false);
 const WxH = (t) => { const m = /^(\d+)x(\d+)$/.exec(t ?? ''); if (!m) throw new Error(`"${t}" is no size like 1920x1080`); return [Number(m[1]), Number(m[2])]; };
 const since = (t) => `${((Date.now() - t) / 1000).toFixed(1).padStart(5)} s`;
-const begins = (line) => /^(map|page)\b(?!\s+deploy\b)/.test(line);
+const begins = (line) => /^(map|page)\b(?!\s+(deploy|pause|results)\b)/.test(line);
+const words = (line) => (line.match(/(?:[^\s"]|"[^"]*")+/g) ?? []).map((w) => w.replaceAll('"', ''));
 
 export class Stage {
-  constructor(say, { port, against = null, out = '.', quiet = false, browser = null, early = [] }) {
-    this.say = say; this.out = out; this.quiet = quiet; this.browser = browser; this.early = early; this.against = against; this.port = port;
-    this.past = [];
-    this.sides = [{ name: 'new', port, over: null }, ...(against ? [{ name: 'old', port: port + 1, over: against }] : [])];
-    for (const s of this.sides) s.old = s.over !== null;
+  constructor(say, { port, against = null, out = '.', quiet = false, browser = null, early = [], card = 'full' }) {
+    Object.assign(this, { say, out, quiet, browser, early, against, port, card, past: [], forecast: new Forecast(), inLab: null });
+    this.whole = [{ name: 'new', port, over: null }, ...(against ? [{ name: 'old', port: port + 1, over: against }] : [])];
+    for (const s of this.whole) Object.assign(s, { old: s.over !== null, lame: true });
+    this.sides = this.whole;
   }
   async open(text) {
     const { against } = this;
     if (against && !statSync(against, { throwIfNoEntry: false })?.isDirectory()) throw new Error(`--against ${against} is no folder`);
-    const [width, height] = WxH(text), own = !this.browser;
-    if (own) { const { slot } = await import('../slots.mjs'), { default: puppeteer } = await import('puppeteer-core'); this.free = await slot('browser'); this.launch = puppeteer.launch({ executablePath: CHROME.find(existsSync), headless: true, protocolTimeout: 600_000, args: ARGS }); this.launch.catch(() => {}); }
+    WxH(text);
+    this.size = text;
+    this.own = !this.browser;
+    if (this.own) { const { slot } = await import('../slots.mjs'); this.free = await slot('browser'); this.start(); }
     for (const s of this.sides) {
       if (await up(s.port)) { if (s.old) throw new Error(`port ${s.port} is taken, the older build needs it`); continue; }
       s.server = new PageServer(s.port, s.over);
       await s.server.start();
     }
-    if (own) this.browser = await this.launch;
-    this.size = text;
-    for (const s of this.sides) {
-      const tag = against ? `${s.name}: ` : '', bad = (text) => { this.failed = true; this.say(`${tag}${text}`); s.broken?.(new Error(`the page does not start: ${text.slice(0, 300)}`)); };
-      s.page = await this.browser.newPage();
-      for (const f of this.early) await s.page.evaluateOnNewDocument(f);
-      await s.page.setViewport({ width, height });
-      s.page.on('pageerror', (e) => bad(`PAGE ERROR ${e.stack ?? e.message}`));
-      s.page.on('response', (r) => { if (r.status() >= 500) bad(`${r.status()} ${r.url()}`); });
-      s.page.on('console', (m) => { if (['error', 'warn', 'warning'].includes(m.type()) && !/X3595|WebSocket connection to|READ-usage buffer was written|status of (404|500)/.test(m.text())) this.say(`${tag}${m.type()} ${m.text().slice(0, 1200)}`); });
-    }
-    await this.load();
+    if (this.own) this.browser = await this.launch;
+    for (const s of this.sides) await this.tab(s);
   }
-  async load() {
-    for (const s of this.sides) await this.enter(s);
-    this.lame = false;
+  start() {
+    this.launch = import('puppeteer-core').then(({ default: p }) => p.launch({ executablePath: CHROME.find(existsSync), headless: true, protocolTimeout: 600_000, args: [...CARDS[this.card].args, ...ARGS] }));
+    this.launch.catch(() => {});
   }
+  watch(s, page) {
+    const refused = async (url) => (s.server ? (await s.server.why(url)) : null);
+    return new Watch(page, { say: (x) => this.say(x), tag: this.against ? `${s.name}: ` : '', refused, ...(s.server && { where: (...a) => s.server.where(...a) }) });
+  }
+  async tab(s) {
+    const [width, height] = WxH(this.size);
+    await s.page?.close().catch(() => {});
+    s.page = await this.browser.newPage();
+    s.cdp = null;
+    s.lame = true;
+    for (const f of [...CARDS[this.card].early, ...this.early]) await s.page.evaluateOnNewDocument(f);
+    await s.page.setViewport({ width, height });
+    s.watch = this.watch(s, s.page);
+    s.hands = new Hands(s);
+    if (this.screened) await s.hands.screen(this.screened);
+  }
+  /** Runs something in the page of one side; whatever breaks there meanwhile ends it at once. */
+  ask(s, f, ...a) { return s.watch.during(() => s.page.evaluate(f, ...a)); }
   async enter(s) {
-    this.lame = true;
+    s.lame = true;
     s.renewed = 0;
     await s.page.bringToFront();
-    const broken = new Promise((_, no) => { s.broken = no; }), start = s.page.goto(`http://localhost:${s.port}/?debug`, { waitUntil: 'load', timeout: PAGE_S * 1000 }).then(() => s.page.waitForFunction('window.ready === true', { timeout: PAGE_S * 1000 }));
-    start.catch(() => {});
-    try { await Promise.race([start, broken]); } finally { s.broken = null; }
+    await s.watch.during(async () => {
+      await s.page.goto(`http://localhost:${s.port}/?debug`, { waitUntil: 'domcontentloaded', timeout: PAGE_S * 1000 });
+      await s.page.waitForFunction('window.ready === true', { timeout: PAGE_S * 1000, polling: 30 });
+    });
     await this.sharpen(s);
+    s.lame = false;
   }
-  async sharpen(s) { if (this.scale) await s.page.evaluate((l) => window.debug.order(l), `scale ${this.scale}`); }
+  async sharpen(s) { if (this.scale) await this.ask(s, (l) => window.debug.order(l), `scale ${this.scale}`); }
   async reload() {
-    for (const s of this.sides) s.server?.renew();
-    await this.load();
+    for (const s of this.sides) { s.server?.renew(); await this.enter(s); }
     this.past = [];
     return 'the page has the present code; next: map';
   }
   /** Runs only the changed parts again in the open page where that is the same as a new page, else loads it anew. */
   async renew(s) {
-    const { list, parts, entry } = s.server.renew(), fault = await s.server.fault(list);
+    const { list, parts, entry, anew } = s.server.renew(), fault = await s.server.fault(list);
     if (fault) throw new Error(fault);
-    if (parts && !entry && !this.lame) return { list, how: 'the page uses none of it' };
-    if (parts && !this.lame && ++s.renewed <= RENEWALS) {
-      this.lame = true;
+    if (parts && !entry && !s.lame) return { list, how: 'the page uses none of it' };
+    if (parts && !s.lame && ++s.renewed <= RENEWALS) {
+      s.lame = true;
       await s.page.bringToFront();
-      const bad = await s.page.evaluate(async (entry) => { try { window.stand.close(); await import(entry); return window.ready ? null : 'not ready'; } catch (e) { return String(e.stack ?? e); } }, entry);
-      if (!bad) { await this.sharpen(s); this.lame = false; return { list, how: `${parts.size} parts run again, map kept`, again: true }; }
-      this.say(`note: the changed parts did not start in the open page (${bad.slice(0, 300)})`);
+      const bad = await this.ask(s, async (entry, anew) => { try { window.stand.close(); if (anew) window.standMap = null; await import(entry); return window.ready ? null : 'not ready'; } catch (e) { return String(e.stack ?? e); } }, entry, anew).catch((e) => e.message);
+      if (!bad) { await this.sharpen(s); s.lame = false; return { list, how: `${parts.size} parts run again, ${anew ? 'map made anew' : 'map kept'}`, again: true }; }
+      this.say(`note: the changed parts did not start in the open page (${bad.split('\n')[0].slice(0, 300)})`);
     }
     await this.enter(s);
-    this.lame = false;
     return { list, how: 'page loaded anew', again: true };
   }
   async fresh(line) {
-    const late = this.sides.filter((s) => s.server && (this.lame || s.server.owed.length || s.server.news().length));
-    if (!late.length || /^(reload|size|compare)\b/.test(line)) return;
-    const t = Date.now(), lame = this.lame, done = [];
-    for (const s of late) { this.lame = lame; done.push(await this.renew(s)); }
+    if (/^(reload|size|compare|lab|screen|card)\b/.test(line)) return;
+    const newer = (s) => s.server && (s.server.owed.length || s.server.news().length), late = this.sides.filter((s) => s.lame || newer(s));
+    if (this.inLab && /^shot\b/.test(line)) { if (this.sides.some(newer)) await this.lab(this.inLab); return; }
+    if (!late.length) return;
+    const t = Date.now(), first = late.every((s) => !s.born), done = [];
+    for (const s of late) { if (s.server && s.born) done.push(await this.renew(s)); else { await this.enter(s); done.push({ list: [], how: 'page loaded', again: s.born }); } s.born = true; }
     const past = begins(line) || !done.some((d) => d.again) ? [] : this.past;
-    for (const l of past) await this.order(l);
-    this.say(`${since(t)}  NEW CODE ${short([...new Set(done.flatMap((d) => d.list))])}: ${[...new Set(done.map((d) => d.how))].join('; ')}${past.length ? `; again: ${past.map((l) => l.slice(0, 60)).join(' | ')}` : ''}`);
+    await this.again(past);
+    const files = [...new Set(done.flatMap((d) => d.list))];
+    if (first || (this.quiet && !files.length)) return;
+    this.say(`${since(t)}  ${files.length ? `NEW CODE ${short(files)}` : 'NEW PAGE'}: ${[...new Set(done.map((d) => d.how))].join('; ')}${past.length ? `; again: ${past.map((l) => l.slice(0, 60)).join(' | ')}` : ''}`);
     this.tellVersion();
   }
+  async again(past) { for (const l of past) await this.order(l); }
   get code() { return this.sides.map((s) => s.server?.sum ?? '?').join(' against '); }
   tellVersion() {
     const { code } = this;
     if (code !== this.told?.code) this.told = { code, text: this.sides[0].server ? versionOf(this.sides[0].server.sum) : `whatever serves port ${this.port}` };
-    this.say(`       code ${this.told.text}; ${this.size}`);
+    this.say(`       code ${this.told.text}; ${this.shape ?? this.size}${this.card === 'full' ? '' : `, card ${this.card}`}`);
   }
   async resize(text, scale) {
-    const [width, height] = WxH(text);
-    this.size = text;
+    WxH(text);
     if (scale) this.scale = Number(scale);
-    for (const s of this.sides) { await s.page.bringToFront(); await s.page.setViewport({ width, height }); if (scale) await this.sharpen(s); }
+    await this.screen(text, {});
+    if (scale) for (const s of this.sides) if (!s.lame) await this.sharpen(s);
     return `${text}${this.scale ? ` at ${this.scale}` : ''}`;
   }
+  async screen(name, o) {
+    const next = screenOf(name, o), turned = next.touch !== (this.screened?.touch ?? false), born = this.sides.some((s) => s.born);
+    this.screened = next;
+    this.size = next.size.join('x');
+    this.shape = `${name === this.size ? '' : `${name} `}${this.size}${next.dpr === 1 ? '' : ` at ${next.dpr}`}${next.touch ? ', touch' : ''}`;
+    for (const s of this.sides) {
+      await s.page.bringToFront();
+      if (turned) { await s.page.goto('about:blank'); s.lame = true; }
+      await s.hands.screen(next);
+    }
+    return `${this.shape}${turned && born ? '; the page loads anew and does its orders again' : ''}`;
+  }
+  async use(card) {
+    if (!CARDS[card]) throw new Error(`no card "${card}", only ${Object.keys(CARDS).join(' ')}`);
+    if (card === this.card) return card;
+    const other = CARDS[card].args.join() !== CARDS[this.card].args.join();
+    if (other && !this.own) throw new Error('this browser is shared and keeps its card');
+    this.card = card;
+    this.blank = this.labPage = null;
+    if (other) { await this.browser.close(); this.start(); this.browser = await this.launch; }
+    for (const s of this.sides) await this.tab(s);
+    return card;
+  }
+  /** One of the small scenes of src/dev/lab instead of a whole map. */
+  async lab(line) {
+    const [bench = 'vehicle', ...w] = words(line).slice(1), s = this.sides[0], q = new URLSearchParams({ bench });
+    for (const x of w) { const [k, v = '1'] = x.split(/=(.*)/s); q.set(k, v); }
+    if (s.server?.news().length || s.server?.owed.length) { const { list } = s.server.renew(), fault = await s.server.fault(list); s.lame = true; if (fault) throw new Error(fault); }
+    const page = this.labPage ??= await this.browser.newPage(), [width, height] = WxH(this.size);
+    this.labWatch = page === this.labWatch?.page ? this.labWatch : this.watch(s, page);
+    await page.setViewport({ width, height });
+    await page.bringToFront();
+    await this.labWatch.during(async () => { await page.goto(`http://localhost:${s.port}/lab.html?${q}`, { waitUntil: 'domcontentloaded' }); await page.waitForFunction('window.ready === true', { timeout: PAGE_S * 1000, polling: 30 }); });
+    this.inLab = line;
+    return `the small scene ${bench} is up; shot takes it, any order for the game goes back`;
+  }
   file(name) { const path = resolve(this.out, real(name)); mkdirSync(dirname(path), { recursive: true }); return path; }
-  async bare(s, hud) {
-    await s.page.evaluate((hud) => {
+  bare(s, hud) {
+    return s.page.evaluate((hud) => {
       const off = hud === 'off' || (hud !== 'on' && window.debug.film !== null);
       for (const e of document.querySelectorAll('#hud, #root, .xray')) e.style.visibility = off ? 'hidden' : '';
     }, hud);
   }
   async take(s, hud, options = {}) {
+    if (this.inLab) { await this.labPage.bringToFront(); return { bytes: await this.labPage.screenshot(options), blank: null }; }
     await s.page.bringToFront();
-    const blank = await s.page.evaluate(async () => { await window.debug.picture(); return window.debug.blank(); });
+    const blank = await this.ask(s, async () => { await window.debug.picture(); return window.debug.blank(); });
     await this.bare(s, hud);
     return { bytes: await s.page.screenshot(options), blank };
   }
   async picture(file, hud) {
     const path = this.file(file), made = [];
-    for (const s of this.sides) {
+    for (const s of this.inLab ? [this.sides[0]] : this.sides) {
       const to = s.old ? suffix(path, '-old') : path, { bytes, blank } = await this.take(s, hud, { path: to, ...(/\.jpe?g$/i.test(file) && { type: 'jpeg', quality: 90 }) });
       made.push(bytes);
       if (blank) throw new Error(`${to}: ${blank}`);
@@ -129,11 +187,11 @@ export class Stage {
     writeFileSync(suffix(path.replace(/\.\w+$/, '.png'), '-diff'), png);
     return `${path}  (code ${this.code}) differs from old in ${(share * 100).toFixed(3)} % of the pixels, by ${most} of 255 at most`;
   }
-  /** The two pages measured in turn, so that both see the same load on the machine. */
+  /** The pages measured in turn, so that both see the same load on the machine. */
   async rounds(line, o) {
-    const get = async (s, l) => { await s.page.bringToFront(); return s.page.evaluate((l) => window.debug.order(l), l); };
-    const rounds = o.s ? Math.max(1, Math.ceil(Number(o.s))) : 8, rest = line.replace(/\s(n|s)=\S+/g, ''), part = o.s ? `${rest} s=${Number(o.s) / rounds}` : `${rest} n=${Math.max(6, Math.ceil(Number(o.n ?? 96) / rounds))}`, seen = this.sides.map(() => []);
-    for (let i = 0; i < rounds; i++) for (const k of i % 2 ? [1, 0] : [0, 1]) seen[k].push(await get(this.sides[k], part));
+    const get = async (s, l) => { await s.page.bringToFront(); return this.ask(s, (l) => window.debug.order(l), l); };
+    const rounds = o.s ? Math.max(1, Math.ceil(Number(o.s))) : 8, rest = line.replace(/\s(n|s)=\S+/g, ''), part = o.s ? `${rest} s=${Number(o.s) / rounds}` : `${rest} n=${Math.max(6, Math.ceil(Number(o.n ?? 96) / rounds))}`, seen = this.sides.map(() => []), turn = this.sides.map((_, k) => k);
+    for (let i = 0; i < rounds; i++) for (const k of i % 2 ? turn.toReversed() : turn) seen[k].push(await get(this.sides[k], part));
     return seen;
   }
   async cost(line, o) {
@@ -142,12 +200,22 @@ export class Stage {
     return `\n         new ${costs(joined(seen[0]), !!o.s)}\n         old ${costs(joined(seen[1]), !!o.s)}\n         new minus old, over ${seen[0].length} rounds in turn: graphics card ${step('gpu')} ms, processor ${step('cpu')} ms`;
   }
   async order(line) {
-    const [verb, ...w] = line.split(/\s+/), o = Object.fromEntries(w.filter((x) => x.includes('=')).map((x) => x.split(/=(.*)/s))), file = w.find((x) => !x.includes('='));
+    const [verb, ...w] = words(line), plain = w.filter((x) => !/^[a-z]+=/i.test(x)), o = Object.fromEntries(w.filter((x) => /^[a-z]+=/i.test(x)).map((x) => x.split(/=(.*)/s))), [file] = plain, hand = (f) => this.hand(f);
     if (verb === 'reload') return this.reload();
     if (verb === 'size') return this.resize(file, o.scale);
-    if (verb === 'compare') return this.compare(w.filter((x) => !x.includes('=')), o);
+    if (verb === 'screen') return this.screen(file, o);
+    if (verb === 'card') return this.use(file);
+    if (verb === 'compare') return this.compare(plain, o);
+    if (verb === 'lab') return this.lab(line);
+    if (verb !== 'shot') this.inLab = null;
     if (verb === 'cost') return this.cost(line, o);
     if (verb === 'film') return film(this, file, o);
+    if (verb === 'touch') return hand((h) => h.touch(plain[0], plain.slice(1), o));
+    if (verb === 'pad') return hand((h) => h.pad([...plain], o));
+    if (verb === 'key') return hand((h) => h.key(plain, o));
+    if (verb === 'type') return hand((h) => h.type(line.slice(5)));
+    if (verb === 'hover' || verb === 'press' || verb === 'wheel') return hand((h) => h.pointer(verb, plain.join(' '), o));
+    if (verb === 'map' && o.card) { await this.use(o.card); line = line.replace(/\s+card=\S+/, ''); for (const s of this.sides) if (s.lame) { await this.enter(s); s.born = true; } }
     if (verb === 'eval' && w[0]?.startsWith('@')) line = `eval ${readFileSync(resolve(root, real(w[0].slice(1))), 'utf8')}`;
     if (verb !== 'shot' && verb !== 'strip') return this.tell(line);
     if (!file) throw new Error(`${verb} <file>`);
@@ -156,11 +224,16 @@ export class Stage {
     for (let i = 0; i < Number(o.n ?? 6); i++) { if (i) await this.tell(`run ${o.every ?? 0.25}`); list.push(await this.picture(suffix(file, `-${i}`), o.hud)); }
     return list;
   }
-  async tell(line) {
+  alike(got) { return got.length < 2 || JSON.stringify(got[0]) === JSON.stringify(got[1]) ? got[0] : { new: got[0], old: got[1] }; }
+  async hand(f) {
     const got = [];
-    for (const s of this.sides) { if (this.against) await s.page.bringToFront(); got.push(await s.page.evaluate((l) => window.debug.order(l), line)); }
-    if (got.length < 2 || JSON.stringify(got[0]) === JSON.stringify(got[1])) return got[0];
-    return { new: got[0], old: got[1] };
+    for (const s of this.sides) { await s.page.bringToFront(); got.push(await s.watch.during(() => f(s.hands))); }
+    return this.alike(got);
+  }
+  async tell(line) {
+    const got = [], tell = (s) => this.ask(s, (l) => window.debug.order(l), line);
+    for (const s of this.sides) { if (this.against) await s.page.bringToFront(); got.push(await tell(s)); }
+    return this.alike(got);
   }
   async compare(names, o) {
     const { Compare } = await import('./compare.mjs');
@@ -172,25 +245,46 @@ export class Stage {
     if (begins(line)) this.past = [];
     if (wait) this.past.push(`run ${wait}`); else if (!LOOKS.has(verb)) this.past.push(line);
   }
+  async kinds(list) {
+    const all = [];
+    for (const l of list) if (l.startsWith('compare')) { const { Compare } = await import('./compare.mjs'); all.push(...await (this.pair ??= new Compare(this)).kinds(l)); } else all.push(kindOf(l));
+    return all;
+  }
   async all(list) {
     this.failed = false;
-    this.tellVersion();
-    for (const l of list) {
+    if (list[0]?.startsWith('compare') || !this.sides.some((s) => s.born && s.server?.news().length)) this.tellVersion();
+    const long = this.forecast.warn(await this.kinds(list), this.sides.length);
+    if (long) this.say(`       ${long}`);
+    await this.sides[0].page.bringToFront();
+    for (const [i, l] of list.entries()) {
       if (l === 'close') { this.done = true; break; }
       if (this.pair && !l.startsWith('compare')) { await this.pair.close(); this.pair = null; }
-      try { await this.fresh(l); } catch (e) { this.failed = true; this.say(`FAILED  the new code does not run  ->  ${String(e.message ?? e).split('\n    at')[0]}`); break; }
+      const fail = (what, e) => {
+        const where = /^(Type|Reference|Range|Syntax)Error/.test(e.name ?? '') || /^(Type|Reference|Range)Error/.test(e.message ?? '') ? placeIn(e.stack, this.sides[0].watch.where) : '', left = list.slice(i + 1).filter((x) => x !== 'close');
+        this.failed = true;
+        this.say(`FAILED  ${what}  ->  ${String(e.message ?? e).split('\n')[0].slice(0, 600)}${where}${left.length ? `   (left out: ${left.map((x) => x.slice(0, 40)).join(' | ')})` : ''}`);
+        if (/Target closed|Session closed|detached/.test(String(e))) this.done = true;
+      };
+      try { await this.fresh(l); } catch (e) { fail('the new code does not run', e); break; }
       const t = Date.now();
       try {
         const r = await this.order(l), text = r === undefined ? 'ok' : typeof r === 'string' ? r : JSON.stringify(r);
         this.remember(l);
-        if (!this.quiet || /^(shot|strip|film|state|events|near|hash|eval|cost|live|hit|compare)\b/.test(l)) this.say(`${since(t)}  ${l}  ->  ${text}`);
-      } catch (e) { this.failed = true; this.say(`FAILED  ${l}  ->  ${String(e.message ?? e).split('\n    at')[0]}`); if (/Target closed|Session closed|detached/.test(String(e))) { this.done = true; break; } }
+        if (!l.startsWith('compare')) this.forecast.learn(kindOf(l), (Date.now() - t) / 1000 / this.sides.length);
+        if (!this.quiet || TELLS.test(l)) this.say(`${since(t)}  ${l}  ->  ${text}`);
+      } catch (e) { fail(l, e); if (list.includes('close')) this.done = true; break; }
     }
     return !this.failed;
   }
+  /** An empty page in front, so that the others draw nothing while nobody asks. */
+  async rest() { if (this.browser?.connected) { this.blank ??= await this.browser.newPage(); await this.blank.bringToFront(); } }
+  /** Gives the place among the browsers away while the page only waits. */
+  lend() { this.free?.(); this.free = null; }
+  async regain() { if (this.own && !this.free) { const { slot } = await import('../slots.mjs'); this.free = await slot('browser'); } }
   async close() {
     await this.pair?.close();
-    if (this.launch) await this.browser?.close().catch(() => {}); else for (const s of this.sides) await s.page?.close().catch(() => {});
-    for (const s of this.sides) await s.server?.close();
+    if (this.own) await this.browser?.close().catch(() => {}); else for (const s of this.whole) await s.page?.close().catch(() => {});
+    for (const s of this.whole) await s.server?.close();
+    this.lend();
   }
 }

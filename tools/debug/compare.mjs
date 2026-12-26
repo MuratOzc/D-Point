@@ -1,9 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { git, root } from './code.mjs';
+import { git, root, snapshot, sumOf } from './code.mjs';
 import { differ, sheet } from './images.mjs';
+import { Kept } from './kept.mjs';
 import { joined, ms, rank } from './numbers.mjs';
 import { Stage, real } from './stage.mjs';
 import { tally } from './tally.mjs';
@@ -35,62 +37,82 @@ function checkout(commit) {
   return dir;
 }
 
+/** The tool's own code, on which kept pictures hang as well. */
+function toolSum() {
+  const h = createHash('sha1');
+  for (const f of [...snapshot().keys()].filter((f) => f.includes('/src/dev/') || f.endsWith('package-lock.json')).sort()) h.update(readFileSync(f));
+  for (const f of ['compare', 'stage', 'server', 'tally', 'images']) h.update(readFileSync(new URL(`${f}.mjs`, import.meta.url)));
+  return h.digest('hex');
+}
+const chosen = (names) => {
+  const known = [...new Set(PLACES.flatMap((p) => [p.name, p.name.split('-')[0], p.group]))], odd = names.find((n) => !known.includes(n));
+  if (odd) throw new Error(`no place "${odd}", only ${known.join(' ')}`);
+  return PLACES.filter((p) => !names.length || names.some((n) => n === p.name || n === p.group || p.name.startsWith(`${n}-`)));
+};
+const middle = (list, key) => list.map((c) => rank(c[key], 0.5));
+
 export class Compare {
   constructor(owner) { this.owner = owner; }
-  async open(than) {
-    const folder = existsSync(than) && statSync(than).isDirectory(), commit = folder ? than : than ? git('rev-parse', '--verify', '--quiet', `${than}^{commit}`) : git('merge-base', 'HEAD', 'origin/master');
+  async kept(o) {
+    const than = o.against ? real(o.against) : '', folder = existsSync(than) && statSync(than).isDirectory(), commit = folder ? than : than ? git('rev-parse', '--verify', '--quiet', `${than}^{commit}`) : git('merge-base', 'HEAD', 'origin/master');
     if (!commit) throw new Error(`"${than}" is no commit and no folder`);
-    if (this.stage && this.commit === commit) { this.stage.say = this.owner.say; return; }
+    const { owner } = this, store = folder ? null : new Kept(git('rev-parse', `${commit}:src`), git('rev-parse', `${commit}:public`), toolSum(), owner.browser ? await owner.browser.version() : '', owner.card, owner.size, process.platform);
+    return { commit, folder, store, find: (p) => (o.fresh || p.menu || !store ? null : store.get(p.name, p.orders)) };
+  }
+  async kinds(line) {
+    const w = line.split(/\s+/).slice(1), o = Object.fromEntries(w.filter((x) => x.includes('=')).map((x) => x.split(/=(.*)/s))), { find } = await this.kept(o);
+    return chosen(w.filter((x) => !x.includes('='))).map((p) => this.kind(p, !!find(p)));
+  }
+  kind(p, kept) { return { key: `compare ${p.group} ${kept ? 'kept' : 'both'}`, n: 1, guess: (p.group === 'high' ? 14 : 8) * (kept ? 1 : 2.5) }; }
+  /** Pages for the present code alone, or with the older build beside it. */
+  async open({ commit, folder }, both) {
+    const { owner } = this;
+    if (this.stage && this.commit === commit && (this.stage.against || !both)) { this.stage.say = owner.say; for (const s of this.stage.whole) s.lame = true; return; }
     await this.close();
     this.commit = commit;
-    this.dir = folder ? null : checkout(commit);
-    const { owner } = this;
-    this.stage = new Stage(owner.say, { port: owner.port + 2, against: folder ? than : this.dir, browser: owner.browser, early: [tally, tidy], quiet: true });
+    this.dir = folder || !both ? null : checkout(commit);
+    this.stage = new Stage(owner.say, { port: owner.port + 2, against: both ? (folder ? commit : this.dir) : null, browser: owner.browser, card: owner.card, early: [tally, tidy], quiet: true });
     await this.stage.open(owner.size);
   }
-  async place(p) {
-    const { stage } = this, [now, old] = stage.sides, out = { ...p };
+  async place(p, old) {
+    const { stage } = this;
+    stage.sides = old ? stage.whole.slice(0, 1) : stage.whole;
     await stage.fresh(p.orders[0]);
     for (const l of p.orders) await stage.tell(l);
-    if (!p.menu) {
-      const seen = (await stage.rounds('cost', { n: 48 })).map(joined);
-      out.gpu = seen.map((c) => rank(c.gpu, 0.5));
-      out.cpu = seen.map((c) => rank(c.cpu, 0.5));
-    }
-    const made = [];
-    for (const s of stage.sides) {
+    const seen = p.menu ? null : (await stage.rounds('cost', { n: 48 })).map(joined), got = [];
+    for (const [i, s] of stage.sides.entries()) {
       const { bytes, blank } = await stage.take(s, p.hud);
       if (blank) throw new Error(`${p.name}, ${s.name}: ${blank}`);
-      made.push(bytes);
+      got.push({ bytes, ...(seen && { gpu: middle(seen, 'gpu')[i], cpu: middle(seen, 'cpu')[i] }) });
     }
-    [out.now, out.old] = made;
-    Object.assign(out, await differ(now.page, made, false));
-    out.mb = [];
-    for (const s of [now, old]) {
+    const [now, then = old] = got, seenLight = await differ(stage.sides[0].page, [now.bytes, then.bytes], false);
+    for (const [i, s] of stage.sides.entries()) {
       const cdp = s.cdp ??= await s.page.createCDPSession();
       await cdp.send('HeapProfiler.collectGarbage');
       const card = await s.page.evaluate(() => Object.values(window.held()).reduce((a, b) => a + b, 0)), { JSHeapUsedSize } = await s.page.metrics();
-      out.mb.push([card / 1e6, JSHeapUsedSize / 1e6]);
+      got[i].mb = [card / 1e6, JSHeapUsedSize / 1e6];
     }
-    return out;
+    return { ...p, ...seenLight, now, then };
   }
   async run(names, o) {
-    const known = [...new Set(PLACES.flatMap((p) => [p.name, p.name.split('-')[0], p.group]))], odd = names.find((n) => !known.includes(n));
-    if (odd) throw new Error(`no place "${odd}", only ${known.join(' ')}`);
-    const list = PLACES.filter((p) => !names.length || names.some((n) => n === p.name || n === p.group || p.name.startsWith(`${n}-`)));
-    await this.open(o.against ? real(o.against) : '');
-    const pair = ([now, old], f = ms) => `${f(old)} > ${f(now)}`, whole = (x) => x.toFixed(0), done = [], lines = [`old > new; old is ${o.against ?? `origin/master where this branch left it, ${this.commit.slice(0, 7)}`}, new is code ${this.owner.code}`];
+    const list = chosen(names), from = await this.kept(o), olds = new Map(list.map((p) => [p, from.find(p)])), missing = list.some((p) => !olds.get(p)), { owner } = this;
+    await this.open(from, missing);
+    const pair = (r, f, show) => `${show(f(r.then))} > ${show(f(r.now))}`, whole = (x) => x.toFixed(0), done = [], old = [...olds.values()].find(Boolean);
+    owner.say(`         old > new; old is ${o.against ?? `origin/master where this branch left it, ${from.commit.slice(0, 7)}`}, new is code ${sumOf(snapshot())}${old ? `; kept from ${old.at.slice(0, 16).replace('T', ' ')} are the old pictures and numbers marked *, fresh=1 measures both again` : ''}`);
     for (const p of list) {
-      const r = await this.place(p), told = `${r.name.padEnd(15)} ${(r.share * 100).toFixed(2).padStart(6)} % changed  light ${pair(r.light, (x) => x.toFixed(1))}${r.gpu ? `  graphics card ${pair(r.gpu)} ms  processor ${pair(r.cpu)} ms` : ''}  card ${pair(r.mb.map((x) => x[0]), whole)} MB  script ${pair(r.mb.map((x) => x[1]), whole)} MB`;
-      lines.push(told);
-      done.push({ ...r, label: `old left, new right   ${told}` });
+      const t = Date.now(), was = olds.get(p), r = await this.place(p, was);
+      if (!was) from.store?.put(p.name, p.orders, r.then);
+      owner.forecast.learn(this.kind(p, !!was), (Date.now() - t) / 1000);
+      const told = `${`${r.name}${was ? '*' : ''}`.padEnd(15)} ${(r.share * 100).toFixed(2).padStart(6)} % changed  light ${r.light[1].toFixed(1)} > ${r.light[0].toFixed(1)}${r.menu ? '' : `  graphics card ${pair(r, (x) => x.gpu, ms)} ms  processor ${pair(r, (x) => x.cpu, ms)} ms`}  card ${pair(r, (x) => x.mb[0], whole)} MB  script ${pair(r, (x) => x.mb[1], whole)} MB`;
+      owner.say(`         ${told}`);
+      done.push({ group: r.group, old: r.then.bytes, now: r.now.bytes, label: `old left, new right   ${told}` });
     }
+    const files = [];
     for (const group of new Set(done.map((r) => r.group))) {
-      const file = this.owner.file(`compare-${group}.jpg`);
-      writeFileSync(file, await sheet(this.stage.sides[0].page, done.filter((r) => r.group === group)));
-      lines.push(file);
+      files.push(owner.file(`compare-${group}.jpg`));
+      writeFileSync(files.at(-1), await sheet(this.stage.sides[0].page, done.filter((r) => r.group === group)));
     }
-    return lines.join('\n         ');
+    return files.join(' ');
   }
   async close() {
     await this.stage?.close();

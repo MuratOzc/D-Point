@@ -1,3 +1,4 @@
+import { roster } from '../../content/index.ts';
 import type { Game } from '../../play/Game.ts';
 import type { Opts, Orders } from './args.ts';
 import { Held } from './held.ts';
@@ -10,8 +11,13 @@ import { Bots } from './bots.ts';
 import { Scene } from './scene.ts';
 import { Menus } from './menus.ts';
 import { Measures } from './measures.ts';
+import { Feel } from './feel.ts';
 
 const Script = Object.getPrototypeOf(async () => {}).constructor as unknown as new (...a: string[]) => (...a: unknown[]) => Promise<unknown>;
+const nearest = (id: string): string => {
+  const plain = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, ''), all = [...roster('ww2'), ...roster('modern')], want = plain(id), start = want.slice(0, 4), near = all.filter((d) => plain(d.id).includes(start) || plain(`${d.short}${d.name}`).includes(start));
+  return near.length ? `nearest are ${near.map((d) => `${d.id} (${d.name})`).join(', ')}` : `only ${all.map((d) => d.id).join(' ')}`;
+};
 const words = (line: string) => (line.match(/(?:[^\s"]|"[^"]*")+/g) ?? []).map((w) => w.replaceAll('"', ''));
 
 export class Debug {
@@ -21,12 +27,14 @@ export class Debug {
   private readonly blows: Blows;
   private readonly measures: Measures;
   private readonly orders: Orders;
+  private readonly feel: Feel;
 
   constructor(game: Game) {
     this.game = game;
-    const held = this.held = new Held(game, this), places = this.places = new Places(held), camera = new Camera(held, places), units = new Units(held, places, camera), hands = new Hands(held, places), blows = this.blows = new Blows(held, places), bots = new Bots(held, places, units, blows), scene = new Scene(held, places, camera, units, bots), measures = this.measures = new Measures(held);
+    const held = this.held = new Held(game, this), places = this.places = new Places(held), camera = new Camera(held, places), units = new Units(held, places, camera), hands = new Hands(held, places), blows = this.blows = new Blows(held, places), bots = new Bots(held, places, units, blows), scene = new Scene(held, places, camera, units, bots), measures = this.measures = new Measures(held), menus = new Menus(held);
+    this.feel = new Feel(held, menus);
     this.orders = {
-      ...scene.orders, ...units.orders, ...camera.orders, ...hands.orders, ...bots.orders, ...blows.orders, ...new Menus(held).orders, ...measures.orders,
+      ...scene.orders, ...units.orders, ...camera.orders, ...hands.orders, ...bots.orders, ...blows.orders, ...menus.orders, ...measures.orders,
       eval: { opts: '', run: (_, __, rest) => new Script('d', 'g', 's', 'w', 'v', `{${rest}\n}`)(this, game, game.session, game.session?.world, this.me) },
     };
   }
@@ -39,6 +47,10 @@ export class Debug {
   get names() { return this.places.names; }
   picture() { return this.held.picture(); }
   blank() { return this.held.blank(); }
+  beat(ticks: number) { return this.held.beat(ticks); }
+  where(text: string) { return this.feel.where(text); }
+  under(x: number, y: number) { return this.feel.under(x, y); }
+  felt() { return this.feel.felt(); }
   filmed(ticks: number) { return this.held.filmed(ticks); }
   blast(text: string, o: Opts) { return this.blows.blast(text, o); }
   state() { return this.measures.state(); }
@@ -57,6 +69,9 @@ export class Debug {
     held.turn++;
     held.roll();
     if (!raw) held.fresh = true;
-    return await order.run(args, o, line.trim().slice(verb.length).trim());
+    try { return await order.run(args, o, line.trim().slice(verb.length).trim()); } catch (e) {
+      const [, id] = /^unknown vehicle (\S+)$/.exec((e as Error).message) ?? [];
+      throw id ? new Error(`no vehicle "${id}", ${nearest(id)}`) : e;
+    }
   }
 }

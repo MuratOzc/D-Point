@@ -15,12 +15,12 @@ type Names = Record<VehicleId, string>;
 interface Listed { key: string; names: Names; }
 
 export const sourcesOf = (src = SRC): string[] => [SELF, ...mapFiles('', ['view/vehicles/made/make.ts'], src)];
-function keyOf(src: string) {
+export function keyOf(src = SRC): string {
   const h = createHash('sha256').update(process.version);
   for (const f of sourcesOf(src)) h.update('\0').update(readFileSync(f));
   return h.digest('hex');
 }
-const listed = (to: string) => JSON.parse(text(join(to, 'vehicles.json')) || 'null') as Listed | null;
+export const listed = (to = BUILT): Listed | null => JSON.parse(text(join(to, 'vehicles.json')) || 'null') as Listed | null;
 
 export function madeVehicles(src = SRC, to = BUILT): Names {
   once(to, () => { const l = listed(to); return !!l && Object.values(l.names).every((f) => existsSync(join(to, f))) && l.key === keyOf(src); }, () => {
@@ -30,10 +30,10 @@ export function madeVehicles(src = SRC, to = BUILT): Names {
   return listed(to)!.names;
 }
 
-async function make(src: string, to: string, part: number, parts: number) {
+async function make(src: string, to: string, part: number, parts: number, only?: string[]) {
   registerHooks({ resolve: (name, from, next) => next(name, /^[.\w]*:|^\.|^\//.test(name) ? from : { ...from, parentURL: import.meta.url }) });
   const { VEHICLES, packVehicle } = await import(pathToFileURL(join(src, 'view/vehicles/made/make.ts')).href) as typeof import('../src/view/vehicles/made/make.ts');
-  const names = VEHICLES.filter((_, i) => i % parts === part).map((id) => {
+  const names = VEHICLES.filter((id, i) => (only ? only.includes(id) : i % parts === part)).map((id) => {
     const file = packVehicle(id), name = `${id}-${createHash('sha256').update(file).digest('hex').slice(0, 12)}.bin`;
     put(join(to, name), file);
     return [id, name];
@@ -55,5 +55,5 @@ async function makeAll(src: string, to: string) {
 }
 if (process.argv[1] === SELF) {
   const [how, src, to, part, parts] = process.argv.slice(2);
-  if (how === 'part') await make(src, to, Number(part), Number(parts)); else await makeAll(src, to);
+  if (how === 'part') await make(src, to, Number(part), Number(parts)); else if (how === 'only') await make(src, to, 0, 1, part.split(',')); else await makeAll(src, to);
 }
