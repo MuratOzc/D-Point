@@ -6,6 +6,7 @@ import type { SimEvent } from '../../core/types/events.ts';
 import { getDef } from '../../content/index.ts';
 import type { Game } from '../../play/Game.ts';
 import { store } from '../../play/store.ts';
+import { hush, whenIdle } from '../../view/xray/gpu.ts';
 import { TICK } from '../../battle/match/index.ts';
 import type { Core } from '../../battle/match/core.ts';
 import type { SoloSession } from '../../battle/solo.ts';
@@ -36,12 +37,15 @@ export class Held {
   paged = false;
   pinned = false;
   private coarse = false;
+  private readonly parked: IdleRequestCallback[] = [];
+  private readonly idle = window.requestIdleCallback.bind(window);
   private dressed: unknown = null;
   private readonly debug: object;
 
   constructor(game: Game, debug: object) {
     this.game = game;
     this.debug = debug;
+    this.park();
     game.battle.autoplay = game.picture.pace.off = true;
     game.picture.queue.on = false;
     Object.defineProperty(game.overlays, 'paused', { get: () => this.still });
@@ -69,6 +73,10 @@ export class Held {
   get map(): GameMap { return this.solo.map; }
   get me(): VehicleState | null { return this.game.vehicle; }
   get mine(): VehicleState { return need(this.me, 'you have no vehicle: veh <id>'); }
+  /** What the game prepares in spare moments waits here while a map loads. */
+  park() { window.requestIdleCallback = (f) => this.parked.push(f); }
+  unpark() { window.requestIdleCallback = this.idle; for (const f of this.parked.splice(0)) this.idle(f); }
+  async prepared() { this.unpark(); hush(false); await new Promise<void>((r) => { whenIdle(r); }); }
   private mute<T extends object>(o: T, ...names: (keyof T)[]) {
     for (const n of names) { const f = (o[n] as (...a: unknown[]) => unknown).bind(o); o[n] = ((...a: unknown[]) => (this.dark ? undefined : f(...a))) as T[typeof n]; }
   }

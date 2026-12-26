@@ -8,11 +8,18 @@ import type { Held } from './held.ts';
 
 export class Measures {
   private readonly held: Held;
+  private wholeFor: string | null = null;
 
   constructor(held: Held) { this.held = held; }
 
   /** The game has built every vehicle before a battle starts; pictures do without, measured frames may not. */
-  private whole() { (window as { wholeRoster?: boolean }).wholeRoster = true; return buildRoster(this.held.solo.world.era, this.held.game.picture.quality, this.held.map.climate, () => {}); }
+  private async whole() {
+    if (this.wholeFor === this.held.solo.world.era) return;
+    (window as { wholeRoster?: boolean }).wholeRoster = true;
+    await buildRoster(this.held.solo.world.era, this.held.game.picture.quality, this.held.map.climate, () => {});
+    await this.held.prepared();
+    this.wholeFor = this.held.solo.world.era;
+  }
   private async cost(o: Opts) {
     const list = o.without === undefined ? [] : [this.held.expression(o.without)(this.held.me)].flat() as (object | null | undefined)[], running = o.s !== undefined;
     if (list.some((x) => typeof x !== 'object' || !x)) throw new Error('without= is an object of the scene, a pass, or a list of them');

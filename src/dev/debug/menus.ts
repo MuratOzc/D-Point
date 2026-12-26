@@ -16,6 +16,7 @@ export class Menus {
   private async page(name: string, o: Opts): Promise<object> {
     const { game } = this.held;
     if (name === 'deploy') return this.muster(o);
+    this.held.unpark();
     const screen = need(PAGES[name], `pages are ${Object.keys(PAGES).join(' ')} deploy; the results come with "end"`);
     this.held.clock.go();
     this.held.film = null;

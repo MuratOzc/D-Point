@@ -32,7 +32,7 @@ async function shelf(id: string, seed: number) {
 }
 
 function open(): void {
-  const natives = { raf: window.requestAnimationFrame, caf: window.cancelAnimationFrame, now: Object.getOwnPropertyDescriptor(performance, 'now'), random: Math.random, add: EventTarget.prototype.addEventListener };
+  const natives = { raf: window.requestAnimationFrame, caf: window.cancelAnimationFrame, now: Object.getOwnPropertyDescriptor(performance, 'now'), random: Math.random, idle: window.requestIdleCallback, add: EventTarget.prototype.addEventListener };
   const stage = document.querySelector<HTMLCanvasElement>('#stage')!, hud = document.querySelector<HTMLCanvasElement>('#hud')!, box = document.querySelector('#root')!, before = new Set(document.body.children), heard: Parameters<typeof natives.add>[] = [], ears: EventTarget[] = [];
   EventTarget.prototype.addEventListener = function (this: EventTarget | undefined, ...a: Parameters<typeof natives.add>) {
     const to = this ?? window;
@@ -55,7 +55,7 @@ function open(): void {
       EventTarget.prototype.addEventListener = natives.add;
       for (const [i, [type, f, o]] of heard.entries()) ears[i].removeEventListener(type, f, o);
       for (const e of [...document.body.children]) if (!before.has(e)) e.remove();
-      Object.assign(window, { requestAnimationFrame: natives.raf, cancelAnimationFrame: natives.caf });
+      Object.assign(window, { requestAnimationFrame: natives.raf, cancelAnimationFrame: natives.caf, requestIdleCallback: natives.idle });
       if (natives.now) Object.defineProperty(performance, 'now', natives.now); else delete (performance as { now?: unknown }).now;
       Math.random = natives.random;
       page.ready = false;

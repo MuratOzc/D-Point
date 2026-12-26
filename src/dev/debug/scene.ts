@@ -53,6 +53,7 @@ export class Scene {
     game.input.held.clear();
     store.set({ callsign: 'Commander', solo: { map: id, era, difficulty, own, foes, weather: 'changing', daytime: 'afternoon', sleds: !!o.sleds } });
     shared.standMap = null;
+    this.held.park();
     this.held.clock.go();
     game.leave(false);
     prime(game.picture.renderer, game.picture.quality, canSnow(climate));
