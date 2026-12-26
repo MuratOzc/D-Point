@@ -1,0 +1,108 @@
+import { EffectComposer, EffectPass, RenderPass, SMAAEffect, SMAAPreset } from 'postprocessing';
+import * as THREE from 'three';
+import { lensOf, picture, reversed } from '../gpu/depth.ts';
+import type { SkyView } from '../env/sky/index.ts';
+import { blankLook } from '../env/sky/look.ts';
+import { FinishPass, GradePass } from './grade.ts';
+import { mainView } from '../fx/common.ts';
+import { Underlay } from './underlay.ts';
+import { preset, type Quality, type Tune } from '../gpu/quality.ts';
+
+export interface PostParams {
+  thermal: 0 | 1 | 2 | 3;
+  scope: number;
+  g: number;
+  hurt: number;
+  flash: number;
+  speed: number;
+  glass: number;
+  cabin?: boolean;
+}
+const SMAA = { low: SMAAPreset.LOW, medium: SMAAPreset.MEDIUM, high: SMAAPreset.HIGH, ultra: SMAAPreset.ULTRA };
+const _v = new THREE.Vector3();
+
+export class PostFX {
+  tune: Tune = preset('high');
+  private readonly renderer: THREE.WebGLRenderer;
+  private readonly camera: THREE.PerspectiveCamera;
+  private readonly sunDir: THREE.Vector3;
+  private readonly composer: EffectComposer;
+  private readonly main: RenderPass;
+  private readonly grade: GradePass;
+  private readonly finish = new FinishPass();
+  private readonly under: Underlay | null = null;
+  private readonly depth: THREE.WebGLRenderTarget;
+  private near = 0.25;
+  private fitted = NaN;
+  private readonly old: { tone: THREE.ToneMapping; auto: boolean };
+
+  private readonly hasAA: boolean;
+
+  constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, q: Quality, sunDir: THREE.Vector3) {
+    this.renderer = renderer; this.camera = camera; this.sunDir = sunDir;
+    this.hasAA = q.aa;
+    this.old = { tone: renderer.toneMapping, auto: renderer.autoClear };
+    renderer.toneMapping = THREE.NoToneMapping;
+    const sky = scene.userData.sky as SkyView | undefined;
+    const c = this.composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, depthBuffer: true, stencilBuffer: false });
+    picture((c as unknown as { inputBuffer: THREE.WebGLRenderTarget }).inputBuffer);
+    const main = this.main = new RenderPass(scene, camera);
+    this.grade = new GradePass(sky?.look ?? blankLook(), q.tier === 'low' || q.tier === 'medium' ? 4 : 7);
+    c.addPass(main);
+    c.addPass(this.grade);
+    if (q.aa) c.addPass(new EffectPass(camera, new SMAAEffect({ preset: SMAA[q.levels.aa] })));
+    c.addPass(this.finish);
+    this.depth = (c as unknown as { depthRenderTarget: THREE.WebGLRenderTarget }).depthRenderTarget;
+    const clouds = sky?.clouds.live ? sky.clouds : null;
+    main.needsDepthBlit = !clouds && !q.ao;
+    if (clouds || q.ao) {
+      this.under = new Underlay(scene, this.depth, clouds, q, renderer.capabilities.reverseDepthBuffer);
+      scene.add(this.under.group);
+    }
+  }
+  setSize(w: number, h: number) {
+    this.composer.setSize(w, h, false);
+    const s = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    this.under?.setSize(s.x, s.y);
+  }
+  get passes(): unknown[] { return [this.composer, this.under]; }
+  render(dt: number, p: PostParams) {
+    const s = this.grade.state, cam = this.camera;
+    this.fitNear(p.cabin ?? false);
+    Object.assign(s, { scope: p.scope, g: p.g, hurt: Math.min(1, p.hurt), flash: p.flash, speed: p.speed, glass: p.glass, thermal: p.thermal });
+    _v.copy(cam.position).addScaledVector(this.sunDir, 1e4).applyMatrix4(cam.matrixWorldInverse);
+    const ahead = _v.z < 0;
+    _v.applyMatrix4(cam.projectionMatrix);
+    s.sun = ahead ? _v.multiplyScalar(0.5).addScalar(0.5) : null;
+    const src = (this.composer as unknown as { inputBuffer: THREE.WebGLRenderTarget }).inputBuffer;
+    lensOf(cam, reversed(this.renderer, src), s.lens);
+    if (this.under) { this.under.target = src; this.under.thermal = p.thermal > 0; }
+    this.grade.tune = this.finish.tune = this.tune;
+    this.main.needsDepthBlit = !this.under && (p.thermal > 0 || p.glass > 0.004 || this.tune.shafts);
+    const skipFinish = !this.hasAA && this.tune.sharpen <= 0 && this.tune.grain <= 0;
+    this.finish.enabled = !skipFinish;
+    this.grade.renderToScreen = skipFinish;
+    this.composer.render(dt);
+    if (this.under) this.under.target = mainView.depth = null;
+    this.renderer.setRenderTarget(null);
+  }
+  private fitNear(cabin: boolean) {
+    const cam = this.camera, zoom = 0.6 / Math.tan((cam.fov * Math.PI) / 360);
+    if (cam.near !== this.fitted) this.near = cam.near;
+    this.setNear(zoom > 1.5 && !cabin ? Math.max(this.near, Math.min(6, 0.25 * zoom ** 1.6)) : this.near);
+  }
+  private setNear(v: number) {
+    this.fitted = v;
+    if (this.camera.near === v) return;
+    this.camera.near = v;
+    this.camera.updateProjectionMatrix();
+  }
+  dispose() {
+    if (this.camera.near === this.fitted) this.setNear(this.near);
+    this.under?.dispose();
+    this.composer.dispose();
+    this.renderer.toneMapping = this.old.tone;
+    this.renderer.autoClear = this.old.auto;
+    this.renderer.setRenderTarget(null);
+  }
+}

@@ -1,0 +1,23 @@
+export const INK = {
+  line: 0xf1e8d4,
+  paper: 0x12181d,
+  steel: 0x86a3b5,
+  darkSteel: 0x50636f,
+  iron: 0xa8987e,
+  copper: 0xb87350,
+  brass: 0xb39a5a,
+  shot: 0x5b6a74,
+  fuel: 0x5c9c8b,
+  indigo: 0x7a86bd,
+  lens: 0xa6d9e6,
+  timber: 0x8f7454,
+  linen: 0xe7dabd,
+  leather: 0x7d6a54,
+  rubber: 0x474f55,
+  damaged: 0xff9a2b,
+  destroyed: 0xee4327,
+  pass: 0xff6a3a,
+  hold: 0x4fc3d6,
+  glance: 0xe3d17a,
+} as const;
+export const css = (hex: number, a = 1): string => `rgba(${hex >> 16},${(hex >> 8) & 255},${hex & 255},${a})`;

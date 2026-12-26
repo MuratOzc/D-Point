@@ -1,0 +1,19 @@
+import type { Era, MapId } from '../../core/types/ids.ts';
+import { asset } from '../../core/files.ts';
+
+let worker: Worker | null = null;
+const asked = new Set<string>();
+let got = 0;
+export const needs = () => ({ got, all: asked.size });
+export async function fetchNeeds(id?: MapId, era?: Era): Promise<void> {
+  if (!import.meta.env.PROD) return;
+  const { default: lists } = await import('./needs.json'), all: Partial<Record<string, string[]>> = lists;
+  const fresh = [all.all, id && all[id], era && all[era]].flatMap((l) => l || []).filter((p) => !asked.has(p));
+  if (!fresh.length) return;
+  for (const p of fresh) asked.add(p);
+  if (!worker) {
+    worker = new Worker(new URL('./needs.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = () => { got++; };
+  }
+  worker.postMessage(fresh.map(asset));
+}
