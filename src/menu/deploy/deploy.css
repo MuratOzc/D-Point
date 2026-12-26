@@ -2,7 +2,7 @@
 #root > .deploy { pointer-events: none; }
 html[data-rehearsal] .deploy { opacity: 0.01; pointer-events: none; }
 .garage, .launch, .editor, .lost, .card, .dot { pointer-events: auto; }
-.deploy.from-dark::after { content: ''; position: absolute; inset: 0; z-index: 9; background: #070a08; pointer-events: none; animation: lift 0.8s ease-in-out forwards; }
+.deploy.from-dark::after { content: ''; position: absolute; inset: 0; z-index: 9; background: #070a08; pointer-events: none; opacity: 0; animation: lift 0.8s ease-in-out; }
 body:has(.deploy.from-dark) .xray.replay { animation: rise 0.8s ease-in-out; }
 @keyframes lift { from { opacity: 1; } to { opacity: 0; } }
 @keyframes rise { from { opacity: 0; } to { opacity: 1; } }
