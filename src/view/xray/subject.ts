@@ -1,21 +1,21 @@
 import * as THREE from 'three';
 import type { ArmorPlate, PartGroup } from '../../core/types/armour.ts';
-import type { ShellDef } from '../../core/types/weapons.ts';
 import type { V3, VehicleId } from '../../core/types/ids.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
 import type { VehicleState } from '../../core/types/state.ts';
 import { getDef } from '../../content/index.ts';
+import { Hands } from '../gpu/hands.ts';
 import { letGo } from '../gpu/send.ts';
 import { tornEnd } from '../vehicles/burst.ts';
 import { loadMen, menReady } from '../men/stock.ts';
 import { createRig } from '../vehicles/index.ts';
-import { weld } from '../vehicles/lod.ts';
 import { Packed } from '../vehicles/made/numbers.ts';
 import type { VehicleRig } from '../vehicles/kit.ts';
-import { inkMaterial, MAX_PARTS, shellMaterial } from './drafting.ts';
+import { inkMaterial, shellMaterial } from './drafting.ts';
 import { figure } from './figures.ts';
-import { machine } from './machines.ts';
-import { Sketch } from './shapes.ts';
+import { GROUPS, bench, geometryOf, machinesOf, pressed, winged, type FurnishJob, type Machines } from './furnish.ts';
+import { whenIdle } from './gpu.ts';
+import { MAX_PARTS } from './shapes.ts';
 
 const HIDE = new Set(['blur', 'burn', 'glow', 'propdisc']);
 export function stillState(def: VehicleDef, y = 0): VehicleState {
@@ -28,10 +28,6 @@ export function stillState(def: VehicleDef, y = 0): VehicleState {
     fire: 0, repair: { kind: 'none', left: 0, total: 0 }, fpe: 0, smoke: 0, rangeM: null, lock: null, spottedUntil: 0, invulnerableUntil: 0,
   };
 }
-export const mainShell = (def: VehicleDef): ShellDef | null => {
-  const w = def.weapons.find((x) => x.kind === 'cannon') ?? def.weapons.find((x) => x.kind === 'autocannon') ?? def.weapons[0];
-  return w?.ammo[0]?.shell ?? null;
-};
 
 const hulls = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
 /** The numbers of the model under attributes of its own: it can leave the graphics card while the hangar still draws the model. */
@@ -59,7 +55,10 @@ export class Subject {
   private readonly still: VehicleState;
   private readonly rigTurret: THREE.Object3D | null;
   private readonly skins: THREE.Mesh[] = [];
-  private gone = false;
+  wings: Float32Array | null;
+  furnished = false;
+  private manned = false;
+  gone = false;
 
   constructor(id: VehicleId) {
     const def = this.def = getDef(id);
@@ -85,36 +84,36 @@ export class Subject {
     this.inner.add(hull);
     hull.add(turret);
     turret.add(gun);
-    this.furnish();
+    this.wings = winged(def) ? this.skin() : null;
     const [w, , l] = def.dims;
     this.blob = new THREE.Vector4(0, 0, w * 0.5, l * 0.5);
     this.pose(0, 0);
   }
 
-  private furnish() {
-    const { def } = this, bench = { hull: new Sketch(), turret: new Sketch(), gun: new Sketch() };
-    const ctx = { def, shell: mainShell(def), skin: def.modules.some((m) => m.type === 'tail' || m.type.startsWith('wing')) ? this.skin() : null };
-    def.modules.forEach((m, i) => {
-      if (def.crew.length + i >= MAX_PARTS) return;
-      const s = bench[m.group];
-      s.part = def.crew.length + i;
-      machine(s, m, ctx);
-    });
-    this.hang(bench);
-    if (menReady()) this.man(); else void loadMen().then(() => { if (!this.gone) this.man(); }, () => {});
+  /** The machines come first: a shot barrel is looked for in the first mesh of the gun. */
+  furnish(machines?: Machines) {
+    if (this.furnished) return;
+    this.furnished = true;
+    this.hang(machines ?? machinesOf(this.def, this.wings));
+    this.wings = null;
   }
-  private man() {
-    const bench = { hull: new Sketch(), turret: new Sketch(), gun: new Sketch() };
-    this.def.crew.forEach((c, i) => { bench[c.group].part = i; figure(bench[c.group], this.def, c, i); });
-    this.hang(bench);
+  man() {
+    if (this.manned) return;
+    this.manned = true;
+    if (!menReady()) { void loadMen().then(() => { if (!this.gone) this.seat(); }, () => {}); return; }
+    this.seat();
+  }
+  private seat() {
+    const b = bench();
+    this.def.crew.forEach((c, i) => { b[c.group].part = i; figure(b[c.group], this.def, c, i); });
+    this.hang(pressed(b));
     this.inner.updateMatrixWorld(true);
   }
-  private hang(bench: Record<PartGroup, Sketch>) {
-    for (const g of ['hull', 'turret', 'gun'] as const) {
-      const all = bench[g].merged();
-      if (!all) continue;
-      const geo = weld(all);
-      geo.computeBoundingSphere();
+  private hang(all: Machines) {
+    for (const g of GROUPS) {
+      const plain = all[g];
+      if (!plain) continue;
+      const geo = geometryOf(plain);
       for (const [name, a] of Object.entries(geo.attributes)) if (g !== 'gun' || (name !== 'position' && name !== 'part')) letGo(a as THREE.BufferAttribute);
       letGo(geo.index!);
       const mesh = new THREE.Mesh(geo, inkMaterial);
@@ -185,7 +184,7 @@ export class Subject {
 
 const cache = new Map<VehicleId, Subject>();
 const LIMIT = 24;
-export function subject(id: VehicleId): Subject {
+function bare(id: VehicleId): Subject {
   let s = cache.get(id);
   if (s) cache.delete(id);
   else {
@@ -194,5 +193,21 @@ export function subject(id: VehicleId): Subject {
   }
   cache.set(id, s);
   return s;
+}
+export function subject(id: VehicleId): Subject {
+  const s = bare(id);
+  s.furnish();
+  s.man();
+  return s;
+}
+
+const hands = new Hands<FurnishJob, Machines>(() => new Worker(new URL('./furnish.worker.ts', import.meta.url), { type: 'module' }), 1);
+const idly = <T>(f: () => T) => new Promise<T>((done, failed) => { whenIdle(() => { try { done(f()); } catch (e) { failed(e as Error); } }); });
+/** The model must be loaded. What `subject` would do at once, in small idle steps; `subject` may come in between and then finishes the rest itself. */
+export async function prepareSubject(id: VehicleId): Promise<void> {
+  const s = await idly(() => bare(id)), machines = s.furnished ? undefined : await hands.ask({ id, skin: s.wings }).catch(() => undefined);
+  if (s.gone) return;
+  await idly(() => { if (!s.gone) s.furnish(machines); });
+  await idly(() => { if (!s.gone) s.man(); });
 }
 export function returnHulls(drawn: ReadonlySet<Subject> = new Set()): void { for (const s of cache.values()) if (!drawn.has(s)) s.returnHull(); }

@@ -17,7 +17,8 @@ import { hallFor } from '../xray/hallBuild.ts';
 import { loadModel } from '../vehicles/index.ts';
 import { Showpiece } from '../xray/showpiece.ts';
 import { ArmourMap, type FaceHit } from '../xray/heat.ts';
-import { mainShell, returnHulls, subject, type Subject } from '../xray/subject.ts';
+import { mainShell } from '../xray/furnish.ts';
+import { prepareSubject, returnHulls, subject, type Subject } from '../xray/subject.ts';
 import { HangarLabels } from './hangarLabels.ts';
 import { legendOf, type HangarLegend, type HangarMode, type Measure, type Threat } from './hangarLegend.ts';
 import { HangarOrbit } from './hangarOrbit.ts';
@@ -162,7 +163,7 @@ export class Hangar {
     return legendOf(mode, id, this.measure, mode === 'protection' ? this.getThreat() : null);
   }
 
-  prepare(ids: VehicleId[]) { for (const id of ids) loadModel(id).then(() => { whenIdle(() => { subject(id); }); }, () => {}); }
+  prepare(ids: VehicleId[]) { for (const id of ids) loadModel(id).then(() => prepareSubject(id)).catch(() => {}); }
   start() {
     if (this.raf) return;
     this.resized = true;

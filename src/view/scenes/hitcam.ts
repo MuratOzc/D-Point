@@ -1,16 +1,17 @@
 import * as THREE from 'three';
 import { DEG, clamp, lerp, smooth } from '../../core/math.ts';
 import type { HitReport } from '../../core/types/hits.ts';
-import { roster } from '../../content/index.ts';
-import { DRAFT_DEFAULTS, inkMaterial, MAX_PARTS, type DraftOptions } from '../xray/drafting.ts';
+import type { VehicleId } from '../../core/types/ids.ts';
+import { getDef, roster } from '../../content/index.ts';
+import { DRAFT_DEFAULTS, inkMaterial, type DraftOptions } from '../xray/drafting.ts';
 import { whenIdle } from '../xray/gpu.ts';
 import { drawBig, drawFilm, drawInset, placeCallouts, rehearseFilm, rehearseInset, strongest, type Callout, type Pen, type Project, type Rect } from '../xray/labels.ts';
 import { Overlay } from '../xray/overlay.ts';
 import { projectile } from '../xray/rounds.ts';
-import { Sketch } from '../xray/shapes.ts';
+import { MAX_PARTS, Sketch } from '../xray/shapes.ts';
 import { roundAt, tell, type Story } from '../xray/story.ts';
 import { loadModel } from '../vehicles/index.ts';
-import { subject, type Subject } from '../xray/subject.ts';
+import { prepareSubject, subject, type Subject } from '../xray/subject.ts';
 import { MAX_BURST, OUT_S, endOf, queueUp, standsTill, turnOf, type Listener } from '../xray/turn.ts';
 import { FOV, prepareDrawings, shared, type Board } from './drawingBoard.ts';
 
@@ -68,7 +69,7 @@ export class HitCam {
     this.ctx = canvas.getContext('2d')!;
     this.observer = new ResizeObserver(() => { this.cssW = canvas.clientWidth; this.cssH = canvas.clientHeight; });
     this.observer.observe(canvas);
-    if (!warm) { warm = true; loadModel(roster('ww2')[0].id).then(() => { whenIdle(() => { this.warmUp(); }); }, () => { warm = false; }); }
+    if (!warm) { warm = true; this.warmUp(roster('ww2')[0].id).catch(() => { warm = false; }); }
   }
 
   play(r: HitReport) {
@@ -192,9 +193,17 @@ export class HitCam {
     this.board.release(this);
   }
 
-  private warmUp() {
-    if (this.playing) return;
-    const def = roster('ww2')[0], id = def.id, p = def.plates[0], r: HitReport = {
+  private async warmUp(id: VehicleId) {
+    // A canvas waits for the graphics card when its size changes: at this moment nothing is under way there.
+    this.board.hold(this, 420, 260);
+    await loadModel(id);
+    await prepareSubject(id);
+    await this.board.ready(subject(id), this.camera, this.overlay);
+    await new Promise<void>((r) => { whenIdle(r); });
+    if (!this.playing) this.rehearse(id);
+  }
+  private rehearse(id: VehicleId) {
+    const def = getDef(id), p = def.plates[0], r: HitReport = {
       id: 0, time: 0, shooterId: 0, shooterName: '', shooterDef: id, victimId: 0, victimName: '', victimDef: id, shell: '', shellType: 'APHE', distM: 0, impactMs: 0, turretYaw: 0, gunPitch: 0,
       dir: [0, 0, -1], entry: [0, 1, 2],
       plates: p ? [{ plateId: p.id, name: '', group: p.group, material: p.material, point: p.verts[0], thicknessMm: 1, angleDeg: 0, effectiveMm: 1, penMm: 2, result: 'pen' }] : [],

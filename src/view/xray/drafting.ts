@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { blit, gpu, passMaterial, precompile } from './gpu.ts';
 import { INK } from './palette.ts';
+import { MAX_PARTS } from './shapes.ts';
 
-export const MAX_PARTS = 72;
 const rgb = (hex: number) => new THREE.Vector3((hex >> 16) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255);
 
 const view = {
@@ -238,8 +238,8 @@ export class Drafting {
     }
     if (fine > 1) this.sheet.setSize(w * fine, h * fine); else this.sheet.setSize(4, 4);
   }
-  ready(s: Draftable, camera: THREE.Camera): Promise<unknown> {
-    return Promise.all([precompile(s.inner, this.inner, camera), precompile(s.shell, this.outer, camera), precompile([this.mat, this.shrink], null)]);
+  ready(s: Draftable, camera: THREE.Camera, top: THREE.Scene | null = null): Promise<unknown> {
+    return Promise.all([...(top ? [precompile(top, this.sheet, camera), precompile([this.mat], this.sheet)] : []), precompile(s.inner, this.inner, camera), precompile(s.shell, this.outer, camera), precompile([this.mat, this.shrink], null)]);
   }
   render(s: Draftable, camera: THREE.PerspectiveCamera, o: DraftOptions, out: THREE.WebGLRenderTarget | null = null, top: THREE.Scene | null = null) {
     const r = gpu(), u = this.mat.uniforms, { w, h, fine } = this, line = o.line * fine;

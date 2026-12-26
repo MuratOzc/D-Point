@@ -22,6 +22,8 @@ function look(p: Picture): string {
   return JSON.stringify([p.t.toFixed(4), p.camera.fov, p.camera.projectionMatrix.elements, p.camera.matrixWorld.elements, p.options, p.alpha, p.w, p.h, p.px, p.fine, p.subject.def.id, p.subject.parts, p.round.visible && p.round.matrixWorld.elements, skin]);
 }
 class Desk implements Board {
+  hold() {}
+  ready() { return Promise.resolve(); }
   readonly seen: { by: unknown; look: string; fov: number; fine: number; w: number }[] = [];
   paint(by: object, p: Picture) { this.seen.push({ by, look: look(p), fov: p.camera.fov, fine: p.fine, w: p.w }); }
   copy() {}
