@@ -33,7 +33,9 @@ jobs:
       - name: Commit rules
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-        run: node tools/commit-message.mjs --range HEAD^1..HEAD^2
+        run: |
+          git log --no-renames --shortstat --format= HEAD^1..HEAD^2 > /dev/null # fetches the files of each commit at once instead of one by one
+          node tools/commit-message.mjs --range HEAD^1..HEAD^2
       - name: Does it change more than texts and picture sources
         id: changes
         run: |
