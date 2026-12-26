@@ -177,7 +177,7 @@ export class Terrain {
     });
   }
   pit(x: number, z: number, yaw: number, hx: number, hz: number, depth: number, bank = 0.9) {
-    const base = this.at(x, z), run = Math.max(6, depth * 6);
+    const base = this.at(x, z), back = hx + depth * 6, rise = depth + this.at(x - Math.cos(yaw) * back, z + Math.sin(yaw) * back) - base, run = Math.max(6, depth * 6, rise * 5);
     this.rect(x, z, yaw, hx + run, hz + 5, 1, (y, _out, u, v) => {
       const back = u < -hx ? (-hx - u) / run : 0, side = Math.max(0, Math.abs(v) - hz), front = Math.max(0, u - hx), out = len(side, front);
       const floor = lerp(base - depth, y, smooth(0, 1, back)), inside = 1 - smooth(0, 1.8, out);

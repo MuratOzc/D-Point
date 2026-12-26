@@ -4,7 +4,7 @@ import { alongX, clamp, len, nearestTo, smooth, type Pt } from '../../terrain/gr
 import { Path } from '../../design/path.ts';
 import type { Plan, Road, RoadKind, Runway } from '../../design/plan.ts';
 
-export const FORD_DEPTH = 0.65;
+export const FORD_DEPTH = 0.4;
 export const RUNWAY = { z: 5200, length: 1700, width: 44, y: 15 };
 export const PLAZA = { u: -27, v: 0, hu: 18.4, hv: 22 };
 export const QUARRY = { x: 806, z: -6, r0: 116, step: 8.2, tread: 25 };
