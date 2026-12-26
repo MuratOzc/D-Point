@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { letGo } from '../gpu/send.ts';
 
 export const viewer = { pos: new THREE.Vector3(), scale: 900, slack: 1 };
 export const ghost = new THREE.MeshBasicMaterial({ visible: false, side: THREE.FrontSide });
@@ -109,6 +110,11 @@ export function shape(src: THREE.BufferGeometry, step: number): THREE.BufferGeom
   if (!list) cache.set(src, list = []);
   return (list[step] ??= step === 0 ? lean(loose.has(src) ? src.toNonIndexed() : src, 0) : lean(shape(src, step - 1), CELLS[step - 1]));
 }
+export function release(g: THREE.BufferGeometry): void {
+  if (!g.boundingSphere) g.computeBoundingSphere();
+  for (const a of [...Object.values(g.attributes), g.index]) if (a) letGo(a as THREE.BufferAttribute);
+}
+export function releaseSteps(src: THREE.BufferGeometry, keep = -1): void { cache.get(src)?.forEach((g, step) => { if (g && step !== keep) release(g); }); }
 
 export interface Piece { geo: THREE.BufferGeometry; at?: THREE.Matrix4; surf?: number; color?: [number, number, number, number]; }
 export function fuse(pieces: Piece[], want: Record<string, number>): THREE.BufferGeometry {

@@ -3,7 +3,7 @@ import type { GroundDef, VehicleDef } from '../../core/types/vehicles.ts';
 import { tornBarrels } from './burst.ts';
 import { pierced } from './char.ts';
 import type { Coat } from './coats.ts';
-import { ghost, shape, stepFor, viewer } from './lod.ts';
+import { ghost, release, releaseSteps, shape, stepFor, viewer } from './lod.ts';
 import type { AnimatedNode, PartGeo, RigGroup, VehicleModel } from './model.ts';
 import type { Running } from './running.ts';
 import { LOOSE, stand, type Stand } from './stand.ts';
@@ -22,6 +22,11 @@ function hollow(def: VehicleDef, rest: VehicleModel) {
   let g = hollows.get(rest);
   if (!g) hollows.set(rest, (g = pierced(stand(def, rest).shade.get('hull')!)));
   return g;
+}
+
+function releaseStand(s: Stand) {
+  for (const list of s.far.values()) for (const { geo } of list) for (const g of geo) release(g);
+  for (const g of s.shade.values()) release(g);
 }
 
 export interface Solid { src: THREE.BufferGeometry; mat: string; into: THREE.Object3D; coat: Coat; }
@@ -73,6 +78,16 @@ export class Levels {
       this.bodies[body].add(mesh);
       this.shades.push(mesh);
     }
+    this.release(nodes, tubes, running);
+  }
+  private release(nodes: readonly { def: AnimatedNode }[], tubes: readonly number[], running: Running | null) {
+    const { def, model } = this, own = [...model.groups].concat(nodes.map(({ def: n }): [RigGroup, PartGeo] => [n.group, n.parts]));
+    // With several barrels every set of broken ones gets a stand of its own in the battle, made from step 1 of the gun.
+    for (const [group, parts] of own) for (const g of parts.values()) releaseSteps(g, tubes.length > 1 && (group === 'gun' || group === 'barrel') ? 1 : -1);
+    running?.release();
+    releaseStand(stand(def, model));
+    if (model.charred) { const rest = model.charred(); for (const parts of rest.groups.values()) for (const g of parts.values()) releaseSteps(g); releaseStand(stand(def, rest)); release(hollow(def, rest)); }
+    if (def.kind === 'ground' && tubes.length) { for (const g of tornBarrels(def, model, tubes)?.values() ?? []) releaseSteps(g); releaseStand(tornStand(def, model, tubes)); }
   }
   burnDown(rest: VehicleModel) {
     const parts = rest.groups.get('hull')!, far = this.step < 0 ? null : stand(this.def, rest).far.get('hull');

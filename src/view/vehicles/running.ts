@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { VehicleState } from '../../core/types/state.ts';
 import type { GroundDef } from '../../core/types/vehicles.ts';
 import { clamp, damp, wrapPi } from '../../core/math.ts';
-import { shape } from './lod.ts';
+import { releaseSteps, shape } from './lod.ts';
 import type { PartGeo, RunningGear, WheelSpot } from './model.ts';
 import type { Slump } from './slump.ts';
 import { plainLink, trackLoop, type PathPoint } from './stand.ts';
@@ -201,6 +201,7 @@ export class Running {
     return [...this.wheelSets, ...this.arms].flatMap((w) => w.meshes).concat(this.links).map((mesh) => ({ mesh, src: (mesh.userData.src ?? mesh.geometry) as THREE.BufferGeometry }));
   }
   prepare() { for (const w of [...this.wheelSets, ...this.arms]) for (const m of w.meshes) shape((m.userData.src ??= m.geometry) as THREE.BufferGeometry, 1); }
+  release() { for (const w of [...this.wheelSets, ...this.arms]) for (const m of w.meshes) releaseSteps((m.userData.src ?? m.geometry) as THREE.BufferGeometry); }
   show(step: number, casts: boolean) {
     this.step = step;
     this.shown[0] = this.shown[1] = null;
