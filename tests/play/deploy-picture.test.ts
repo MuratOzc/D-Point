@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PerspectiveCamera, Scene, Vector3 } from 'three';
+import { PerspectiveCamera, Scene, Vector3, type WebGLRenderer } from 'three';
 import '../../src/view/vehicles/made/make.ts';
 import type { VehicleLook } from '../../src/core/types/state.ts';
 import { Muster, type MusterWish } from '../../src/view/scenes/muster.ts';
@@ -26,4 +26,20 @@ test('a deploy screen without a size spoils only itself, not the next one', () =
   open();
   turn(2);
   assert.ok(finite());
+});
+test('a photograph that a lost graphics context cannot take is let go', () => {
+  const { muster, cam, open, turn } = shown();
+  let buffers = 0;
+  const gl = {
+    createBuffer: () => { buffers++; return {}; }, deleteBuffer: () => { buffers--; }, bindBuffer() {}, bufferData() {}, readPixels() {}, flush() {}, fenceSync: () => null,
+    getSyncParameter: (sync: unknown) => { if (!sync) throw new TypeError('parameter 1 is not of type WebGLSync'); },
+  };
+  const renderer = { getContext: () => gl, domElement: { width: 1600, height: 900 }, setRenderTarget() {} } as unknown as WebGLRenderer;
+  open();
+  turn(60);
+  cam.updateProjectionMatrix();
+  let taken = 0;
+  for (let i = 0; i < 3; i++) { const was = gl.createBuffer; gl.createBuffer = () => { taken++; return was(); }; muster.photograph(renderer, cam); gl.createBuffer = was; }
+  assert.ok(taken > 0);
+  assert.equal(buffers, 0);
 });

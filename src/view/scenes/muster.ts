@@ -181,7 +181,9 @@ export class Muster {
     gl.bufferData(gl.PIXEL_PACK_BUFFER, w * h * 4, gl.STREAM_READ);
     gl.readPixels(left, up, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0);
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-    this.film = { id: skinKey(u), w, h, buffer, fence: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)! };
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!fence) { gl.deleteBuffer(buffer); return; }
+    this.film = { id: skinKey(u), w, h, buffer, fence };
     gl.flush();
   }
   private develop(gl: WebGL2RenderingContext, { id, w, h, buffer, fence }: Film) {
