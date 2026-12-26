@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DEG, lerp, smooth } from '../../../core/math.ts';
+import { DEG, clamp, lerp, smooth } from '../../../core/math.ts';
 import type { WeatherNow, WeatherPlan } from '../../../core/types/weather.ts';
 import { blankWeather, canSnow, dustAt, weatherAt } from '../../../world/weather.ts';
 import type { Quality, QualityTier } from '../../gpu/quality.ts';
@@ -32,6 +32,7 @@ const AMBIENT = 1.3;
 const CLOUD_SHADE_SUN = 0.2, BROKEN_SKY_FILL = 0.4;
 const CYCLE_S = 0.7;
 const CUT_M = 150;
+const _v = new THREE.Vector3();
 
 export interface Clock { readonly weatherPlan: WeatherPlan; readonly weather: WeatherNow; }
 
@@ -53,7 +54,7 @@ export class SkyView {
   private readonly shade: LightMap;
   private readonly env: EnvMap;
   private readonly fall: Fall;
-  private readonly bolt = new Bolt();
+  private readonly bolt: Bolt;
   private readonly probe = new THREE.LightProbe();
   private readonly ambient = new THREE.SphericalHarmonics3();
   private readonly fog = new THREE.FogExp2(0);
@@ -98,6 +99,7 @@ export class SkyView {
     u.panoA = this.clouds.pano.from;
     u.panoB = this.clouds.pano.to;
     u.panoOn.value = q.clouds ? 0 : 1;
+    this.bolt = new Bolt(u);
     u.lightMap.value = this.shade.map.texture;
     renderer.capabilities.textureTypeReadable = () => true;
     this.read(camera.position);
@@ -115,9 +117,11 @@ export class SkyView {
   setupMaterial(m: THREE.Material) { adoptMaterial(m, this.taps, this.snowy, this.lite); }
 
   strike(pos: readonly [number, number, number], power: number) {
-    const eye = this.scene.userData.eye as THREE.Vector3 | undefined ?? new THREE.Vector3(), dx = pos[0] - eye.x, dz = pos[2] - eye.z, d = Math.hypot(dx, dz) || 1;
-    this.bolt.strike(pos[0], pos[2], lightPlane.value + 250, power * Math.min(1, Math.max(0.18, 2600 / d)));
-    atmo.set([(dx / d) * 0.96, 0.28, (dz / d) * 0.96], 28);
+    const eye = this.scene.userData.eye as THREE.Vector3 | undefined ?? new THREE.Vector3();
+    this.bolt.strike(pos[0], pos[2], lightPlane.value, this.now.clouds, power, eye);
+    _v.copy(this.bolt.heart).sub(eye);
+    _v.y = clamp(_v.y, -0.3 * Math.hypot(_v.x, _v.z), 0.6 * Math.hypot(_v.x, _v.z));
+    atmo.set(_v.normalize().toArray(), 28);
   }
 
   private read(eye: THREE.Vector3) {
@@ -192,7 +196,7 @@ export class SkyView {
     air.sunDir.copy(this.sunDir);
     air.sun.copy(this.sunLight).multiplyScalar(seen);
     air.sky.setRGB(s[0] * a, s[1] * a, s[2] * a);
-    Object.assign(air, { wet: w.wet, puddles: w.puddles, cover: w.cover, rain: w.rain, snow: w.snow, dust: w.dust, flash: this.bolt.flash });
+    Object.assign(air, { wet: w.wet, puddles: w.puddles, cover: w.cover, rain: w.rain, snow: w.snow, dust: w.dust, flash: this.bolt.land });
     atmo.set([w.wet, w.puddles, w.cover, w.rain, w.wind[0], w.wind[1], w.drift[0], w.drift[1], air.sun.r, air.sun.g, air.sun.b, w.snow, air.sky.r, air.sky.g, air.sky.b, w.dust], 32);
   }
 
@@ -276,7 +280,7 @@ export class SkyView {
     if (this.envSteps > 0) { this.env.advance(r, this.sky); this.envSteps--; }
   }
   private lamps(camera: THREE.PerspectiveCamera) {
-    const hot = thermalUniform.value > 0, glow = AMBIENT * (1 + this.bolt.flash * 1.6) * (1 + BROKEN_SKY_FILL * this.look.broken), l = this.sun.light, gain = this.light[L.gain], peak = Math.max(this.sunLight.r, this.sunLight.g, this.sunLight.b, 1e-6);
+    const hot = thermalUniform.value > 0, glow = AMBIENT * (1 + this.bolt.land * 1.6) * (1 + BROKEN_SKY_FILL * this.look.broken), l = this.sun.light, gain = this.light[L.gain], peak = Math.max(this.sunLight.r, this.sunLight.g, this.sunLight.b, 1e-6);
     l.color.copy(this.sunLight).multiplyScalar(1 / peak);
     l.intensity = hot ? 1.5 : peak;
     this.probe.sh = hot ? HEAT : this.ambient;
