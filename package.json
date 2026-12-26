@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "check": "node tools/check.mjs",
     "test": "node --test \"tests/**/*.test.ts\"",
+    "prepare": "git config core.hooksPath tools/hooks || exit 0",
     "shot": "node tools/shot.mjs"
   },
   "dependencies": {
@@ -35,6 +36,7 @@
     "vite": "^6.3.5"
   },
   "optionalDependencies": {
+    "@typescript/typescript-linux-x64": "7.1.2",
     "@typescript/typescript-win32-x64": "7.1.2"
   }
 }
