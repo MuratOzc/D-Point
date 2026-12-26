@@ -4,7 +4,7 @@ import { DRAFT_DEFAULTS, Drafting, type DraftOptions } from '../xray/drafting.ts
 import { gpu, present, reserve } from '../xray/gpu.ts';
 import type { Overlay } from '../xray/overlay.ts';
 import { loadModel } from '../vehicles/index.ts';
-import { prepareSubject, returnHulls, subject, type Subject } from '../xray/subject.ts';
+import { forgetSubjects, prepareSubject, returnHulls, subject, type Subject } from '../xray/subject.ts';
 
 export const FOV = 26;
 
@@ -44,6 +44,12 @@ export interface Board {
 }
 let draft: Drafting | null = null;
 const drawn = new Map<object, Subject>();
+export function forgetDrawings(): void {
+  uploaded.clear();
+  drawn.clear();
+  primer = draft = null;
+  forgetSubjects();
+}
 export const shared: Board = {
   hold: reserve,
   ready(s, camera, overlay) { return (draft ??= new Drafting()).ready(s, camera, overlay.scene); },

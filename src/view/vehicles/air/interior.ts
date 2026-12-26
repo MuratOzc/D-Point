@@ -38,8 +38,8 @@ const printOf = (id: AirId) => {
   if (!p) prints.set(team, (p = unread()));
   return p;
 };
-const stock = new Map<AirId, Stock>(), pack = new AssetPack();
-let small = false;
+const stock = new Map<AirId, Stock>();
+let small = false, pack = new AssetPack();
 
 const stockOf = (id: AirId) => {
   let s = stock.get(id);
@@ -62,6 +62,11 @@ async function readSheets(into: Sheets, names: readonly string[]) {
   const [color, form] = await Promise.all([pack.array(at(''), { size, srgb: true }), pack.array(at('_n'), { size })]);
   into.color.value = color;
   into.form.value = form;
+}
+export function forgetCabins(): void {
+  for (const s of [sheets, ...prints.values()]) s.loading = null;
+  pack.dispose();
+  pack = new AssetPack();
 }
 export const cabinPictures = (): THREE.Texture[] => [sheets, ...prints.values()].flatMap((s) => [s.color.value, s.form.value]);
 export function loadCabin(id: AirId, half = small): Promise<void> {

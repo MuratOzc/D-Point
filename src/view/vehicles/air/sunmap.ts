@@ -51,6 +51,7 @@ export class SunMap {
     this.scene.add(m);
     this.stamp = '';
   }
+  forget() { this.stamp = ''; }
   private draw(r: THREE.WebGLRenderer, scene: THREE.Scene, size: number) {
     if (this.target?.width !== size) {
       this.target?.depthTexture?.dispose();
@@ -79,6 +80,7 @@ export class SunMap {
   }
 }
 const maps = new Map<AirId, SunMap>();
+export function forgetSunMaps(): void { for (const m of maps.values()) m.forget(); }
 export function sunMap(id: AirId): SunMap {
   let m = maps.get(id);
   if (!m) maps.set(id, (m = new SunMap(getAir(id).cockpit)));

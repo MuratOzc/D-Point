@@ -211,4 +211,5 @@ export async function prepareSubject(id: VehicleId, here = false, whole?: () => 
   if (s.gone) return;
   await idly(() => { if (!s.gone) { s.furnish(machines); s.man(); whole?.(); } });
 }
+export function forgetSubjects(): void { for (const s of cache.values()) s.dispose(); cache.clear(); }
 export function returnHulls(drawn: ReadonlySet<Subject> = new Set()): void { for (const s of cache.values()) if (!drawn.has(s)) s.returnHull(); }

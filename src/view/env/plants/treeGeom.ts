@@ -158,6 +158,7 @@ export function loadPlants(map: Pick<GameMap, 'props' | 'sceneryKinds'>, q: Qual
   void next.set.then((s) => { next.done = s; }, () => { if (current === next) current = null; });
   return next.set;
 }
+export function forgetPlants(): void { current?.pack.dispose(); current = null; }
 export function loadedPlants(): PlantSet {
   if (!current?.done) throw new Error('plants are not loaded: await loadPlants(map, quality) first');
   return current.done;

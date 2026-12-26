@@ -61,6 +61,8 @@ export interface Contact { pos: THREE.Vector3; nor: THREE.Vector3; off: number; 
 export interface VehicleRig {
   readonly def: VehicleDef;
   readonly root: THREE.Group;
+  /** Dirt and the pattern of the paint, which every vehicle has for itself. */
+  wear: number[];
   update(state: VehicleState, dt: number, height?: (x: number, z: number) => number): void;
   recoil(weapon: number): void;
   setWreck(cause: string, age?: number): boolean;

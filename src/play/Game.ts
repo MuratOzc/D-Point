@@ -37,6 +37,7 @@ import { Launch } from './session/launch.ts';
 import { News } from './session/news.ts';
 import { Online } from './session/online.ts';
 import { Picture } from './stage/picture.ts';
+import { Rescue } from './stage/rescue.ts';
 import type { Stage } from './stage/stage.ts';
 import { APART, Station } from './station.ts';
 import { store, type Settings } from './store.ts';
@@ -66,6 +67,7 @@ export class Game {
   readonly online: Online;
   readonly news: News;
   readonly tuning: Tuning;
+  readonly rescue: Rescue;
 
   constructor(canvas: HTMLCanvasElement, hudCanvas: HTMLCanvasElement) {
     watchForClosing(canvas);
@@ -79,7 +81,7 @@ export class Game {
     const hits = this.hits = xray('hit');
     hits.listener = blindHits.listener = hud.losses;
     this.replay = xray('replay');
-    const film = new Film(xray('film'), audio, new PerspectiveCamera());
+    const filmed = xray('film'), film = new Film(filmed, audio, new PerspectiveCamera());
     const input = this.input = new Input(canvas), muster = this.muster = new Muster(canvas);
     const station = this.station = new Station(battle, input), commands = this.commands = new Commands(battle, station, input);
     const overlays = this.overlays = new Overlays(input, battle, hits, hud);
@@ -91,9 +93,9 @@ export class Game {
     const pad = this.pad = new Pad({ battle, station, input, overlays, camera, audio, isMine: (id) => life.isMine(id) });
     const launch = this.launch = new Launch({ battle, picture, audio, hud, display, station, life, muster, input });
     this.online = new Online(launch);
-    this.news = new News({ battle, station, life, cameraman, launch, audio, hud, hits, blindHits, pad });
-    this.tuning = new Tuning({ battle, picture, launch, audio, input });
-    canvas.addEventListener('webglcontextlost', () => { store.set({ pictureLost: true }); overlays.openMenu(); });
+    const news = this.news = new News({ battle, station, life, cameraman, launch, audio, hud, hits, blindHits, pad });
+    const tuning = this.tuning = new Tuning({ battle, picture, launch, audio, input });
+    this.rescue = new Rescue({ battle, picture, launch, life, commands, input, overlays, news, tuning, audio, hud, xrays: [hits, this.replay, filmed] });
     addEventListener('resize', () => picture.refit());
     addEventListener('pointerdown', () => audio.resume(), { once: true });
     this.tuning.apply();
@@ -143,12 +145,14 @@ export class Game {
 
   private frame(now: number) {
     requestAnimationFrame((t) => this.frame(t));
-    const { battle, picture, station, life, audio } = this, { camera, pace, quality } = picture, passed = picture.secondsSinceLast(now);
+    const { battle, picture, station, life, audio, launch, rescue } = this, { camera, pace, quality } = picture, passed = picture.secondsSinceLast(now);
     if (passed === null) return;
     const dt = clamp(passed, 0, 0.1), s = battle.session, st = battle.stage;
-    hush(store.get().screen === 'battle');
+    hush(store.get().screen === 'battle' && !store.get().mending);
     this.pad.update(dt);
-    if (!s || !st?.linked) return;
+    if (!s) return;
+    if (!st?.linked || picture.lost) { if (launch.stageless) rescue.carry(passed); return; }
+    rescue.catchUp();
     const { paused } = this.overlays, v = battle.vehicle, flow = paused ? 0 : dt;
     guard(() => this.looking.look(v, dt));
     if (!paused) guard(() => {

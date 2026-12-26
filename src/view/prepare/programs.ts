@@ -65,6 +65,7 @@ function stand(q: Quality, fog = true) {
   return s;
 }
 function compile(r: THREE.WebGLRenderer, o: THREE.Object3D, scene: THREE.Scene, into: THREE.WebGLRenderTarget | null = target) {
+  if (r.getContext().isContextLost()) return;
   const old = r.getRenderTarget(), tone = r.toneMapping;
   r.toneMapping = THREE.NoToneMapping;
   r.setRenderTarget(into);
@@ -93,6 +94,8 @@ function drop(s: Stock) {
   for (const m of s.bare) m.dispose();
 }
 
+/** For a card that has lost all programs: there is nothing left to give back. */
+export function forgetPrograms(): void { stock = coming = null; }
 export function prime(r: THREE.WebGLRenderer, q: Quality, snow: boolean): void { withoutPaint(() => { primed(r, q, snow); }); }
 function primed(r: THREE.WebGLRenderer, q: Quality, snow: boolean): void {
   const key = `${q.key}|${snow}`;

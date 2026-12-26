@@ -114,11 +114,15 @@ async function build(specs: readonly SoilSpec[], n: number, aniso: number, lite:
   return { albedo: await made(albedo, true), normal: normal ? await made(normal, false) : placeholderSoil(specs.length).normal, fills };
 }
 let current: { key: string; soil: Promise<SoilTextures> } | null = null;
+export function forgetSoil(): void {
+  current?.soil.then((t) => { for (const x of [t.albedo, t.normal]) { x.dispose(); drop((x.image as { data?: Uint8Array | null }).data); } for (const f of t.fills.splice(0)) f.picture.close(); }, () => {});
+  current = null;
+}
 export function soilFor(q: Quality, soils: Soils = soilsOf(lookOf('valley'))): Promise<SoilTextures> {
   // The ground shaders of Low (HD_LITE) never read the normals.
   const lite = q.levels.textures === 'low', n = lite ? 512 : 1024, key = `${n}|${anisotropyFor(q)}|${soils.specs.map((s) => s.file).join()}`;
   if (current?.key === key) return current.soil;
-  current?.soil.then((t) => { for (const x of [t.albedo, t.normal]) { x.dispose(); drop((x.image as { data?: Uint8Array | null }).data); } for (const f of t.fills.splice(0)) f.picture.close(); }, () => {});
+  forgetSoil();
   const soil = build(soils.specs, n, anisotropyFor(q), lite), mine = (current = { key, soil });
   soil.catch(() => { if (current === mine) current = null; });
   return soil;

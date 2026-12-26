@@ -28,6 +28,7 @@ function build(id: VehicleId) {
     r.dispose();
   });
 }
+export function forgetBuilt(): void { built.clear(); }
 const fieldedIn = (era: Era, climate: Climate) => roster(era).map((d) => fielded(d.id, climate));
 export async function loadRoster(era: Era, climate: Climate): Promise<void> { await Promise.all(fieldedIn(era, climate).map(loadModel)); }
 export async function buildRoster(era: Era, q: Quality, climate: Climate, part: (f: number) => void): Promise<void> {

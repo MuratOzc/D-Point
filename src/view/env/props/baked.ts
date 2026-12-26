@@ -275,6 +275,7 @@ export async function loadBaked(map: GameMap, q: Quality): Promise<BakedSet> {
   s.due++;
   return s.shapes();
 }
+export function forgetBaked(): void { const old = current; current = coming = null; spare(old); }
 export function takeBaked(): BakedSet {
   if (!current) throw new Error('PropsView.load must finish before the view is built');
   current.users++;

@@ -22,6 +22,8 @@ export class Fleet {
   private readonly scene: Scene;
   private readonly adopt: (o: Object3D) => void;
   private tick = 0;
+  /** By vehicle, from a fleet that this one replaces. */
+  worn: ReadonlyMap<number, number[]> = new Map();
 
   constructor(scene: Scene, adopt: (o: Object3D) => void) { this.scene = scene; this.adopt = adopt; }
 
@@ -42,6 +44,8 @@ export class Fleet {
           r = createRig(v.defId, v.look);
           r.enlist(quality.levels.shadows === 'high' || quality.levels.shadows === 'ultra');
         }
+        const worn = this.worn.get(v.id);
+        if (worn) r.wear = worn;
         rigs.set(v.id, r);
         this.adopt(r.root);
         registerDynamicShadow(r.root);
@@ -83,6 +87,7 @@ export class Fleet {
     }
   }
 
+  get wear(): Map<number, number[]> { return new Map([...this.rigs].map(([id, r]) => [id, r.wear])); }
   buildSpares(w: WorldState) {
     const list = roster(w.era);
     for (const [kind, wreck] of [['ground', false], ['air', false], ['ground', true], ['air', true]] as const) {

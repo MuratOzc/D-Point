@@ -13,8 +13,8 @@ import { recall } from '../gpu/lent.ts';
 import { loadLeaves, sightline } from '../vehicles/look/leaves.ts';
 import { DRAFT_DEFAULTS, Drafting, type DraftOptions } from '../xray/drafting.ts';
 import { Finish } from '../xray/finish.ts';
-import { present, reserve, whenIdle } from '../xray/gpu.ts';
-import { dirt, Hall } from '../xray/hall.ts';
+import { gpuOut, present, reserve, whenIdle } from '../xray/gpu.ts';
+import { dirt, forgetDirt, Hall } from '../xray/hall.ts';
 import { hallFor } from '../xray/hallBuild.ts';
 import { loadAirSkin } from '../vehicles/air/skins.ts';
 import { loadModel } from '../vehicles/index.ts';
@@ -44,6 +44,13 @@ function rival(def: VehicleDef) {
 }
 
 const studio = { finish: null as Finish | null, draft: null as Drafting | null, halls: new Map<string, Hall>(), pieces: new Map<VehicleId, Showpiece>(), queue: Promise.resolve() as Promise<unknown> };
+export function forgetStudio(): void {
+  for (const x of [...studio.halls.values(), ...studio.pieces.values()]) x.dispose();
+  studio.halls.clear();
+  studio.pieces.clear();
+  Object.assign(studio, { finish: null, draft: null, queue: Promise.resolve() });
+  forgetDirt();
+}
 /** One job at a time: three throws and never answers if a material is disposed while its shader is being built. */
 function inTurn(job: () => Promise<void>) {
   const p = studio.queue.then(job);
@@ -214,7 +221,7 @@ export class Hangar {
   };
 
   private frame(dt: number, gap: number) {
-    if (document.hidden) return;
+    if (document.hidden || gpuOut()) return;
     this.measureCanvas(gap);
     if (this.w < 16 || this.h < 16) return;
     const { goal } = this, key = `${goal.id}|${goal.mode}`, built = !!this.next && this.next.def !== this.def;

@@ -107,5 +107,6 @@ export function loadBooks(r: THREE.WebGLRenderer, tile: number): Promise<Books> 
   e.ready.then(() => had?.ready.then((b) => { for (const t of Object.values(b) as THREE.Texture[]) t.dispose(); }), () => { if (cache.get(r) === e) cache.delete(r); });
   return e.ready;
 }
+export function forgetBooks(r: THREE.WebGLRenderer): void { cache.delete(r); }
 export const booksNow = (r: THREE.WebGLRenderer): Books | null => cache.get(r)?.now ?? null;
 export const tileFor = (tier: string): number => (tier === 'low' ? 128 : 256);

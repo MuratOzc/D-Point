@@ -121,6 +121,8 @@ export class Coats {
     });
     if (out.length) this.scars.get('gun')?.heal((p) => p.z > tz + gz + tornEnd(def, 0, 0)[2] - 0.15);
   }
+  get wear(): number[] { return [...this.life.toArray(), ...this.seed.toArray()]; }
+  set wear(w: readonly number[]) { this.life.fromArray(w); this.seed.fromArray(w, 4); }
   heat(by: number) { this.life.z = Math.min(1, this.life.z + by); }
   reset() {
     this.age = 0;

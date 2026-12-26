@@ -2,13 +2,15 @@ import * as THREE from 'three';
 
 const pictures = new WeakSet<THREE.WebGLRenderTarget>();
 const UNITS = 100;
+const plain = new WeakMap<THREE.WebGLRenderer, { setTarget: THREE.WebGLRenderer['setRenderTarget']; offset: WebGLRenderingContextBase['polygonOffset'] }>();
 
 export const picture = <T extends THREE.WebGLRenderTarget>(t: T): T => { pictures.add(t); return t; };
 export const reversed = (r: THREE.WebGLRenderer, t: THREE.WebGLRenderTarget | null): boolean => r.capabilities.reverseDepthBuffer && t !== null && pictures.has(t);
 
 export function followTargets(r: THREE.WebGLRenderer): void {
   if (!r.capabilities.reverseDepthBuffer) return;
-  const gl = r.getContext(), depth = r.state.buffers.depth, setFunc = depth.setFunc, setTarget = r.setRenderTarget, offset = gl.polygonOffset.bind(gl);
+  const gl = r.getContext(), depth = r.state.buffers.depth, setFunc = depth.setFunc, own = plain.get(r) ?? { setTarget: r.setRenderTarget, offset: gl.polygonOffset.bind(gl) }, { setTarget, offset } = own;
+  plain.set(r, own);
   let factor = 0, units = 0;
   const lay = () => { if (depth.getReversed()) offset(-factor, -units * UNITS); else offset(factor, units); };
   gl.polygonOffset = (f, u) => { factor = f; units = u; lay(); };

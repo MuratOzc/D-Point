@@ -28,8 +28,8 @@ export class Overlays {
   }
 
   get paused(): boolean {
-    const { screen, escOpen } = store.get();
-    return this.battle.session?.mode === 'solo' && (escOpen || (screen === 'battle' && this.input.grip.waiting && (this.battle.vehicle ?? this.battle.watched) !== null));
+    const { screen, escOpen, mending } = store.get();
+    return this.battle.session?.mode === 'solo' && (escOpen || mending || (screen === 'battle' && this.input.grip.waiting && (this.battle.vehicle ?? this.battle.watched) !== null));
   }
   takeMouse() { if (!this.battle.autoplay && !touching.on) this.input.grip.want(); }
   openMenu() {

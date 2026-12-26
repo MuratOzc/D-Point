@@ -11,6 +11,7 @@ import type { Showpiece } from './showpiece.ts';
 import { bakeNoise, daylightMaterial, floorMaterial, hallMaterial, moteMaterial, type FloorPlan } from './surfaces.ts';
 
 let noise: THREE.WebGLRenderTarget | null = null;
+export function forgetDirt(): void { noise = null; }
 export const dirt = (): THREE.Texture => (noise ??= bakeNoise()).texture;
 
 export class Hall {

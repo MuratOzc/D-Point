@@ -44,7 +44,7 @@ export class Tuning {
     this.apply();
   }
   setPreset(p: 'auto' | Step) {
-    const { picture } = this.parts, { graphics } = store.get().settings, tier = p === 'auto' ? suggest(picture.renderer) : p;
+    const { picture } = this.parts, { graphics } = store.get().settings, tier = p !== 'auto' ? p : picture.lost ? (picture.quality.phone ? 'phone' : picture.quality.tier) : suggest(picture.renderer);
     picture.pace.reset();
     this.set({ graphics: { ...preset(tier, picture.large), preset: p, brightness: graphics.brightness, cap: graphics.cap } });
   }

@@ -20,6 +20,7 @@ export class Mark {
   }
   /** The graphics card gave up; the player will most likely reload. */
   fail() { if (this.set) this.broken = true; }
+  heal() { this.broken = false; }
 }
 
 export function watchForClosing(canvas: HTMLCanvasElement): void {
@@ -35,4 +36,5 @@ export function watchForClosing(canvas: HTMLCanvasElement): void {
   addEventListener('pagehide', () => mark.put(false));
   addEventListener('pageshow', weigh);
   canvas.addEventListener('webglcontextlost', () => { if (!document.hidden) mark.fail(); });
+  canvas.addEventListener('webglcontextrestored', () => { mark.heal(); weigh(); });
 }

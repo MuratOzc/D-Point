@@ -17,7 +17,7 @@ const QUEUE_MS = 500;
 export class Picture {
   readonly camera = new THREE.PerspectiveCamera(62, 1, 0.25, 30000);
   readonly renderer: THREE.WebGLRenderer;
-  readonly pace: Pace;
+  pace: Pace;
   readonly queue: Queue;
   quality: Quality;
   private readonly battle: Battle;
@@ -35,10 +35,7 @@ export class Picture {
     phone.on = this.quality.phone;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', depth: false, stencil: false, reverseDepthBuffer: true });
     this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
-    followTargets(this.renderer);
-    askPacking(this.renderer);
-    const corner = this.renderer.getContext().getExtension('WEBGL_provoking_vertex') as { FIRST_VERTEX_CONVENTION_WEBGL: number; provokingVertexWEBGL(mode: number): void } | null;
-    corner?.provokingVertexWEBGL(corner.FIRST_VERTEX_CONVENTION_WEBGL);
+    this.greet();
     this.pace = new Pace(this.renderer);
     this.queue = new Queue(this.renderer.getContext() as WebGL2RenderingContext);
     this.renderer.shadowMap.enabled = true;
@@ -47,6 +44,21 @@ export class Picture {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
   }
 
+  private greet() {
+    const { renderer } = this;
+    followTargets(renderer);
+    askPacking(renderer);
+    const corner = renderer.getContext().getExtension('WEBGL_provoking_vertex') as { FIRST_VERTEX_CONVENTION_WEBGL: number; provokingVertexWEBGL(mode: number): void } | null;
+    corner?.provokingVertexWEBGL(corner.FIRST_VERTEX_CONVENTION_WEBGL);
+  }
+  /** After the browser has given a lost context back. */
+  renew() {
+    const { off } = this.pace;
+    this.greet();
+    this.pace = new Pace(this.renderer);
+    this.pace.off = off;
+  }
+  get lost(): boolean { return this.renderer.getContext().isContextLost(); }
   get large(): boolean { const ratio = fullRatio(); return ratio >= 1.3 || isLarge(innerWidth * innerHeight * ratio * ratio); }
   get size(): { drawn: [number, number]; window: [number, number]; fps: number } {
     const c = this.renderer.domElement, ratio = fullRatio();

@@ -139,6 +139,8 @@ export class Rig implements VehicleRig {
     this.root.traverse((o) => { o.layers.set(layer); o.layers.enable(2); });
   }
   rustle(dt: number) { this.dressing.rustle(dt); }
+  get wear(): number[] { return this.coats.wear; }
+  set wear(w: number[]) { this.coats.wear = w; }
   private mats(zone: Coat, wreck: boolean) { return this.coats.mats(zone, wreck); }
   struck(s: VehicleState, at: V3, dir: V3): Contact | null {
     const { def, root, hull, coats, model: { reactive } } = this;

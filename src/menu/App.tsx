@@ -10,6 +10,7 @@ import { invitedTo, type InviteLink } from '../net/client.ts';
 import { Hangar } from '../view/scenes/hangar.ts';
 import { Battle, EscMenu, Results, Scoreboard } from './battle/Battle.tsx';
 import { Deploy } from './deploy/Deploy.tsx';
+import { Mending } from './Mending.tsx';
 import { Loading } from './start/Loading.tsx';
 import { Menu } from './start/Menu.tsx';
 import { Invited, Online, Solo } from './start/Play.tsx';
@@ -87,7 +88,7 @@ export function App({ game }: { game: Game }) {
   useEffect(() => { try { localStorage.setItem('hulldown.vehicle', shown); } catch { } }, [shown]);
   return (
     <>
-      {HANGAR_SCREENS.has(s.screen) && <Backdrop id={shown} page={s.screen} onReady={setHangar} />}
+      {HANGAR_SCREENS.has(s.screen) && <Backdrop key={s.hangars} id={shown} page={s.screen} onReady={setHangar} />}
       {s.screen === 'menu' && invite && <Invited onGo={() => follow(invite)} onBack={() => { setInvite(null); setAddress('/'); }} />}
       {s.screen === 'menu' && !invite && <Menu game={game} onPage={(screen) => store.set({ screen })} />}
       {s.screen === 'solo' && <Solo game={game} onEra={(e) => setShown(GROUND_IDS[e][3])} />}
@@ -100,6 +101,7 @@ export function App({ game }: { game: Game }) {
       {s.screen === 'results' && <Results game={game} />}
       {s.screen === 'battle' && <Battle game={game} />}
       {s.dusk && <i className="dusk" />}
+      <Mending />
       <Toast />
     </>
   );

@@ -70,8 +70,9 @@ export class HitCam {
     this.ctx = canvas.getContext('2d')!;
     this.observer = new ResizeObserver(() => { this.cssW = canvas.clientWidth; this.cssH = canvas.clientHeight; });
     this.observer.observe(canvas);
-    if (!warm) { warm = true; this.warmUp(roster('ww2')[0].id).catch(() => { warm = false; }); }
+    if (!warm) this.prepare();
   }
+  prepare() { warm = true; this.warmUp(roster('ww2')[0].id).catch(() => { warm = false; }); }
 
   play(r: HitReport) {
     const turn = this.use === 'hit' && this.playing ? turnOf(this.stories, this.t, r) : 'take';

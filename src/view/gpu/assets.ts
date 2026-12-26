@@ -128,6 +128,9 @@ function freeModel(m: Model) {
   for (const p of m.parts.values()) for (const l of p.lods) for (const s of l) { s.geometry.dispose(); images(s.material).forEach(freeTexture); s.material.dispose(); }
 }
 
+/** What no pack holds any more goes at once: its pictures have left the page for the card. */
+export function forgetAssets(): void { for (const [key, e] of [...cache]) if (e.users <= 0) { if (e.timer !== null) clearTimeout(e.timer); free(key); } }
+
 export class AssetPack {
   private readonly keys: string[] = [];
   private done = false;
