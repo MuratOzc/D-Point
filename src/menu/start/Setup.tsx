@@ -4,6 +4,7 @@ import type { Era, MapId } from '../../core/types/ids.ts';
 import { fielded, getDef, isSled, roster } from '../../content/index.ts';
 import { MAPS, mapInfo } from '../../world/maps/list.ts';
 import { SIDE_MAX } from '../../battle/match/size.ts';
+import { spendTap } from '../../play/touch/tap.ts';
 import { useArrows } from '../arrows.ts';
 import { mapPicture } from './Maps.tsx';
 import { Head, OneOf, uiSound } from '../parts.tsx';
@@ -54,7 +55,7 @@ export function More({ line, title, children }: { line: string; title: string; c
     if (!open) return;
     const stop = new AbortController(), o = { signal: stop.signal, capture: true }, shut = () => { uiSound('back'); setOpen(false); opener.current?.focus(); };
     addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); shut(); } }, o);
-    addEventListener('pointerdown', (e) => { if (!box.current?.contains(e.target as Node) && !opener.current?.contains(e.target as Node)) shut(); }, o);
+    addEventListener('pointerdown', (e) => { if (!box.current?.contains(e.target as Node) && !opener.current?.contains(e.target as Node)) { spendTap(); shut(); } }, o);
     box.current?.querySelector('input')?.focus();
     return () => stop.abort();
   }, [open]);

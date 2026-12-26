@@ -2,14 +2,16 @@ import './touch.css';
 import './menus.css';
 import type { Game } from '../Game.ts';
 import type { ActionId } from '../input/keys.ts';
+import { repeat } from '../input/repeat.ts';
 import { codeFor } from '../input/touching.ts';
 import { store } from '../store.ts';
 import { Fingers, type Port } from './fingers.ts';
-import type { Area, Deed } from './layout.ts';
+import { followFingers } from './follow.ts';
+import { STEPS, type Area, type Deed } from './layout.ts';
 import { watchPinch } from './pinch.ts';
 import { TouchScreen } from './screen.ts';
 
-const BAIL_S = 1.5, SLOW_GAIN = 1.25, FAST_GAIN = 2.6, FAST_PX_MS = 1.4;
+const BAIL_S = 1.5, SLOW_GAIN = 1.25, FAST_GAIN = 2.6, FAST_PX_MS = 1.4, STEPPING = { slow: 90, steps: 8, fast: 40 };
 export const gainOf = (pxPerMs: number): number => SLOW_GAIN + (FAST_GAIN - SLOW_GAIN) * Math.min(1, pxPerMs / FAST_PX_MS);
 type Sideways = ScreenOrientation & { lock?(way: 'landscape'): Promise<void> };
 
@@ -20,6 +22,7 @@ export class Touch implements Port {
   private readonly off = new AbortController();
   private readonly screen: TouchScreen;
   private edges: Area | null = null;
+  private readonly stepping = new Map<Deed, () => void>();
   private asked = false;
   private leaveFrom = 0;
   private vehicle = -1;
@@ -29,9 +32,7 @@ export class Touch implements Port {
     const { pad } = this, o = { signal: this.off.signal };
     pad.className = 'touch-pad';
     document.querySelector('#root')!.before(pad);
-    pad.addEventListener('pointerdown', (e) => this.down(e), o);
-    pad.addEventListener('pointermove', (e) => { for (const x of e.getCoalescedEvents?.().slice(-1) ?? []) this.fingers.move(e.pointerId, x.clientX, x.clientY, e.timeStamp); this.game.input.touched = performance.now(); }, o);
-    for (const t of ['pointerup', 'pointercancel'] as const) pad.addEventListener(t, (e) => { this.fingers.end(e.pointerId, t === 'pointercancel'); if (t === 'pointerup') this.fill(); }, o);
+    followFingers(pad, this.fingers, { down: (e) => this.down(e), moved: () => { game.input.touched = performance.now(); }, lifted: () => this.fill() }, this.off.signal);
     for (const t of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'contextmenu']) pad.addEventListener(t, (e) => e.preventDefault(), { ...o, passive: false });
     addEventListener('resize', () => { this.edges = null; }, o);
     addEventListener('click', () => this.fill(), { ...o, once: true });
@@ -97,9 +98,12 @@ export class Touch implements Port {
     }
     if (act === 'bail') this.leaveFrom = performance.now();
     input.held.add(codeFor(act));
-    input.onPress?.(codeFor(act), false);
+    if (STEPS.has(act)) this.stepping.set(act, repeat(() => input.onPress?.(codeFor(act), false), STEPPING));
+    else input.onPress?.(codeFor(act), false);
   }
   release(act: Deed) {
+    this.stepping.get(act)?.();
+    this.stepping.delete(act);
     if (act === 'bail') this.leaveFrom = 0;
     this.game.input.held.delete(codeFor(act as ActionId));
   }

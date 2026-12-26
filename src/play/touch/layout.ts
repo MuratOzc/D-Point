@@ -17,6 +17,7 @@ export interface Layout {
 }
 
 const LEAST = 44, NEED_GAP = 54, TILE = 24;
+export const STEPS: ReadonlySet<string> = new Set<Place & ActionId>(['zeroUp', 'zeroDown']);
 const BIG = new Set<Place>(['fire', 'fire2']), AIMS = new Set<Place>(['fire', 'mg', 'drop']);
 const RIGHT: Partial<Record<Place, readonly [x: number, y: number, r: number]>> = {
   fire: [0, 0, 42], sight: [-98, 24, 28], drop: [-98, 24, 31], mg: [-86, -62, 26], lock: [-86, -62, 26], smoke: [6, -100, 26], store: [-164, 34, TILE], salvo: [-164, -20, TILE],

@@ -97,7 +97,7 @@ export class Hangar {
   private readonly old = document.createElement('canvas');
   private fade = 0;
   private reveal = 1;
-  private pointer: { x: number; y: number; id: number | null; moved: boolean; inside: boolean } = { x: 0, y: 0, id: null, moved: false, inside: false };
+  private pointer: { x: number; y: number; atX: number; atY: number; id: number | null; moved: boolean; inside: boolean } = { x: 0, y: 0, atX: 0, atY: 0, id: null, moved: false, inside: false };
   private hot: FaceHit | null = null;
   private part: PartHit | null = null;
   private pickKey = '';
@@ -116,10 +116,10 @@ export class Hangar {
       canvas.addEventListener(t, f as EventListener, o);
       this.undo.push(() => { canvas.removeEventListener(t, f as EventListener, o); });
     };
-    on('pointerdown', (e) => { if (e.button > 1) return; this.pointer.id = e.pointerId; this.orbit.settle(); try { canvas.setPointerCapture(e.pointerId); } catch { } });
+    on('pointerdown', (e) => { if (e.button > 1) return; Object.assign(this.pointer, { id: e.pointerId, atX: e.clientX, atY: e.clientY }); this.orbit.settle(); try { canvas.setPointerCapture(e.pointerId); } catch { } });
     on('pointermove', (e) => {
       const r = canvas.getBoundingClientRect(), p = this.pointer;
-      if (p.id === e.pointerId) this.orbit.drag(e.movementX, e.movementY, r.height);
+      if (p.id === e.pointerId) { this.orbit.drag(e.clientX - p.atX, e.clientY - p.atY, r.height); p.atX = e.clientX; p.atY = e.clientY; }
       p.x = (e.clientX - r.left) / r.width; p.y = (e.clientY - r.top) / r.height;
       p.moved = p.inside = true;
     });

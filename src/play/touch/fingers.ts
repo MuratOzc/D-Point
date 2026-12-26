@@ -1,5 +1,5 @@
 import { clamp } from '../../core/math.ts';
-import { buttonAt, inside, type Button, type Deed, type Layout } from './layout.ts';
+import { STEPS, buttonAt, inside, type Button, type Deed, type Layout } from './layout.ts';
 
 export interface Port {
   press(act: Deed): void;
@@ -13,7 +13,7 @@ export interface Port {
 type Role = { what: 'stick' } | { what: 'aim' } | { what: 'look' } | { what: 'slider' } | { what: 'chart' } | { what: 'button'; button: Button };
 interface Finger { role: Role; x: number; y: number; at: number; }
 
-const DEAD = 0.2, FULL = 0.72, TOP = 1.1, IDLE_SHARE = 0.05;
+const DEAD = 0.2, FULL = 0.72, TOP = 1.1, IDLE_SHARE = 0.05, STEP_SLACK = 12;
 export const shape = (v: number): number => Math.sign(v) * clamp((Math.abs(v) - DEAD) / (FULL - DEAD), 0, 1);
 export const powerAt = (s: { y: number; h: number }, y: number): number => {
   const p = clamp((((s.y + s.h - y) / s.h - IDLE_SHARE) / (1 - IDLE_SHARE)) * TOP, 0, TOP);
@@ -55,6 +55,7 @@ export class Fingers {
     if (!f || !l) return;
     const { role } = f, dx = x - f.x, dy = y - f.y, ms = Math.max(1, at - f.at);
     f.x = x; f.y = y; f.at = at;
+    if (role.what === 'button' && STEPS.has(role.button.act) && !inside(role.button, x, y, STEP_SLACK)) { this.end(id); return; }
     if (role.what === 'look' || (!this.busy('look') && (role.what === 'aim' || (role.what === 'button' && role.button.aims)))) this.port.aim(dx, dy, ms);
     if (role.what === 'slider' && l.slider) this.port.power(powerAt(l.slider, y));
     if (role.what === 'chart') this.port.chart(x, y, false);

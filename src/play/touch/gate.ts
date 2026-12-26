@@ -3,6 +3,7 @@ import { touching } from '../input/touching.ts';
 import { typing } from '../input/Grip.ts';
 import { store } from '../store.ts';
 import type { Touch } from './index.ts';
+import { watchTaps } from './tap.ts';
 
 const NUDGE_PX = 24, NUDGE_MS = 400;
 
@@ -24,6 +25,7 @@ export function watchTouch(game: Game): void {
       if (screen === 'battle' && !escOpen) game.overlays.takeMouse();
     }
   };
+  watchTaps(window);
   touching.leave = () => turn(false);
   addEventListener('pointermove', (e) => {
     if (!touching.on || e.pointerType !== 'mouse') return;

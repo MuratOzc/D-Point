@@ -136,6 +136,7 @@ export class Muster {
     c.addEventListener('pointercancel', end, { signal });
     c.addEventListener('wheel', (e) => { u.zoom = clamp(u.zoom * (1 + Math.sign(e.deltaY) * 0.09), 0.5, 1.9); }, { signal, passive: true });
     c.style.cursor = 'grab';
+    c.style.touchAction = 'none';
   }
   end() { this.open?.abort(); this.open = this.drag = null; this.canvas.style.cursor = ''; this.drop(); }
   turn(by: number) { this.user.turn += by; this.user.idle = 0; }
