@@ -1,6 +1,7 @@
 import { clamp } from '../../../core/math.ts';
 import type { Building } from '../../../world/structures/types.ts';
-import { occlusion, type OccluderBox, type OccluderWall } from '../../gpu/occlusion.ts';
+import { occlusion } from '../../gpu/occlusion.ts';
+import type { OccluderBox, OccluderWall } from '../../gpu/occluderShapes.ts';
 
 const OPEN_HOLES = new Set(['open', 'openarch', 'passage', 'archway', 'hangar']);
 interface Span { s0: number; s1: number; y0: number; y1: number; cells: number[]; }
