@@ -4,7 +4,7 @@ import { HOLES_GLSL, holes } from '../env/terrain/iceMap.ts';
 import { FIRE_RAMP, FX_PARS, HAZE, OUT, SUN_GLSL, mainView, premultiplied, type FxUniforms } from './common.ts';
 import type { Rgb } from './stage.ts';
 
-const GRID = 9, GV = GRID * GRID;
+const GRID = 9, GV = GRID * GRID, SHEET = (GRID - 1) ** 2 * 6;
 const CLEATED = 0.3, SMOOTH = 0.9;
 const SCORCH = 0, TRACK = 1, FOAM = 2, DUSTING = 3, THAW = 4, SINGE = 5;
 const VERT = /* glsl */ `
@@ -102,6 +102,8 @@ export class GroundDecals {
   private readonly nt: number;
   private nextD = 0;
   private nextT = 0;
+  private usedD = 0;
+  private usedT = 0;
   private readonly live: { x: number; y: number; z: number; r: number; rot: number; kind: number; at: number }[] = [];
   private readonly map: GameMap;
   private lo = 1e9;
@@ -117,7 +119,7 @@ export class GroundDecals {
     this.info = new Float32Array(V * 4);
     this.tint = new Float32Array(V * 3);
     this.axis = new Float32Array(V * 2);
-    const idx = new Uint32Array(decals * (GRID - 1) ** 2 * 6 + tracks * 6);
+    const idx = new Uint32Array(decals * SHEET + tracks * 6);
     let k = 0;
     for (let d = 0; d < decals; d++) for (let j = 0; j < GRID - 1; j++) for (let i = 0; i < GRID - 1; i++) {
       const a = d * GV + j * GRID + i;
@@ -134,7 +136,12 @@ export class GroundDecals {
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 10;
     const m = this.mesh.material as THREE.Material;
-    this.mesh.onBeforeRender = (_r, scene, camera) => { m.depthTest = u.uDepthOn.value < 0.5; g.setDrawRange(0, (scene as THREE.Scene).overrideMaterial || camera !== mainView.camera ? 0 : Infinity); };
+    this.mesh.onBeforeRender = (_r, scene, camera) => {
+      m.depthTest = u.uDepthOn.value < 0.5;
+      // Never nothing: the driver finishes a program at its first draw, which would else be the first shell mark.
+      const sheets = decals * SHEET, from = this.usedD ? 0 : sheets, to = this.usedT ? sheets + this.usedT * 6 : this.usedD * SHEET;
+      g.setDrawRange(from, (scene as THREE.Scene).overrideMaterial || camera !== mainView.camera ? 0 : Math.max(6, to - from));
+    };
     for (let i = 0; i < decals; i++) this.live.push({ x: 0, y: 0, z: 0, r: 0, rot: 0, kind: 0, at: 0 });
   }
   scorch(x: number, y: number, z: number, radius: number, strength: number, c: Rgb) { this.add(SCORCH, x, y, z, radius, strength, c); }
@@ -144,6 +151,7 @@ export class GroundDecals {
   private add(kind: number, x: number, y: number, z: number, radius: number, strength: number, c: Rgb, since = 0) {
     const i = this.nextD, d = this.live[i];
     this.nextD = (i + 1) % this.nd;
+    this.usedD = Math.max(this.usedD, i + 1);
     d.x = x; d.y = y + 1; d.z = z; d.r = radius; d.rot = Math.random() * 6.28; d.kind = kind; d.at = this.time;
     const seed = Math.random();
     for (let v = i * GV; v < (i + 1) * GV; v++) { const o = v * 4; this.info[o] = kind; this.info[o + 1] = this.time - since; this.info[o + 2] = seed; this.info[o + 3] = strength; this.tint.set(c, v * 3); }
@@ -166,6 +174,7 @@ export class GroundDecals {
   }
   track(y: number, ax: number, az: number, bx: number, bz: number, cx: number, cz: number, dx: number, dz: number, v0: number, v1: number, k: number, c: Rgb, smooth = false) {
     const i = this.nd * GV + this.nextT * 4;
+    this.usedT = Math.max(this.usedT, this.nextT + 1);
     this.nextT = (this.nextT + 1) % this.nt;
     const kind = smooth ? SMOOTH : CLEATED;
     this.vert(i, ax, y, az, -1, v0, k, c, kind); this.vert(i + 1, bx, y, bz, 1, v0, k, c, kind);
