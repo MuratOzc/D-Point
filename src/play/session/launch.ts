@@ -28,6 +28,7 @@ import type { GameMap } from '../../world/map.ts';
 import { mapInfo } from '../../world/maps/list.ts';
 import { canSnow, chosenWeather } from '../../world/weather.ts';
 import type { Display } from '../hud/display.ts';
+import { report } from '../guard.ts';
 import type { HudOverlay } from '../hud/index.ts';
 import type { Input } from '../input/Input.ts';
 import type { Life } from '../life.ts';
@@ -124,10 +125,18 @@ export class Launch {
     store.set({ screen: 'loading', escOpen: false });
     input.grip.drop();
     await new Promise((r) => setTimeout(r, 50));
-    if (battle.session === s) await this.begin(s);
+    try { if (battle.session === s) await this.begin(s); } catch (e) { if (battle.session === s) this.giveUp(e); else report(e); }
     this.restaging = false;
   }
+  private giveUp(e: unknown) {
+    report(e);
+    this.leave();
+    store.set({ toast: 'The battle could not be drawn. Please start it again' });
+  }
   async restyle(s: GameSession) {
+    try { await this.redraw(s); } catch (e) { if (this.parts.battle.session === s && !this.parts.battle.stage) this.giveUp(e); else report(e); }
+  }
+  private async redraw(s: GameSession) {
     const { battle, picture } = this.parts, { renderer, quality: q } = picture;
     prime(renderer, q, canSnow(s.map.climate));
     await Promise.all([ready(renderer), this.loadField(s.map as GameMap), FxSystem.load(renderer, q)]);

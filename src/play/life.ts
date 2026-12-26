@@ -13,6 +13,7 @@ import type { QualityTier } from '../view/gpu/quality.ts';
 import type { Muster } from '../view/scenes/muster.ts';
 import { AGAIN_S, NO_WORDS, WRECK_S, plainWords, type Death, type Film, type FilmWords } from './camera/film.ts';
 import { NukeView } from './camera/nukeView.ts';
+import { guard } from './guard.ts';
 import type { HudOverlay } from './hud/index.ts';
 import type { Commands } from './input/commands.ts';
 import type { Input } from './input/Input.ts';
@@ -145,6 +146,11 @@ export class Life {
     if (this.diedAt === null || (!this.film.on && lastStand(w))) return false;
     if (w.time >= this.skipFrom) this.skippedAt ??= w.time;
     return true;
+  }
+  dropFilm() {
+    if (!this.film.on) return;
+    guard(() => this.film.stop());
+    if (this.diedAt !== null) this.skippedAt = -Infinity;
   }
   advanceFilm(dt: number) {
     const { station } = this.parts;

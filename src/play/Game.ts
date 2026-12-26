@@ -19,6 +19,7 @@ import { hush, whenIdle } from '../view/xray/gpu.ts';
 import { HitClock } from '../view/xray/turn.ts';
 import { Cameraman } from './camera/cameraman.ts';
 import { Film } from './camera/film.ts';
+import { guard } from './guard.ts';
 import { Display } from './hud/display.ts';
 import { HudOverlay } from './hud/index.ts';
 import { Commands } from './input/commands.ts';
@@ -89,6 +90,7 @@ export class Game {
     this.online = new Online(launch);
     this.news = new News({ battle, station, life, cameraman, launch, audio, hud, hits, blindHits, pad });
     this.tuning = new Tuning({ battle, picture, launch, audio, input });
+    canvas.addEventListener('webglcontextlost', () => { store.set({ pictureLost: true }); overlays.openMenu(); });
     addEventListener('resize', () => picture.refit());
     addEventListener('pointerdown', () => audio.resume(), { once: true });
     this.tuning.apply();
@@ -145,30 +147,29 @@ export class Game {
     this.pad.update(dt);
     if (!s || !st?.linked) return;
     const { paused } = this.overlays, v = battle.vehicle, flow = paused ? 0 : dt;
-    this.looking.look(v, dt);
-    if (!paused) {
+    guard(() => this.looking.look(v, dt));
+    if (!paused) guard(() => {
       s.setInput(this.commands.next(v, dt, life.filming));
       s.update(s.mode === 'online' ? clamp(passed, 0, 0.5) : dt);
-    }
-    audio.setPaused(paused);
-    st.fleet.sync(s, camera, quality, station.view, battle.me?.vehicleId ?? -1, this.hudOverlay.feeds, flow);
+    });
+    guard(() => audio.setPaused(paused));
+    guard(() => st.fleet.sync(s, camera, quality, station.view, battle.me?.vehicleId ?? -1, this.hudOverlay.feeds, flow));
     for (const e of s.drainEvents()) {
       this.news.tell(e);
       if (e.t === 'phase' && e.phase === 'warmup' && s.mode === 'solo') { void this.launch.restage(); return; }
     }
-    life.track();
-    life.advanceFilm(flow);
+    this.filmed(() => { life.track(); life.advanceFilm(flow); });
     const live = battle.vehicle;
     pace.tick(now);
     picture.resize();
-    this.cameraman.move(live, dt, flow);
-    occlusion.update(camera);
-    st.fleet.hide(s.world, battle.me?.vehicleId ?? -1);
+    this.filmed(() => this.cameraman.move(live, dt, flow));
+    guard(() => { occlusion.update(camera); st.fleet.hide(s.world, battle.me?.vehicleId ?? -1); });
     this.draw(st, live, dt, flow);
-    this.drawInsets(dt);
-    this.display.draw(live, dt, quality.tier === 'low');
+    guard(() => this.drawInsets(dt));
+    this.filmed(() => this.display.draw(live, dt, quality.tier === 'low'));
     picture.queue.mark();
   }
+  private filmed(job: () => void) { guard(job, () => this.life.dropFilm()); }
 
   private draw(st: Stage, live: VehicleState | null, dt: number, flow: number) {
     const { picture, station, life, audio } = this, { camera, renderer, pace, queue } = picture, { view } = station, { film } = life, { world } = this.session!;
@@ -177,21 +178,23 @@ export class Game {
     st.sky.indoors = view === 'cockpit';
     st.sky.haze = view === 'bombsight' ? 0.3 : 1;
     st.sky.pace = film.pace;
-    st.sky.update(camera, dt, queue.depth);
-    st.terrain.update(camera, dt);
-    st.terrain.ice?.update(camera, flow, world.vehicles.values());
-    life.foresee(camera);
-    st.props.update(camera, dt, renderer, world.vehicles.values());
-    st.fx.update(flow * film.pace, camera, film.world(world), st.rigs, st.sky.sunDir, live);
-    audio.update(dt, camera, world, live?.id ?? null, view === 'cockpit' || view === 'sight' || view === 'bombsight');
+    guard(() => {
+      st.sky.update(camera, dt, queue.depth);
+      st.terrain.update(camera, dt);
+      st.terrain.ice?.update(camera, flow, world.vehicles.values());
+      life.foresee(camera);
+      st.props.update(camera, dt, renderer, world.vehicles.values());
+    });
+    this.filmed(() => st.fx.update(flow * film.pace, camera, film.world(world), st.rigs, st.sky.sunDir, live));
+    guard(() => audio.update(dt, camera, world, live?.id ?? null, view === 'cockpit' || view === 'sight' || view === 'bombsight'));
     life.hurt = damp(life.hurt, 0, 1.4, dt);
     const inSight = view === 'sight' || view === 'binocular', body = APART.has(view) ? null : live, g = body?.gEffect ?? 0;
     const post: PostParams = { thermal, scope: !inSight ? 0 : view === 'sight' && def?.era === 'modern' ? 0.4 : 1, g: Math.sign(g) * Math.abs(g) ** 1.7 * 0.85, hurt: body ? life.hurt : 0, flash: st.fx.flash, speed: body?.vel.length() ?? 0, glass: inSight || view === 'cockpit' ? st.sky.glass : 0, cabin: view === 'cockpit' };
     pace.begin();
-    st.post.render(dt, post);
-    if (store.get().screen === 'deploy') this.muster.photograph(renderer, camera);
+    this.filmed(() => st.post.render(dt, post));
+    if (store.get().screen === 'deploy') guard(() => this.muster.photograph(renderer, camera));
     pace.end();
-    film.draw(camera);
+    this.filmed(() => film.draw(camera));
   }
 
   private drawInsets(dt: number) {
