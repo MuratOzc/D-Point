@@ -143,6 +143,8 @@ export function squeeze(r: THREE.WebGLRenderer, fills: readonly Fill[], side = s
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, blocks);
     for (const { n, x, y, at } of levels) if (y < side) gl.readPixels(x, y, n, n, gl.RGBA_INTEGER, gl.UNSIGNED_INT, at);
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    // ANGLE on Vulkan may otherwise send the blocks of the picture before.
+    gl.flush();
     r.initTexture(to);
     r.state.bindTexture(gl.TEXTURE_2D_ARRAY, (r.properties.get(to) as { __webglTexture: WebGLTexture }).__webglTexture);
     gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, blocks);
