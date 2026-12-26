@@ -120,6 +120,7 @@ export class RoadTrim {
     }
     for (const [set, mat] of [[kerbs, this.stone], [rails, this.iron], [grooves, this.wood], [beds, this.bed]] as const) for (const [key, s] of set) {
       const mesh = this.mesh(s, mat);
+      s.pos.length = s.nor.length = 0;
       this.bars.set(s, mesh);
       this.put(key, mesh);
     }
