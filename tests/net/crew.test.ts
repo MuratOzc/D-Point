@@ -1,24 +1,17 @@
 import assert from 'node:assert/strict';
-import crypto from 'node:crypto';
-import { syncBuiltinESMExports } from 'node:module';
-import { afterEach, describe, test, type TestContext } from 'node:test';
+import { afterEach, describe, test } from 'node:test';
 import { Vector3 } from 'three';
 import type { Team } from '../../src/core/types/ids.ts';
-import { Rng } from '../../src/core/math.ts';
 import { getDef } from '../../src/content/index.ts';
 import { OnlineSession } from '../../src/net/session.ts';
 import { otherSide } from '../../src/net/sides.ts';
 import { mainGun } from '../../src/battle/match/index.ts';
 import { Duo, strip, type Seat } from '../helpers/duo.ts';
+import { fixedBattle } from '../helpers/fixed-battle.ts';
 
 let duo: Duo | null = null;
 afterEach(() => { duo?.close(); duo = null; });
 const open = async (pingMs: number, names: string[], era: 'ww2' | 'modern' = 'ww2', max = 10): Promise<Duo> => (duo = await Duo.open(pingMs, names, era, { bots: 'mixed', max }));
-function fixedBattle(t: TestContext, seed: number) {
-  const rng = new Rng(seed), { mock } = t.mock.method(crypto, 'randomInt', (max: number) => rng.int(max));
-  syncBuiltinESMExports();
-  t.after(() => { mock.restore(); syncBuiltinESMExports(); });
-}
 const count = (d: Duo, team: Team) => { const all = [...d.sim.world.players.values()].filter((p) => p.team === team); return { people: all.filter((p) => !p.bot).length, bots: all.filter((p) => p.bot).length }; };
 const side = (d: Duo, s: Seat) => d.sim.world.players.get(s.id)!.team;
 const alive = (d: Duo, s: Seat) => { const id = d.sim.world.players.get(s.id)?.vehicleId, v = id == null ? undefined : d.sim.world.vehicles.get(id); return v?.alive ? v : undefined; };
@@ -42,8 +35,8 @@ function watch(d: Duo, by: Seat, id: number, ms: number, during?: () => void, ea
 }
 
 describe('bots and people in one battle', () => {
-  test('bots fill both sides, make room for people and come back when they leave', async (t) => {
-    fixedBattle(t, 26);
+  test('bots fill both sides, make room for people and come back when they leave', async () => {
+    fixedBattle(26);
     const d = await open(40, ['Alpha']), a = d.seats[0], mine = side(d, a);
     assert.deepEqual([count(d, mine), count(d, otherSide(mine))], [{ people: 1, bots: 4 }, { people: 0, bots: 5 }]);
     d.run(8000);

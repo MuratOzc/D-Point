@@ -11,6 +11,7 @@ import { createMap, storeEverywhere, type GameMap } from './maps.ts';
 import type { FromRoom, RoomOptions } from '../../server/roomTypes.ts';
 import type { Wish } from '../../src/net/sides.ts';
 import { runRoom, type RoomRunner } from '../../server/runner.ts';
+import './fixed-battle.ts';
 import { core } from './match-range.ts';
 
 storeEverywhere();

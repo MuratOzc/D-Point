@@ -5,6 +5,7 @@ import type { VehicleState } from '../../src/core/types/state.ts';
 import type { MatchMsg } from '../../src/net/link.ts';
 import { OnlineSession } from '../../src/net/session.ts';
 import { neutralInput, type MatchSim } from '../../src/battle/match/index.ts';
+import './fixed-battle.ts';
 import { createMap, storeEverywhere } from './maps.ts';
 import type { FromRoom } from '../../server/roomTypes.ts';
 import { runRoom, type RoomRunner } from '../../server/runner.ts';

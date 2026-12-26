@@ -8,6 +8,7 @@ import { LobbyClient, type LobbyClientOptions, type SocketLike } from '../../src
 import type { LobbySeat } from '../../src/net/protocol.ts';
 import type { OnlineSession } from '../../src/net/session.ts';
 import { neutralInput } from '../../src/battle/match/index.ts';
+import './fixed-battle.ts';
 import { createMap, storeEverywhere, type GameMap } from './maps.ts';
 
 storeEverywhere();
