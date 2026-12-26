@@ -166,16 +166,18 @@ export class Houses {
   private stock(low: boolean, room: number, worn: Set<number>): Crowd {
     const drawn = this.shapes.map((shape) => ({
       shape,
-      geo: cutsOf(shape, low).map(({ all, clean, veil, bulk, distant, worn: layers }) => { for (const l of layers) worn.add(l); return { g: geometryOf(all, true), cg: geometryOf(clean, true), shaded: this.castM ? bulk : veil, distant }; }),
+      geo: cutsOf(shape, low).map(({ all, clean, veil, bulk, distant, near, far, worn: layers }) => { for (const l of layers) worn.add(l); return { g: geometryOf(all, true), cg: geometryOf(clean, true), shaded: this.castM ? bulk : veil, distant, near, far }; }),
     }));
     const sum = (f: (g: THREE.BufferGeometry) => number) => Math.max(3, drawn.reduce((a, d) => a + d.geo.reduce((c, { g, cg }) => c + f(g) + f(cg), 0), 0));
     const verts = sum((g) => g.getAttribute('position').count);
     const batch = new Crowd(room, verts, sum((g) => g.index!.count), this.batchMat);
     for (const { shape, geo } of drawn) {
-      const built = geo.map(({ g, cg, shaded, distant }): Shapes => {
-        const all = batch.addGeometry(g), clean = batch.addGeometry(cg);
+      const built = geo.map(({ g, cg, shaded, distant: n, near, far }): Shapes => {
+        const all = batch.addGeometry(g), clean = batch.addGeometry(cg), distant = batch.addPart(clean, n);
+        batch.split(clean, near);
+        batch.split(distant, far);
         g.dispose(); cg.dispose();
-        return { all, clean, distant: batch.addPart(clean, distant), shade: batch.addPart(all, shaded) };
+        return { all, clean, distant, shade: batch.addPart(all, shaded) };
       });
       this.ids.set(shape, { whole: built[0]!, far: built.at(-1)! });
     }

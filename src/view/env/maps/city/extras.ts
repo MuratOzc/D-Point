@@ -3,6 +3,7 @@ import { COPING, Canal, QUAY, SQUARE, STATION, WORKS } from '../../../../world/m
 import { smooth } from '../../../../world/terrain/grid.ts';
 import type { GameMap } from '../../../../world/map.ts';
 import { Crowd } from '../../../gpu/crowd.ts';
+import { bySide } from '../../../gpu/sides.ts';
 import { AIR_GLSL, airUniform } from '../../air.ts';
 import { M, chimney, gableRoof } from '../../props/buildings.ts';
 import { hash01 } from '../../hash.ts';
@@ -83,7 +84,12 @@ function skyline(map: GameMap, material: THREE.Material, canal: Canal, plain: bo
   let verts = 0, indices = 0;
   for (const g of shapes) { verts += g.getAttribute('position').count; indices += g.index!.count; }
   const crowd = new Crowd(entries.length, verts, indices, material);
-  const ids = shapes.map((g) => { const id = crowd.addGeometry(g); g.dispose(); return id; });
+  const ids = shapes.map((g) => {
+    const index = g.index!.array as Uint16Array | Uint32Array, sides = bySide(index, g.getAttribute('position').array, 0, index.length), id = crowd.addGeometry(g);
+    crowd.split(id, sides);
+    g.dispose();
+    return id;
+  });
   for (const e of entries) crowd.setMatrixAt(crowd.addInstance(ids[e.kind]), e.matrix);
   crowd.receiveShadow = true;
   crowd.castShadow = false;
