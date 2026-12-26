@@ -41,13 +41,16 @@ describe('what each client is told', () => {
     return on;
   };
   const vehicleOf = (sim: MatchSim, id: string) => sim.world.vehicles.get(sim.world.players.get(id)!.vehicleId!)!;
-  const hide = (sim: MatchSim, a: VehicleState, b: VehicleState) => {
-    const map = sim.map, w = sim.world, pa = w.players.get(a.playerId)!, pb = w.players.get(b.playerId)!;
-    a.vel.set(0, 0, 0);
-    b.vel.set(0, 0, 0);
+  const hide = (sim: MatchSim, a: VehicleState, b: VehicleState, mate?: VehicleState, way = 0) => {
+    const map = sim.map, w = sim.world, up = new Vector3(), group = mate ? [a, mate] : [a], any = () => Math.random() * 3000 - 1500;
+    const put = (v: VehicleState, x: number, z: number) => { v.vel.set(0, 0, 0); v.pos.set(x, map.height(x, z), z); return v.pos.y > map.waterLevel && map.normal(x, z, up).y > 0.99; };
+    const sees = (v: VehicleState, o: VehicleState) => mayShow(w, map, w.players.get(v.playerId)!, v, o);
     for (let i = 0; i < 20_000; i++) {
-      for (const v of [a, b]) { const x = Math.random() * 3000 - 1500, z = Math.random() * 3000 - 1500; v.pos.set(x, map.height(x, z), z); }
-      if (!mayShow(w, map, pa, a, b) && !mayShow(w, map, pb, b, a)) return;
+      const ax = any(), az = any(), x = any(), z = any();
+      if (!group.every((v, k) => put(v, ax + k * 8, az))) continue;
+      let hidden = true;
+      for (let d = way; d >= 0 && hidden; d -= 4) hidden = put(b, x + d, z) && group.every((v) => !sees(v, b) && !sees(b, v));
+      if (hidden) return;
     }
     assert.fail('no place to hide');
   };
@@ -87,8 +90,7 @@ describe('what each client is told', () => {
     for (const cid of [1, 2, 3]) room.message(cid, { t: 'spawn', def: 'm18', opts: { point: 1 }, req: 1 });
     const ids = ['p1', 'p2', 'p3'], lone = ids.findIndex((id) => ids.every((o) => o === id || vehicleOf(sim, o).team !== vehicleOf(sim, id).team)), [one, two] = [0, 1, 2].filter((i) => i !== lone) as [number, number];
     const a = vehicleOf(sim, ids[one]), b = vehicleOf(sim, ids[lone]), c = vehicleOf(sim, ids[two]), marks = (cid: number) => told(cid).flatMap((m) => (m.t === 'ev' ? m.e : [])).filter((e) => (e as { t: string }).t === 'mark') as Extract<SimEvent, { t: 'mark' }>[];
-    hide(sim, a, b);
-    c.pos.copy(a.pos).add(new Vector3(8, 0, 0));
+    hide(sim, a, b, c, 40);
     tick(12);
     assert.ok(!knows(told(one + 1), b.id) && !knows(told(two + 1), b.id));
     const m = core(sim), was = b.pos.clone();
