@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { asset } from '../../core/files.ts';
+import { drop, dropCanvas } from '../gpu/drop.ts';
 import { lend } from '../gpu/lent.ts';
 import { rests } from '../gpu/pieces.ts';
 
@@ -19,10 +20,12 @@ async function pixels(): Promise<Uint8Array<ArrayBuffer>> {
     g.drawImage(bmp, (i % 4) * N, (i >> 2) * N, N, N, 0, 0, N, N);
     const from = g.getImageData(0, 0, N, N).data, out = new Uint8Array(N * N);
     for (let k = 0; k < out.length; k++) out[k] = from[k * 4];
+    drop(from);
     grey.push(out);
     await rest();
   }
   bmp.close();
+  dropCanvas(g);
   const [chip, scratch, grunge, streak, cast, plate, mud, rust] = grey as [Uint8Array, Uint8Array, Uint8Array, Uint8Array, Uint8Array, Uint8Array, Uint8Array, Uint8Array], data = new Uint8Array(N * N * 12), M = N * N * 4;
   const slope = (h: Uint8Array, at: number, y: number, x: number, gain: number) => {
     const row = y * N, a = h[row + ((x + N - 1) & (N - 1))] - h[row + ((x + 1) & (N - 1))], b = h[((y + N - 1) & (N - 1)) * N + x] - h[((y + 1) & (N - 1)) * N + x];
@@ -40,6 +43,7 @@ async function pixels(): Promise<Uint8Array<ArrayBuffer>> {
     }
   };
   for (let y = 0; y < N; y++) { fill(y); if (y % 32 === 31) await rest(); }
+  drop(...grey);
   return data;
 }
 async function read() {

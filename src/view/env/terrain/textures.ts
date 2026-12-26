@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { drop, dropCanvas, few, unpacking } from '../../gpu/drop.ts';
 import type { Quality } from '../../gpu/quality.ts';
 import { packing, squeezed, type Fill } from '../../gpu/squeeze.ts';
 import { lookOf, type MapLook } from '../maps/index.ts';
@@ -49,7 +50,7 @@ function arrayTex(data: Uint8Array, n: number, srgb: boolean, aniso: number) {
   t.generateMipmaps = true;
   t.anisotropy = aniso;
   t.needsUpdate = true;
-  t.onUpdate = () => { (t.image as unknown as { data: null }).data = null; };
+  t.onUpdate = () => { const image = t.image as unknown as { data: Uint8Array | null }; drop(image.data); image.data = null; };
   return t;
 }
 export function placeholderSoil(layers: number): SoilTextures {
@@ -67,20 +68,26 @@ const SRGB_LUT = new Uint8Array(4096).map((_, i) => toSrgb(i / 4095));
 async function pixels(url: string, n: number): Promise<Uint8ClampedArray> {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
-  const img = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none' }), c = new OffscreenCanvas(n, n), g = c.getContext('2d', { willReadFrequently: true })!;
-  g.imageSmoothingQuality = 'high';
-  g.drawImage(img, 0, 0, n, n);
-  img.close();
-  return g.getImageData(0, 0, n, n).data;
+  const file = await r.blob();
+  return unpacking(async () => {
+    const img = await createImageBitmap(file, { colorSpaceConversion: 'none' }), c = new OffscreenCanvas(n, n), g = c.getContext('2d', { willReadFrequently: true })!;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, 0, 0, n, n);
+    img.close();
+    const { data } = g.getImageData(0, 0, n, n);
+    dropCanvas(g);
+    return data;
+  });
 }
 async function packed(data: Uint8Array, n: number, srgb: boolean, aniso: number, fills: Fill[]) {
   const size = n * n * 4, to = squeezed(n, data.length / size, srgb, aniso);
   for (let layer = 0; layer < data.length / size; layer++) fills.push({ picture: await createImageBitmap(new ImageData(new Uint8ClampedArray(data.buffer as ArrayBuffer, layer * size, size), n, n), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), to, layer });
+  drop(data);
   return to;
 }
 async function build(specs: readonly SoilSpec[], n: number, aniso: number, lite: boolean): Promise<SoilTextures> {
   const size = n * n * 4, albedo = new Uint8Array(size * specs.length), normal = lite ? null : new Uint8Array(size * specs.length), pack = packing.on, x = pack ? 0 : 3;
-  await Promise.all(specs.map(async (l, k) => {
+  await few(specs, 4, async (l, k) => {
     const [name, ext = 'jpg'] = l.file.split('.'), read = (q: string) => pixels(asset(`terrain/${name}_${q}.${ext}`), n), [c, h, m] = await Promise.all([read('c'), read('h'), lite ? null : read('n')]);
     const mean = [0, 0, 0], tilt = [0, 0];
     for (let i = 0; i < size; i += 16) {
@@ -96,8 +103,9 @@ async function build(specs: readonly SoilSpec[], n: number, aniso: number, lite:
       normal[o + i + 1] = 255 - Math.max(0, Math.min(255, m[i + 1] + off[1]));
       normal[o + i + 2] = normal[o + i + 3 - x] = 255;
     }
+    drop(c, h, m);
     await new Promise((r) => { setTimeout(r, 0); });
-  }));
+  });
   const fills: Fill[] = [], made = (data: Uint8Array, srgb: boolean) => (pack ? packed(data, n, srgb, aniso, fills) : arrayTex(data, n, srgb, aniso));
   return { albedo: await made(albedo, true), normal: normal ? await made(normal, false) : placeholderSoil(specs.length).normal, fills };
 }
@@ -106,7 +114,7 @@ export function soilFor(q: Quality, soils: Soils = soilsOf(lookOf('valley'))): P
   // The ground shaders of Low (HD_LITE) never read the normals.
   const lite = q.levels.textures === 'low', n = lite ? 512 : 1024, key = `${n}|${anisotropyFor(q)}|${soils.specs.map((s) => s.file).join()}`;
   if (current?.key === key) return current.soil;
-  current?.soil.then((t) => { t.albedo.dispose(); t.normal.dispose(); for (const f of t.fills.splice(0)) f.picture.close(); }, () => {});
+  current?.soil.then((t) => { for (const x of [t.albedo, t.normal]) { x.dispose(); drop((x.image as { data?: Uint8Array | null }).data); } for (const f of t.fills.splice(0)) f.picture.close(); }, () => {});
   const soil = build(soils.specs, n, anisotropyFor(q), lite), mine = (current = { key, soil });
   soil.catch(() => { if (current === mine) current = null; });
   return soil;

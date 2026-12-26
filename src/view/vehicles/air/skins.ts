@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { unpacking } from '../../gpu/drop.ts';
 import type { AirId } from '../../../core/types/ids.ts';
 import { asset } from '../../../core/files.ts';
 import { forget, lend } from '../../gpu/lent.ts';
@@ -17,10 +18,12 @@ let small = false, unseen = false;
 async function picture(name: string, half: boolean): Promise<ImageBitmap> {
   const r = await fetch(asset(`air/${name}.webp`));
   if (!r.ok) throw new Error(`${name}: ${r.status}`);
-  const o: ImageBitmapOptions = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }, full = await createImageBitmap(await r.blob(), o);
-  const img = half ? await createImageBitmap(full, { ...o, resizeWidth: full.width / 2, resizeHeight: full.height / 2, resizeQuality: 'high' }) : full;
-  if (img !== full) full.close();
-  return img;
+  const o: ImageBitmapOptions = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }, file = await r.blob();
+  return unpacking(async () => {
+    const full = await createImageBitmap(file, o), img = half ? await createImageBitmap(full, { ...o, resizeWidth: full.width / 2, resizeHeight: full.height / 2, resizeQuality: 'high' }) : full;
+    if (img !== full) full.close();
+    return img;
+  });
 }
 async function read(slot: Slot, name: string, srgb: boolean, half: boolean): Promise<void> {
   const t = new THREE.Texture(await picture(name, half));

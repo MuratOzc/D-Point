@@ -10,6 +10,7 @@ import { AssetPack } from '../../gpu/assets.ts';
 import { Crowd } from '../../gpu/crowd.ts';
 import type { Pieces } from '../../gpu/pieces.ts';
 import type { Quality } from '../../gpu/quality.ts';
+import { drop } from '../../gpu/drop.ts';
 import { letGo } from '../../gpu/send.ts';
 import { Chunks, type Ground, type Hull } from './chunks.ts';
 import { cutsOf } from './cuts.ts';
@@ -177,6 +178,7 @@ export class Houses {
         batch.split(clean, near);
         batch.split(distant, far);
         g.dispose(); cg.dispose();
+        for (const a of [g, cg].flatMap((x) => [...Object.values(x.attributes), x.index!])) drop((a as THREE.BufferAttribute).array);
         return { all, clean, distant, shade: batch.addPart(all, shaded) };
       });
       this.ids.set(shape, { whole: built[0]!, far: built.at(-1)! });

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Rng } from '../../../core/math.ts';
 import { thermalUniform } from '../kit.ts';
 import { asset } from '../../../core/files.ts';
+import { drop, dropCanvas, unpacking } from '../../gpu/drop.ts';
 import { lend } from '../../gpu/lent.ts';
 import { breathe } from '../../gpu/pieces.ts';
 
@@ -24,11 +25,16 @@ const surface = () => {
 async function pixels(url: string): Promise<Uint8ClampedArray> {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
-  const bmp = await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', colorSpaceConversion: 'none' }), g = surface();
-  g.imageSmoothingQuality = 'high';
-  g.drawImage(bmp, 0, 0, SIZE, SIZE);
-  bmp.close();
-  return g.getImageData(0, 0, SIZE, SIZE).data;
+  const file = await r.blob();
+  return unpacking(async () => {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'flipY', colorSpaceConversion: 'none' }), g = surface();
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(bmp, 0, 0, SIZE, SIZE);
+    bmp.close();
+    const { data } = g.getImageData(0, 0, SIZE, SIZE);
+    dropCanvas(g);
+    return data;
+  });
 }
 function cloth(): Uint8ClampedArray {
   const c = surface(), m = surface(), S = SIZE, h = S / 2, rng = new Rng(77);
@@ -83,6 +89,7 @@ async function layers(): Promise<Uint8Array<ArrayBuffer>> {
     await breathe();
     for (let k = 0; k < a.length; k += 4) a[k + 3] = n[k + 2];
     data.set(a, i * SIZE * SIZE * 4);
+    drop(a, n);
   }));
   await breathe();
   data.set(cloth(), CLOTH * SIZE * SIZE * 4);

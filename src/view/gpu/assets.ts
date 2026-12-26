@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { asset } from '../../core/files.ts';
+import { drop, dropCanvas, unpacking } from './drop.ts';
 import { lend } from './lent.ts';
 import { breathe } from './pieces.ts';
 
@@ -37,12 +38,14 @@ async function bitmap(url: string, flip: boolean, size?: number, max?: number): 
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   const o: ImageBitmapOptions = { imageOrientation: flip ? 'flipY' : 'none', colorSpaceConversion: 'none', premultiplyAlpha: 'none' }, blob = await r.blob();
-  if (size) return createImageBitmap(blob, { ...o, resizeWidth: size, resizeHeight: size, resizeQuality: 'high' });
-  const full = await createImageBitmap(blob, o), k = max ? max / Math.max(full.width, full.height) : 1;
-  if (k >= 1) return full;
-  const small = await createImageBitmap(full, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', resizeWidth: Math.round(full.width * k), resizeHeight: Math.round(full.height * k), resizeQuality: 'high' });
-  full.close();
-  return small;
+  return unpacking(async () => {
+    if (size) return createImageBitmap(blob, { ...o, resizeWidth: size, resizeHeight: size, resizeQuality: 'high' });
+    const full = await createImageBitmap(blob, o), k = max ? max / Math.max(full.width, full.height) : 1;
+    if (k >= 1) return full;
+    const small = await createImageBitmap(full, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', resizeWidth: Math.round(full.width * k), resizeHeight: Math.round(full.height * k), resizeQuality: 'high' });
+    full.close();
+    return small;
+  });
 }
 function settle(t: THREE.Texture, srgb: boolean, repeat: boolean, anisotropy: number) {
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
@@ -67,7 +70,10 @@ async function layers(urls: readonly string[], o: ArrayOptions) {
     const g = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true })!;
     g.drawImage(img, 0, 0);
     img.close();
-    data.set(g.getImageData(0, 0, n, n).data, i * n * n * 4);
+    const { data: own } = g.getImageData(0, 0, n, n);
+    data.set(own, i * n * n * 4);
+    drop(own);
+    dropCanvas(g);
   }));
   return data;
 }
@@ -76,7 +82,7 @@ async function readArray(urls: readonly string[], o: ArrayOptions) {
   t.format = THREE.RGBAFormat;
   settle(t, o.srgb ?? false, o.repeat ?? true, o.anisotropy ?? 8);
   if (o.shared) lend(t, async () => { t.image.data = await layers(urls, o); });
-  else t.onUpdate = () => { (t.image as unknown as { data: Uint8Array | null }).data = null; t.onUpdate = null; };
+  else t.onUpdate = () => { const image = t.image as unknown as { data: Uint8Array | null }; drop(image.data); image.data = null; t.onUpdate = null; };
   return t;
 }
 

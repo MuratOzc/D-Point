@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Copies, RANKS, copying } from './copies.ts';
 import { occlusion } from './occlusion.ts';
-import { Lines, letGo, send } from './send.ts';
+import { Lines, giveBack, send } from './send.ts';
 import { MOST_SIDES, facing, type Side } from './sides.ts';
 
 interface Inner {
@@ -80,7 +80,7 @@ export class Crowd extends THREE.BatchedMesh {
     this.wide = index?.array.BYTES_PER_ELEMENT ?? 1;
     for (let i = 0; i < this.inner._geometryCount; i++) { this.getBoundingBoxAt(i, _b); this.getBoundingSphereAt(i, _s); }
     if (this.sides.length) this.widen();
-    for (const a of [...Object.values(attributes), index]) if (a) letGo(a as THREE.BufferAttribute);
+    for (const a of [...Object.values(attributes), index]) if (a) giveBack(a as THREE.BufferAttribute);
     return this;
   }
   override addInstance(geometryId: number) {

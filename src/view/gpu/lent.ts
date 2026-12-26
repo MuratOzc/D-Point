@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import { gpu } from '../xray/gpu.ts';
+import { drop } from './drop.ts';
 
 /** Pictures that the battle and the hangar both draw, each on a graphics context of its own: they leave the page once the battle has sent them, and `recall` reads them again for the hangar. */
 interface Loan { read: () => Promise<void>; state: 'here' | 'gone' | 'back'; coming: Promise<void> | null; }
@@ -20,7 +21,7 @@ export function settle(r: THREE.WebGLRenderer): void {
     if (l.state === 'gone' || !sent(r, t) || (l.state === 'back' && !sent(gpu(), t))) continue;
     const image = t.image as ImageBitmap & { data?: unknown };
     image.close?.();
-    if ('data' in image) image.data = null; else t.image = null;
+    if ('data' in image) { drop(image.data as ArrayBufferView | null); image.data = null; } else t.image = null;
     l.state = 'gone';
   }
 }

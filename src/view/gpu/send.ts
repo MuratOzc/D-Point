@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { drop } from './drop.ts';
 
 /** Sends one rectangle of a texture's own data to the graphics card. `needsUpdate` sends all of it, and `copyTextureToTexture` of three asks the driver for its state and so waits for every picture still in the queue. */
 export function send(r: THREE.WebGLRenderer, t: THREE.DataTexture, x: number, y: number, w: number, h: number, mips = false): void {
@@ -29,6 +30,8 @@ export async function caughtUp(r: THREE.WebGLRenderer): Promise<void> {
   gl.deleteSync(mark);
 }
 export function letGo(a: THREE.BufferAttribute): void { a.onUpload(function (this: THREE.BufferAttribute) { this.array = new Uint8Array(0); }); }
+/** Like `letGo`, for numbers that no other shape shares. */
+export function giveBack(a: THREE.BufferAttribute): void { a.onUpload(function (this: THREE.BufferAttribute) { drop(this.array); this.array = new Uint8Array(0); }); }
 export class Lines {
   private readonly t: THREE.DataTexture;
   private readonly width: number;
