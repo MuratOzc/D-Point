@@ -44,3 +44,5 @@ export const DOORS: Record<DoorId, { w: number; h: number; leaves: number; mat: 
   hangar: { w: 14, h: 5.4, leaves: 4, mat: 'sheet' }, portal: { w: 1.9, h: 3.1, leaves: 2, mat: 'timber' }, passage: { w: 3.8, h: 3.4, leaves: 0, mat: null }, archway: { w: 4.2, h: 4.2, leaves: 0, mat: null },
 };
 export const LIGHT: Partial<Record<CellPart, number>> = { window: 0.03, door: 0.04 };
+const HOLES = new Set<string>(['open', 'openarch', 'passage', 'archway']);
+export const isHole = (k: WindowId | DoorId): boolean => HOLES.has(k);
