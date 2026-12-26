@@ -1,0 +1,83 @@
+import * as THREE from 'three';
+import { followTargets } from '../../view/gpu/depth.ts';
+import { Pace } from '../../view/gpu/pace.ts';
+import { isLarge, qualityOf, type Quality } from '../../view/gpu/quality.ts';
+import type { PostFX } from '../../view/post/index.ts';
+import { Queue } from '../../view/prepare/queue.ts';
+import type { Battle } from '../session/battle.ts';
+import { store } from '../store.ts';
+
+const QUEUE_MS = 500;
+
+export class Picture {
+  readonly camera = new THREE.PerspectiveCamera(62, 1, 0.25, 30000);
+  readonly renderer: THREE.WebGLRenderer;
+  readonly pace: Pace;
+  readonly queue: Queue;
+  quality: Quality;
+  private readonly battle: Battle;
+  private sized: { key: string; post: PostFX | undefined } = { key: '', post: undefined };
+  private last = 0;
+  private due = 0;
+  private frames = 0;
+  private fpsAt = 0;
+  private fps = 0;
+
+  constructor(canvas: HTMLCanvasElement, battle: Battle) {
+    this.battle = battle;
+    this.quality = qualityOf(store.get().settings.graphics);
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, reverseDepthBuffer: true });
+    followTargets(this.renderer);
+    const corner = this.renderer.getContext().getExtension('WEBGL_provoking_vertex') as { FIRST_VERTEX_CONVENTION_WEBGL: number; provokingVertexWEBGL(mode: number): void } | null;
+    corner?.provokingVertexWEBGL(corner.FIRST_VERTEX_CONVENTION_WEBGL);
+    this.pace = new Pace(this.renderer);
+    this.queue = new Queue(this.renderer.getContext() as WebGL2RenderingContext);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  }
+
+  get large(): boolean { const ratio = Math.min(devicePixelRatio, 2); return ratio >= 1.3 || isLarge(innerWidth * innerHeight * ratio * ratio); }
+  get size(): { drawn: [number, number]; window: [number, number]; fps: number } {
+    const c = this.renderer.domElement, ratio = Math.min(devicePixelRatio, 2);
+    return { drawn: [c.width, c.height], window: [Math.round(innerWidth * ratio), Math.round(innerHeight * ratio)], fps: this.fps };
+  }
+
+  resize() {
+    const w = innerWidth, h = innerHeight;
+    if (!w || !h) return;
+    const { graphics } = store.get().settings, full = Math.min(devicePixelRatio, 2) * (this.battle.autoplay ? this.quality.pixelRatio : graphics.scale), ratio = full * this.pace.scale, key = `${w}x${h}@${ratio}`, post = this.battle.stage?.post;
+    this.pace.lines = h * full;
+    if (post) post.tune = graphics;
+    const same = key === this.sized.key;
+    if (same && post === this.sized.post) return;
+    this.sized = { key, post };
+    if (!same) {
+      this.renderer.setPixelRatio(ratio);
+      this.renderer.setSize(w, h, false);
+      this.camera.aspect = w / h;
+      this.camera.updateProjectionMatrix();
+    }
+    post?.setSize(w, h);
+  }
+  refit() { if (!this.battle.stage) this.resize(); }
+
+  secondsSinceLast(now: number): number | null {
+    // While something covers the whole canvas the card may never report a frame as finished.
+    if (this.queue.full && now - this.last < QUEUE_MS) return null;
+    const { cap } = store.get().settings.graphics;
+    if (cap && !this.battle.autoplay) {
+      if (now < this.due - 1.5) return null;
+      this.due = Math.max(this.due + 1000 / cap, now);
+    }
+    const passed = (now - this.last) / 1000;
+    this.last = now;
+    if (++this.frames && now - this.fpsAt > 500) {
+      this.fps = Math.round((this.frames * 1000) / (now - this.fpsAt));
+      if (store.get().settings.showFps) store.set({ fps: this.fps });
+      this.frames = 0;
+      this.fpsAt = now;
+    }
+    return passed;
+  }
+}

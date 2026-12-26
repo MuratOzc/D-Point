@@ -84,26 +84,24 @@ export class Debug {
 
   constructor(game: Game) {
     this.game = game;
-    game['autoplay'] = game['pace'].off = true;
-    game['queue'].on = false;
-    Object.defineProperty(game, 'paused', { get: () => this.still });
+    game.battle.autoplay = game.picture.pace.off = true;
+    game.picture.queue.on = false;
+    Object.defineProperty(game.overlays, 'paused', { get: () => this.still });
     this.mute(game.audio, 'update', 'onEvent', 'collapse', 'ice', 'praise', 'ui');
-    const look = game['look'].bind(game), build = game['buildInput'].bind(game), move = game['moveCamera'].bind(game), hud = game.hudOverlay, draw = hud.draw.bind(hud);
-    game['look'] = (v, dt) => { if (v && this.goal) this.lay(v, this.goal()); look(v, dt); };
-    game['buildInput'] = (v, dt) => { const c = build(v, dt); this.helm?.(v, c, dt); return c; };
-    game['moveCamera'] = (v, dt, flow) => {
-      if (this.head) { const p = game['pilot']; p['free'] = true; p['look'].yaw = this.head.yaw; p['look'].pitch = this.head.pitch; }
+    const { looking, commands, cameraman, station } = game, look = looking.look.bind(looking), build = commands.build.bind(commands), move = cameraman.move.bind(cameraman), hud = game.hudOverlay, draw = hud.draw.bind(hud);
+    looking.look = (v, dt) => { if (v && this.goal) this.lay(v, this.goal()); look(v, dt); };
+    commands.build = (v, dt) => { const c = build(v, dt); this.helm?.(v, c, dt); return c; };
+    cameraman.move = (v, dt, flow) => {
+      if (this.head) { const p = station.pilot; p['free'] = true; p['look'].yaw = this.head.yaw; p['look'].pitch = this.head.pitch; }
       move(v, dt, flow);
       this.film?.(game.camera);
     };
-    const rigs = game['syncRigs'].bind(game);
-    game['syncRigs'] = (dt) => rigs(this.awake ? TICK : dt);
-    for (const h of [game.hits, game['blindHits'], game.replay]) { const update = h.update.bind(h); h.update = (dt) => update(this.stands && (h !== game.replay || this.pinned) ? 0 : dt); }
+    for (const h of [game.hits, game.blindHits, game.replay]) { const update = h.update.bind(h); h.update = (dt) => update(this.stands && (h !== game.replay || this.pinned) ? 0 : dt); }
     const play = game.replay.play.bind(game.replay);
     game.replay.play = (hit) => { this.pinned = false; play(hit); };
     let owed = 0, turn = 0;
     hud.draw = (f) => { owed += this.stands ? 0 : f.dt; if (this.dark && ++turn % HUD_EVERY) return; draw({ ...f, dt: owed }); owed = 0; };
-    game['resize']();
+    game.picture.resize();
     requestAnimationFrame((t) => game['frame'](t));
   }
 
@@ -126,7 +124,7 @@ export class Debug {
   private get stands(): boolean { return this.clock.held && this.still; }
   private get core(): Core { return this.solo.sim['c']; }
   private get map(): GameMap { return this.solo.map; }
-  get me(): VehicleState | null { return this.game['vehicle']; }
+  get me(): VehicleState | null { return this.game.vehicle; }
   private get mine(): VehicleState { return need(this.me, 'you have no vehicle: veh <id>'); }
 
   private mute<T extends object>(o: T, ...names: (keyof T)[]) {
@@ -134,14 +132,15 @@ export class Debug {
   }
 
   private step(ms?: number) {
-    const st = this.game['stage'];
+    const st = this.game.battle.stage;
     if (st && st !== this.dressed) {
       this.dressed = st;
       this.mute(st.post, 'render');
       this.mute(st.sky, 'update');
       this.mute(st.terrain, 'update');
-      const { props } = st, update = props.update.bind(props);
+      const { fleet, props } = st, sync = fleet.sync.bind(fleet), update = props.update.bind(props);
       let owed = 0, turn = 0;
+      fleet.sync = (s, cam, q, view, mine, told, dt) => sync(s, cam, q, view, mine, told, this.awake ? TICK : dt);
       props.update = (cam, dt, r, v) => {
         if (this.dark && this.still) return;
         owed += dt;
@@ -170,7 +169,7 @@ export class Debug {
     return { ran: Math.round(i * TICK * 1000) / 1000, met };
   }
   async picture() {
-    const st = this.game['stage'], { fresh } = this, { screen } = store.get();
+    const st = this.game.battle.stage, { fresh } = this, { screen } = store.get();
     if (screen === 'loading' && !this.paged) throw new Error('only the loading screen is up: the last map failed');
     if (!st) { if (!this.paged) throw new Error('no battle and no page: map or page first'); await this.settle(); return; }
     if (fresh) { this.dark = true; const n = screen === 'deploy' || screen === 'results' ? TURNTABLE : SETTLE; for (let i = 0; i < n; i++) this.step(); this.dark = false; }
@@ -182,12 +181,12 @@ export class Debug {
     this.fresh = false;
     await this.settle();
   }
-  private get lost(): string { return this.game['renderer'].getContext().isContextLost() ? ': the graphics card has dropped the page, order reload' : ''; }
+  private get lost(): string { return this.game.picture.renderer.getContext().isContextLost() ? ': the graphics card has dropped the page, order reload' : ''; }
   blank() {
     const { game } = this, cv = new OffscreenCanvas(48, 27), c = cv.getContext('2d', { willReadFrequently: true })!;
-    if (!game['stage']) return null;
+    if (!game.battle.stage) return null;
     this.step(0);
-    c.drawImage(game['renderer'].domElement, 0, 0, 48, 27);
+    c.drawImage(game.picture.renderer.domElement, 0, 0, 48, 27);
     const { data } = c.getImageData(0, 0, 48, 27);
     for (let i = 4; i < data.length; i++) if (Math.abs(data[i] - data[i % 4]) > 2) return null;
     return `the 3D picture is one flat colour (${data.slice(0, 3).join()})${this.lost}`;
@@ -215,20 +214,20 @@ export class Debug {
     if (!running) await this.picture(); else this.solo;
     try {
       return await measure({
-        renderer: this.game['renderer'], frames: running ? Math.round(num(o.s, 1) / TICK) : num(o.n, 48), hidden: list as object[], wall: this.clock.wall, simMs: () => this.simMs,
+        renderer: this.game.picture.renderer, frames: running ? Math.round(num(o.s, 1) / TICK) : num(o.n, 48), hidden: list as object[], wall: this.clock.wall, simMs: () => this.simMs,
         warm: () => { this.still = true; this.step(0); },
         frame: () => { this.awake = !running; this.still = !running; try { this.step(); } finally { this.awake = false; this.still = true; } },
       });
     } finally { this.solo['smoother'].restore(); }
   }
   private stop() {
-    this.game['last'] = this.clock.hold();
+    this.game.picture['last'] = this.clock.hold();
     this.still = true;
     this.solo['acc'] = 0;
     this.solo['smoother'].restore();
   }
   private async live(secs: number): Promise<object> {
-    const seen: { at: number; ms: number; js: number; built: number }[] = [], { clock } = this, turn = clock['turn'].bind(clock), { info } = this.game['renderer'], t0 = clock.wall();
+    const seen: { at: number; ms: number; js: number; built: number }[] = [], { clock } = this, turn = clock['turn'].bind(clock), { info } = this.game.picture.renderer, t0 = clock.wall();
     let last = NaN, built = info.programs?.length ?? 0;
     clock['turn'] = (t) => {
       const a = clock.wall();
@@ -292,9 +291,9 @@ export class Debug {
     v.invulnerableUntil = 0;
     if (air) { airMem.delete(v); heliMem.delete(v); v.gearDown = !!rotor; v.grounded = !!rotor && at.y < map.height(at.x, at.z) + def.gearHeight + 0.1; if (rotor) v.rpm = 1; }
     if (v === this.me) {
-      game['lookDir'].set(0, 0, 1).applyQuaternion(v.quat);
-      game['aimDir'].copy(game['lookDir']);
-      if (def.kind === 'ground') game['seat'].reset(v, def); else game['pilot'].reset(v);
+      game.station.lookDir.set(0, 0, 1).applyQuaternion(v.quat);
+      game.station.aimDir.copy(game.station.lookDir);
+      if (def.kind === 'ground') game.station.seat.reset(v, def); else game.station.pilot.reset(v);
     }
     return xyz(v.pos);
   }
@@ -315,15 +314,15 @@ export class Debug {
   }
   private lay(v: VehicleState, at: THREE.Vector3) {
     const { game } = this;
-    if (getDef(v.defId).kind === 'air') game['pilot']['path'].reset(game['aimDir'].copy(at).sub(v.pos).normalize()); else game['lookDir'].copy(at).sub(game.camera.position).normalize();
+    if (getDef(v.defId).kind === 'air') game.station.pilot['path'].reset(game.station.aimDir.copy(at).sub(v.pos).normalize()); else game.station.lookDir.copy(at).sub(game.camera.position).normalize();
   }
   private async aim(text: string, o: Opts): Promise<object> {
     const v = this.mine, def = getDef(v.defId), { game } = this, line = new THREE.Vector3(), at = this.spot(text);
     this.goal = () => this.spot(text);
     if (def.kind === 'air') return { aimed: text };
-    game['seat'].zeroM = o.zero === undefined ? (game.view === 'sight' ? Math.round(at.distanceTo(v.pos)) : 0) : num(o.zero, 0);
+    game.station.seat.zeroM = o.zero === undefined ? (game.station.view === 'sight' ? Math.round(at.distanceTo(v.pos)) : 0) : num(o.zero, 0);
     let calm = 0;
-    const laid = await this.run(num(o.max, 20), () => { calm = game['seat'].sightDir(v, def, line).angleTo(game['control'].aim) < 5e-4 ? calm + 1 : 0; return calm > 8; });
+    const laid = await this.run(num(o.max, 20), () => { calm = game.station.seat.sightDir(v, def, line).angleTo(game.commands.control.aim) < 5e-4 ? calm + 1 : 0; return calm > 8; });
     return { laid: laid.met, ran: laid.ran, distM: Math.round(at.distanceTo(v.pos)) };
   }
   private async drive(text: string, o: Opts): Promise<object> {
@@ -361,9 +360,9 @@ export class Debug {
       if (!last || acc > 0.05) { last = think(s.sim, mind, acc); acc = 0; for (const a of last.actions) s.act(a); }
       const { aim } = c, i = last.input;
       Object.assign(c, i, { aim: aim.copy(i.aim) });
-      game['throttle'] = i.throttle;
-      game['lookDir'].lerp(i.aim, 0.12).normalize();
-      game['aimDir'].copy(i.aim);
+      game.commands.throttle = i.throttle;
+      game.station.lookDir.lerp(i.aim, 0.12).normalize();
+      game.station.aimDir.copy(i.aim);
     };
   }
   private crews() {
@@ -380,7 +379,7 @@ export class Debug {
   private async load(id: string, o: Opts): Promise<object> {
     const { game } = this, seed = num(o.seed, 7), veh = o.veh as VehicleId | undefined, era = (o.era ?? (veh ? getDef(veh).era : 'ww2')) as Era, was = game.session?.map as GameMap | undefined;
     if (!isMapId(id)) throw new Error(`no map "${id}"`);
-    if (o.q) { game['quality'] = need(QUALITY[o.q as QualityTier], `no quality "${o.q}"`); this.sharp(); }
+    if (o.q) { game.picture.quality = need(QUALITY[o.q as QualityTier], `no quality "${o.q}"`); this.sharp(); }
     const { climate } = mapInfo(id), difficulty = (o.level ?? 'regular') as Difficulty, own = Math.max(1, num(o.bots, 0)), foes = num(o.foes ?? o.bots, 0), t0 = this.clock.wall();
     const weather = sky(o.weather ?? 'fair@14', climate, seed);
     this.dice = new Rng(this.seed = seed);
@@ -397,15 +396,15 @@ export class Debug {
     store.set({ callsign: 'Commander', solo: { map: id, era, difficulty, own, foes, weather: 'changing', daytime: 'afternoon', sleds: !!o.sleds } });
     this.clock.go();
     game.leave(false);
-    prime(game['renderer'], game['quality'], canSnow(climate));
+    prime(game.picture.renderer, game.picture.quality, canSnow(climate));
     const kept = was?.id === id && was.seed === seed && !o.anew ? was : null;
-    const map = kept ?? await game['loadMap'](id as MapId, seed, era), built = this.clock.wall();
+    const map = kept ?? await game.launch.loadMap(id as MapId, seed, era), built = this.clock.wall();
     const s = new SoloSession({ map, era, weather, callsign: 'Commander', own, foes, difficulty, seed, sleds: !!o.sleds });
     if (o.countries) this.sides(s, o.countries, veh);
     const update = s.update.bind(s), drain = s.drainEvents.bind(s);
     s.update = (dt) => { const t = this.clock.wall(); this.crews(); update(this.clock.held ? TICK : dt); this.simMs += this.clock.wall() - t; };
     s.drainEvents = () => { const l = drain(); for (const e of l) this.log.push({ at: s.world.time, e }); if (this.log.length > 2 * LOG) this.told = Math.max(0, this.told - this.log.splice(0, LOG).length); return l; };
-    await game['begin'](s);
+    await game.launch.begin(s);
     this.stop();
     this.dice = new Rng(seed);
     return { map: id, seed, props: map.props.length, mapS: kept ? 'kept' : n1((built - t0) / 1000), loadS: n1((this.clock.wall() - t0) / 1000), ...(veh && { me: this.veh(veh, o) }) };
@@ -416,7 +415,7 @@ export class Debug {
     w.blocs = blocsFor(w.era, own === pair[1] ? other : team);
     if (own === '1' && veh && !mayField(w, team, getDef(veh))) w.blocs = blocsFor(w.era, other);
   }
-  private sharp() { const { game } = this; if (this.scale) game['quality'] = { ...game['quality'], pixelRatio: this.scale }; if (game['stage']) game['resize'](); }
+  private sharp() { const { game } = this; if (this.scale) game.picture.quality = { ...game.picture.quality, pixelRatio: this.scale }; if (game.battle.stage) game.picture.resize(); }
   private veh(id: string, o: Opts): object {
     const s = this.solo, p = s.world.players.get(s.localPlayerId)!, def = getDef(id as VehicleId), { game } = this;
     if (p.vehicleId !== null) removeVehicle(this.core, p.vehicleId);
@@ -448,13 +447,13 @@ export class Debug {
     if (o.at) this.put(v, o.at, o);
     return { as: name, id: v.id, pos: xyz(v.pos) };
   }
-  private view(name: string) { if (!VIEWS.includes(name as ViewMode)) throw new Error(`views are ${VIEWS.join(' ')}`); this.film = null; this.game.view = name as ViewMode; }
+  private view(name: string) { if (!VIEWS.includes(name as ViewMode)) throw new Error(`views are ${VIEWS.join(' ')}`); this.film = null; this.game.station.view = name as ViewMode; }
   private camera(args: string[], o: Opts) {
     const [text = 'off'] = args, fov = num(o.fov, 55), { game, map } = this;
     if (text === 'off') { this.film = null; return; }
     const v = this.vehicle(text), pitch = num(o.pitch, 0), fixed = (t: string) => { if (this.vehicle(t)) return () => this.spot(t); const p = this.spot(t); return () => p; };
     const orbit = v || o.dist !== undefined, centre = orbit ? fixed(text) : null, look = o.look === undefined ? null : fixed(o.look), stand = orbit ? null : this.place(text, {});
-    if (game.view !== 'spectate' && game.view !== 'orbit') game.view = 'chase';
+    if (game.station.view !== 'spectate' && game.station.view !== 'orbit') game.station.view = 'chase';
     this.film = (cam) => {
       if (centre) {
         const at = centre(), d = num(o.dist, 14);
@@ -473,7 +472,7 @@ export class Debug {
     };
   }
   private weather(text: string): object {
-    const w = this.solo.world, st = need(this.game['stage'], 'no battle');
+    const w = this.solo.world, st = need(this.game.battle.stage, 'no battle');
     w.weatherPlan = { ...sky(text, this.map.climate, this.map.seed), start: w.weatherPlan.start };
     this.solo.sim.world.weather.age = -1;
     st.sky['age'] = -1e9;
@@ -583,7 +582,7 @@ export class Debug {
     const s = this.solo, { game } = this, p = s.world.players.get(s.localPlayerId)!;
     if (p.vehicleId !== null) removeVehicle(this.core, p.vehicleId);
     Object.assign(p, { sp: num(o.sp, 3000), respawnAt: 0 });
-    game['lastVehicleId'] = game['diedAt'] = game['remains'] = null;
+    game.life['lastVehicleId'] = game.life['diedAt'] = game.life.remains = null;
     this.film = this.helm = this.goal = null;
     store.set({ screen: 'deploy', escOpen: false });
     await this.settle();
@@ -609,7 +608,7 @@ export class Debug {
   state(): object {
     const s = this.solo, w = s.world, v = this.me, { game } = this;
     return {
-      time: Math.round(w.time * 1000) / 1000, phase: w.phase, view: game.view, weather: w.weather.kind, hour: n1(w.weather.hour), alive: [...w.vehicles.values()].filter((x) => x.alive).length, destroyed: w.destroyed.size, craters: w.craters.length,
+      time: Math.round(w.time * 1000) / 1000, phase: w.phase, view: game.station.view, weather: w.weather.kind, hour: n1(w.weather.hour), alive: [...w.vehicles.values()].filter((x) => x.alive).length, destroyed: w.destroyed.size, craters: w.craters.length,
       ...(v && { me: { id: v.id, def: v.defId, pos: xyz(v.pos), deg: Math.round(yawOf(v) / DEG), kmh: n1(v.vel.length() * 3.6), turretDeg: Math.round(v.turretYaw / DEG), fire: n1(v.fire), weapon: v.activeWeapon, ammo: v.weapons.map((x) => x.ammo.join('/')).join(' | '), reload: n1(v.weapons[v.activeWeapon]?.reload ?? 0) } }),
     };
   }
@@ -650,7 +649,7 @@ export class Debug {
     say: { opts: 'by veh on onveh with cause help foe sp tone', run: async ([kind = '', ...text], o) => { this.core.events.push(tale(this.solo.sim, this.solo.localPlayerId, kind, text.join(' '), o)); await this.run(TICK); } },
     heavy: { opts: 'n at', run: (args, o) => this.heavy(args, o) },
     end: { opts: '', run: ([how = 'win']) => this.finish(how) },
-    head: { opts: '', run: ([yaw = 'off', pitch]) => { this.head = yaw === 'off' ? null : { yaw: -num(yaw, 0) * DEG, pitch: num(pitch, 0) * DEG }; if (!this.head) this.game['pilot']['free'] = false; } },
+    head: { opts: '', run: ([yaw = 'off', pitch]) => { this.head = yaw === 'off' ? null : { yaw: -num(yaw, 0) * DEG, pitch: num(pitch, 0) * DEG }; if (!this.head) this.game.station.pilot['free'] = false; } },
     page: { opts: 'veh sp', run: ([name = 'menu'], o) => this.page(name, o) },
     click: { opts: '', run: (_, __, rest) => this.click(rest.replaceAll('"', '')) },
     scale: { opts: '', run: ([x = '1']) => { this.scale = num(x, 1); this.sharp(); } },

@@ -19,8 +19,8 @@ const pct = (v: number) => `${Math.round(v * 100)} %`;
 const rates = (list: readonly number[], none: string) => list.map((n) => ({ id: String(n), name: n ? String(n) : none }));
 
 function Readout({ game }: { game: Game }) {
-  const [p, setP] = useState(game.picture);
-  useEffect(() => { const t = setInterval(() => setP(game.picture), 500); return () => clearInterval(t); }, [game]);
+  const [p, setP] = useState(game.picture.size);
+  useEffect(() => { const t = setInterval(() => setP(game.picture.size), 500); return () => clearInterval(t); }, [game]);
   return <p className="note readout">Drawn at {p.drawn[0]} × {p.drawn[1]} in a window of {p.window[0]} × {p.window[1]}, {p.fps} frames a second.</p>;
 }
 export function GraphicsForm({ game }: { game: Game }) {

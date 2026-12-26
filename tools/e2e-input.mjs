@@ -34,7 +34,7 @@ async function play(half) {
   const cdp = await page.createCDPSession();
   const ev = async (js) => { const r = await cdp.send('Runtime.evaluate', { expression: `(()=>{${js}})()`, returnByValue: true, awaitPromise: true, userGesture: false }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
   const until = async (what, js, ms = 10000) => { const end = Date.now() + ms; for (;;) { const v = await ev(js); if (v) return v; if (Date.now() > end) throw new Error(`timed out: ${what}`); await sleep(30); } };
-  const state = () => ev(`const g=window.game,s=g.session,v=g.vehicle; return { screen: document.querySelector('.esc')?'menu':document.querySelector('main')?.className??'battle', mouse: g.input.grip.state, locked: !!document.pointerLockElement, t: s?.world.time??0, view: g.view, held: [...g.input.held], look: g.lookDir.toArray(), throttle: g.control.throttle, grab: document.querySelector('.grab')?.innerText??null, alive: !!v, chat: !!document.querySelector('.chat'), map: g.hudFrame?.keysHeld.map, zoom: g.hudFrame?.zoom };`);
+  const state = () => ev(`const g=window.game,s=g.session,v=g.vehicle; return { screen: document.querySelector('.esc')?'menu':document.querySelector('main')?.className??'battle', mouse: g.input.grip.state, locked: !!document.pointerLockElement, t: s?.world.time??0, view: g.station.view, held: [...g.input.held], look: g.station.lookDir.toArray(), throttle: g.commands.control.throttle, grab: document.querySelector('.grab')?.innerText??null, alive: !!v, chat: !!document.querySelector('.chat'), map: g.hudFrame?.keysHeld.map, zoom: g.hudFrame?.zoom };`);
   const angle = (a, b) => (Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) * 180) / Math.PI;
   const esc = () => page.keyboard.press('Escape');
   const inHand = () => until('the mouse', `return window.game.input.grip.state==='held' && !document.querySelector('.esc')`);
@@ -202,7 +202,7 @@ async function play(half) {
     check('leaving it by hand turns the setting off', await ev(`return JSON.parse(localStorage.getItem('hulldown.v1')).settings.fullScreen===false`));
   }, 1);
   test('binoculars and sight', async () => {
-    const seen = () => ev(`const g=window.game,V=g.camera.position.constructor,o=new V(); g.seat.focus(g.sitting,g.vehicle,g.hudFrame.def,o,4000); return o.toArray()`);
+    const seen = () => ev(`const g=window.game,V=g.camera.position.constructor,o=new V(); g.station.seat.focus(g.station.sitting,g.vehicle,g.hudFrame.def,o,4000); return o.toArray()`);
     const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), off = async (p) => ev(`const g=window.game,V=g.camera.position.constructor,p=new V(${p}).sub(g.camera.position).normalize(); return g.camera.getWorldDirection(new V()).angleTo(p)*180/Math.PI`);
     await page.keyboard.press('Shift'); await sleep(2500);
     check('sight is up', (await state()).view === 'sight');
@@ -218,7 +218,7 @@ async function play(half) {
     await sleep(150);
     const q = await seen(), turned = await off(p);
     await page.keyboard.press('Shift');
-    await until('the gun', `const g=window.game; return g.view==='sight' && g.lookDir.angleTo(g.camera.getWorldDirection(new g.camera.position.constructor()))<0.004`, 25000);
+    await until('the gun', `const g=window.game; return g.station.view==='sight' && g.station.lookDir.angleTo(g.camera.getWorldDirection(new g.camera.position.constructor()))<0.004`, 25000);
     await sleep(700);
     check('Shift in the binoculars turns the gun there', (await state()).view === 'sight' && (await off(q)) < 0.6, `turned ${turned.toFixed(1)} deg, ${(await off(q)).toFixed(2)} off, ${gap(q, await seen()).toFixed(0)} m apart`);
     await page.keyboard.up('b'); await sleep(100);

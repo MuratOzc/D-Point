@@ -1,7 +1,7 @@
-import type { GameSession } from '../battle/session.ts';
-import type { VehicleId } from '../core/types/ids.ts';
-import { myId, randomId } from '../net/person.ts';
-import { store } from './store.ts';
+import type { GameSession } from '../../battle/session.ts';
+import type { VehicleId } from '../../core/types/ids.ts';
+import { myId, randomId } from '../../net/person.ts';
+import { store } from '../store.ts';
 
 const LOOK_MS = 1000;
 interface Battle { id: string; session: GameSession; time: number; secs: number; used: Map<VehicleId, number>; told: boolean; over: boolean; }

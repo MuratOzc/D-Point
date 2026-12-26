@@ -1,5 +1,5 @@
-import { needs } from '../view/prepare/needs.ts';
-import { store } from './store.ts';
+import { needs } from '../../view/prepare/needs.ts';
+import { store } from '../store.ts';
 
 type Part = 'map' | 'files' | 'vehicles' | 'graphics';
 const SHARE: Record<Part, number> = { map: 0.24, files: 0.42, vehicles: 0.14, graphics: 0.18 };

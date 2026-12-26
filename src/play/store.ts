@@ -121,3 +121,4 @@ export const store = {
 };
 export const shown = (text: string): string => (state.settings.cleanWords ? hideSwears(text) : text);
 export const waitS = (what: Spam): number => Math.max(0, Math.ceil(((state.waits[what] ?? 0) - performance.now()) / 1000));
+export const startWait = (what: Spam, s: number): void => { store.set({ waits: { ...state.waits, [what]: performance.now() + s * 1000 } }); };

@@ -1,0 +1,146 @@
+import type { AudioEngine } from '../../sound/index.ts';
+import type { Era, MapId } from '../../core/types/ids.ts';
+import type { WeatherPlan } from '../../core/types/weather.ts';
+import { fielded, roster } from '../../content/index.ts';
+import { DECALS } from '../../content/looks.ts';
+import type { GameSession } from '../../battle/session.ts';
+import { SoloSession } from '../../battle/solo.ts';
+import { loadLook } from '../../view/env/maps/index.ts';
+import { PropsView } from '../../view/env/props/index.ts';
+import { FxSystem } from '../../view/fx/index.ts';
+import { lower } from '../../view/gpu/pace.ts';
+import { preset, qualityOf, type Graphics } from '../../view/gpu/quality.ts';
+import { loadMen } from '../../view/men/stock.ts';
+import { buildRoster } from '../../view/prepare/ahead.ts';
+import { fetchNeeds } from '../../view/prepare/needs.ts';
+import { early, prime, ready } from '../../view/prepare/programs.ts';
+import { prepareDrawings } from '../../view/scenes/hitcam.ts';
+import type { Muster } from '../../view/scenes/muster.ts';
+import { artTexture } from '../../view/vehicles/look/decal.ts';
+import { loadLeaves } from '../../view/vehicles/look/leaves.ts';
+import { loadSkin } from '../../view/vehicles/skin.ts';
+import { createMap, type GameMap } from '../../world/map.ts';
+import { mapInfo } from '../../world/maps/list.ts';
+import { canSnow, chosenWeather } from '../../world/weather.ts';
+import type { Display } from '../hud/display.ts';
+import type { HudOverlay } from '../hud/index.ts';
+import type { Input } from '../input/Input.ts';
+import type { Life } from '../life.ts';
+import type { Picture } from '../stage/picture.ts';
+import { Stage } from '../stage/stage.ts';
+import type { Station } from '../station.ts';
+import { store } from '../store.ts';
+import type { Battle } from './battle.ts';
+import { Progress } from './progress.ts';
+
+export interface LaunchParts { battle: Battle; picture: Picture; audio: AudioEngine; hud: HudOverlay; display: Display; station: Station; life: Life; muster: Muster; input: Input; }
+
+export class Launch {
+  private readonly progress = new Progress();
+  private readonly parts: LaunchParts;
+  private restaging = false;
+
+  constructor(parts: LaunchParts) { this.parts = parts; }
+
+  readonly loadMap = async (id: MapId, seed: number, era: Era) => {
+    void fetchNeeds(id, era);
+    this.progress.begin();
+    store.set({ screen: 'loading', battlefield: id });
+    const map = await createMap(id, seed, (label, f) => this.progress.map(label, f));
+    this.progress.set('map', 1);
+    return map;
+  };
+  async startSolo(id: MapId = store.get().solo.map, seed = Math.floor(Math.random() * 1e6), weather?: WeatherPlan): Promise<void> {
+    this.leave(false);
+    const { picture } = this.parts, { solo, callsign } = store.get();
+    prime(picture.renderer, picture.quality, canSnow(mapInfo(id).climate));
+    const map = await this.loadMap(id, seed, solo.sleds ? 'ww2' : solo.era);
+    await this.begin(new SoloSession({ map, era: solo.sleds ? 'ww2' : solo.era, weather: weather ?? chosenWeather(solo.weather, solo.daytime, map.climate, seed), callsign: callsign || 'Commander', own: solo.own, foes: solo.foes, difficulty: solo.difficulty, seed, sleds: solo.sleds, countries: solo.countries }));
+  }
+
+  async begin(session: GameSession): Promise<void> {
+    const { battle, picture, audio, hud, life, station } = this.parts, { renderer } = picture;
+    this.easeOff();
+    if (battle.session && battle.session !== session) battle.session.dispose();
+    battle.session = session;
+    audio.setMap(session.map, session.localPlayerId);
+    await new Promise((r) => setTimeout(r));
+    await Promise.all([loadLook(session.map.id), PropsView.load(session.map as GameMap, picture.quality)]);
+    this.buildStage(session);
+    early(renderer, battle.stage!.scene);
+    for (const d of DECALS) artTexture(d.id);
+    await Promise.all([FxSystem.load(renderer, picture.quality), loadLeaves(), loadSkin(), loadMen(picture.quality.levels.textures === 'low'), buildRoster(session.world.era, picture.quality, session.map.climate, (f) => this.progress.set('vehicles', f))]);
+    await this.warm();
+    this.progress.set('graphics', 1);
+    prepareDrawings(roster(session.world.era).map((d) => fielded(d.id, session.map.climate)));
+    if (battle.session !== session) return;
+    life.reset();
+    hud.feeds.reset();
+    station.view = 'orbit';
+    store.set({ lastDeath: null, filmed: false, escOpen: false, rehearsal: !battle.vehicle });
+    for (let i = 0; i < 6 && !battle.vehicle && !document.hidden; i++) await new Promise((r) => { requestAnimationFrame(r); setTimeout(r, 600); });
+    if (battle.session === session) { this.progress.end(); store.set({ screen: 'deploy', loading: null, rehearsal: false }); }
+    else store.set({ rehearsal: false });
+  }
+  private easeOff() {
+    const { picture } = this.parts, { settings } = store.get(), { graphics } = settings;
+    if (picture.pace.strain <= 6 || graphics.preset !== 'auto') return;
+    const less: Graphics = { ...preset(lower(picture.quality.tier), picture.large), preset: 'auto', brightness: graphics.brightness, cap: graphics.cap };
+    picture.quality = qualityOf(less);
+    picture.pace.reset();
+    store.set({ settings: { ...settings, graphics: less } });
+  }
+
+  async restage() {
+    const { battle, input } = this.parts, s = battle.session;
+    if (!s || this.restaging) return;
+    this.restaging = true;
+    this.progress.begin();
+    this.progress.set('map', 1);
+    store.set({ screen: 'loading', escOpen: false });
+    input.grip.drop();
+    await new Promise((r) => setTimeout(r, 50));
+    if (battle.session === s) await this.begin(s);
+    this.restaging = false;
+  }
+  async restyle(s: GameSession) {
+    const { battle, picture } = this.parts, { renderer, quality: q } = picture;
+    prime(renderer, q, canSnow(s.map.climate));
+    await Promise.all([ready(renderer), PropsView.load(s.map as GameMap, q), FxSystem.load(renderer, q)]);
+    if (battle.session !== s || picture.quality !== q) return;
+    this.buildStage(s);
+    await this.warm();
+  }
+  leave(toMenu = true) {
+    const { battle, input, audio, display } = this.parts;
+    input.grip.drop();
+    battle.session?.dispose();
+    battle.session = null;
+    store.set({ dusk: false });
+    audio.setMap(null);
+    this.dropStage();
+    display.clear();
+    this.progress.end();
+    if (toMenu) store.set({ screen: 'menu', escOpen: false, loading: null });
+  }
+
+  private buildStage(s: GameSession) {
+    const { battle, picture, audio, muster } = this.parts;
+    this.dropStage();
+    const st = battle.stage = new Stage(s, picture, audio);
+    muster.attach({ scene: st.scene, map: s.map, sun: st.sky.sunDir, destroyed: s.world.destroyed, adopt: (o) => st.adopt(o) });
+    picture.resize();
+  }
+  private async warm() {
+    const { battle, hud } = this.parts;
+    await battle.stage?.warm((f) => this.progress.set('graphics', f * 0.8), () => hud.unroll(battle.session!));
+  }
+  private dropStage() {
+    const { battle, life, muster } = this.parts;
+    if (!battle.stage) return;
+    life.film.stop();
+    muster.detach();
+    battle.stage.dispose();
+    battle.stage = null;
+  }
+}

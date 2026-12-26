@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { virtualPointer } from './dev/virtualPointer.ts';
 import { Game } from './play/Game.ts';
-import { reportSolo } from './play/soloReport.ts';
+import { reportSolo } from './play/session/soloReport.ts';
 import { App } from './menu/App.tsx';
 import './menu/styles/styles.css';
 

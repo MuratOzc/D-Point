@@ -45,7 +45,7 @@ async function open(name, { era, veh, point = 1, seed = 7, map = 'valley', setti
     wheel: async (y, n = 1) => { for (let i = 0; i < n; i++) { await page.mouse.wheel({ deltaY: y * 100 }); await sleep(25); } await k.frames(); },
     x: 640, y: 360,
     async slide(dx, dy = 0, steps = 8) { const { x, y } = k; if (x + dx > 1240 || x + dx < 40) dx = -dx; if (y + dy > 690 || y + dy < 30) dy = -dy; for (let i = 1; i <= steps; i++) { await page.mouse.move(k.x = x + (dx * i) / steps, k.y = y + (dy * i) / steps); await sleep(16); } await k.frames(); },
-    state: () => ev(`const V=g.camera.position.constructor,d=g.camera.getWorldDirection(new V()),f=new V(0,0,1).applyQuaternion(v.quat),gun=(()=>{const y=v.turretYaw,p=v.gunPitch;return new V(Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p)).applyQuaternion(v.quat).toArray()})(); return { view:g.view, cruise:g.hudFrame?.cruise, throttle:g.control.throttle, steer:g.control.steer, u:f.dot(v.vel), yaw:Math.atan2(f.x,f.z), wy:v.angVel.y, fov:g.camera.fov, near:g.near, cam:g.camera.position.toArray(), dir:d.toArray(), aim:g.control.aim.toArray(), gun, map:g.hudFrame?.keysHeld.map, zero:g.seat.zeroM, range:v.rangeM, dist:g.seat.dist, set:g.seat.camDist, pos:v.pos.toArray(), t:g.session.world.time, esc:!!document.querySelector('.esc'), mouse:g.input.grip.state, held:[...g.input.held], power:g.throttle, aimAt:g.hudFrame?.aim }`),
+    state: () => ev(`const V=g.camera.position.constructor,d=g.camera.getWorldDirection(new V()),f=new V(0,0,1).applyQuaternion(v.quat),gun=(()=>{const y=v.turretYaw,p=v.gunPitch;return new V(Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p)).applyQuaternion(v.quat).toArray()})(); return { view:g.station.view, cruise:g.hudFrame?.cruise, throttle:g.commands.control.throttle, steer:g.commands.control.steer, u:f.dot(v.vel), yaw:Math.atan2(f.x,f.z), wy:v.angVel.y, fov:g.camera.fov, near:g.station.near, cam:g.camera.position.toArray(), dir:d.toArray(), aim:g.commands.control.aim.toArray(), gun, map:g.hudFrame?.keysHeld.map, zero:g.station.seat.zeroM, range:v.rangeM, dist:g.station.seat.dist, set:g.station.seat.camDist, pos:v.pos.toArray(), t:g.session.world.time, esc:!!document.querySelector('.esc'), mouse:g.input.grip.state, held:[...g.input.held], power:g.commands.throttle, aimAt:g.hudFrame?.aim }`),
     inHand: () => until('the mouse', `return g.input.grip.state==='held' && !document.querySelector('.esc')`),
     async stop() { await ev(`const sim=g.session.sim, step=sim.step.bind(sim); sim.step=(dt)=>{ sim.step=step; v.vel.set(0,0,0); v.angVel.set(0,0,0); step(dt); }`); await k.frames(6); },
     async close() { await browser.close(); free(); console.log(`== ${name}\n${log.join('\n')}`); },
@@ -61,7 +61,7 @@ async function open(name, { era, veh, point = 1, seed = 7, map = 'valley', setti
     await k.inHand();
     await page.mouse.move(k.x, k.y);
     await sleep(700);
-    await ev(`g.lookDir.set(0,0,1).applyQuaternion(v.quat)`);
+    await ev(`g.station.lookDir.set(0,0,1).applyQuaternion(v.quat)`);
   }
   return k;
 }
@@ -131,14 +131,14 @@ const reverse = (rule, noseLeft) => [`steering in reverse, ${rule}`, async (k) =
 const zoom = ['right mouse zooms outside', async (k) => {
   const a = await k.state();
   await k.slide(60); const a2 = await k.state();
-  await k.page.mouse.down({ button: 'right' }); await k.frames(2); const mid = await k.state(); await k.until('the zoom', `return g.near>2.79`, 4000);
+  await k.page.mouse.down({ button: 'right' }); await k.frames(2); const mid = await k.state(); await k.until('the zoom', `return g.station.near>2.79`, 4000);
   const b = await k.state(); await k.shot('zoom-outside');
   await k.slide(60); const b2 = await k.state();
   const mag = Math.tan(a.fov / 2 / DEG) / Math.tan(b.fov / 2 / DEG);
   k.check('2.5 to 3 times', b.view === 'chase' && mag > 2.5 && mag < 3, `${n2(mag)}x, ${n1(a.fov)} to ${n1(b.fov)} deg`);
   k.check('smoothly', mid.fov < a.fov - 0.5 && mid.fov > b.fov + 1, `${n1(mid.fov)} deg on the way`);
   k.check('the mouse slows down with it', Math.abs(angle(a.dir, a2.dir) / angle(b.dir, b2.dir) - mag) < 0.5, `${n2(angle(a.dir, a2.dir))} and ${n2(angle(b.dir, b2.dir))} deg for the same way`);
-  await k.page.mouse.up({ button: 'right' }); await k.until('zoom out', `return g.near<1.002`, 6000); await sleep(300);
+  await k.page.mouse.up({ button: 'right' }); await k.until('zoom out', `return g.station.near<1.002`, 6000); await sleep(300);
   k.check('and back', Math.abs((await k.state()).fov - a.fov) < 0.5);
 }];
 const lookAround = ['Alt looks around, the gun stays', async (k) => {
@@ -177,7 +177,7 @@ const wheel = ['wheel: from the roof to not so far', async (k) => {
 const walls = ['camera at a house wall', async (k) => {
   const at = await k.ev(`const m=g.session.map, V=v.pos.constructor, away=(p)=>(p.x-v.pos.x)**2+(p.z-v.pos.z)**2, big=(p)=>p.half[1]>2&&Math.max(p.half[0],p.half[2])>2.5&&!g.session.world.destroyed.has(p.id);
     for (const p of m.props.filter(big).sort((a,b)=>away(a)-away(b)).slice(0,60)) for (let a=0;a<360;a+=15) { const d=new V(Math.sin(a/57.3),0,Math.cos(a/57.3)), from=new V(p.x,p.y,p.z).addScaledVector(d,30); from.y=m.height(from.x,from.z)+2.2; const h=m.raycastProps(from,d.clone().negate(),30,g.session.world.destroyed,true); if(!h||h.dist<14) continue; const back=g.hudFrame.def.dims[2]/2+0.9, x=from.x-d.x*(h.dist-back), z=from.z-d.z*(h.dist-back); if (m.slopeAt?.(x,z)>0.2) continue;
-const sim=g.session.sim, step=sim.step.bind(sim); sim.step=(dt)=>{ sim.step=step; v.pos.set(x,m.height(x,z)+0.1,z); v.vel.set(0,0,0); v.angVel.set(0,0,0); v.quat.setFromAxisAngle(new V(0,1,0),a/57.3); step(dt); }; g.lookDir.set(d.x,0,d.z); return { kind:p.kind, x, z, m:+h.dist.toFixed(1) }; } return null`);
+const sim=g.session.sim, step=sim.step.bind(sim); sim.step=(dt)=>{ sim.step=step; v.pos.set(x,m.height(x,z)+0.1,z); v.vel.set(0,0,0); v.angVel.set(0,0,0); v.quat.setFromAxisAngle(new V(0,1,0),a/57.3); step(dt); }; g.station.lookDir.set(d.x,0,d.z); return { kind:p.kind, x, z, m:+h.dist.toFixed(1) }; } return null`);
   if (!at) { k.check('found a house', false); return; }
   await sleep(1200);
   const now = (await k.state()).pos;
@@ -187,7 +187,7 @@ const sim=g.session.sim, step=sim.step.bind(sim); sim.step=(dt)=>{ sim.step=step
     await k.wheel(y, 25); await sleep(900); await k.shot(`wall-${name}-${o(k)}`);
     for (let i = 0; i < 10; i++) {
       await k.slide(300, 0, 6);
-      const deep = () => k.ev(`const V=v.pos.constructor,c=g.camera.position,r=g.seat.hub(v,g.hudFrame.def,new V()),d=c.clone().sub(r),l=d.length(),h=g.session.map.raycastProps(r,d.divideScalar(l),l,g.session.world.destroyed,true); return h&&h.prop.half[1]>0.9?l-h.dist:0`), quick = await deep();
+      const deep = () => k.ev(`const V=v.pos.constructor,c=g.camera.position,r=g.station.seat.hub(v,g.hudFrame.def,new V()),d=c.clone().sub(r),l=d.length(),h=g.session.map.raycastProps(r,d.divideScalar(l),l,g.session.world.destroyed,true); return h&&h.prop.half[1]>0.9?l-h.dist:0`), quick = await deep();
       await k.frames(10);
       const r = await deep(), s = await k.state();
       held = Math.min(held, s.dist); worst = Math.max(worst, r); fast = Math.max(fast, quick);
@@ -212,14 +212,14 @@ const laser = ['laser sets the sight, wheel turned round', async (k) => {
 }];
 const hitWhatWasMeasured = ['laser, then the next shot lands there', async (k) => {
   await k.tap('Shift'); await sleep(300);
-  const goal = await k.ev(`const V=v.pos.constructor, m=g.session.map; let best=null; for (let a=0;a<360;a+=2) for (let p=-3;p<3;p+=0.1) { const y=a/57.3,q=p/57.3,d=new V(Math.sin(y)*Math.cos(q),Math.sin(q),Math.cos(y)*Math.cos(q)),from=v.pos.clone(); from.y+=2.3; const t=g.rayHit(from,d,2200,v.id).dist; if (t>1100&&t<1700) { const n=m.normal? m.normal(from.x+d.x*t,from.z+d.z*t,new V()):null; const steep=n?-n.dot(d):0; if(!best||steep>best.steep) best={steep,t,d:d.toArray()}; } } if(!best) return null; g.lookDir.fromArray(best.d); g.seat.settle(v,g.hudFrame.def); return best`);
+  const goal = await k.ev(`const {rayHit}=await import('/src/play/sights/rays.ts'),V=v.pos.constructor, m=g.session.map; let best=null; for (let a=0;a<360;a+=2) for (let p=-3;p<3;p+=0.1) { const y=a/57.3,q=p/57.3,d=new V(Math.sin(y)*Math.cos(q),Math.sin(q),Math.cos(y)*Math.cos(q)),from=v.pos.clone(); from.y+=2.3; const t=rayHit(g.session,from,d,2200,v.id).dist; if (t>1100&&t<1700) { const n=m.normal? m.normal(from.x+d.x*t,from.z+d.z*t,new V()):null; const steep=n?-n.dot(d):0; if(!best||steep>best.steep) best={steep,t,d:d.toArray()}; } } if(!best) return null; g.station.lookDir.fromArray(best.d); g.station.seat.settle(v,g.hudFrame.def); return best`);
   if (!goal) { k.check('found ground 1100 to 1700 m away', false); return; }
-  await k.until('the gun', `return g.lookDir.angleTo(g.camera.getWorldDirection(new v.pos.constructor()))<0.0008`, 15000); await sleep(1500);
-  await k.ev(`window.hits=[]; const e0=g.event.bind(g); g.event=(e)=>{ if(e.t==='impact'&&e.shell.caliberMm>90) window.hits.push(e.pos); e0(e); }`);
+  await k.until('the gun', `return g.station.lookDir.angleTo(g.camera.getWorldDirection(new v.pos.constructor()))<0.0008`, 15000); await sleep(1500);
+  await k.ev(`window.hits=[]; const e0=g.news.tell.bind(g.news); g.news.tell=(e)=>{ if(e.t==='impact'&&e.shell.caliberMm>90) window.hits.push(e.pos); e0(e); }`);
   await k.tap('r'); await sleep(1300); const s = await k.state();
   k.check('measured and set', Math.abs(s.range - goal.t) < 60 && s.zero === s.range, `ground at ${n1(goal.t)} m, measured and set ${s.range} m`);
   await sleep(1500);
-  const line = await k.ev(`const V=v.pos.constructor,o=g.camera.position.clone(),d=g.camera.getWorldDirection(new V()),t=g.rayHit(o,d,4000,v.id).dist; return o.addScaledVector(d,t).toArray()`);
+  const line = await k.ev(`const {rayHit}=await import('/src/play/sights/rays.ts'),V=v.pos.constructor,o=g.camera.position.clone(),d=g.camera.getWorldDirection(new V()),t=rayHit(g.session,o,d,4000,v.id).dist; return o.addScaledVector(d,t).toArray()`);
   await k.page.mouse.down(); await sleep(60); await k.page.mouse.up(); await k.shot('laser-shot');
   const hit = await k.until('the hit', `return window.hits[0]`, 9000), side = Math.hypot(hit[0] - s.cam[0], hit[2] - s.cam[2]) - Math.hypot(line[0] - s.cam[0], line[2] - s.cam[2]), up = (hit[1] - line[1]);
   const off = (Math.hypot(hit[0] - line[0], hit[1] - line[1], hit[2] - line[2])), mil = angle(...[hit, line].map((p) => { const d = p.map((x, i) => x - s.cam[i]), l = Math.hypot(...d); return d.map((x) => x / l); })) / DEG * 1000;
@@ -264,17 +264,17 @@ const air = [
       const a = await k.state(); await k.page.mouse.down({ button: 'right' }); await sleep(600); const b = await k.state(); await k.shot(`air-zoom-${view}`);
       const mag = Math.tan(a.fov / 2 / DEG) / Math.tan(b.fov / 2 / DEG);
       k.check(`${view}: right mouse zooms`, b.view === view && mag > 2.4 && mag < 3.1, `${n2(mag)}x`);
-      const ring = await k.ev(`return g.aimDir.toArray()`); await k.slide(40); const moved = await k.ev(`return g.aimDir.toArray()`);
+      const ring = await k.ev(`return g.station.aimDir.toArray()`); await k.slide(40); const moved = await k.ev(`return g.station.aimDir.toArray()`);
       k.check(`${view}: the mouse still flies while zoomed`, angle(ring, moved) > 0.5, `${n1(angle(ring, moved))} deg`);
       await k.page.mouse.up({ button: 'right' }); await sleep(600);
-      const c = await k.ev(`return g.aimDir.toArray()`); await k.down('Alt'); await sleep(60); await k.slide(400, 0, 16); const d = await k.state(), e = await k.ev(`return g.aimDir.toArray()`); await k.shot(`air-look-${view}`);
+      const c = await k.ev(`return g.station.aimDir.toArray()`); await k.down('Alt'); await sleep(60); await k.slide(400, 0, 16); const d = await k.state(), e = await k.ev(`return g.station.aimDir.toArray()`); await k.shot(`air-look-${view}`);
       k.check(`${view}: Alt looks around, the course stays`, angle(c, e) < 0.05 && angle(a.dir, d.dir) > 20, `course ${n2(angle(c, e))}, view ${n1(angle(a.dir, d.dir))} deg`);
       await k.up('Alt'); await sleep(1200);
     }
     await k.tap('c'); await sleep(300);
   }],
   ['Q and E are the rudder, F the flaps', async (k) => {
-    await k.down('q'); await sleep(60); k.check('Q', (await k.ev(`return g.control.yaw`)) === -1); await k.up('q'); await k.down('e'); await sleep(60); k.check('E', (await k.ev(`return g.control.yaw`)) === 1); await k.up('e');
+    await k.down('q'); await sleep(60); k.check('Q', (await k.ev(`return g.commands.control.yaw`)) === -1); await k.up('q'); await k.down('e'); await sleep(60); k.check('E', (await k.ev(`return g.commands.control.yaw`)) === 1); await k.up('e');
     k.check('no cruise in the air', (await k.state()).cruise === 0);
     const a = await k.ev(`return v.flapsSet ?? 0`); await k.tap('f'); await sleep(200); const b = await k.ev(`return v.flapsSet ?? 0`); k.check('F moves the flaps on', b !== a, `${a} to ${b}`);
   }],

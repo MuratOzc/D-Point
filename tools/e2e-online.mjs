@@ -190,7 +190,7 @@ try {
     check('ping is plausible', pings.every((x) => x >= PING * 0.7 && x < PING + 80), pings.join(', '));
     await shooter.shot('10-scoreboard');
     await shooter.page.keyboard.press('Tab');
-    await shooter.eval(() => window.game.press('Mouse1', false));
+    await shooter.eval(() => window.game.presses.press('Mouse1', false));
   });
 
   await step('aircraft', async () => {

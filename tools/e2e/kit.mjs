@@ -108,7 +108,7 @@ function probe() {
     const s = g.session, gap = now - lastFrame;
     lastFrame = now;
     if (!s) return;
-    if (gap > 80 && visible && Q.me()?.alive) Q.slow.push({ at: Math.round(now), ms: Math.round(gap), on: `${document.querySelector('main')?.className || 'battle'} ${g.view}, ${Math.round((now - since) / 1000)} s in`, after: Q.events.filter((e) => now - e.at < gap + 400 && e.t !== 'reloaded').map((e) => (e.t === 'hit' ? `hit ${e.outcome}` : e.t)).join(' ') });
+    if (gap > 80 && visible && Q.me()?.alive) Q.slow.push({ at: Math.round(now), ms: Math.round(gap), on: `${document.querySelector('main')?.className || 'battle'} ${g.station.view}, ${Math.round((now - since) / 1000)} s in`, after: Q.events.filter((e) => now - e.at < gap + 400 && e.t !== 'reloaded').map((e) => (e.t === 'hit' ? `hit ${e.outcome}` : e.t)).join(' ') });
     visible = !document.hidden;
     if (wrapped !== s) {
       wrapped = s;
@@ -119,8 +119,8 @@ function probe() {
     const v = me(), screen = document.querySelector('html:not([data-rehearsal]) main.deploy') ? 'deploy' : document.querySelector('main.results') ? 'results' : document.querySelector('.esc') ? 'esc' : 'battle';
     Q.stuck = v?.alive && screen === 'deploy' ? Q.stuck + 1 : 0;
     Q.stuckMax = Math.max(Q.stuckMax ?? 0, Q.stuck);
-    if (Q.rec && g.last !== drawn) {
-      drawn = g.last;
+    if (Q.rec && g.picture.last !== drawn) {
+      drawn = g.picture.last;
       const f = { now: drawn, t: s.world.time, r: s.clock?.render, me: v && v.alive ? { id: v.id, p: v.pos.toArray(), v: v.vel.toArray(), q: v.quat.toArray() } : null, cam: g.camera.position.toArray(), o: [] };
       for (const x of s.world.vehicles.values()) if (x !== v && x.alive) f.o.push({ id: x.id, p: x.pos.toArray(), v: x.vel.toArray(), q: x.quat.toArray() });
       Q.frames.push(f);
@@ -128,7 +128,7 @@ function probe() {
     }
     const t = Q.target == null ? null : s.world.vehicles.get(Q.target);
     if (t && v?.alive) {
-      const c = g.camera.position, L = g.lookDir, sight = g.view === 'sight';
+      const c = g.camera.position, L = g.station.lookDir, sight = g.station.view === 'sight';
       const d = t.pos.clone(); d.y += Q.lift; d.sub(c);
       const want = Math.atan2(d.x, d.z), tilt = Math.atan2(d.y, Math.hypot(d.x, d.z));
       const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), dy = wrap(want - Math.atan2(L.x, L.z)), dp = tilt - Math.asin(L.y);
@@ -216,7 +216,7 @@ class Player {
         me: s.localPlayerId, team: w.players.get(s.localPlayerId)?.team, players: [...w.players.values()].map((p) => ({ ...p })), phase: w.phase, seed: w.mapSeed, tickets: { ...w.tickets }, time: w.time, clock: w.clock,
         vehicle: v && { id: v.id, def: v.defId, alive: v.alive, pos: v.pos.toArray(), speed: v.vel.length(), weapons: v.weapons.map((x) => ({ ammo: x.ammo.reduce((a, b) => a + b, 0), reload: x.reload, total: x.reloadTotal })) },
         others: [...w.vehicles.values()].filter((x) => x !== v).map((x) => ({ id: x.id, def: x.defId, alive: x.alive, name: x.name, team: x.team, pos: x.pos.toArray() })),
-        corrections: s.corrections, rtt: s.rtt, delay: s.clock?.delay, view: window.game.view, reconnecting: s.reconnecting, match: s.match, stuck: window.qa.stuckMax ?? 0,
+        corrections: s.corrections, rtt: s.rtt, delay: s.clock?.delay, view: window.game.station.view, reconnecting: s.reconnecting, match: s.match, stuck: window.qa.stuckMax ?? 0,
       };
     });
   }

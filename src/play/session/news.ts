@@ -1,0 +1,46 @@
+import type { AudioEngine } from '../../sound/index.ts';
+import type { SimEvent } from '../../core/types/events.ts';
+import type { HitCam } from '../../view/scenes/hitcam.ts';
+import type { HitClock } from '../../view/xray/turn.ts';
+import type { Cameraman } from '../camera/cameraman.ts';
+import type { HudOverlay } from '../hud/index.ts';
+import type { Life } from '../life.ts';
+import type { Station } from '../station.ts';
+import { startWait, store } from '../store.ts';
+import type { Battle } from './battle.ts';
+import type { Launch } from './launch.ts';
+
+export interface NewsParts { battle: Battle; station: Station; life: Life; cameraman: Cameraman; launch: Launch; audio: AudioEngine; hud: HudOverlay; hits: HitCam; blindHits: HitClock; }
+
+export class News {
+  private readonly parts: NewsParts;
+
+  constructor(parts: NewsParts) { this.parts = parts; }
+
+  tell(e: SimEvent) {
+    const { battle, station, life, cameraman, launch, audio, hud } = this.parts, s = battle.session!, st = battle.stage!, mine = battle.me?.vehicleId ?? null;
+    if (e.t === 'shot') {
+      st.rigs.get(e.vehicleId)?.recoil(e.weapon);
+      if (e.vehicleId === mine) cameraman.feel.shot(e.shell, e.dir);
+    }
+    if (e.t === 'nuke') life.nukeNews(e);
+    if (e.t === 'lightning') st.sky.strike(e.pos, e.power);
+    station.bombcam.onEvent(e);
+    if (e.t === 'crater') st.terrain.applyCrater(e.crater);
+    if (e.t === 'ruins') { if (e.redraw) void launch.restyle(s); else for (const c of e.craters) st.terrain.applyCrater(c); }
+    if (e.t === 'hit') { if (life.isMine(e.report.victimId)) life.struck(e.report); else if (e.report.shooterId === mine && e.report.outcome !== 'splash') this.showHit(e); }
+    if (e.t === 'film') life.filmArrived(e);
+    st.fx.onEvent(e, s.world, st.rigs);
+    st.props.onEvent(e);
+    audio.onEvent(e, s.world, mine);
+    hud.onEvent(e, s);
+    if (e.t === 'wait') startWait(e.what, e.s);
+  }
+  private showHit({ report }: Extract<SimEvent, { t: 'hit' }>) {
+    const { life, hits, blindHits } = this.parts;
+    if (!life.inBattle) return;
+    const [on, off] = store.get().settings.hitcam ? [hits, blindHits] : [blindHits, hits];
+    off.stop();
+    on.play(report);
+  }
+}

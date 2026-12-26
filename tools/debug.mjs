@@ -24,7 +24,7 @@
 // Measure
 //   cost [n=48]             ms of the graphics card and of the processor for the present picture, dials and screens alive, battle held
 //   cost s=10               the same over 10 s of battle, with p99, worst and shaders built: "heavy" "cost s=10"
-//   cost without=<js>       also without an object or pass of the picture, in turn: without=g.stage.rigs.get(v.id).cockpit   (a group with lamps in it builds shaders anew and changes the light: hide its parts)
+//   cost without=<js>       also without an object or pass of the picture, in turn: without=g.battle.stage.rigs.get(v.id).cockpit   (a group with lamps in it builds shaders anew and changes the light: hide its parts)
 //   live <s>                real time, frame gaps and the worst of them. A new browser has built nothing yet: first uses show here
 //   --against <dir>         a second page with the files in <dir>/src and <dir>/public laid over the present game (an older build). Every order goes to both, `cost` measures them in turn, `shot x.png` adds x-old.png, x-diff.png and
 //                           the share of changed pixels. An empty <dir> shows how much is only noise
