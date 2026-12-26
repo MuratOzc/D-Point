@@ -4,6 +4,7 @@ import { Vector3 } from 'three';
 import { recipe } from '../../src/world/maps/sample.ts';
 import { buildMap } from '../../src/world/make.ts';
 import type { GameMap } from '../../src/world/map.ts';
+import { effort } from '../helpers/pace.ts';
 
 const NONE = new Set<number>();
 let made: Promise<GameMap> | null = null;
@@ -15,9 +16,9 @@ const length = (from: { x: number; z: number }, path: { x: number; z: number }[]
 };
 
 test('a small map with twice the detail is built from its recipe alone', async () => {
-  const t = performance.now(), m = await get(), ms = performance.now() - t;
-  console.log(`buildMap ${ms.toFixed(0)} ms, ${m.props.length} props, ${m.buildings?.length} buildings, ${m.decks.length} decks`);
-  assert.ok(process.env.CI || ms < 6000, `${ms} ms`);
+  const { made: m, units } = await effort(get);
+  console.log(`buildMap ${units.toFixed(1)} units of work, ${m.props.length} props, ${m.buildings?.length} buildings, ${m.decks.length} decks`);
+  assert.ok(units < 8, `${units.toFixed(1)} units of work`);
   assert.equal(m.core.cell, 1);
   assert.equal(m.groundHalf, recipe.size.ground);
   assert.ok(m.buildings!.length > 40);

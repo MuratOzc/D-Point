@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { Vector3 } from 'three';
 import type { VehicleState } from '../../src/core/types/state.ts';
-import type { OnlineSession } from '../../src/net/session.ts';
 import { getDef } from '../../src/content/index.ts';
 import { blameOf } from '../../src/battle/match/core.ts';
 import { stanceOf } from '../../src/battle/match/film.ts';
@@ -10,7 +9,7 @@ import { TICK } from '../../src/battle/match/index.ts';
 import { launch } from '../../src/battle/match/shells.ts';
 import { startServer, type RunningServer } from '../../server/index.ts';
 import { core } from '../helpers/match-range.ts';
-import { Bot, calm, sharedMap, sleep, undisturbed, until } from '../helpers/netkit.ts';
+import { Bot, calm, sharedMap, sleep, until } from '../helpers/netkit.ts';
 import { roomOf, simOf } from '../helpers/rooms.ts';
 
 const sum = (n: number[]) => n.reduce((x, y) => x + y, 0);
@@ -54,26 +53,6 @@ describe('online battle', () => {
     b.input.steer = 0.3;
     await sleep(4000);
     assert.ok(b.me!.pos.distanceTo(start) > 5, 'the local vehicle drives');
-    for (let i = 0; i < 40; i++) {
-      await sleep(25);
-      await calm();
-      const err = a.sees(b)!.pos.distanceTo(b.me!.pos), v = b.me!.vel.length();
-      assert.ok(err < v * 0.4 + 0.3, `position off by ${err.toFixed(2)} m at ${v.toFixed(1)} m/s`);
-    }
-    const jerks: number[] = [], STEPS = 180, update = a.session!.update.bind(a.session);
-    let last: { t: number; pos: Vector3; vel: Vector3 } | null = null, from = 0;
-    a.session!.update = (dt) => {
-      update(dt);
-      const v = a.sees(b)!, now = { t: a.session!.clock.render, pos: v.pos.clone(), vel: v.vel.clone() }, h = last ? now.t - last.t : 0;
-      if (last && h > 1e-3) jerks.push(now.pos.distanceTo(last.pos.addScaledVector(last.vel.add(now.vel), h / 2)));
-      last = now;
-    };
-    await undisturbed(STEPS * TICK * 1000, () => { jerks.length = 0; from = a.session!.clock.render; });
-    await until('the steps of the battle', () => a.session!.clock.render - from >= STEPS * TICK);
-    delete (a.session as Partial<OnlineSession>).update;
-    jerks.sort((x, y) => x - y);
-    const p95 = jerks[Math.floor(jerks.length * 0.95)]!;
-    assert.ok(p95 < 0.04, `the other tank moves unevenly: ${(p95 * 100).toFixed(1)} cm per frame`);
     const srvB = simOf(srv, LOBBY).world.vehicles.get(b.me!.id)!;
     assert.ok(srvB.pos.distanceTo(b.me!.pos) < 3);
     assert.equal(b.session!.corrections, 0);

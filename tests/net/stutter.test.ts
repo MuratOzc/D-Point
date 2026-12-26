@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { Duo, strip } from '../helpers/duo.ts';
 
 for (const ms of [150, 300]) test(`a pilot whose picture freezes for ${ms} ms flies on without a jump on the other screen`, async () => {
@@ -75,5 +75,34 @@ test('at 6 to 25 uneven pictures a second the own tank still moves by its speed,
     assert.ok(n > 40 && b.me.vel.length() > 5);
     assert.ok(own < 0.15, `${(own * 100).toFixed(0)} cm uneven on the own screen`);
     assert.ok(other < 0.1, `${(other * 100).toFixed(0)} cm on the other`);
+  } finally { d.close(); }
+});
+test('with 80 ms and an uneven line the other tank is where it belongs and moves evenly', async () => {
+  const d = await Duo.open(80);
+  d.jitterMs = 20;
+  try {
+    const [a, b] = d.seats as [Duo['seats'][0], Duo['seats'][0]], at = strip(d.map), jerks: number[] = [], start = new Vector3();
+    d.spawn(b, 't34_85', at.x, at.z, at.yaw);
+    start.copy(b.me.pos);
+    const put = b.session.corrections;
+    b.input.throttle = 1;
+    b.input.steer = 0.3;
+    d.run(4000);
+    assert.ok(b.me.pos.distanceTo(start) > 5, 'the local vehicle drives');
+    let last: { t: number; p: Vector3; v: Vector3 } | null = null, frame = -1, off = 0;
+    d.run(4000, () => {
+      if (a.frameAt === frame) return;
+      frame = a.frameAt;
+      const v = a.sees(b)!, t = a.session.clock.render, h = last ? t - last.t : 0;
+      off = Math.max(off, v.pos.distanceTo(b.me.pos) - b.me.vel.length() * 0.4);
+      if (last && h > 1e-3) jerks.push(v.pos.distanceTo(last.p.addScaledVector(last.v.add(v.vel), h / 2)));
+      last = { t, p: v.pos.clone(), v: v.vel.clone() };
+    });
+    jerks.sort((x, y) => x - y);
+    const p95 = jerks[Math.floor(jerks.length * 0.95)];
+    assert.ok(jerks.length > 200 && b.me.vel.length() > 1, `${jerks.length} pictures at ${b.me.vel.length().toFixed(1)} m/s`);
+    assert.ok(off < 0.3, `${off.toFixed(2)} m farther off than the line explains`);
+    assert.ok(p95 < 0.04, `the other tank moves unevenly: ${(p95 * 100).toFixed(1)} cm per frame`);
+    assert.equal(b.session.corrections, put);
   } finally { d.close(); }
 });

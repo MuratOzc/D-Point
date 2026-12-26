@@ -28,15 +28,6 @@ const maps = new Map<MapId, Promise<GameMap>>();
 let beat = performance.now(), stalledAt = 0;
 setInterval(() => { const n = performance.now(); if (n - beat > 70) stalledAt = n; beat = n; }, 10).unref();
 export const calm = (s = 1.5): Promise<unknown> => (performance.now() - stalledAt > s * 1000 ? Promise.resolve() : until('the machine to run smoothly', () => performance.now() - stalledAt > s * 1000, 40_000));
-export async function undisturbed(ms: number, take: () => void): Promise<void> {
-  for (;;) {
-    await calm();
-    const from = performance.now();
-    take();
-    await sleep(ms);
-    if (stalledAt < from) return;
-  }
-}
 export async function sharedMap(id: MapId): Promise<GameMap> {
   if (!maps.has(id)) maps.set(id, openMap(id));
   const real = await maps.get(id)!, seen = new Set<string>();

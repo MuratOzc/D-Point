@@ -9,17 +9,16 @@ import { createMap } from '../../src/world/make.ts';
 import { recipe } from '../../src/world/maps/desert.ts';
 import { createMap as stored } from '../helpers/maps.ts';
 import { bareGround, exactRays, fairWays, goodStarts, hiddenStarts, long, mapOf, roadAt } from '../helpers/survey.ts';
+import { leastEffort } from '../helpers/pace.ts';
 import { Layout } from '../../src/world/maps/desert/layout.ts';
 import { Plan, roadKind } from '../../src/world/design/plan.ts';
 
 const get = mapOf('desert');
 const gap = (p: MapProp, x: number, z: number) => { const dx = x - p.x, dz = z - p.z, k = Math.cos(p.yaw), q = Math.sin(p.yaw); return Math.hypot(Math.max(0, Math.abs(dx * k - dz * q) - p.half[0]), Math.max(0, Math.abs(dx * q + dz * k) - p.half[2])); };
 
-test('it is built in time', { skip: !!process.env.CI }, async () => {
-  let best = Infinity;
-  for (let k = 0; k < 3 && best > 5000; k++) { const t = performance.now(); await createMap('desert'); best = Math.min(best, performance.now() - t); }
-  console.log(`createMap ${best.toFixed(0)} ms`);
-  assert.ok(best < 6000, `${best} ms`);
+test('it is built in time', async () => {
+  const units = await leastEffort(() => createMap('desert'), 10);
+  assert.ok(units < 12, `${units.toFixed(1)} units of work`);
 });
 
 test('sites run west to east, with everything the desert promises', async () => {
