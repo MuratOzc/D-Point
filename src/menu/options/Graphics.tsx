@@ -8,7 +8,7 @@ import { Choice, Slider, Toggle, uiSound, useStore } from '../parts.tsx';
 const NAMES: Record<Level, string> = { off: 'Off', low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' };
 const PRESETS: { id: Graphics['preset']; name: string; note: string }[] = [
   { id: 'auto', name: 'Automatic', note: 'The game picks what suits this device.' },
-  { id: 'phone', name: 'Phone', note: 'Low with smaller textures, for the memory of phones and tablets.' },
+  { id: 'phone', name: 'Phone', note: 'Low with smaller textures and smooth edges, for phones and tablets.' },
   { id: 'low', name: 'Low', note: 'For integrated graphics. No grass, and flat clouds.' },
   { id: 'medium', name: 'Medium', note: 'Shorter grass and lighter shadows.' },
   { id: 'high', name: 'High', note: 'The intended look on a mid-range card.' },

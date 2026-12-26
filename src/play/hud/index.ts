@@ -1,4 +1,5 @@
 import type { GameSession } from '../../battle/session.ts';
+import { inkRatio } from '../../core/handheld.ts';
 import type { SimEvent } from '../../core/types/events.ts';
 import { AirHud } from './air.ts';
 import { Approach } from './approach.ts';
@@ -71,13 +72,13 @@ export class HudOverlay {
   /** Draws out of sight what first shows in the middle of a fight. The browser builds a program for each at its first use, and the picture stands still for that. */
   rehearse() {
     for (const part of [this.stamp, this.status, this.losses]) this.aside(256, 256, 1, (p) => { part.rehearse(p); });
-    this.aside(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), rehearseFilm);
-    this.aside(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), rehearseKills);
-    this.aside(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), rehearseAssists);
-    this.aside(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), (p) => { this.verdict.rehearse(p); });
+    this.aside(innerWidth, innerHeight, inkRatio(), rehearseFilm);
+    this.aside(innerWidth, innerHeight, inkRatio(), rehearseKills);
+    this.aside(innerWidth, innerHeight, inkRatio(), rehearseAssists);
+    this.aside(innerWidth, innerHeight, inkRatio(), (p) => { this.verdict.rehearse(p); });
   }
   unroll(s: GameSession) {
-    this.aside(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), (p) => { this.sheet.unroll(p, s); });
+    this.aside(innerWidth, innerHeight, inkRatio(), (p) => { this.sheet.unroll(p, s); });
   }
   private aside(w: number, h: number, dpr: number, draw: (p: Pen) => void) {
     const cv = new OffscreenCanvas(256, 256), p = new Pen(cv.getContext('2d') as unknown as CanvasRenderingContext2D);
@@ -89,7 +90,7 @@ export class HudOverlay {
   }
   onEvent(e: SimEvent, session: GameSession) { this.feeds.onEvent(e, session); this.threats.onEvent(e, session, this.feeds.clock); }
   draw(f: HudFrame) {
-    const dpr = this.lowDpr ? 1 : Math.min(devicePixelRatio, 2), p = this.pen, cw = Math.round(f.width * dpr), ch = Math.round(f.height * dpr), v = f.vehicle, fd = this.feeds, { small } = this, room = small?.room;
+    const dpr = this.lowDpr ? 1 : inkRatio(), p = this.pen, cw = Math.round(f.width * dpr), ch = Math.round(f.height * dpr), v = f.vehicle, fd = this.feeds, { small } = this, room = small?.room;
     if (this.canvas.width !== cw || this.canvas.height !== ch) { this.canvas.width = cw; this.canvas.height = ch; }
     p.begin(f.width, f.height, dpr, !small && f.height <= 520 ? 0.62 : undefined);
     p.veil = f.thermal && f.view === 'sight' ? 0.2 : 0.84 * glare(f.session.world.weather, f.session.map.climate);

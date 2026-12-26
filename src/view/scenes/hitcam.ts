@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fullRatio } from '../../core/handheld.ts';
 import { DEG, clamp, lerp, smooth } from '../../core/math.ts';
 import type { HitReport } from '../../core/types/hits.ts';
 import type { VehicleId } from '../../core/types/ids.ts';
@@ -347,7 +348,7 @@ export class HitCam {
     return end ? [project(_t.set(0, 0, 0).applyMatrix4(frames.gun.matrixWorld)), project(_t.set(...end).applyMatrix4(frames.gun.matrixWorld))] : [];
   }
   private draw() {
-    const { canvas, ctx, cssW: w, cssH: h, big, annotated } = this, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const { canvas, ctx, cssW: w, cssH: h, big, annotated } = this, dpr = fullRatio();
     const cw = Math.round(w * dpr), ch = Math.round(h * dpr);
     if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
     const film = this.use === 'film', q = film ? Math.min(dpr, Math.sqrt(this.pixels / (w * h))) : dpr, gw = Math.round(w * q), gh = Math.round(h * q);

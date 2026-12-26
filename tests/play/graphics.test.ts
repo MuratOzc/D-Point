@@ -35,7 +35,7 @@ test('a new scene is needed for a level and never for a slider', () => {
 test('Phone is Low with small textures, stays chosen and ends with better textures', () => {
   const g = preset('phone'), q = qualityOf(g), low = qualityOf(preset('low'));
   assert.notEqual(q, low);
-  assert.deepEqual({ ...q, key: '', phone: false }, { ...low, key: '' });
+  assert.deepEqual({ ...q, key: '', phone: false }, { ...low, key: '', aa: true, pixelRatio: g.scale });
   for (const t of TIERS) assert.equal(qualityOf(preset(t)).phone, false, t);
   for (const kept of [g, { ...g, preset: 'auto' }, { ...g, preset: 'custom', grass: 'low' }]) assert.deepEqual(cleanGraphics(JSON.parse(JSON.stringify(kept))), kept);
   assert.equal(qualityOf({ ...g, textures: 'high' }).phone, false);
@@ -110,6 +110,22 @@ test('the picture shrinks only below the frame rate to hold, and never when told
   assert.equal(pace(120, 60, 1000 / 60, 10), 1, 'the limit of the player is no reason to shrink');
   assert.ok(pace(120, 0, 1000 / 60, 10) < 1, '60 frames where 120 are wanted');
   assert.ok(pace(60, 0, 1000 / 20, 20) >= 0.55, 'there is a smallest size');
+});
+
+test('on a phone the picture keeps three quarters of its size and waits while shaders are built', () => {
+  const page = globalThis as { matchMedia?: unknown }, was = page.matchMedia, programs: number[] = [];
+  page.matchMedia = () => ({ matches: true });
+  try {
+    const run = (seconds: number, building: boolean) => {
+      const p = new Pace({ info: { programs }, getContext: () => ({ getExtension: () => null }) } as unknown as WebGLRenderer);
+      p.hold(60, 0);
+      for (let t = 1000; t < 1000 + seconds * 1000; t += 50) { if (building) programs.push(1); p.tick(t); }
+      return p.scale;
+    };
+    assert.equal(run(20, false), 0.76, 'the smallest size');
+    assert.equal(run(20, true), 1, 'slow only for the shaders');
+    assert.equal(run(0.9, false), 1, 'one slow moment');
+  } finally { page.matchMedia = was; }
 });
 
 test('the effects of an old scene leave no geometry and no material behind', () => {

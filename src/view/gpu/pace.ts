@@ -5,7 +5,7 @@ import { TIERS, type QualityTier, type Step } from './quality.ts';
 
 const STEPS = [1, 0.92, 0.84, 0.76, 0.69, 0.62, 0.55] as const;
 const WINDOW_MS = 500;
-const LEAST = 440;
+const LEAST = 440, LEAST_ON_PHONE = 0.76;
 
 interface Timer { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number; }
 
@@ -29,8 +29,12 @@ export class Pace {
   private easy = 0;
   private patience = 8;
   private grown = -1e9;
+  private built = 0;
+  private readonly r: THREE.WebGLRenderer;
+  private readonly phone = handheld();
 
   constructor(r: THREE.WebGLRenderer) {
+    this.r = r;
     this.gl = r.getContext() as WebGL2RenderingContext;
     this.ext = this.gl.getExtension('EXT_disjoint_timer_query_webgl2') as Timer | null;
   }
@@ -62,7 +66,7 @@ export class Pace {
         gl.deleteQuery(q);
       }
     } else if (gap < 250) this.seen.push(gap > this.frameMs * 1.11 && this.busy > gap * 0.7 ? this.frameMs * 0.75 : gap);
-    if (gap > 250) { this.seen.length = 0; this.from = now; }
+    if (gap > 250 || this.building()) { this.seen.length = 0; this.from = now; }
     if (now - this.from < WINDOW_MS || this.seen.length < 8) return false;
     const list = this.seen.sort((a, b) => a - b), ms = list[(list.length * 0.6) | 0];
     this.seen.length = 0;
@@ -70,13 +74,20 @@ export class Pace {
     this.gpuMs = this.ext ? ms : 0;
     return this.judge(this.ext ? ms : ms > this.frameMs * 1.17 ? ms : ms < this.frameMs * 1.04 ? 0 : this.frameMs * 0.75, now);
   }
+  /** Phones build shaders so slowly that the frames meanwhile say nothing about the picture's size. */
+  private building() {
+    if (!this.phone) return false;
+    const n = this.r.info.programs?.length ?? 0, more = n > this.built;
+    this.built = n;
+    return more;
+  }
   private judge(ms: number, now: number) {
-    const last = STEPS.reduce((a, s, i) => (s * this.lines >= LEAST ? i : a), 0), here = STEPS[this.at], budget = this.frameMs * 0.75, over = this.frameMs * 0.852;
+    const last = STEPS.reduce((a, s, i) => (s * this.lines >= LEAST && (!this.phone || s >= LEAST_ON_PHONE) ? i : a), 0), here = STEPS[this.at], budget = this.frameMs * 0.75, over = this.frameMs * 0.852;
     if (ms > over) {
       this.easy = 0;
       this.slow++;
       if (this.at >= last) this.strain += WINDOW_MS / 1000;
-      if (this.at >= last || (this.slow < 2 && ms < over * 1.8)) return false;
+      if (this.at >= last || (this.slow < 2 && (this.phone || ms < over * 1.8))) return false;
       const want = here * Math.sqrt(budget / ms);
       let to = this.at + 1;
       while (to < last && STEPS[to] > want) to++;

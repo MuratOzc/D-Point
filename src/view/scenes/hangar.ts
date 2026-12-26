@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fullRatio, handheld } from '../../core/handheld.ts';
 import { DEG, smooth } from '../../core/math.ts';
 import type { ShellDef } from '../../core/types/weapons.ts';
 import type { V3, VehicleId } from '../../core/types/ids.ts';
@@ -32,7 +33,7 @@ export interface HangarPick {
   kind?: 'plate' | 'crew' | 'module';
 }
 
-const MAX_PIXELS = 3.7e6, FADE_S = 0.55, RAY_START = 60;
+const MAX_PIXELS = handheld() ? 2.4e6 : 3.7e6, LEAST = handheld() ? 0.75 : 0.55, FADE_S = 0.55, RAY_START = 60;
 
 interface Stage { def: VehicleDef; mode: HangarMode; hall: Hall | null; piece: Showpiece | null; sub: Subject | null; map: ArmourMap | null; }
 function rival(def: VehicleDef) {
@@ -238,11 +239,11 @@ export class Hangar {
   }
 
   private measureCanvas(gap: number) {
-    this.slow = gap > 26 && gap < 120 ? this.slow + 1 : Math.max(0, this.slow - 0.25);
-    if (this.slow > 45 && this.scale > 0.55) { this.scale *= 0.84; this.slow = 0; this.resized = true; }
+    this.slow = gap > 26 && gap < 120 && (this.clock > 3 || !handheld()) ? this.slow + 1 : Math.max(0, this.slow - 0.25);
+    if (this.slow > 45 && this.scale > LEAST) { this.scale = handheld() ? Math.max(LEAST, this.scale * 0.84) : this.scale * 0.84; this.slow = 0; this.resized = true; }
     if (!this.resized) return;
     this.resized = false;
-    const cw = this.canvas.clientWidth, ch = this.canvas.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cw = this.canvas.clientWidth, ch = this.canvas.clientHeight, dpr = fullRatio();
     if (cw < 2 || ch < 2) { this.w = this.h = 2; this.resized = true; return; }
     const k = Math.min(dpr, Math.sqrt(MAX_PIXELS / (cw * ch))) * this.scale, w = Math.round(cw * k), h = Math.round(ch * k);
     this.css = [cw, ch];

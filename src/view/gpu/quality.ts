@@ -32,11 +32,12 @@ const PRESET: Record<QualityTier, Omit<Graphics, 'preset' | 'scale' | 'phone'>> 
   ultra: { ...all('ultra'), ao: 'high', ...TUNE, shafts: true },
 };
 const SCALE: Record<QualityTier, readonly [small: number, large: number]> = { low: [0.65, 0.55], medium: [0.85, 0.72], high: [1.25, 1], ultra: [1.75, 1] };
+const PHONE_SCALE = 0.7;
 export const ENOUGH = 1536;
 export const isLarge = (pixels: number): boolean => pixels > 5e6;
 export function preset(step: Step, large = false): Graphics {
   const tier = step === 'phone' ? 'low' : step;
-  return { preset: step, phone: step === 'phone', scale: SCALE[tier][large ? 1 : 0], ...PRESET[tier] };
+  return { preset: step, phone: step === 'phone', scale: SCALE[tier][large ? 1 : 0], ...PRESET[tier], ...(step === 'phone' && { scale: PHONE_SCALE, aa: 'low' }) };
 }
 
 const SHADOWS: Record<QualityTier, readonly [cascades: number, map: number]> = { low: [0, 0], medium: [3, 1024], high: [3, 2048], ultra: [4, 3072] };
@@ -47,7 +48,7 @@ export function qualityOf(g: Graphics): Quality {
   let q = made.get(key);
   if (!q) {
     const levels = Object.fromEntries(PARTS.map((p) => [p, g[p] === 'off' ? 'low' : g[p]])) as Record<Part, QualityTier>, [shadowCascades, shadowMap] = SHADOWS[levels.shadows];
-    made.set(key, q = { key, tier: levels.distance, phone, levels, pixelRatio: SCALE[levels.distance][0], shadowMap, shadowCascades, grass: g.grass === 'off' ? 0 : GRASS[levels.grass], clouds: g.clouds !== 'off', ao: g.ao !== 'off', aa: g.aa !== 'off', particles: PARTICLES[levels.effects] });
+    made.set(key, q = { key, tier: levels.distance, phone, levels, pixelRatio: phone ? PHONE_SCALE : SCALE[levels.distance][0], shadowMap, shadowCascades, grass: g.grass === 'off' ? 0 : GRASS[levels.grass], clouds: g.clouds !== 'off', ao: g.ao !== 'off', aa: g.aa !== 'off', particles: PARTICLES[levels.effects] });
   }
   return q;
 }

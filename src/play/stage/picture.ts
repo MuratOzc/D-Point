@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { handheld } from '../../core/handheld.ts';
+import { fullRatio, handheld } from '../../core/handheld.ts';
 import { followTargets } from '../../view/gpu/depth.ts';
 import { settle } from '../../view/gpu/lent.ts';
 import { Pace } from '../../view/gpu/pace.ts';
@@ -45,16 +45,16 @@ export class Picture {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
   }
 
-  get large(): boolean { const ratio = Math.min(devicePixelRatio, 2); return ratio >= 1.3 || isLarge(innerWidth * innerHeight * ratio * ratio); }
+  get large(): boolean { const ratio = fullRatio(); return ratio >= 1.3 || isLarge(innerWidth * innerHeight * ratio * ratio); }
   get size(): { drawn: [number, number]; window: [number, number]; fps: number } {
-    const c = this.renderer.domElement, ratio = Math.min(devicePixelRatio, 2);
+    const c = this.renderer.domElement, ratio = fullRatio();
     return { drawn: [c.width, c.height], window: [Math.round(innerWidth * ratio), Math.round(innerHeight * ratio)], fps: this.fps };
   }
 
   resize() {
     const w = innerWidth, h = innerHeight;
     if (!w || !h) return;
-    const { graphics } = store.get().settings, full = Math.min(devicePixelRatio, 2) * (this.battle.autoplay ? this.quality.pixelRatio : graphics.scale), ratio = full * this.pace.scale, key = `${w}x${h}@${ratio}`, post = this.battle.stage?.post;
+    const { graphics } = store.get().settings, sharp = fullRatio(), share = this.battle.autoplay ? this.quality.pixelRatio : graphics.scale, full = sharp * (handheld() ? Math.min(1, share) : share), ratio = full * this.pace.scale, key = `${w}x${h}@${ratio}`, post = this.battle.stage?.post;
     this.pace.lines = h * full;
     if (post) post.tune = graphics;
     const same = key === this.sized.key;

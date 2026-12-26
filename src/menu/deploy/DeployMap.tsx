@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { GameSession } from '../../battle/session.ts';
+import { inkRatio } from '../../core/handheld.ts';
 import type { SpawnOptions } from '../../core/types/input.ts';
 import type { Team } from '../../core/types/ids.ts';
 import type { Game } from '../../play/Game.ts';
@@ -26,7 +27,7 @@ export function MapSheet({ game, session, team, children }: { game: Game; sessio
     const c = canvas.current!, p = new Pen(c.getContext('2d')!), m: MapView = { x: pad, y: pad, size: side, cx: 0, cz: 0, half: H, style: 'sheet' };
     p.ready = true;
     const draw = (): void => {
-      const dpr = Math.min(devicePixelRatio, 2), px = Math.round(size * dpr);
+      const dpr = inkRatio(), px = Math.round(size * dpr);
       if (c.width !== px) c.width = c.height = px;
       p.begin(1600, 900, dpr);
       p.k = size / (onPhone() ? 420 : 640);
@@ -70,7 +71,7 @@ function Way({ from, to, at }: { from: { x: number; z: number }; to: Site; at: (
 export function MapPiece({ session, at }: { session: GameSession; at: { x: number; z: number } }) {
   const canvas = useRef<HTMLCanvasElement>(null), to = nearestSite(session, at), { map } = session;
   useEffect(() => {
-    const c = canvas.current!, dpr = Math.min(devicePixelRatio, 2), size = c.clientWidth, p = new Pen(c.getContext('2d')!);
+    const c = canvas.current!, dpr = inkRatio(), size = c.clientWidth, p = new Pen(c.getContext('2d')!);
     const m: MapView = { x: 0, y: 0, size, cx: (at.x + to.x) / 2, cz: (at.z + to.z) / 2, half: Math.max(Math.abs(at.x - to.x), Math.abs(at.z - to.z)) * 0.5 + 170, style: 'sheet' };
     const draw = (): void => {
       c.width = c.height = Math.round(size * dpr);

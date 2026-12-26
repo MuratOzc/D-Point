@@ -1,5 +1,6 @@
 import { PerspectiveCamera } from 'three';
 import { AudioEngine } from '../sound/index.ts';
+import { handheld } from '../core/handheld.ts';
 import { clamp, damp } from '../core/math.ts';
 import type { VehicleId, MapId } from '../core/types/ids.ts';
 import type { SpawnOptions } from '../core/types/input.ts';
@@ -168,7 +169,7 @@ export class Game {
     guard(() => { occlusion.update(camera); st.fleet.hide(s.world, battle.me?.vehicleId ?? -1); });
     this.draw(st, live, dt, flow);
     guard(() => this.drawInsets(dt));
-    this.filmed(() => this.display.draw(live, dt, quality.tier === 'low'));
+    this.filmed(() => this.display.draw(live, dt, quality.tier === 'low' && !handheld()));
     picture.queue.mark();
   }
   private filmed(job: () => void) { guard(job, () => this.life.dropFilm()); }
