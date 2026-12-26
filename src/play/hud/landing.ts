@@ -23,8 +23,7 @@ function edge(p: Pen, f: HudFrame, x0: number, y0: number, z0: number, x1: numbe
     const t = (NEAR - a.depth) / (b.depth - a.depth);
     toScreen(f.camera, p.w, p.h, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t, a.depth < NEAR ? a : b);
   }
-  p.c.moveTo(a.x, a.y);
-  p.c.lineTo(b.x, b.y);
+  p.lineAroundPlates(a.x, a.y, b.x, b.y);
 }
 
 export function drawFrames(p: Pen, f: HudFrame, g: Guidance): void {
@@ -32,25 +31,24 @@ export function drawFrames(p: Pen, f: HudFrame, g: Guidance): void {
   const { c } = p, map = f.session.map, field = map.spawns[f.me.team].airfield, glass = f.view === 'cockpit' && f.def!.era === 'modern', col = glass ? C.phosphor : C.paper;
   const rx = -g.dirZ, rz = g.dirX, half = field.length / 2, lift = (f.def as AirDef).gearHeight;
   if (g.leg === 'home' && (g.ahead < 2000 || g.dist > 9000)) return;
-  p.aroundPlates();
   if (g.leg !== 'home') {
-    c.beginPath();
+    p.path.start();
     const at = (s: number, l: number): [number, number, number] => { const x = field.x + g.dirX * s + rx * l, z = field.z + g.dirZ * s + rz * l; return [x, map.height(x, z) + 0.4, z]; };
     const touch = (g.x - field.x) * g.dirX + (g.z - field.z) * g.dirZ;
     for (const l of [-STRIP, STRIP]) for (let i = 0; i < 6; i++) edge(p, f, ...at(-half + (i * half) / 3, l), ...at(-half + ((i + 1) * half) / 3, l));
     edge(p, f, ...at(-half, -STRIP), ...at(-half, STRIP));
     edge(p, f, ...at(half, -STRIP), ...at(half, STRIP));
     p.ink(col, 1.4, 1.6);
-    c.beginPath();
+    p.path.start();
     for (const s of [-1, 1]) { edge(p, f, ...at(touch - 60, s * 7), ...at(touch + 60, s * 7)); edge(p, f, ...at(touch - 60, s * 11), ...at(touch + 60, s * 11)); }
     p.ink(g.leg === 'flare' ? C.signal : col, 2.4, 1.6);
   }
-  if (g.leg === 'flare') { c.restore(); return; }
+  if (g.leg === 'flare') return;
   const first = Math.max(1, Math.ceil((g.ahead - SHOWN * GAP - 90) / GAP)), last = Math.min(8, Math.floor((g.ahead - 90) / GAP));
   for (let i = last; i >= first; i--) {
     const s = i * GAP, x = g.x - g.dirX * s, z = g.z - g.dirZ * s, y = g.y + lift + s * PATH, e = HALF_W * 0.42, u = HALF_H * 0.6;
     c.globalAlpha = clamp(1 - (g.ahead - s) / (GAP * (SHOWN + 1.5)), 0.25, 0.95);
-    c.beginPath();
+    p.path.start();
     for (const q of [-1, 1]) for (const t of [-1, 1]) {
       const cx = x + rx * HALF_W * q, cz = z + rz * HALF_W * q, cy = y + HALF_H * t;
       edge(p, f, cx - rx * e * q, cy, cz - rz * e * q, cx, cy, cz);
@@ -58,23 +56,16 @@ export function drawFrames(p: Pen, f: HudFrame, g: Guidance): void {
     }
     p.ink(col, i === last ? 2.6 : 1.8, 2);
   }
-  p.restore();
+  c.globalAlpha = 1;
 }
 
 function arrow(p: Pen, x: number, y: number, dir: NonNullable<Cell['arrow']>, color: string) {
-  const { k, c } = p, turn = { up: 0, right: 1, down: 2, left: 3 }[dir] * (Math.PI / 2);
-  c.save();
-  c.translate(x, y);
-  c.rotate(turn);
-  c.beginPath();
-  c.moveTo(0, -7 * k); c.lineTo(6 * k, 1 * k); c.lineTo(2 * k, 1 * k); c.lineTo(2 * k, 7 * k); c.lineTo(-2 * k, 7 * k); c.lineTo(-2 * k, 1 * k); c.lineTo(-6 * k, 1 * k);
-  c.closePath();
-  c.strokeStyle = C.halo;
-  c.lineWidth = 3 * k;
-  c.stroke();
-  c.fillStyle = color;
-  c.fill();
-  c.restore();
+  const { k } = p;
+  p.path.start(x, y, { up: 0, right: 1, down: 2, left: 3 }[dir] * (Math.PI / 2));
+  p.path.move(0, -7 * k); p.path.to(6 * k, 1 * k); p.path.to(2 * k, 1 * k); p.path.to(2 * k, 7 * k); p.path.to(-2 * k, 7 * k); p.path.to(-2 * k, 1 * k); p.path.to(-6 * k, 1 * k);
+  p.path.close();
+  p.path.stroke(C.halo, 3 * k);
+  p.path.fill(color);
 }
 
 function panel(p: Pen, line: string, tone: Tone, tail: string, cells: readonly Cell[], floor: number) {

@@ -33,7 +33,7 @@ export class BigMap {
     c.save();
     p.clip(m.x, m.y, size, size);
     drawMapBase(p, s, m);
-    drawGrid(c, m, m.half);
+    drawGrid(p, m, m.half);
     if (guns && !freeRoam(s.world)) this.closed(p, f);
     drawMapUnits(p, s, m, v, f.me.team, fd, 13 * k);
     const e = f.camera.matrixWorld.elements;
@@ -71,8 +71,12 @@ export class BigMap {
   private refusal(f: HudFrame, x: number, z: number) { const { world, map } = f.session; return artilleryOffer(world, f.me).reason ?? artilleryRefusal(world, map, f.me.team, x, z); }
 
   private closed(p: Pen, f: HudFrame) {
-    const { c, k } = p, { m } = this, r = (ARTY.spawnGuardM / (2 * m.half)) * m.size, foe = f.me.team === 'blue' ? 'red' : 'blue';
+    const { k } = p, { m } = this, r = (ARTY.spawnGuardM / (2 * m.half)) * m.size, foe = f.me.team === 'blue' ? 'red' : 'blue';
     const at = f.session.map.spawns[foe].ground.map((s) => [toMapX(m, s.x), toMapY(m, s.z)] as const), step = 9 * k;
+    const xs = at.map(([x]) => x - m.x), ys = at.map(([, y]) => y - m.y), box = [Math.max(0, Math.min(...xs) - r), Math.max(0, Math.min(...ys) - r), Math.min(m.size, Math.max(...xs) + r), Math.min(m.size, Math.max(...ys) + r)] as const;
+    p.path.fixed(`closed${f.session.map.id}${foe}${m.size}`, m.x, m.y, box, (c) => { c.translate(-m.x, -m.y); this.hatch(c, k, at, r, step); });
+  }
+  private hatch(c: CanvasRenderingContext2D, k: number, at: readonly (readonly [number, number])[], r: number, step: number) {
     c.beginPath();
     for (const [x, y] of at) { c.moveTo(x + r, y); c.arc(x, y, r, 0, Math.PI * 2); }
     c.fillStyle = 'rgba(8,11,9,.4)';
@@ -87,16 +91,13 @@ export class BigMap {
     c.lineWidth = 1.2 * k;
     c.stroke();
   }
-  private pointer({ c, k }: Pen, x: number, y: number) {
-    c.beginPath();
-    c.moveTo(x, y);
-    for (const [a, b] of ARROW) c.lineTo(x + a * k, y + b * k);
-    c.closePath();
-    c.strokeStyle = C.ink;
-    c.lineWidth = 2.4 * k;
-    c.stroke();
-    c.fillStyle = '#ffffff';
-    c.fill();
+  private pointer({ path, k }: Pen, x: number, y: number) {
+    path.start(x, y);
+    path.move(0, 0);
+    for (const [a, b] of ARROW) path.to(a * k, b * k);
+    path.close();
+    path.stroke(C.ink, 2.4 * k);
+    path.fill('#ffffff');
   }
 
   private warning(p: Pen, f: HudFrame, x: number, y: number) {

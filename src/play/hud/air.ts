@@ -59,39 +59,37 @@ export class AirHud {
   }
   private steer(p: Pen, f: HudFrame, col: string) {
     if (!f.aim.visible) return;
-    const { k, c } = p, { x, y } = f.aim, r = 15 * k;
-    c.beginPath();
-    for (let i = 0; i < 4; i++) { const a = i * (Math.PI / 2); c.moveTo(x + Math.cos(a - 0.5) * r, y + Math.sin(a - 0.5) * r); c.arc(x, y, r, a - 0.5, a + 0.5); }
+    const { k } = p, { x, y } = f.aim, r = 15 * k;
+    p.path.start();
+    for (let i = 0; i < 4; i++) { const a = i * (Math.PI / 2); p.path.bow(x, y, r, a - 0.5, a + 0.5); }
     p.ink(col, 1.6, 2.2);
   }
   private gunMark(p: Pen, f: HudFrame) {
     const g = f.pipper ?? f.bore;
     if (!g.visible) return;
-    const { k, c } = p, { x, y } = g;
-    c.beginPath();
-    c.moveTo(x - 20 * k, y); c.lineTo(x - 7 * k, y);
-    c.moveTo(x + 7 * k, y); c.lineTo(x + 20 * k, y);
-    c.moveTo(x, y - 7 * k); c.lineTo(x, y - 14 * k);
+    const { k } = p, { x, y } = g;
+    p.path.start();
+    p.path.move(x - 20 * k, y); p.path.to(x - 7 * k, y);
+    p.path.move(x + 7 * k, y); p.path.to(x + 20 * k, y);
+    p.path.move(x, y - 7 * k); p.path.to(x, y - 14 * k);
     p.ink(p.mark, 2, 2.2);
-    c.beginPath();
-    c.arc(x, y, 1.7 * k, 0, 7);
-    c.fillStyle = p.mark;
-    c.fill();
+    p.path.start();
+    p.path.bow(x, y, 1.7 * k, 0, 7);
+    p.path.fill(p.mark);
   }
   private reflector(p: Pen, f: HudFrame) {
     const o = f.pipper ?? f.bore;
     if (!o.visible) return;
-    const { k, c } = p, { x, y } = o, r = Math.max(70 * f.pxPerMrad, 30 * k), g = r * 1.35;
-    c.beginPath();
-    c.arc(x, y, r, 0, 7);
-    c.moveTo(x - g, y); c.lineTo(x - r * 0.72, y);
-    c.moveTo(x + g, y); c.lineTo(x + r * 0.72, y);
-    c.moveTo(x, y + g); c.lineTo(x, y + r * 0.72);
+    const { k } = p, { x, y } = o, r = Math.max(70 * f.pxPerMrad, 30 * k), g = r * 1.35;
+    p.path.start();
+    p.path.bow(x, y, r, 0, 7);
+    p.path.move(x - g, y); p.path.to(x - r * 0.72, y);
+    p.path.move(x + g, y); p.path.to(x + r * 0.72, y);
+    p.path.move(x, y + g); p.path.to(x, y + r * 0.72);
     p.ink(C.amber, 1.8, 1.2);
-    c.beginPath();
-    c.arc(x, y, 2 * k, 0, 7);
-    c.fillStyle = C.amber;
-    c.fill();
+    p.path.start();
+    p.path.bow(x, y, 2 * k, 0, 7);
+    p.path.fill(C.amber);
   }
   private columns(p: Pen, f: HudFrame, v: VehicleState, def: AirDef, agl: number) {
     const { k, w, h } = p, off = Math.min(330 * k, w * 0.26), y = h * 0.47, l = w / 2 - off, r = w / 2 + off, kmh = Math.round((def.rotor ? Math.hypot(v.vel.x, v.vel.z) : v.vel.length()) * 3.6);
@@ -118,44 +116,43 @@ export class AirHud {
   }
   private horizon(p: Pen) {
     const { k, h, c } = p, x = 268 * k, y = h - 78 * k, r = 46 * k, deg = 0.85 * k;
+    p.path.start();
+    p.path.bow(x, y, r, 0, 7);
+    p.path.fill('rgba(12,16,14,.5)');
+    const o = clamp((att.pitch / DEG) * deg, -r * 0.86, r * 0.86), low = Math.asin(o / r), half = (at: number) => Math.sqrt(Math.max(0, r * r - at * at));
+    p.path.start();
+    p.path.bow(x, y, r, low - att.roll, Math.PI - low - att.roll);
+    p.path.fill('rgba(240,234,219,.26)');
     c.save();
-    c.beginPath();
-    c.arc(x, y, r, 0, 7);
-    c.fillStyle = 'rgba(12,16,14,.5)';
-    c.fill();
-    c.clip();
     c.translate(x, y);
     c.rotate(-att.roll);
-    const o = clamp((att.pitch / DEG) * deg, -r * 0.86, r * 0.86);
-    c.fillStyle = 'rgba(240,234,219,.26)';
-    c.fillRect(-r * 1.5, o, r * 3, r * 3);
     c.fillStyle = C.paper;
-    c.fillRect(-r * 1.5, o - 0.75 * k, r * 3, 1.5 * k);
-    for (const d of [-20, 20]) c.fillRect(-10 * k, o + d * deg, 20 * k, k);
+    c.fillRect(-half(o), o - 0.75 * k, half(o) * 2, 1.5 * k);
+    for (const d of [-20, 20]) { const reach = Math.min(10 * k, half(o + d * deg)); if (reach > 0) c.fillRect(-reach, o + d * deg, reach * 2, k); }
     c.restore();
-    c.beginPath();
-    c.arc(x, y, r, 0, 7);
+    p.path.start();
+    p.path.bow(x, y, r, 0, 7);
     p.ink(C.dim, 1.4, 1.6);
-    c.beginPath();
-    c.moveTo(x - 22 * k, y); c.lineTo(x - 7 * k, y); c.lineTo(x, y + 6 * k); c.lineTo(x + 7 * k, y); c.lineTo(x + 22 * k, y);
+    p.path.start();
+    p.path.move(x - 22 * k, y); p.path.to(x - 7 * k, y); p.path.to(x, y + 6 * k); p.path.to(x + 7 * k, y); p.path.to(x + 22 * k, y);
     p.ink(C.paper, 2.2, 2);
   }
   private weaponCue(p: Pen, f: HudFrame, v: VehicleState, def: AirDef, col: string) {
     const wd = def.weapons[v.activeWeapon];
     if (!wd || !f.ccip || v.grounded || v.weapons[v.activeWeapon].ammo.every((n) => n <= 0)) return;
-    const { k, c, h, w } = p, bomb = wd.kind === 'bombs' || wd.kind === 'nuke', { x, y } = f.ccip, bx = f.bore.x, by = f.bore.y, off = !f.ccip.visible || y > h - BAR_HIGH * k;
+    const { k, h, w } = p, bomb = wd.kind === 'bombs' || wd.kind === 'nuke', { x, y } = f.ccip, bx = f.bore.x, by = f.bore.y, off = !f.ccip.visible || y > h - BAR_HIGH * k;
     const ty = off ? h - (BAR_HIGH + 6) * k : y, t = off && y !== by ? (ty - by) / (y - by) : 1, tx = clamp(bx + (x - bx) * t, 40 * k, w - 40 * k), r = 15 * k, len = Math.hypot(tx - bx, ty - by);
     if (bomb && f.bore.visible && len > r + 26 * k) {
       const ux = (tx - bx) / len, uy = (ty - by) / len, from = off ? Math.max(22 * k, len - 46 * k) : 22 * k, to = off ? 0 : r;
       p.line(bx + ux * from, by + uy * from, tx - ux * to, ty - uy * to, col, 1.6, 2);
     }
     if (off) {
-      if (bomb) { c.beginPath(); c.moveTo(tx - 8 * k, ty); c.lineTo(tx, ty + 8 * k); c.lineTo(tx + 8 * k, ty); p.ink(col, 2, 2); }
+      if (bomb) { p.path.start(); p.path.move(tx - 8 * k, ty); p.path.to(tx, ty + 8 * k); p.path.to(tx + 8 * k, ty); p.ink(col, 2, 2); }
       return;
     }
-    c.beginPath();
-    c.arc(x, y, r, 0, 7);
-    if (bomb) { c.moveTo(x - r - 9 * k, y); c.lineTo(x - r, y); c.moveTo(x + r, y); c.lineTo(x + r + 9 * k, y); }
+    p.path.start();
+    p.path.bow(x, y, r, 0, 7);
+    if (bomb) { p.path.move(x - r - 9 * k, y); p.path.to(x - r, y); p.path.move(x + r, y); p.path.to(x + r + 9 * k, y); }
     p.ink(col, 1.8, 2.2);
     p.rect(x - 2.4 * k, y - 2.4 * k, 4.8 * k, 4.8 * k, col === C.etch ? C.rim : C.halo);
     p.rect(x - 1.6 * k, y - 1.6 * k, 3.2 * k, 3.2 * k, col);
@@ -163,7 +160,7 @@ export class AirHud {
   }
   /** Only the computers of modern aircraft and the bombsight know the wind; adding it there would count it twice. */
   private blown(p: Pen, f: HudFrame, v: VehicleState, wd: WeaponDef, r: number) {
-    const { k, c, w, h } = p, map = f.session.map, { x, y } = f.ccip!, shell = wd.ammo[0].shell;
+    const { k, w, h } = p, map = f.session.map, { x, y } = f.ccip!, shell = wd.ammo[0].shell;
     if (!this.drift || this.blink - this.driftAt > DRIFT_EVERY_S) {
       this.driftAt = this.blink;
       const flat = Math.max(map.height(v.pos.x, v.pos.z), map.waterLevel), first = windDrift(shell, v.vel, Math.max(1, v.pos.y - flat), f.session.world.weather.wind);
@@ -177,17 +174,17 @@ export class AirHud {
     if (at.depth < 1 || bt.depth < 1 || m < 3 || len < 5 * k) return;
     const ex = x + dx, ey = y + dy, left = dx < 0;
     if (len > r + q) p.line(x + (dx / len) * r, y + (dy / len) * r, ex - (dx / len) * q, ey - (dy / len) * q, C.amber, 1.2, 1.8);
-    c.beginPath();
-    c.moveTo(ex, ey - q); c.lineTo(ex + q, ey); c.lineTo(ex, ey + q); c.lineTo(ex - q, ey); c.closePath();
+    p.path.start();
+    p.path.move(ex, ey - q); p.path.to(ex + q, ey); p.path.to(ex, ey + q); p.path.to(ex - q, ey); p.path.close();
     p.ink(C.amber, 1.8, 2);
     p.text(`Wind ${Math.round(m)} m`, (left ? Math.min(ex - q, x - r - 9 * k) : Math.max(ex + q, x + r + 9 * k)) + (left ? -7 : 7) * k, ey + 5 * k, 14, C.amber, left ? 1 : -1);
   }
   private lock(p: Pen, f: HudFrame, v: VehicleState, def: AirDef, col: string) {
-    const { k, c, w, h } = p, wd = def.weapons[v.activeWeapon], seeker = wd?.kind === 'aam' ? wd.ammo[0]?.shell.guidance?.seekerDeg : undefined;
+    const { k, w, h } = p, wd = def.weapons[v.activeWeapon], seeker = wd?.kind === 'aam' ? wd.ammo[0]?.shell.guidance?.seekerDeg : undefined;
     if (seeker && f.bore.visible) {
-      c.setLineDash([4 * k, 7 * k]);
-      p.arc(f.bore.x, f.bore.y, Math.min(Math.tan(seeker * DEG) * 1000 * f.pxPerMrad, h * 0.33), 0, 7, col, 1.3, 1.6);
-      c.setLineDash([]);
+      p.path.start();
+      p.path.dashedArc(f.bore.x, f.bore.y, Math.min(Math.tan(seeker * DEG) * 1000 * f.pxPerMrad, h * 0.33), 0, Math.PI * 2, 4 * k, 7 * k);
+      p.ink(col, 1.3, 1.6);
     }
     if (f.lead) {
       p.arc(f.lead.x, f.lead.y, 11 * k, 0, 7, C.signal, 2);
@@ -198,12 +195,12 @@ export class AirHud {
     toScreen(f.camera, w, h, t.pos.x, t.pos.y, t.pos.z, at);
     if (at.depth < 0) return;
     const done = l.progress >= 1, r = (44 - 24 * clamp(l.progress, 0, 1)) * k, a = 8 * k;
-    c.beginPath();
+    p.path.start();
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
       const x = at.x + sx * r, y = at.y + sy * r;
-      c.moveTo(x - sx * a, y);
-      c.lineTo(x, y);
-      c.lineTo(x, y - sy * a);
+      p.path.move(x - sx * a, y);
+      p.path.to(x, y);
+      p.path.to(x, y - sy * a);
     }
     p.ink(done ? C.signal : col, done ? 2.6 : 1.8, 2.2);
     const glass = f.view === 'cockpit' && def.era === 'modern';
@@ -234,13 +231,8 @@ export class AirHud {
     const { k, c, w, h } = p, cam = f.camera, o = cam.position, bx = f.bore.x, by = f.bore.y, col = C.phosphor, bw = 252 * k, bh = 218 * k;
     if (bx < -bw || bx > w + bw || by < -bh || by > h + bh) return;
     c.save();
-    c.beginPath();
-    c.roundRect(bx - bw, by - bh * 0.92, bw * 2, bh * 2, 46 * k);
-    c.fillStyle = `rgba(12,20,16,${(p.veil * 0.72).toFixed(2)})`;
-    c.fill();
-    c.fillStyle = 'rgba(120,190,130,.045)';
-    c.fill();
-    c.clip();
+    for (const fill of [`rgba(12,20,16,${(p.veil * 0.72).toFixed(2)})`, 'rgba(120,190,130,.045)']) p.round(bx - bw, by - bh * 0.92, bw * 2, bh * 2, 46 * k, fill);
+    p.clip(bx - bw, by - bh * 0.92, bw * 2, bh * 2);
     const az = Math.atan2(nose.x, nose.z), far = 4000, first = Math.round(att.pitch / DEG / 5) * 5;
     for (let d = first - 15; d <= first + 15; d += 5) {
       if (d < -85 || d > 85) continue;
@@ -249,39 +241,37 @@ export class AirHud {
         toScreen(cam, w, h, o.x + Math.sin(az + s * gap) * ce, y, o.z + Math.cos(az + s * gap) * ce, at);
         toScreen(cam, w, h, o.x + Math.sin(az + s * half) * ce, y, o.z + Math.cos(az + s * half) * ce, bt);
         if (at.depth < 0 || bt.depth < 0 || Math.min(at.y, bt.y) < by - 136 * k || Math.max(at.y, bt.y) > by + 164 * k) continue;
-        c.beginPath();
-        if (d < 0) c.setLineDash([7 * k, 5 * k]);
-        c.moveTo(at.x, at.y);
-        c.lineTo(bt.x, bt.y);
+        p.path.start();
+        if (d < 0) p.path.dashes(at.x, at.y, bt.x, bt.y, 7 * k, 5 * k);
+        else { p.path.move(at.x, at.y); p.path.to(bt.x, bt.y); }
         p.ink(col, 1.5, 1);
-        c.setLineDash([]);
         if (d !== 0) p.text(String(Math.abs(d)), bt.x + (bt.x > at.x ? 5 : -5) * k, bt.y + 4 * k, 13, col, bt.x > at.x ? -1 : 1, 'dial', 1);
       }
     }
-    c.beginPath();
-    c.moveTo(bx - 11 * k, by); c.lineTo(bx - 4 * k, by);
-    c.moveTo(bx + 4 * k, by); c.lineTo(bx + 11 * k, by);
-    c.moveTo(bx, by - 11 * k); c.lineTo(bx, by - 4 * k);
-    c.moveTo(bx, by + 4 * k); c.lineTo(bx, by + 11 * k);
+    p.path.start();
+    p.path.move(bx - 11 * k, by); p.path.to(bx - 4 * k, by);
+    p.path.move(bx + 4 * k, by); p.path.to(bx + 11 * k, by);
+    p.path.move(bx, by - 11 * k); p.path.to(bx, by - 4 * k);
+    p.path.move(bx, by + 4 * k); p.path.to(bx, by + 11 * k);
     p.ink(col, 1.6, 1);
     const sp = v.vel.length();
     if (sp > 5) {
       toScreen(cam, w, h, o.x + (v.vel.x / sp) * far, o.y + (v.vel.y / sp) * far, o.z + (v.vel.z / sp) * far, at);
       if (at.depth > 0) {
         const r = 7 * k;
-        c.beginPath();
-        c.arc(at.x, at.y, r, 0, 7);
-        c.moveTo(at.x - r, at.y); c.lineTo(at.x - r * 2.3, at.y);
-        c.moveTo(at.x + r, at.y); c.lineTo(at.x + r * 2.3, at.y);
-        c.moveTo(at.x, at.y - r); c.lineTo(at.x, at.y - r * 1.9);
+        p.path.start();
+        p.path.bow(at.x, at.y, r, 0, 7);
+        p.path.move(at.x - r, at.y); p.path.to(at.x - r * 2.3, at.y);
+        p.path.move(at.x + r, at.y); p.path.to(at.x + r * 2.3, at.y);
+        p.path.move(at.x, at.y - r); p.path.to(at.x, at.y - r * 1.9);
         p.ink(col, 1.6, 1);
       }
     }
     if (f.pipper) {
       const { x, y } = f.pipper, r = 17 * k;
-      c.beginPath();
-      c.arc(x, y, r, 0, 7);
-      for (let i = 0; i < 4; i++) { const s = Math.sin(i * Math.PI / 2), q = Math.cos(i * Math.PI / 2); c.moveTo(x + s * r, y + q * r); c.lineTo(x + s * r * 1.35, y + q * r * 1.35); }
+      p.path.start();
+      p.path.bow(x, y, r, 0, 7);
+      for (let i = 0; i < 4; i++) { const s = Math.sin(i * Math.PI / 2), q = Math.cos(i * Math.PI / 2); p.path.move(x + s * r, y + q * r); p.path.to(x + s * r * 1.35, y + q * r * 1.35); }
       p.ink(col, 1.6, 1);
       p.rect(x - 1.5 * k, y - 1.5 * k, 3 * k, 3 * k, col);
     }
@@ -304,36 +294,35 @@ export class AirHud {
     const { k, c } = p, minor = step / 5, per = (15 * k) / minor, reach = 78 * k, lo = Math.max(0, Math.ceil((value - reach / per) / minor) * minor), hi = value + reach / per;
     c.save();
     p.clip(side < 0 ? x - 70 * k : x - 2 * k, y - reach, 72 * k, reach * 2);
-    c.beginPath();
-    for (let q = lo; q <= hi; q += minor) { const yy = y + (value - q) * per; c.moveTo(x, yy); c.lineTo(x + side * (q % step === 0 ? 11 : 6) * k, yy); }
+    p.path.start();
+    for (let q = lo; q <= hi; q += minor) { const yy = y + (value - q) * per; p.path.move(x, yy); p.path.to(x + side * (q % step === 0 ? 11 : 6) * k, yy); }
     p.ink(col, 1.3, 1);
     for (let q = Math.ceil(lo / step) * step; q <= hi; q += step) if (Math.abs(q - value) * per > 17 * k) p.text(String(q), x + side * 15 * k, y + (value - q) * per + 5 * k, 13, col, -side, 'dial', 1);
     p.restore();
-    c.beginPath();
-    c.moveTo(x + side * 2 * k, y);
-    c.lineTo(x + side * 11 * k, y - 12 * k);
-    c.lineTo(x + side * 66 * k, y - 12 * k);
-    c.lineTo(x + side * 66 * k, y + 12 * k);
-    c.lineTo(x + side * 11 * k, y + 12 * k);
-    c.closePath();
-    c.fillStyle = 'rgba(12,20,14,.55)';
-    c.fill();
+    p.path.start();
+    p.path.move(x + side * 2 * k, y);
+    p.path.to(x + side * 11 * k, y - 12 * k);
+    p.path.to(x + side * 66 * k, y - 12 * k);
+    p.path.to(x + side * 66 * k, y + 12 * k);
+    p.path.to(x + side * 11 * k, y + 12 * k);
+    p.path.close();
+    p.path.fill('rgba(12,20,14,.55)');
     p.ink(col, 1.4, 0);
     p.text(String(value), x + side * (side < 0 ? 13 : 61) * k, y + 5.5 * k, 16, col, 1, 'dial', 0);
   }
 }
 const POINTS: Record<number, string> = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
 export function headingTape(p: Pen, hdg: number, x: number, y: number, half: number, col: string, face: 'text' | 'dial'): void {
-  const { k, c } = p, per = half / 32, lo = Math.ceil((hdg - 32) / 5) * 5;
-  c.beginPath();
-  for (let d = lo; d <= hdg + 32; d += 5) { const xx = x + (d - hdg) * per; c.moveTo(xx, y); c.lineTo(xx, y + (d % 10 === 0 ? 7 : 4) * k); }
+  const { k } = p, per = half / 32, lo = Math.ceil((hdg - 32) / 5) * 5;
+  p.path.start();
+  for (let d = lo; d <= hdg + 32; d += 5) { const xx = x + (d - hdg) * per; p.path.move(xx, y); p.path.to(xx, y + (d % 10 === 0 ? 7 : 4) * k); }
   p.ink(col, 1.3, 1.6);
   for (let d = Math.ceil(lo / 30) * 30; d <= hdg + 32; d += 30) {
     const n = (d + 360) % 360, xx = x + (d - hdg) * per;
     if (Math.abs(xx - x) > 26 * k) p.text(POINTS[n] ?? String(n).padStart(3, '0'), xx, y - 5 * k, 13, col, 0, face, 2);
   }
   p.text(String(Math.round(hdg) % 360).padStart(3, '0'), x, y - 6 * k, 18, col, 0, face === 'dial' ? 'dial' : 'head', 2.4);
-  c.beginPath();
-  c.moveTo(x - 5 * k, y + 15 * k); c.lineTo(x, y + 8 * k); c.lineTo(x + 5 * k, y + 15 * k);
+  p.path.start();
+  p.path.move(x - 5 * k, y + 15 * k); p.path.to(x, y + 8 * k); p.path.to(x + 5 * k, y + 15 * k);
   p.ink(col, 1.6, 1.6);
 }

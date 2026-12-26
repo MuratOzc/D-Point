@@ -81,7 +81,7 @@ export function drawKills(p: Pen, kills: Kill[], now: number): void {
       put(`(${s.vehicle})`, CAR, teamColor(s.team), NEAR);
       put(name, NAME, teamColor(s.team), gap);
     };
-    const mark = (gap: number) => { if (!e.kind) return; q -= markWide(e) * k; drawKillMark(c, e.kind, q, y - 5 * k, MARK * k, C.amber); q -= gap * k; };
+    const mark = (gap: number) => { if (!e.kind) return; q -= markWide(e) * k; drawKillMark(p, e.kind, q, y - 5 * k, MARK * k, C.amber); q -= gap * k; };
     if (e.killer) {
       side(e.victim, line.victim, GAP);
       if (line.text) put(line.text, WORD, C.amber, e.kind ? NEAR : GAP);

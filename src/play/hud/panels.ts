@@ -15,7 +15,7 @@ import type { Pen } from './pen.ts';
 import { SKY, clockText, inWords, sightText, type Sky } from './sky.ts';
 
 export function drawScore(p: Pen, f: HudFrame): void {
-  const { k, w, c } = p, wd = f.session.world, cx = w / 2, y = 32 * k, gap = 58 * k, len = 176 * k;
+  const { k, w } = p, wd = f.session.world, cx = w / 2, y = 32 * k, gap = 58 * k, len = 176 * k;
   let blue = 0, red = 0;
   wd.zones.forEach((z, i) => {
     if (z.owner === 'blue') blue++;
@@ -33,8 +33,8 @@ export function drawScore(p: Pen, f: HudFrame): void {
     p.text(String(n), x, y, 30, col, -s, 'head', 3.2);
     const nw = p.width(String(n), 30, 'head'), bleed = t === 'blue' ? red - blue : blue - red;
     if (bleed > 0 && wd.phase === 'battle') {
-      c.beginPath();
-      for (let i = 0; i < Math.min(bleed, 3); i++) { const q = x + s * (nw + (11 + i * 8) * k); c.moveTo(q - 3.4 * k, y - 13 * k); c.lineTo(q, y - 7 * k); c.lineTo(q + 3.4 * k, y - 13 * k); }
+      p.path.start();
+      for (let i = 0; i < Math.min(bleed, 3); i++) { const q = x + s * (nw + (11 + i * 8) * k); p.path.move(q - 3.4 * k, y - 13 * k); p.path.to(q, y - 7 * k); p.path.to(q + 3.4 * k, y - 13 * k); }
       p.ink(col, 2, 2);
     }
     if (t === f.me.team) { const you = `You: ${t.toUpperCase()}`, tw = p.width(you, 14) + 12 * k; p.rect(s < 0 ? x - len : x + len - tw, y - 16 * k, tw, 20 * k, col); p.text(you, x + s * (len - 6 * k), y - 1.2 * k, 14, C.ink, s, 'text', 0); }
@@ -45,7 +45,7 @@ export function drawScore(p: Pen, f: HudFrame): void {
     p.rect(s < 0 ? x - q : x, y + 9 * k, q, 3 * k, col);
     if (!wd.blocs) continue;
     const end = x + s * len;
-    drawSign(c, wd.blocs[t], end - s * 7.5 * k, y + 23 * k, 15 * k, C.paper);
+    drawSign(p, wd.blocs[t], end - s * 7.5 * k, y + 23 * k, 15 * k, C.paper);
     p.text(BLOC[wd.blocs[t]].name, end - s * 21 * k, y + 28 * k, 14, C.dim, s);
   }
   p.text(wd.phase === 'warmup' ? `Starts in ${t} s` : wd.phase === 'ended' ? 'Battle over' : clock, cx, y + 28 * k, 15, t < 120 ? C.paper : C.dim, 0);
@@ -89,20 +89,16 @@ export function hitDetail(r: HitReport): { plate: string; parts: string } {
 }
 const mini: MapView = { x: 0, y: 0, size: 0, cx: 0, cz: 0, half: 0, style: 'night' };
 function drawSky(p: Pen, f: HudFrame, sky: Sky) {
-  const { k, c } = p, w = f.session.world, x = mini.x, r = mini.x + mini.size, y = mini.y - 33 * k, now = w.weather, ms = Math.hypot(now.wind[0], now.wind[1]), sight = sightText(w, f.vehicle?.pos ?? f.camera.position);
+  const { k } = p, w = f.session.world, x = mini.x, r = mini.x + mini.size, y = mini.y - 33 * k, now = w.weather, ms = Math.hypot(now.wind[0], now.wind[1]), sight = sightText(w, f.vehicle?.pos ?? f.camera.position);
   sky.tick(w);
   p.text(clockText(now.hour), x, y, 17, C.paper, -1, 'head');
   p.text(SKY[now.kind], x + p.width('00:00', 17, 'head') + 9 * k, y, 14, C.paper);
   const speed = `${Math.round(ms * 3.6)} km/h`;
   p.text(speed, r, y, 14, C.paper, 1);
   if (ms > 0.6) {
-    c.save();
-    c.translate(r - p.width(speed, 14) - 15 * k, y - 5 * k);
-    c.rotate(Math.atan2(now.wind[0], -now.wind[1]));
-    c.beginPath();
-    c.moveTo(0, 8 * k); c.lineTo(0, -7 * k); c.moveTo(-4.5 * k, -2 * k); c.lineTo(0, -8 * k); c.lineTo(4.5 * k, -2 * k);
+    p.path.start(r - p.width(speed, 14) - 15 * k, y - 5 * k, Math.atan2(now.wind[0], -now.wind[1]));
+    p.path.move(0, 8 * k); p.path.to(0, -7 * k); p.path.move(-4.5 * k, -2 * k); p.path.to(0, -8 * k); p.path.to(4.5 * k, -2 * k);
     p.ink(C.paper, 1.8, 2);
-    p.restore();
   }
   if (sight) p.text(sight, r, y - 21 * k, 14, C.signal, 1);
   if (sky.soon) p.text(`${sky.soon.text} ${inWords(sky.soon.inS)}`, x, y - 21 * k, 14, C.signal);
@@ -123,7 +119,7 @@ export function drawMinimap(p: Pen, f: HudFrame, fd: Feeds, sky: Sky): void {
   c.globalAlpha = 0.9;
   drawMapBase(p, s, mini);
   c.globalAlpha = 1;
-  drawGrid(c, mini, H);
+  drawGrid(p, mini, H);
   drawMapUnits(p, s, mini, v, f.me.team, fd, 11 * k);
   if (v) drawMapSelf(p, mini, v, vx, vz, 2 * Math.atan(Math.tan((f.camera.fov * Math.PI) / 360) * f.camera.aspect), 8 * k);
   p.restore();
@@ -137,11 +133,11 @@ export function drawMinimap(p: Pen, f: HudFrame, fd: Feeds, sky: Sky): void {
   p.back(mini.x - 7 * k, mini.y - rows * k, size + 14 * k, (rows - 1) * k);
 }
 function frameTicks(p: Pen, m: MapView, col: string) {
-  const { c, k } = p, r = m.x + m.size, b = m.y + m.size, t = 5 * k;
-  c.beginPath();
-  c.rect(m.x, m.y, m.size, m.size);
-  for (let g = Math.ceil((m.cx - m.half) / GRID_M) * GRID_M; g < m.cx + m.half; g += GRID_M) { const x = toMapX(m, g); c.moveTo(x, m.y); c.lineTo(x, m.y - t); c.moveTo(x, b); c.lineTo(x, b + t); }
-  for (let g = Math.ceil((m.cz - m.half) / GRID_M) * GRID_M; g < m.cz + m.half; g += GRID_M) { const y = toMapY(m, g); c.moveTo(m.x, y); c.lineTo(m.x - t, y); c.moveTo(r, y); c.lineTo(r + t, y); }
+  const { k } = p, r = m.x + m.size, b = m.y + m.size, t = 5 * k;
+  p.path.start();
+  for (const [x0, y0, x1, y1] of [[m.x, m.y, r, m.y], [r, m.y, r, b], [r, b, m.x, b], [m.x, b, m.x, m.y]]) { p.path.move(x0, y0); p.path.to(x1, y1); }
+  for (let g = Math.ceil((m.cx - m.half) / GRID_M) * GRID_M; g < m.cx + m.half; g += GRID_M) { const x = toMapX(m, g); p.path.move(x, m.y); p.path.to(x, m.y - t); p.path.move(x, b); p.path.to(x, b + t); }
+  for (let g = Math.ceil((m.cz - m.half) / GRID_M) * GRID_M; g < m.cz + m.half; g += GRID_M) { const y = toMapY(m, g); p.path.move(m.x, y); p.path.to(m.x - t, y); p.path.move(r, y); p.path.to(r + t, y); }
   p.ink(col, 1.3, 1.6);
 }
 
@@ -150,16 +146,15 @@ export function sheetMargin(p: Pen, m: MapView, pad: number, ink = '#26231d', so
   c.strokeStyle = ink;
   c.lineWidth = 1.6 * k;
   c.strokeRect(m.x, m.y, m.size, m.size);
-  c.lineWidth = k;
-  c.beginPath();
+  p.path.start();
   for (let i = -n; i <= n; i++) {
     const x = toMapX(m, i * GRID_M), y = toMapY(m, i * GRID_M);
-    c.moveTo(x, m.y); c.lineTo(x, m.y - t);
-    c.moveTo(x, m.y + m.size); c.lineTo(x, m.y + m.size + t);
-    c.moveTo(m.x, y); c.lineTo(m.x - t, y);
-    c.moveTo(m.x + m.size, y); c.lineTo(m.x + m.size + t, y);
+    p.path.move(x, m.y); p.path.to(x, m.y - t);
+    p.path.move(x, m.y + m.size); p.path.to(x, m.y + m.size + t);
+    p.path.move(m.x, y); p.path.to(m.x - t, y);
+    p.path.move(m.x + m.size, y); p.path.to(m.x + m.size + t, y);
   }
-  c.stroke();
+  p.path.stroke(ink, k);
   for (let i = -n; i < n; i++) {
     p.text(String(41 + i + n), toMapX(m, (i + 0.5) * GRID_M), m.y - pad * 0.32, px, soft, 0, 'text', 0);
     p.text(String(76 - i - n), m.x - pad * 0.52, toMapY(m, (i + 0.5) * GRID_M) + pad * 0.18, px, soft, 0, 'text', 0);

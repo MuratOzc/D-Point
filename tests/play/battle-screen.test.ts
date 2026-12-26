@@ -14,8 +14,9 @@ import { AIR_IDS, GROUND_IDS, getDef } from '../../src/content/index.ts';
 import type { HudFrame } from '../../src/play/hud/frame.ts';
 import { ARTY, SP } from '../../src/battle/match/consts.ts';
 import { duel, field, of, run } from '../helpers/match-range.ts';
+import { quietCanvas } from '../helpers/plain-canvas.ts';
 
-Object.assign(globalThis, { addEventListener: () => {}, location: { search: '' }, matchMedia: () => ({ matches: false }), Path2D: class {} });
+Object.assign(globalThis, { addEventListener: () => {}, location: { search: '' }, matchMedia: () => ({ matches: false }), Path2D: class {}, OffscreenCanvas: class { constructor() { return quietCanvas(); } } });
 const { Threats, LIFE_S, MOST } = await import('../../src/play/hud/threats.ts');
 const { Feeds, RADIO, WHEEL } = await import('../../src/play/hud/feeds.ts');
 const { airSlots, groundSlots } = await import('../../src/play/hud/bar.ts');
@@ -96,7 +97,7 @@ test('the mark of an enemy stays where it was set, one for each enemy, until it 
   foe.spottedUntil = 1e9;
   fd.tick(5);
   assert.equal(fd.notes[0].x, 300);
-  const drawn: number[] = [], c = new Proxy({}, { get: (_, k) => (k === 'translate' || k === 'moveTo' ? (x: number) => drawn.push(x) : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: () => true }) as unknown as CanvasRenderingContext2D;
+  const drawn: number[] = [], c = new Proxy({}, { get: (_, k) => (k === 'moveTo' ? (x: number) => drawn.push(x) : k === 'drawImage' ? (_i: unknown, ...a: number[]) => drawn.push(a[4] + a[6] / 2) : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: () => true }) as unknown as CanvasRenderingContext2D;
   const view = { x: 0, y: 0, size: 1000, cx: 0, cz: 0, half: 500, style: 'sheet' as const }, near = (x: number): boolean => drawn.some((q) => Math.abs(q - toMapX(view, x)) < 12);
   drawMapUnits(new Pen(c), s, view, null, 'blue', fd, 19);
   assert.ok(near(mate.pos.x) && near(300) && near(50) && !near(420), 'the map shows the place, never the enemy itself');

@@ -94,7 +94,7 @@ export function field(sim: MatchSim, id: string, def: VehicleId, x: number, z: n
   const p = sim.world.players.get(id)!, sp = p.sp;
   p.sp = 5000;
   p.respawnAt = 0;
-  assert.equal(sim.spawn(id, def, getDef(def).kind === 'air' ? AIRSPAWN : GROUND), null);
+  assert.equal(sim.spawn(id, def, startsForward(getDef(def)) ? GROUND : AIRSPAWN), null);
   p.sp = sp;
   const v = vehicleOf(sim, id);
   v.pos.set(x, y, z);

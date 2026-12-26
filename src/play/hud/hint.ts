@@ -17,14 +17,11 @@ export function hintBits(line: string): Bit[] {
 export const cap = (id: ActionId, realm?: Realm): string => `[${keyLabel(id, realm)}]`;
 export const lineWidth = (p: Pen, bits: readonly Bit[]): number => bits.reduce((w, b) => w + (b.key ? p.width(b.s, 16) + 12 * p.k : p.width(b.s, 17)) + 7 * p.k, -7 * p.k);
 export function drawBits(p: Pen, bits: readonly Bit[], x: number, y: number, color: string): number {
-  const { k, c } = p;
+  const { k } = p;
   for (const b of bits) {
     if (b.key) {
       const kw = p.width(b.s, 16) + 12 * k;
-      c.fillStyle = C.paper;
-      c.beginPath();
-      c.roundRect(x, y - 15.5 * k, kw, 20 * k, 3 * k);
-      c.fill();
+      p.round(x, y - 15.5 * k, kw, 20 * k, 3 * k, C.paper);
       p.text(b.s, x + kw / 2, y, 16, C.ink, 0, 'text', 0);
       x += kw + 7 * k;
     } else { p.text(b.s, x, y, 17, color, -1, 'text', 0); x += p.width(b.s, 17) + 7 * k; }

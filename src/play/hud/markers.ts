@@ -19,7 +19,7 @@ const field = (f: HudFrame) => ((f.view === 'sight' || f.view === 'bombsight') &
 
 const names: { x: number; y: number; half: number }[] = [];
 export function drawTeams(p: Pen, f: HudFrame): void {
-  const { session: s, camera, me } = f, { k, c, w, h } = p, optic = f.view === 'sight' || f.view === 'binocular' || f.view === 'bombsight', flying = f.def?.kind === 'air', lim = field(f);
+  const { session: s, camera, me } = f, { k, w, h } = p, optic = f.view === 'sight' || f.view === 'binocular' || f.view === 'bombsight', flying = f.def?.kind === 'air', lim = field(f);
   names.length = 0;
   for (const v of s.world.vehicles.values()) {
     if (!v.alive || v.id === f.vehicle?.id || v.team !== me.team) continue;
@@ -28,20 +28,18 @@ export function drawTeams(p: Pen, f: HudFrame): void {
     if (at.depth < 3 || at.x < -40 || at.y < -20 || at.x > w + 40 || at.y > h + 20 || Math.hypot(at.x - w / 2, at.y - h / 2) > lim) continue;
     const dist = camera.position.distanceTo(v.pos), near = clamp(1.15 - dist / (def.kind === 'air' ? 7000 : 2600), 0.35, 1), size = (hov ? 19 : 15) * k;
     const fade = hov ? 1 : Math.max(0.6, near) * (0.35 + 0.65 * centred(p, at.x, at.y));
-    c.globalAlpha = fade;
-    drawMark(c, def.cls, at.x, at.y - 10 * k, size, teamColor(v.team));
-    if (hov) {
-      p.text(v.name, at.x, at.y - 40 * k, 15, teamColor(v.team), 0);
-      p.text(def.short, at.x, at.y - 24 * k, 13, C.paper, 0);
-    } else if (!optic && dist < 700) {
-      const half = p.width(v.name, 13) / 2 + 3 * k, y = at.y - 22 * k;
-      if (!names.some((n) => Math.abs(n.x - at.x) < n.half + half && Math.abs(n.y - y) < 14 * k)) {
-        names.push({ x: at.x, y, half });
-        p.text(v.name, at.x, y, 13, teamColor(v.team), 0);
-      }
-    }
-    if (flying && hov) p.text(km(dist), at.x, at.y + 11 * k, 13, C.paper, 0);
-    c.globalAlpha = 1;
+    const { x, y } = at, half = p.width(v.name, hov ? 15 : 13) / 2 + 3 * k, over = y - 22 * k, named = !hov && !optic && dist < 700 && !names.some((n) => Math.abs(n.x - x) < n.half + half && Math.abs(n.y - over) < 14 * k), reach = hov ? Math.max(half, p.width(def.short, 13) / 2 + 3 * k, 40 * k) : named ? Math.max(half, size) : size;
+    if (named) names.push({ x, y: over, half });
+    p.aroundPlates(x - reach, y - (hov ? 58 : 38) * k, reach * 2, (hov ? 76 : 42) * k, () => {
+      p.c.globalAlpha = fade;
+      drawMark(p, def.cls, x, y - 10 * k, size, teamColor(v.team));
+      if (hov) {
+        p.text(v.name, x, y - 40 * k, 15, teamColor(v.team), 0);
+        p.text(def.short, x, y - 24 * k, 13, C.paper, 0);
+        if (flying) p.text(km(dist), x, y + 11 * k, 13, C.paper, 0);
+      } else if (named) p.text(v.name, x, over, 13, teamColor(v.team), 0);
+      p.c.globalAlpha = 1;
+    });
   }
 }
 const REASON: Record<Need, string> = { fuel: 'Fuel low', damage: 'Damaged', ammo: 'Out of ammunition', stores: 'Nothing left to drop' };
@@ -51,10 +49,9 @@ function fieldBoard(p: Pen, x: number, y: number, s: number, color: string) {
   c.strokeStyle = color;
   c.lineWidth = Math.max(1.4, s * 0.07);
   c.strokeRect(x - s / 2, y - s / 2, s, s);
-  c.beginPath();
-  c.moveTo(x - s * 0.3, y + s * 0.34); c.lineTo(x - s * 0.1, y - s * 0.34); c.lineTo(x + s * 0.1, y - s * 0.34); c.lineTo(x + s * 0.3, y + s * 0.34); c.closePath();
-  c.fillStyle = C.paper;
-  c.fill();
+  p.path.start();
+  p.path.move(x - s * 0.3, y + s * 0.34); p.path.to(x - s * 0.1, y - s * 0.34); p.path.to(x + s * 0.1, y - s * 0.34); p.path.to(x + s * 0.3, y + s * 0.34); p.path.close();
+  p.path.fill(C.paper);
   c.fillStyle = C.ink;
   for (const [q, l] of [[-0.24, 0.1], [-0.04, 0.13], [0.18, 0.16]] as const) c.fillRect(x - s * 0.025, y + s * q, s * 0.05, s * l);
 }
@@ -64,11 +61,11 @@ function strikeBoard(p: Pen, x: number, y: number, s: number, color: string) {
   c.strokeStyle = C.halo;
   c.lineWidth = Math.max(1.4, s * 0.06);
   c.strokeRect(x - s / 2, y - s / 2, s, s);
-  c.beginPath();
+  p.path.stamp(`strike${s.toFixed(2)}`, x, y, [-s / 2, -s / 2, s / 2, s / 2], (q) => { q.beginPath(); trefoil(q, 0, 0, s); q.fillStyle = C.ink; q.fill(); });
+}
+function trefoil(c: CanvasRenderingContext2D, x: number, y: number, s: number) {
   c.arc(x, y, s * 0.07, 0, 7);
   for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (i * 2 * Math.PI) / 3 + Math.PI / 3; c.moveTo(x + Math.cos(a - 0.52) * s * 0.13, y + Math.sin(a - 0.52) * s * 0.13); c.arc(x, y, s * 0.4, a - 0.52, a + 0.52); c.arc(x, y, s * 0.13, a + 0.52, a - 0.52, true); c.closePath(); }
-  c.fillStyle = C.ink;
-  c.fill();
 }
 export function drawSites(p: Pen, f: HudFrame, home: Guidance | null, nuke: Feeds['nuke'], low0 = 0): void {
   const { session: s, camera } = f, { k, w, h, c } = p, from = f.vehicle?.pos ?? camera.position, optic = f.view === 'sight' || f.view === 'binocular' || f.view === 'bombsight';
@@ -85,12 +82,11 @@ export function drawSites(p: Pen, f: HudFrame, home: Guidance | null, nuke: Feed
       const used = taken[side];
       for (let near = used.find((u) => Math.abs(u - y) < row - 0.01); near !== undefined; near = used.find((u) => Math.abs(u - y) < row - 0.01)) y = near + row;
       used.push(y);
-      c.beginPath();
-      c.moveTo(x + side * (size * 0.95), y);
-      c.lineTo(x + side * (size * 0.68), y - size * 0.24);
-      c.lineTo(x + side * (size * 0.68), y + size * 0.24);
-      c.fillStyle = C.paper;
-      c.fill();
+      p.path.start();
+      p.path.move(x + side * (size * 0.95), y);
+      p.path.to(x + side * (size * 0.68), y - size * 0.24);
+      p.path.to(x + side * (size * 0.68), y + size * 0.24);
+      p.path.fill(C.paper);
     } else y = clamp(y, top, low);
     const seen = centred(p, x, y);
     if (optic && seen < 0.02) return;
@@ -140,7 +136,7 @@ export function drawFoeMarks(p: Pen, f: HudFrame, notes: readonly MapNote[]): vo
     left--;
     const s = 12 * k, y = at.y - 3 * k, far = km(Math.hypot(n.x - from.x, n.foe!.y - from.y, n.z - from.z));
     c.globalAlpha = noteAlpha(n) * (0.6 + 0.4 * centred(p, at.x, at.y));
-    foeArrow(c, at.x, y, s, teamColor(n.team), n.kind === 'hit');
+    foeArrow(p, at.x, y, s, teamColor(n.team), n.kind === 'hit');
     if (!wide.some((o) => Math.abs(o.x - at.x) < 50 * k && Math.abs(o.y - y) < 18 * k)) p.text(far, at.x, y - s - 6 * k, 13, C.paper, 0);
     wide.push({ x: at.x, y });
     c.globalAlpha = 1;

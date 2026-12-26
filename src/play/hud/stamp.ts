@@ -51,7 +51,7 @@ export class Stamp {
 
     const s = scale, hot = heat(d.level), size = this.size(d), base = top + ((d.label ? 26 : 8) + size * 0.86) * s, gone = clamp((age - hold(d)) / OUT_S, 0, 1), cx = w / 2;
     const land = clamp(age / LAND_S, 0, 1), after = age - LAND_S, kick = this.still || after < 0 ? 0 : Math.exp(-after * 13) * Math.min(3 + d.level * 1.7, 12) * s;
-    const dx = Math.sin(after * 91) * kick, dy = Math.cos(after * 73) * kick * 0.6 - gone * 14 * s;
+    const dx = p.snap(Math.sin(after * 91) * kick), dy = p.snap(Math.cos(after * 73) * kick * 0.6 - gone * 14 * s);
     const headW = this.head!.w, timesW = this.times ? this.times.w + 20 * s : 0, x0 = cx - (headW + timesW) / 2 + timesW;
 
     c.save();
@@ -130,29 +130,30 @@ export class Stamp {
     g.addColorStop(0.8, ink);
     g.addColorStop(1, 'rgba(8,11,9,0)');
     c.fillStyle = g;
-    c.beginPath();
-    c.moveTo(x - r, y - t * 0.9);
-    c.lineTo(x + r * 0.98, y - t);
-    c.lineTo(x + r, y + t * 0.86);
-    c.lineTo(x - r * 0.97, y + t);
-    c.closePath();
-    c.fill();
+    const mid = p.snap(y);
+    for (const [edge, lean, from, to] of [[y - t * 0.9, -0.1 * t, y - t * 1.1, mid], [y + t, -0.14 * t, mid, y + t * 1.1]]) {
+      c.save();
+      p.clip(x - r, from, r * 2, to - from);
+      c.transform(1, lean / (r * 2), 0, 1, 0, edge - (lean / (r * 2)) * (x - r));
+      c.fillRect(x - r, edge < y ? 0 : -t * 2, r * 2, t * 2);
+      p.restore();
+    }
     c.fillRect(x - r * 0.9, y - t * 1.06, r * 1.7, 1.6 * k);
     c.fillRect(x - r * 0.8, y + t * 1.04, r * 1.72, 1.6 * k);
   }
   private rules(p: Pen, x: number, y: number, half: number, level: number, open: number, hot: string, s: number) {
     if (level < 1 || open <= 0) return;
-    const { c } = p, n = Math.min(level, 6), len = Math.min((30 + n * 16) * s * open, Math.max(10 * s, 510 * p.k - half - (10 + n * 10) * s));
-    c.beginPath();
+    const n = Math.min(level, 6), len = Math.min((30 + n * 16) * s * open, Math.max(10 * s, 510 * p.k - half - (10 + n * 10) * s));
+    p.path.start();
     for (const q of [-1, 1]) {
       const a = x + q * (half + 8 * s);
-      c.moveTo(a, y);
-      c.lineTo(a + q * len, y);
+      p.path.move(a, y);
+      p.path.to(a + q * len, y);
       for (let i = 0; i < n; i++) {
         const b = a + q * (len + (10 + i * 10) * s);
-        c.moveTo(b - q * 5 * s, y - 8 * s);
-        c.lineTo(b + q * 2 * s, y);
-        c.lineTo(b - q * 5 * s, y + 8 * s);
+        p.path.move(b - q * 5 * s, y - 8 * s);
+        p.path.to(b + q * 2 * s, y);
+        p.path.to(b - q * 5 * s, y + 8 * s);
       }
     }
     p.ink(hot, 2.4, 2.4);
@@ -298,10 +299,10 @@ export function drawStruck(p: Pen, f: HudFrame, fd: Feeds): void {
   if (!m || age > 0.55 || f.view === 'bombcam' || f.view === 'nuke') return;
   const { c, k } = p, at = f.view === 'sight' || !f.bore.visible ? { x: p.w / 2, y: p.h / 2 } : f.bore, kill = m.how === 'kill', r = (kill ? 30 : 26) * k + (1 - smooth(0, 0.12, age)) * 14 * k, len = (kill ? 15 : m.how === 'hurt' ? 11 : 7) * k;
   c.globalAlpha = 1 - smooth(0.3, 0.55, age);
-  c.beginPath();
+  p.path.start();
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-    c.moveTo(at.x + sx * r * 0.707, at.y + sy * r * 0.707);
-    c.lineTo(at.x + sx * (r + len) * 0.707, at.y + sy * (r + len) * 0.707);
+    p.path.move(at.x + sx * r * 0.707, at.y + sy * r * 0.707);
+    p.path.to(at.x + sx * (r + len) * 0.707, at.y + sy * (r + len) * 0.707);
   }
   p.ink(kill ? C.signal : m.how === 'hurt' ? C.paper : C.dim, kill ? 3 : m.how === 'hurt' ? 2.2 : 1.4, 2);
   c.globalAlpha = 1;

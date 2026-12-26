@@ -7,7 +7,7 @@ import type { HudFrame } from './frame.ts';
 import { C, teamColor } from '../../view/colours.ts';
 import type { Pen } from './pen.ts';
 import { spot, toScreen } from './project.ts';
-import { fieldRadius } from './sight.ts';
+import { fieldRadius, roundMask } from './sight.ts';
 
 const at = spot();
 const thousands = (n: number) => (n >= 1000 ? `${Math.floor(n / 1000)} ${String(n % 1000).padStart(3, '0')}` : String(n));
@@ -17,6 +17,22 @@ const plural = (n: number) => `${n} ${n === 1 ? 'vehicle' : 'vehicles'}`;
 export const fallingNuke = (w: WorldState): ShellState | null => { for (const s of w.shells.values()) if (s.def.type === 'NUKE') return s; return null; };
 export const nukeLeft = (s: ShellState): number => Math.max(0, NUKE.fallS - s.age);
 
+function squareMask(p: Pen, x: number, y: number, w: number, h: number, r: number) {
+  const x0 = p.snap(x), y0 = p.snap(y), x1 = p.snap(x + w), y1 = p.snap(y + h), black = '#050706';
+  p.rect(0, 0, p.w, y0, black);
+  p.rect(0, y1, p.w, p.h - y1, black);
+  p.rect(0, y0, x0, y1 - y0, black);
+  p.rect(x1, y0, p.w - x1, y1 - y0, black);
+  for (const right of [false, true]) for (const low of [false, true]) {
+    p.c.save();
+    p.clip(right ? x1 - r : x0, low ? y1 - r : y0, r, r);
+    p.path.start();
+    p.path.bow(right ? x1 - r : x0 + r, low ? y1 - r : y0 + r, r * 1.5, 0, 7);
+    p.path.stroke(black, r);
+    p.restore();
+  }
+}
+
 export class BombView {
   private falling = false;
   private struckAt = 0;
@@ -25,43 +41,43 @@ export class BombView {
   sight(p: Pen, f: HudFrame) {
     const b = f.bomb, v = f.vehicle, def = f.def;
     if (!b || !v || def?.kind !== 'air') return;
-    const { k, c, w, h } = p, cx = w / 2, cy = h / 2, old = def.era === 'ww2', col = old || p.mark === C.etch ? p.mark : C.phosphor, R = fieldRadius(w, h), face = old ? 'text' as const : 'dial' as const;
+    const { k, w, h } = p, cx = w / 2, cy = h / 2, old = def.era === 'ww2', col = old || p.mark === C.etch ? p.mark : C.phosphor, R = fieldRadius(w, h), face = old ? 'text' as const : 'dial' as const;
     const scale = (f.pxPerMrad * 1000) / Math.max(1, f.camera.position.y - b.hit[1]), wd = def.weapons[v.activeWeapon], wind = f.session.world.weather.wind;
-    c.beginPath();
-    c.rect(0, 0, w, h);
-    if (old) c.arc(cx, cy, R, 0, Math.PI * 2, true); else c.roundRect(cx - R, 34 * k, R * 2, h - 68 * k, 18 * k);
-    c.fillStyle = '#050706';
-    c.fill('evenodd');
+    if (old) roundMask(p, cx, cy, R); else squareMask(p, cx - R, 34 * k, R * 2, h - 68 * k, 18 * k);
     toScreen(f.camera, w, h, b.hit[0], b.hit[1], b.hit[2], at);
     const x = at.x, y = at.y, step = STEPS.find((s) => s * scale >= 46 * k) ?? 1000, px = step * scale, gap = 15 * k;
 
-    c.beginPath();
-    c.moveTo(x, y - gap); c.lineTo(x, cy - R);
-    c.moveTo(x, y + gap); c.lineTo(x, Math.min(cy + R, y + R * 0.42));
-    for (const s of [-1, 1]) { c.moveTo(x + s * gap, y); c.lineTo(x + s * R * 0.62, y); }
+    p.path.start();
+    p.path.move(x, y - gap); p.path.to(x, cy - R);
+    p.path.move(x, y + gap); p.path.to(x, Math.min(cy + R, y + R * 0.42));
+    for (const s of [-1, 1]) { p.path.move(x + s * gap, y); p.path.to(x + s * R * 0.62, y); }
     p.ink(col, 1.2, 1.8);
-    c.beginPath();
-    for (let i = 1; i * px < R * 0.62; i++) for (const s of [-1, 1]) { c.moveTo(x + s * i * px, y - 6 * k); c.lineTo(x + s * i * px, y + 6 * k); }
-    for (let i = 1; y - i * px > Math.max(0, cy - R); i++) { c.moveTo(x - 6 * k, y - i * px); c.lineTo(x + 6 * k, y - i * px); }
+    p.path.start();
+    for (let i = 1; i * px < R * 0.62; i++) for (const s of [-1, 1]) { p.path.move(x + s * i * px, y - 6 * k); p.path.to(x + s * i * px, y + 6 * k); }
+    for (let i = 1; y - i * px > Math.max(0, cy - R); i++) { p.path.move(x - 6 * k, y - i * px); p.path.to(x + 6 * k, y - i * px); }
     p.ink(col, 1.2, 1.8);
     p.text(`${step} m between marks`, x - R * 0.62, y - 12 * k, 13, col, -1, face, 2.4);
 
     const n = b.armed, len = (n - 1) * (wd?.salvoGapS ?? 0.12) * b.speedMs * scale;
     if (n > 0) {
       const wide = Math.max(9 * k, ((wd?.dispersionMrad ?? 1) / 1000) * b.speedMs * b.fallS * scale);
-      c.setLineDash([5 * k, 5 * k]);
-      c.beginPath();
-      c.roundRect(x - wide, y - len / 2 - wide, wide * 2, len + wide * 2, wide);
+      const on = 5 * k, top = y - len / 2, foot = y + len / 2;
+      p.path.start();
+      let past = p.path.dashedArc(x, top, wide, -Math.PI / 2, 0, on, on);
+      past = p.path.dashes(x + wide, top, x + wide, foot, on, on, past);
+      past = p.path.dashedArc(x, foot, wide, 0, Math.PI, on, on, past);
+      past = p.path.dashes(x - wide, foot, x - wide, top, on, on, past);
+      p.path.dashedArc(x, top, wide, Math.PI, Math.PI * 1.5, on, on, past);
       p.ink(col, 1.3, 1.6);
-      c.setLineDash([]);
-      c.fillStyle = col;
-      for (let i = 0; i < n; i++) { c.beginPath(); c.arc(x, y + (n > 1 ? len * (i / (n - 1) - 0.5) : 0), 1.8 * k, 0, 7); c.fill(); }
+      p.path.start();
+      for (let i = 0; i < n; i++) p.path.bow(x, y + (n > 1 ? len * (i / (n - 1) - 0.5) : 0), 1.8 * k, 0, 7);
+      p.path.fill(col);
     }
 
     if (f.aim.visible) {
       const q = 13 * k, a = 5 * k, mx = f.aim.x, my = f.aim.y;
-      c.beginPath();
-      for (const sx of [-1, 1]) for (const sy of [-1, 1]) { c.moveTo(mx + sx * q, my + sy * a); c.lineTo(mx + sx * q, my + sy * q); c.lineTo(mx + sx * a, my + sy * q); }
+      p.path.start();
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) { p.path.move(mx + sx * q, my + sy * a); p.path.to(mx + sx * q, my + sy * q); p.path.to(mx + sx * a, my + sy * q); }
       p.ink(C.signal, 2.2, 2.2);
     }
 
@@ -101,10 +117,10 @@ export class BombView {
       this.struckAt = fd.clock;
       for (const o of f.session.world.vehicles.values()) if (o.alive && o.team !== f.me.team && o.spottedUntil > f.session.world.time) this.near = Math.min(this.near, Math.hypot(o.pos.x - b.hit[0], o.pos.z - b.hit[2]));
     }
-    c.beginPath();
+    p.path.start();
     for (const sx of [0, 1]) for (const sy of [0, 1]) {
       const x = sx ? w - m : m, y = sy ? h - m : m, ux = sx ? -l : l, uy = sy ? -l : l;
-      c.moveTo(x + ux, y); c.lineTo(x, y); c.lineTo(x, y + uy);
+      p.path.move(x + ux, y); p.path.to(x, y); p.path.to(x, y + uy);
     }
     p.ink(C.paper, 2, 2);
     const y = h - 84 * k;

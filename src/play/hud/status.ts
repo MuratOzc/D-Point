@@ -33,8 +33,8 @@ export class StatusPanel {
       const f0 = f.camera.matrixWorld.elements, q = v.quat, vx = -f0[8], vz = -f0[10];
       const hx = 2 * (q.x * q.z + q.w * q.y), hz = 1 - 2 * (q.x * q.x + q.y * q.y);
       const rel = Math.atan2(vx, vz) - Math.atan2(hx, hz), r = 92 * k;
-      c.beginPath();
-      c.arc(px, py, r, -rel - Math.PI / 2 - 0.36, -rel - Math.PI / 2 + 0.36);
+      p.path.start();
+      p.path.bow(px, py, r, -rel - Math.PI / 2 - 0.36, -rel - Math.PI / 2 + 0.36);
       p.ink(C.dim, 1.5, 2);
       const a = -rel - Math.PI / 2;
       p.line(px + Math.cos(a) * r, py + Math.sin(a) * r, px + Math.cos(a) * (r + 7 * k), py + Math.sin(a) * (r + 7 * k), C.paper, 1.5, 2);
@@ -64,12 +64,12 @@ export class StatusPanel {
     }
   }
   private cruise(p: Pen, step: NonNullable<HudFrame['cruise']>, x: number, y: number) {
-    const { k, c } = p, back = step < 0, n = back ? 1 : 4, text = back ? 'Holding reverse' : step === 4 ? 'Holding full speed' : 'Holding speed', at = x + p.width(text, 14) + 9 * k;
+    const { k } = p, back = step < 0, n = back ? 1 : 4, text = back ? 'Holding reverse' : step === 4 ? 'Holding full speed' : 'Holding speed', at = x + p.width(text, 14) + 9 * k;
     this.line(p, text, x, y);
     for (let i = 0; i < n; i++) {
       const q = at + i * 8 * k, d = back ? -1 : 1, a = q + (back ? 6 * k : 0);
-      c.beginPath();
-      c.moveTo(a, y - 10 * k); c.lineTo(a + d * 6 * k, y - 5 * k); c.lineTo(a, y);
+      p.path.start();
+      p.path.move(a, y - 10 * k); p.path.to(a + d * 6 * k, y - 5 * k); p.path.to(a, y);
       p.ink(back || i < step ? C.signal : C.faint, 2.2, 2);
     }
     this.wide = Math.max(this.wide, at - x + n * 8 * k);

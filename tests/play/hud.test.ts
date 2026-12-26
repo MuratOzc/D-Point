@@ -160,15 +160,16 @@ test('a hit is told by the armour it came through, and names keep their capitals
 test('text after drawing around the plates has its own font again', () => {
   const drawn: [string, string][] = [], saved: string[] = [], c = {
     font: '', save() { saved.push(this.font); }, restore() { this.font = saved.pop()!; }, fillText(s: string) { drawn.push([s, this.font]); },
-    setTransform() {}, strokeText() {}, beginPath() {}, rect() {}, clip() {}, roundRect() {}, fill() {},
+    setTransform() {}, strokeText() {}, beginPath() {}, rect() {}, clip() {}, strokeRect() {}, fillRect() {},
   }, p = new Pen(c as unknown as CanvasRenderingContext2D);
   p.begin(1600, 900, 1);
+  p.back(0, 0, 40, 40, 1);
+  p.begin(1600, 900, 1);
   p.text('site', 0, 0, 13, '#fff');
-  p.aroundPlates();
-  p.text('name', 0, 0, 40, '#fff');
-  p.restore();
+  p.aroundPlates(-20, 0, 40, 40, () => { p.text('name', 0, 0, 40, '#fff'); });
   p.text('score', 0, 0, 40, '#fff');
   p.text('site', 0, 0, 13, '#fff');
+  p.aroundPlates(5, 5, 9, 9, () => assert.fail('all of it is behind a plate'));
   assert.equal(drawn[2]![1], drawn[1]![1]);
   assert.equal(drawn[3]![1], drawn[0]![1]);
   assert.notEqual(drawn[2]![1], drawn[3]![1]);

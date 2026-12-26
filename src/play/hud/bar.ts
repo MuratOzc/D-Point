@@ -189,24 +189,23 @@ export class ActionBar {
     if (s.amount) p.text(s.amount, x + side - 3.5 * k, y + side - 4 * k, small ? 14 : 21, ink, 1, small ? 'text' : 'head', small ? 3 : 3.4);
     if (s.name) this.squeezed(p, s.name, x + side / 2, y + 12 * k, 12, side - 6 * k, s.lit ? C.paper : C.dim, 2.6);
     if (s.tag) p.text(s.tag, x + 4 * k, y + 16 * k, 16, C.signal, -1, 'head', 3.4);
-    if (s.next) { c.beginPath(); c.moveTo(x + side / 2 - 6 * k, y); c.lineTo(x + side / 2 + 6 * k, y); c.lineTo(x + side / 2, y + 6 * k); c.closePath(); c.fillStyle = C.signal; c.fill(); }
+    if (s.next) { p.path.start(); p.path.move(x + side / 2 - 6 * k, y); p.path.to(x + side / 2 + 6 * k, y); p.path.to(x + side / 2, y + 6 * k); p.path.close(); p.path.fill(C.signal); }
     if (s.on || s.alarm) { c.strokeStyle = s.on ? C.paper : C.red; c.lineWidth = 2 * k; c.strokeRect(x + k, y + k, side - 2 * k, side - 2 * k); }
   }
 
   private keycap(p: Pen, id: ActionId, x: number, y: number, room: number, ink: string) {
-    const { k, c } = p, code = codesOf(id, this.realm)[0] ?? '', button = /^Mouse([0-2])$/.exec(code);
+    const { k } = p, code = codesOf(id, this.realm)[0] ?? '', button = /^Mouse([0-2])$/.exec(code);
     if (button) {
       const w = 9 * k, h = 13 * k, b = Number(button[1]);
-      c.save();
-      c.translate(x - w / 2, y - h / 2);
-      c.beginPath();
-      c.roundRect(0, 0, w, h, w / 2);
-      c.strokeStyle = c.fillStyle = ink;
-      c.lineWidth = 1.3 * k;
-      c.stroke();
-      c.clip();
-      if (b === 1) c.fillRect(w * 0.34, h * 0.08, w * 0.32, h * 0.36); else c.fillRect(b ? w * 0.54 : 0, 0, w * 0.46, h * 0.44);
-      p.restore();
+      p.path.fixed(`mouse${b}${ink}`, x - w / 2, y - h / 2, [-k, -k, w + k, h + k], (c) => {
+        c.beginPath();
+        c.roundRect(0, 0, w, h, w / 2);
+        c.strokeStyle = c.fillStyle = ink;
+        c.lineWidth = 1.3 * k;
+        c.stroke();
+        c.clip();
+        if (b === 1) c.fillRect(w * 0.34, h * 0.08, w * 0.32, h * 0.36); else c.fillRect(b ? w * 0.54 : 0, 0, w * 0.46, h * 0.44);
+      });
       return w;
     }
     return this.squeezed(p, keyLabel(id, this.realm), x, y + 4.8 * k, 14, room, ink, 0);

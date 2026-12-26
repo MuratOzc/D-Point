@@ -106,9 +106,7 @@ export class HudOverlay {
     else if (f.view === 'binocular') drawBinocular(p, f);
     else if (f.view === 'bombsight') this.bombs.sight(p, f);
     else if (film) this.bombs.camera(p, f, fd);
-    p.aroundPlates();
     drawTeams(p, f);
-    p.restore();
     if (home && !away) drawFrames(p, f, home);
     if (!film) drawSites(p, f, home, fd.nuke, this.losses.low);
     if (f.view === 'bombsight') this.bombs.call(p, f);

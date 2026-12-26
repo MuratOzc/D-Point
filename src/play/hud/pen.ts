@@ -1,6 +1,7 @@
 import type { Team } from '../../core/types/ids.ts';
 import { C, TEAM_INK } from '../../view/colours.ts';
 import { clipTo } from '../../view/gpu/clip.ts';
+import { Outline } from './outline.ts';
 import { shown, type TeamPalette } from '../store.ts';
 
 const rimOf = (color: string) => (color === C.etch ? C.rim : C.halo);
@@ -28,6 +29,7 @@ interface Strip { seen: number; image: ImageBitmap | null; w: number; pad: numbe
 
 export class Pen {
   readonly c: CanvasRenderingContext2D;
+  readonly path: Outline;
   w = 0;
   h = 0;
   k = 1;
@@ -43,12 +45,13 @@ export class Pen {
   /** Widths measured before the webfonts arrive must not be cached. */
   ready = false;
 
-  constructor(c: CanvasRenderingContext2D) { this.c = c; }
+  constructor(c: CanvasRenderingContext2D) { this.c = c; this.path = new Outline(c); }
   begin(w: number, h: number, dpr: number) {
-    if (dpr !== this.dpr || h !== this.h || w !== this.w) this.strips.clear();
+    if (dpr !== this.dpr || h !== this.h || w !== this.w) { this.strips.clear(); this.path.forget(); }
+    this.path.tick();
     this.w = w;
     this.h = h;
-    this.dpr = dpr;
+    this.dpr = this.path.scale = dpr;
     this.k = Math.max(0.84, Math.min(w / 1600, h / 900));
     this.font = -1;
     this.align = 9;
@@ -113,46 +116,74 @@ export class Pen {
     t.image = cv.transferToImageBitmap();
   }
   ink(color: string, width = 1.5, halo = 2) {
-    const c = this.c, k = this.k;
-    if (halo > 0) { c.strokeStyle = rimOf(color); c.lineWidth = (width + halo) * k; c.stroke(); }
-    c.strokeStyle = color;
-    c.lineWidth = width * k;
-    c.stroke();
+    if (halo > 0) this.path.stroke(rimOf(color), (width + halo) * this.k);
+    this.path.stroke(color, width * this.k);
   }
   line(x0: number, y0: number, x1: number, y1: number, color: string, width = 1.5, halo = 2) {
-    this.c.beginPath();
-    this.c.moveTo(x0, y0);
-    this.c.lineTo(x1, y1);
+    this.path.start();
+    this.path.move(x0, y0);
+    this.path.to(x1, y1);
     this.ink(color, width, halo);
   }
   arc(x: number, y: number, r: number, a0: number, a1: number, color: string, width = 1.5, halo = 2) {
-    this.c.beginPath();
-    this.c.arc(x, y, r, a0, a1);
+    this.path.start();
+    this.path.bow(x, y, r, a0, a1);
     this.ink(color, width, halo);
+  }
+  round(x: number, y: number, w: number, h: number, r: number, fill: string) {
+    const { c, dpr: d } = this, x0 = this.snap(x), y0 = this.snap(y), wide = this.snap(x + w) - x0, high = this.snap(y + h) - y0, rim = Math.max(1, Math.round(r * 2 * d)) / d;
+    c.strokeStyle = c.fillStyle = fill;
+    c.lineWidth = rim;
+    c.strokeRect(x0 + rim / 2, y0 + rim / 2, wide - rim, high - rim);
+    const inset = fill.startsWith('#') && c.globalAlpha === 1 ? rim / 2 : rim;
+    c.fillRect(x0 + inset, y0 + inset, wide - inset * 2, high - inset * 2);
   }
   back(x: number, y: number, w: number, h: number, least = 0) {
     const c = this.c, veil = Math.max(this.veil, least);
     if (veil < 0.03 || w <= 0) return;
-    this.plates.push([x, y, w, h]);
+    this.plates.push([this.snap(x), this.snap(y), w, h]);
     c.globalCompositeOperation = 'destination-over';
-    c.fillStyle = `rgba(12,16,14,${veil.toFixed(2)})`;
-    c.beginPath();
-    c.roundRect(x, y, w, h, 2 * this.k);
-    c.fill();
+    this.round(x, y, w, h, 2 * this.k, `rgba(12,16,14,${veil.toFixed(2)})`);
     c.globalCompositeOperation = 'source-over';
   }
   plate(x: number, y: number, w: number, h: number, fill: string | CanvasGradient) { this.plates.push([x, y, w, h]); this.rect(x, y, w, h, fill); }
   snap(v: number) { return Math.round(v * this.dpr) / this.dpr; }
   clip(x: number, y: number, w: number, h: number) { clipTo(this.c, this.dpr, x, y, w, h); }
-  aroundPlates() {
-    const c = this.c;
-    c.save();
-    for (const [x, y, w, h] of this.last) {
-      c.beginPath();
-      c.rect(0, 0, this.w, this.h);
-      c.rect(x, y, w, h);
-      c.clip('evenodd');
+  aroundPlates(x: number, y: number, w: number, h: number, draw: () => void) {
+    let free: [number, number, number, number][] = [[x, y, x + w, y + h]], cut = false;
+    for (const [px, py, pw, ph] of this.last) {
+      const qx = px + pw, qy = py + ph;
+      if (!free.some(([a, b, e, f]) => a < qx && e > px && b < qy && f > py)) continue;
+      cut = true;
+      free = free.flatMap(([a, b, e, f]) => {
+        if (a >= qx || e <= px || b >= qy || f <= py) return [[a, b, e, f]];
+        const t = Math.max(b, py), u = Math.min(f, qy);
+        return ([[a, b, e, t], [a, u, e, f], [a, t, px, u], [qx, t, e, u]] as [number, number, number, number][]).filter(([i, j, m, n]) => m > i && n > j);
+      });
     }
+    if (!cut) { draw(); return; }
+    for (const [a, b, e, f] of free) {
+      this.c.save();
+      this.clip(a, b, e - a, f - b);
+      draw();
+      this.restore();
+    }
+  }
+  /** The stretches of a line that no plate covers, put on the path. */
+  lineAroundPlates(x0: number, y0: number, x1: number, y1: number) {
+    let free: [number, number][] = [[0, 1]];
+    const dx = x1 - x0, dy = y1 - y0;
+    for (const [x, y, w, h] of this.last) {
+      let a = 0, b = 1;
+      for (const [from, by, lo, hi] of [[x0, dx, x, x + w], [y0, dy, y, y + h]]) {
+        if (!by) { if (from <= lo || from >= hi) b = -1; continue; }
+        const s = (lo - from) / by, t = (hi - from) / by;
+        a = Math.max(a, Math.min(s, t));
+        b = Math.min(b, Math.max(s, t));
+      }
+      if (b > a) free = free.flatMap(([s, t]) => (b <= s || a >= t ? [[s, t]] : ([[s, a], [b, t]] as [number, number][]).filter(([i, j]) => j > i)));
+    }
+    for (const [s, t] of free) { this.path.move(x0 + dx * s, y0 + dy * s); this.path.to(x0 + dx * t, y0 + dy * t); }
   }
   restore() { this.c.restore(); this.font = -1; this.align = 9; }
   get mark(): string { return this.veil > 0.5 ? C.etch : C.paper; }

@@ -2,6 +2,7 @@ import type { BattleMap, PropKind } from '../../../world/types.ts';
 import type { MapId } from '../../../core/types/ids.ts';
 import { KINDS } from '../../../world/props/kinds.ts';
 import type { TerrainSource } from '../../../world/map.ts';
+import type { Pen } from '../pen.ts';
 
 export type MapStyle = 'sheet' | 'night';
 interface Ink { low: [number, number, number]; high: [number, number, number]; water: [number, number, number]; contour: [number, number, number, number]; index: number; shade: number; wood: string; build: string; road: string; casing: string; shore: string; grid: string; }
@@ -102,15 +103,20 @@ function render(map: BattleMap, ink: Ink, px: number): HTMLCanvasElement {
   return canvas;
 }
 export const GRID_M = 500;
-export function drawGrid(c: CanvasRenderingContext2D, m: { x: number; y: number; size: number; cx: number; cz: number; half: number; style: MapStyle }, half: number): void {
+const MANY = 10;
+export function drawGrid({ c, path }: Pen, m: { x: number; y: number; size: number; cx: number; cz: number; half: number; style: MapStyle }, half: number): void {
   const k = m.size / (2 * m.half), x1 = m.x + m.size, y1 = m.y + m.size;
-  c.strokeStyle = INKS[m.style].grid;
-  c.lineWidth = 1;
-  c.beginPath();
+  const across: number[] = [], down: number[] = [], ink = INKS[m.style].grid;
   for (let g = -Math.floor(half / GRID_M) * GRID_M; g <= half; g += GRID_M) {
-    const x = Math.round(m.x + (g - m.cx + m.half) * k) + 0.5, y = Math.round(m.y + (g - m.cz + m.half) * k) + 0.5;
-    if (x > m.x && x < x1) { c.moveTo(x, m.y); c.lineTo(x, y1); }
-    if (y > m.y && y < y1) { c.moveTo(m.x, y); c.lineTo(x1, y); }
+    const x = Math.round(m.x + (g - m.cx + m.half) * k), y = Math.round(m.y + (g - m.cz + m.half) * k);
+    if (x >= m.x && x < x1) across.push(x);
+    if (y >= m.y && y < y1) down.push(y);
   }
-  c.stroke();
+  const lines = (q: CanvasRenderingContext2D, ox: number, oy: number) => {
+    q.fillStyle = ink;
+    for (const x of across) q.fillRect(x - ox, m.y - oy, 1, m.size);
+    [m.x, ...across.map((x) => x + 1)].forEach((x, i) => { const end = across[i] ?? x1; for (const y of down) q.fillRect(x - ox, y - oy, end - x, 1); });
+  };
+  if (across.length < MANY) lines(c, 0, 0);
+  else path.fixed(`grid${ink}${m.size}|${across.map((x) => x - m.x)}|${down.map((y) => y - m.y)}`, m.x, m.y, [0, 0, m.size, m.size], (q) => { lines(q, m.x, m.y); });
 }

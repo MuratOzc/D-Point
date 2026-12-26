@@ -1,4 +1,5 @@
 import type { Bloc, VehicleClass } from '../../core/types/ids.ts';
+import type { Pen } from './pen.ts';
 
 const TRACK = 'M7.5 6.5h9a5.5 5.5 0 0 1 0 11h-9a5.5 5.5 0 0 1 0-11z';
 export const CLASS_MARK: Record<VehicleClass, { d: string; solid?: string }> = {
@@ -23,46 +24,32 @@ export const BLOC_SIGN: Record<Bloc, string> = {
   nato: 'M12 0.6 14.19 9.81 23.4 12 14.19 14.19 12 23.4 9.81 14.19 0.6 12 9.81 9.81z',
   russia: 'M12 1.2 15.06 8.59 23.03 9.22 16.95 14.41 18.82 22.18 12 18 5.18 22.18 7.05 14.41 0.97 9.22 8.94 8.59zM10.41 10.62 5.72 10.76 9.43 13.63 8.12 18.14 12 15.5 15.88 18.14 14.57 13.63 18.28 10.76 13.59 10.62 12 6.2z',
 };
-const signs = new Map<Bloc, Path2D>();
-export function drawSign(c: CanvasRenderingContext2D, bloc: Bloc, x: number, y: number, size: number, color: string): void {
-  let p = signs.get(bloc);
-  if (!p) signs.set(bloc, (p = new Path2D(BLOC_SIGN[bloc])));
-  c.save();
-  c.translate(x - size / 2, y - size / 2);
-  c.scale(size / 24, size / 24);
-  c.strokeStyle = 'rgba(8,11,9,.62)';
-  c.lineWidth = 2;
-  c.stroke(p);
-  c.fillStyle = color;
-  c.fill(p);
-  c.restore();
-}
-const paths = new Map<VehicleClass, { line: Path2D; solid: Path2D | null }>();
-export function drawMark(c: CanvasRenderingContext2D, cls: VehicleClass, x: number, y: number, size: number, color: string, halo = true): void {
-  let p = paths.get(cls);
-  if (!p) { const m = CLASS_MARK[cls]; p = { line: new Path2D(m.d), solid: m.solid ? new Path2D(m.solid) : null }; paths.set(cls, p); }
-  const s = size / 24;
-  c.save();
-  c.translate(x - size / 2, y - size / 2);
+const shapes = new Map<string, Path2D>();
+const layer = (s: number, d: string, color: string, width = 0, rule: CanvasFillRule = 'nonzero') => (c: CanvasRenderingContext2D): void => {
+  let shape = shapes.get(d);
+  if (!shape) shapes.set(d, (shape = new Path2D(d)));
   c.scale(s, s);
-  if (halo) { c.strokeStyle = 'rgba(8,11,9,.62)'; c.lineWidth = 5.4; c.stroke(p.line); }
-  c.strokeStyle = c.fillStyle = color;
-  c.lineWidth = 2.3;
-  if (p.solid) c.fill(p.solid);
-  c.stroke(p.line);
-  c.restore();
+  if (width) { c.strokeStyle = color; c.lineWidth = width; c.stroke(shape); } else { c.fillStyle = color; c.fill(shape, rule); }
+};
+export function drawSign(p: Pen, bloc: Bloc, x: number, y: number, size: number, color: string): void {
+  const d = BLOC_SIGN[bloc], s = size / 24, far = size + s;
+  p.path.fixed(`${bloc}${size.toFixed(2)}${color}`, x - size / 2, y - size / 2, [-s, -s, far, far], layer(s, d, 'rgba(8,11,9,.62)', 2), layer(s, d, color));
 }
-export function foeArrow(c: CanvasRenderingContext2D, x: number, y: number, s: number, color: string, solid: boolean, halo = true): void {
-  c.beginPath();
-  c.moveTo(x - s * 0.55, y - s); c.lineTo(x, y); c.lineTo(x + s * 0.55, y - s);
-  if (solid) { c.lineTo(x, y - s * 0.72); c.closePath(); }
-  c.lineJoin = c.lineCap = 'round';
-  if (halo) { c.strokeStyle = 'rgba(8,11,9,.8)'; c.lineWidth = s * 0.52; c.stroke(); }
-  c.strokeStyle = c.fillStyle = color;
-  c.lineWidth = s * (solid ? 0.12 : 0.24);
-  c.stroke();
-  if (solid) c.fill();
-  c.lineCap = 'butt';
+export function drawMark(p: Pen, cls: VehicleClass, x: number, y: number, size: number, color: string, halo = true): void {
+  const { d, solid } = CLASS_MARK[cls], s = size / 24, pad = 2.7 * s, far = size + pad;
+  p.path.stamp(`${cls}${size.toFixed(2)}${color}${halo}`, x - size / 2, y - size / 2, [-pad, -pad, far, far], ...(halo ? [layer(s, d, 'rgba(8,11,9,.62)', 5.4)] : []), ...(solid ? [layer(s, solid, color)] : []), layer(s, d, color, 2.3));
+}
+export function foeArrow(p: Pen, x: number, y: number, s: number, color: string, solid: boolean, halo = true): void {
+  const part = (style: string, width: number) => (c: CanvasRenderingContext2D): void => {
+    c.beginPath();
+    c.moveTo(-s * 0.55, -s); c.lineTo(0, 0); c.lineTo(s * 0.55, -s);
+    if (solid) { c.lineTo(0, -s * 0.72); c.closePath(); }
+    c.lineCap = 'round';
+    c.strokeStyle = c.fillStyle = style;
+    c.lineWidth = width;
+    if (width) c.stroke(); else c.fill();
+  };
+  p.path.stamp(`arrow${solid}${s.toFixed(2)}${color}${halo}`, x, y, [-s, -s * 1.4, s, s * 0.4], ...(halo ? [part('rgba(8,11,9,.8)', s * 0.52)] : []), part(color, s * (solid ? 0.12 : 0.24)), ...(solid ? [part(color, 0)] : []));
 }
 
 export type KillKind = 'ap' | 'dart' | 'heat' | 'he' | 'gun' | 'rocket' | 'missile' | 'bomb' | 'artillery' | 'nuke' | 'ram' | 'fire';
@@ -81,20 +68,8 @@ export const KILL_MARK: Record<KillKind, { w: number; solid: string; line?: stri
   ram: { w: 32, solid: 'M1 4.500h8l5.500 5.500L9 15.500H1zM31 4.500h-8L17.500 10l5.500 5.500h8z', line: 'M16 .800v3.700M16 15.500v3.700' },
   fire: { w: 18, solid: 'M9.500.500c1 4 6.500 6 6.500 11.500 0 4.500-3 7.500-7 7.500s-7-3-7-7c0-3 1.500-5 3-6.500.300 1.800 1 2.800 2 3.200C7 6 7.500 2.800 9.500.500zM9 17.500c-2 0-3.200-1.300-3.200-3 0-1.800 1.600-2.700 2.700-4.500 1.400 1.300 3.500 2.500 3.500 4.600 0 1.700-1.200 2.900-3 2.900z' },
 };
-const killPaths = new Map<KillKind, { solid: Path2D; line: Path2D | null }>();
-export function drawKillMark(c: CanvasRenderingContext2D, kind: KillKind, x: number, y: number, size: number, color: string): void {
-  let p = killPaths.get(kind);
-  if (!p) { const m = KILL_MARK[kind]; p = { solid: new Path2D(m.solid), line: m.line ? new Path2D(m.line) : null }; killPaths.set(kind, p); }
-  c.save();
-  c.translate(x, y - size / 2);
-  c.scale(size / 20, size / 20);
-  c.strokeStyle = 'rgba(8,11,9,.84)';
-  c.lineWidth = 3.4;
-  c.stroke(p.solid);
-  if (p.line) { c.lineWidth = 5.8; c.stroke(p.line); }
-  c.strokeStyle = c.fillStyle = color;
-  c.fill(p.solid, 'evenodd');
-  if (p.line) { c.lineWidth = 2.4; c.stroke(p.line); }
-  c.restore();
+export function drawKillMark(p: Pen, kind: KillKind, x: number, y: number, size: number, color: string): void {
+  const { w, solid, line } = KILL_MARK[kind], s = size / 20, rim = 'rgba(8,11,9,.84)', pad = 2.9 * s;
+  p.path.stamp(`${kind}${size.toFixed(2)}${color}`, x, y - size / 2, [-pad, -pad, w * s + pad, size + pad], layer(s, solid, rim, 3.4), ...(line ? [layer(s, line, rim, 5.8)] : []), layer(s, solid, color, 0, 'evenodd'), ...(line ? [layer(s, line, color, 2.4)] : []));
 }
 

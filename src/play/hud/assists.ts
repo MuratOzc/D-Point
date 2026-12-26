@@ -38,7 +38,7 @@ function drawAssist(p: Pen, a: Assist, now: number, y: number) {
   c.globalAlpha = smooth(0, 0.18, age) * clamp((HOLD_S + OUT_S - age) / OUT_S, 0, 1);
   p.text(head, x, base + 1.5 * k, 23, C.paper, -1, 'stencil', 3.4);
   x += hw + gap * 1.3;
-  drawMark(c, foe.cls, x + 10 * k, base - 6 * k, 19 * k, teamColor(a.team));
+  drawMark(p, foe.cls, x + 10 * k, base - 6 * k, 19 * k, teamColor(a.team));
   x += mark;
   p.text(foe.short, x, base, 17, C.paper);
   x += vw + gap * 0.7;
