@@ -19,7 +19,7 @@ const stateOf = (def: GroundDef) => ({
   id: 1, defId: def.id, alive: true, pos: new THREE.Vector3(40, 3, -20), quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, 0.9, -0.08)), vel: new THREE.Vector3(), angVel: new THREE.Vector3(), stick: new THREE.Vector3(), turretYaw: 0, gunPitch: 0, trackL: 0, trackR: 0, throttle: 0, gearDown: true, weapons: [],
   modules: def.modules.map((m) => ({ hp: m.hp, max: m.hp })), crew: def.crew.map(() => ({ hp: 1, max: 1 })),
 }) as unknown as VehicleState;
-const listOf = (r: Rig) => (r as unknown as { scars: Map<string, Scars> }).scars;
+const listOf = (r: Rig) => (r as unknown as { coats: { scars: Map<string, Scars> } }).coats.scars;
 
 for (const id of ALL) test(`${id}: hits land on what is drawn, from every side`, (t) => {
   const def = getDef(id) as GroundDef, rig = new Rig(def, getModel(id)), s = stateOf(def), shell = def.weapons[0].ammo[0].shell, d0 = new THREE.Vector3(), [w, h, l] = def.dims;
@@ -123,7 +123,7 @@ test('a tow cable hangs when slack, lies on the ground and is straight when tigh
 
 test('flaps that are gone from the state are gone from the wing', () => {
   const def = getDef('p51d'), rig = new Rig(def, getModel('p51d')), s = { ...stateOf(getDef('tiger1') as GroundDef), defId: 'p51d', weapons: [], modules: def.modules.map((m) => ({ hp: m.hp, max: m.hp })), crew: [{ hp: 1, max: 1 }], flaps: 0.5 } as unknown as VehicleState;
-  const flaps = (rig as unknown as { nodes: { def: { name: string }; obj: THREE.Group }[] }).nodes.filter((n) => n.def.name === 'flap'), shown = () => { rig.update(s, 0.02); return flaps.map((n) => n.obj.visible); };
+  const flaps = (rig as unknown as { nodes: { list: { def: { name: string }; obj: THREE.Group }[] } }).nodes.list.filter((n) => n.def.name === 'flap'), shown = () => { rig.update(s, 0.02); return flaps.map((n) => n.obj.visible); };
   assert.ok(flaps.length > 0);
   assert.ok(shown().every(Boolean));
   s.flaps = undefined;

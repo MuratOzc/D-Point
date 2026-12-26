@@ -50,7 +50,7 @@ for (const id of ALL) {
     assert.ok(far > 200 && far < 9000, `${far}`);
   });
   test(`${id}: the feet follow the ground, steer, and lie broken when shot`, () => {
-    const model = getModel(id), rig = new Rig(def, model), s = stateOf(def), feet = (rig as unknown as { nodes: { def: { name: string; pivot: number[] }; obj: THREE.Group }[] }).nodes.filter((n) => n.def.name === 'flush' && Math.abs(n.def.pivot[0]) > 0.8);
+    const model = getModel(id), rig = new Rig(def, model), s = stateOf(def), feet = (rig as unknown as { nodes: { list: { def: { name: string; pivot: number[] }; obj: THREE.Group }[] } }).nodes.list.filter((n) => n.def.name === 'flush' && Math.abs(n.def.pivot[0]) > 0.8);
     assert.equal(feet.length, 4);
     for (let i = 0; i < 60; i++) rig.update(s, 0.05, (x) => (x > 0 ? 0.08 : 0));
     for (const f of feet) assert.ok(Math.abs(f.obj.position.y - f.def.pivot[1] - (f.def.pivot[0] > 0 ? 0.08 : 0)) < 0.01, `${f.obj.position.y}`);
@@ -88,7 +88,7 @@ for (const id of BOTH) test(`${id}: it burns down to ribs, stern on the ground, 
   low.y = 9;
   for (let i = 0; i < wood.count; i++) if (v.fromBufferAttribute(wood, i).applyMatrix4(hull).y < low.y) low.copy(v);
   assert.ok(low.y > -0.16 && low.y < 0.12, `lowest point at ${low.y}`);
-  const feet = (rig as unknown as { nodes: { def: { name: string; pivot: number[] }; obj: THREE.Group }[] }).nodes.filter((n) => n.def.name === 'flush' && n.def.pivot[1] === 0.36).map((n) => new THREE.Box3().setFromObject(n.obj));
+  const feet = (rig as unknown as { nodes: { list: { def: { name: string; pivot: number[] }; obj: THREE.Group }[] } }).nodes.list.filter((n) => n.def.name === 'flush' && n.def.pivot[1] === 0.36).map((n) => new THREE.Box3().setFromObject(n.obj));
   assert.equal(feet.length, 4);
   for (const b of feet) assert.ok(b.min.y > -0.12 && b.min.y < 0.12, `foot at ${b.min.y}`);
   assert.ok(gone(0.06, 1.42, -0.56) < 3 && gone(0, 1, 1.6) === NEVER, 'the skin goes at the tank, the steel front stays');
