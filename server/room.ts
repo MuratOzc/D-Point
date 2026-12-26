@@ -259,6 +259,7 @@ export class Room {
       const wait = (sim.world.players.get(s.id)?.respawnAt ?? 0) - sim.world.time;
       if (wait > 0 && wait < EARLY_SPAWN_S) s.early = m; else this.spawn(s, battle, m);
     } else if (m.t === 'take') battle.handover.take(s, m.req, m.vehicle);
+    else if (m.t === 'ride') s.riding = m.vehicle;
     else if (m.t === 'crush') sim.runDown(s.id, m.ids);
     else if (m.t === 'act') {
       const v = vehicleOf(sim.world, s), a = m.a, weapons = v ? getDef(v.defId).weapons : [];

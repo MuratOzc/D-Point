@@ -28,7 +28,7 @@ export class Overlays {
 
   get paused(): boolean {
     const { screen, escOpen } = store.get();
-    return this.battle.session?.mode === 'solo' && (escOpen || (screen === 'battle' && this.input.grip.waiting && this.battle.vehicle !== null));
+    return this.battle.session?.mode === 'solo' && (escOpen || (screen === 'battle' && this.input.grip.waiting && (this.battle.vehicle ?? this.battle.watched) !== null));
   }
   takeMouse() { if (!this.battle.autoplay) this.input.grip.want(); }
   openMenu() {

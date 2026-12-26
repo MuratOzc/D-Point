@@ -11,6 +11,7 @@ import { markFoe } from '../../src/battle/match/marks.ts';
 import { startServer } from '../../server/index.ts';
 import { Room } from '../../server/room.ts';
 import type { Battle } from '../../server/room/battle.ts';
+import { eyeOf, type Seat } from '../../server/room/seat.ts';
 import type { RoomOptions } from '../../server/roomTypes.ts';
 import { runRoom } from '../../server/runner.ts';
 import { mayShow } from '../../server/sight.ts';
@@ -84,6 +85,32 @@ describe('what each client is told', () => {
     sim.destroy(b.id, 'crew');
     tick(TICK);
     assert.ok(knows(told(1), b.id), 'wrecks are public');
+  });
+
+  test('a dead player who rides along sees what that teammate sees, never through an enemy, and loses it on return', async () => {
+    const { room, sim, told, tick } = await setup(['One', 'Two', 'Three']);
+    for (const cid of [1, 2, 3]) room.message(cid, { t: 'spawn', def: 'm18', opts: { point: 1 }, req: 1 });
+    const ids = ['p1', 'p2', 'p3'], lone = ids.findIndex((id) => ids.every((o) => o === id || vehicleOf(sim, o).team !== vehicleOf(sim, id).team)), [one, two] = [0, 1, 2].filter((i) => i !== lone) as [number, number];
+    const dead = vehicleOf(sim, ids[one]), foe = vehicleOf(sim, ids[lone]), mate = vehicleOf(sim, ids[two]), cid = one + 1, seat = [...(room as unknown as { seats: Map<string, Seat> }).seats.values()].find((s) => s.id === ids[one])!;
+    hide(sim, dead, foe);
+    mate.pos.copy(foe.pos).add(new Vector3(300, 0, 0));
+    tick(12);
+    assert.ok(!knows(told(cid), foe.id));
+    room.message(cid, { t: 'ride', vehicle: mate.id });
+    tick(0.5);
+    assert.ok(!knows(told(cid), foe.id), 'not while the own tank lives');
+    sim.destroy(dead.id, 'crew');
+    room.message(cid, { t: 'ride', vehicle: foe.id });
+    tick(0.5);
+    assert.equal(eyeOf(sim.world, seat), dead, 'an enemy is refused');
+    assert.ok(!knows(told(cid), foe.id));
+    room.message(cid, { t: 'ride', vehicle: mate.id });
+    tick(0.1);
+    assert.equal(eyeOf(sim.world, seat), mate);
+    assert.ok(knows(told(cid), foe.id), 'what is close to the teammate is there at once');
+    room.message(cid, { t: 'ride', vehicle: null });
+    tick(12);
+    assert.ok(!knows(told(cid), foe.id));
   });
 
   test('a sighting tells the own team one place once, and the tank stays secret', async () => {

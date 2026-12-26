@@ -49,6 +49,7 @@ export interface Seat {
   fx: Fx[];
   known: Map<number, number>;
   eye: number | null;
+  riding: number | null;
   early: SpawnMsg | null;
 }
 export type Seats = ReadonlyMap<string, Seat>;
@@ -56,7 +57,7 @@ export type Seats = ReadonlyMap<string, Seat>;
 type Taken = Pick<Seat, 'id' | 'team' | 'wish' | 'friend' | 'entry' | 'loan' | 'name' | 'who' | 'purse' | 'cid' | 'activeAt' | 'ping'>;
 export const newSeat = (o: Taken): Seat => ({
   ...o, seated: false, taking: null, offer: 'null', token: randomBytes(18).toString('base64url'), lostAt: 0, ready: false, print: '', lag: 0, inputAt: 0, begins: false, turret: 0, turretAt: 0, spin: 0, spinAt: 0, echo: null, clock: new SenderClock(), busy: false,
-  fix: 0, aim: { x: 0, y: 0, z: 1 }, sent: new Map(), stats: new Map(), players: new Map(), fx: [], known: new Map(), eye: null, early: null,
+  fix: 0, aim: { x: 0, y: 0, z: 1 }, sent: new Map(), stats: new Map(), players: new Map(), fx: [], known: new Map(), eye: null, riding: null, early: null,
 });
 export function forget(s: Seat) {
   s.sent.clear();
@@ -64,6 +65,7 @@ export function forget(s: Seat) {
   s.players.clear();
   s.known.clear();
   s.early = null;
+  s.riding = null;
   s.offer = 'null';
   s.fx = [];
   s.fix = 0;
@@ -72,6 +74,10 @@ export function forget(s: Seat) {
 export function vehicleOf(world: WorldState, s: Seat) {
   const id = world.players.get(s.id)?.vehicleId;
   return id === null || id === undefined ? undefined : world.vehicles.get(id);
+}
+export function eyeOf(world: WorldState, s: Seat) {
+  const own = vehicleOf(world, s), mate = own?.alive || s.riding === null ? undefined : world.vehicles.get(s.riding);
+  return mate?.alive && mate.team === world.players.get(s.id)?.team ? mate : own;
 }
 export function audience(world: WorldState, s: Seat, v: VehicleState) {
   return v.playerId === s.id ? 'own' : world.players.get(s.id)?.team === v.team ? 'ally' : 'enemy';

@@ -1,6 +1,7 @@
 import type { PerspectiveCamera } from 'three';
 import { clamp } from '../../core/math.ts';
 import type { VehicleState } from '../../core/types/state.ts';
+import type { VehicleDef } from '../../core/types/vehicles.ts';
 import { getDef } from '../../content/index.ts';
 import type { Life } from '../life.ts';
 import type { Battle } from '../session/battle.ts';
@@ -35,7 +36,7 @@ export class Looking {
     this.steps = 0;
     if (!v) overlays.setMap('off');
     if (store.get().escOpen || overlays.paused || life.nuke.on) return;
-    if (!v) { if (life.remains && station.view === 'spectate' && store.get().screen === 'battle') this.lookOver(life.remains, m, dt); return; }
+    if (!v) { if (life.seen && (station.view === 'spectate' || station.view === 'ride') && store.get().screen === 'battle') this.lookOver(life.seen, m, steps, dt); return; }
     const def = getDef(v.defId), zoom = station.zoomOf(def);
     input.realm = def.kind;
     if (store.get().mapMode === 'map' && graspOf('map') === 'hold' && !input.down('map')) overlays.setMap('off');
@@ -48,17 +49,22 @@ export class Looking {
       if (station.sitting) station.view = seat.raise(input.on('binoculars'), station.sitting, v, def);
       if (station.sitting) station.view = seat.peek(around, station.sitting, v, def);
       if (station.sitting) seat.turn(station.sitting, dx, dy, zoom, v, def, dt, around);
-      if (steps) seat.slide(steps, def);
+      if (steps) this.reach(steps, def);
     } else {
       if (station.followBomb(input.on('follow'), v)) return;
       if (station.view === 'bombsight') { station.bombsight.steer(m.dx * cfg.sightSensitivity, -m.dy * cfg.sightSensitivity, steps, innerHeight, v, this.battle.session!.map); return; }
       station.pilot.steer(station.aimDir, v, def, this.camera.quaternion, -dx, dy, around, station.view === 'cockpit', cfg.invertPitch, dt);
-      if (steps) station.flightDist = clamp(station.flightDist * (1 + steps * 0.1), 12, 70);
+      if (steps) this.reach(steps, def);
     }
   }
-  private lookOver(v: VehicleState, m: { dx: number; dy: number }, dt: number) {
-    const { station } = this, def = getDef(v.defId), cfg = store.get().settings, k = TURN * cfg.sensitivity / station.near;
+  private lookOver(v: VehicleState, m: { dx: number; dy: number }, steps: number, dt: number) {
+    const { station } = this, def = getDef(v.defId), cfg = store.get().settings, k = TURN * cfg.sensitivity / station.near, riding = station.view === 'ride';
     if (def.kind === 'ground') station.seat.turn('chase', -m.dx * k, -m.dy * k, 1, v, def, dt);
-    else station.pilot.steer(station.aimDir, v, def, this.camera.quaternion, m.dx * k, -m.dy * k, false, false, cfg.invertPitch, dt);
+    else station.pilot.steer(station.aimDir, v, def, this.camera.quaternion, m.dx * k, -m.dy * k, riding, false, cfg.invertPitch, dt);
+    if (riding && steps) this.reach(steps, def);
+  }
+  private reach(steps: number, def: VehicleDef) {
+    const { station } = this;
+    if (def.kind === 'ground') station.seat.slide(steps, def); else station.flightDist = clamp(station.flightDist * (1 + steps * 0.1), 12, 70);
   }
 }

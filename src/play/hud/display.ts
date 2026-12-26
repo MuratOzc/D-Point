@@ -58,6 +58,7 @@ export class Display {
       zeroM: station.seat.zeroM, pxPerMrad: h / 2 / Math.tan((camera.fov * DEG) / 2) / 1000, zoom: station.zoomOf(def), ccip: marks.ccip, bomb: this.bombData(s, v), lead: marks.lead, hovered: marks.hovered,
       losses: hits.on ? { shade: hits.shade, under: hits.box } : blindHits.on ? { shade: blindHits.shade, under: null } : null,
       film: life.words,
+      ride: life.ride.words,
       cruise: def?.kind === 'ground' ? station.cruise.gear : 0,
       keysHeld: { map: store.get().mapMode !== 'off', radio: input.on('radio') },
     };

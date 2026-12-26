@@ -6,7 +6,7 @@ import { TICK, type MatchSim } from '../../src/battle/match/index.ts';
 import { Crew } from '../crew.ts';
 import { wouldMiss } from '../sight.ts';
 import type { Agenda } from './agenda.ts';
-import { forget, vehicleOf, type Seat, type Seats } from './seat.ts';
+import { forget, eyeOf, type Seat, type Seats } from './seat.ts';
 import type { Post } from './post.ts';
 import { Sightings } from './sightings.ts';
 import { Effects } from './effects.ts';
@@ -39,7 +39,7 @@ export class Battle {
       sim, grade: bots, side,
       people: () => { const n = { blue: 0, red: 0 }; for (const s of seats.values()) if (s.seated) n[sim.world.players.get(s.id)?.team ?? s.team]++; return n; },
       taken: () => new Set([...seats.values()].map((s) => s.name.toLowerCase())),
-      watched: (v) => [...seats.values()].some((s) => { const me = s.ready && s.cid !== null && vehicleOf(sim.world, s); return !!me && wouldMiss(sim.world, sim.map, me, v); }),
+      watched: (v) => [...seats.values()].some((s) => { const me = s.ready && s.cid !== null && eyeOf(sim.world, s); return !!me && wouldMiss(sim.world, sim.map, me, v); }),
     });
     this.sight = new Sightings(sim, seats, post, agenda);
     this.effects = new Effects(sim, seats, this.table, agenda);

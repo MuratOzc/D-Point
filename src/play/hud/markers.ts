@@ -22,7 +22,7 @@ export function drawTeams(p: Pen, f: HudFrame): void {
   const { session: s, camera, me } = f, { k, w, h } = p, optic = f.view === 'sight' || f.view === 'binocular' || f.view === 'bombsight', flying = f.def?.kind === 'air', lim = field(f);
   names.length = 0;
   for (const v of s.world.vehicles.values()) {
-    if (!v.alive || v.id === f.vehicle?.id || v.team !== me.team) continue;
+    if (!v.alive || v.id === (f.vehicle ?? f.ride)?.id || v.team !== me.team) continue;
     const hov = f.hovered?.id === v.id, def = getDef(v.defId);
     toScreen(camera, w, h, v.pos.x, v.pos.y + (def.kind === 'air' ? def.dims[1] * 0.6 : def.dims[1] + 0.7), v.pos.z, at);
     if (at.depth < 3 || at.x < -40 || at.y < -20 || at.x > w + 40 || at.y > h + 20 || Math.hypot(at.x - w / 2, at.y - h / 2) > lim) continue;

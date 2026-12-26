@@ -50,6 +50,8 @@ These are the keys at the start. You can change all of them in the settings.
 | F | Flaps | Hover on the spot |
 | G | Flares | Flares |
 
+After a loss, **Ride along** (R) in the deploy menu shows the battle from behind a teammate until you return: left and right mouse for the next and the previous one, Space to go back and deploy.
+
 ## Run it yourself
 
 You need [Node.js](https://nodejs.org) 22, version 22.18 or later.

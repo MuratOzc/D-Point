@@ -6,6 +6,7 @@ export class Battle {
   session: GameSession | null = null;
   stage: Stage | null = null;
   autoplay = false;
+  watched: VehicleState | null = null;
 
   get me() { return this.session?.world.players.get(this.session.localPlayerId) ?? null; }
   get vehicle(): VehicleState | null {

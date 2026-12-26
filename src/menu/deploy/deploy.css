@@ -52,6 +52,7 @@ body:has(.deploy.from-dark) .xray.replay { animation: rise 0.8s ease-in-out; }
 .launch h2 { font-size: 2.1rem; }
 .launch > div > p { margin-top: 0.45rem; color: var(--dim); font-size: 1.1rem; }
 .launch > .btn { align-self: flex-start; flex: none; margin: 0.7rem 0 0 auto; }
+.launch > .btn kbd { margin-right: 0.6rem; font-size: 0.95rem; vertical-align: 0.12em; }
 .launch > .btn + .launch-go { flex: none; margin-left: 0; }
 .launch-go { position: relative; margin-left: auto; width: 16.7rem; }
 .go { width: 100%; height: 4.8rem; padding: 0.2rem 1.8rem 0; text-align: left; font-family: var(--head); font-weight: 800; font-size: 2.3rem; line-height: 1; font-variant-numeric: tabular-nums; background: var(--signal); color: var(--ink); transition: background-color 0.12s; }

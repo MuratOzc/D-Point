@@ -3,7 +3,7 @@ import { NO_SLOT, compact, vehicleWire, type VehicleWire } from '../../src/net/p
 import type { MatchSim } from '../../src/battle/match/index.ts';
 import { mayShow } from '../sight.ts';
 import type { Agenda } from './agenda.ts';
-import { vehicleOf, audience, type Seat, type Seats } from './seat.ts';
+import { eyeOf, vehicleOf, audience, type Seat, type Seats } from './seat.ts';
 import type { Post } from './post.ts';
 
 const SIGHT_TICKS = 15, SIGHT_HOLD_S = 10, KNOWN_TICKS = 60, KNOWN_FRESH_S = 2;
@@ -43,8 +43,9 @@ export class Sightings {
     let turn = this.agenda.tick;
     for (const s of this.seats.values()) {
       if (!s.ready) continue;
-      const p = w.players.get(s.id), moved = p !== undefined && p.vehicleId !== s.eye;
-      if (moved) s.eye = p.vehicleId;
+      const p = w.players.get(s.id), eye = eyeOf(w, s)?.id ?? null, moved = eye !== s.eye;
+      s.eye = eye;
+      if (vehicleOf(w, s)?.alive) s.riding = null;
       for (const v of w.vehicles.values()) {
         const until = s.known.get(v.id), told = until !== undefined, sure = !v.alive || v.team === p?.team || (v.loudUntil ?? 0) > w.time;
         if (sure ? !told || (this.agenda.tick + v.id) % SIGHT_TICKS === 0 : (told ? until - w.time < SIGHT_HOLD_S - KNOWN_FRESH_S && (turn + v.id) % KNOWN_TICKS === 0 : moved || (turn + v.id) % SIGHT_TICKS === 0) && this.sees(s, v)) this.reveal(s, v);
@@ -79,7 +80,7 @@ export class Sightings {
 
   private sees(s: Seat, v: VehicleState) {
     const { world, map } = this.sim, p = world.players.get(s.id);
-    return !p || mayShow(world, map, p, vehicleOf(this.sim.world, s), v);
+    return !p || mayShow(world, map, p, eyeOf(world, s), v);
   }
   private lose(s: Seat, ids: number[]) {
     for (const id of ids) {

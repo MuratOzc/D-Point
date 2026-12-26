@@ -124,6 +124,7 @@ export class Game {
   takeOver(vehicleId: number) { return this.life.takeOver(vehicleId); }
   resume() { this.overlays.resume(); }
   bail() { this.session?.act({ type: 'bail' }); store.set({ escOpen: false }); }
+  rideAlong() { this.life.rideAlong(); }
   playKillCam() { this.life.playKillCam(); }
   playDeathReplay() {
     const r = store.get().lastDeath;

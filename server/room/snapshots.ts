@@ -3,7 +3,7 @@ import { sameSteps, type Steps } from '../../src/net/poses.ts';
 import { getDef } from '../../src/content/index.ts';
 import { SNAP_HZ, encodeSnapshot, encodeVehicle, stepsOf, type TimedFx } from '../../src/net/protocol.ts';
 import { TICK, type MatchSim } from '../../src/battle/match/index.ts';
-import { vehicleOf, type Seat, type Seats } from './seat.ts';
+import { eyeOf, vehicleOf, type Seat, type Seats } from './seat.ts';
 import type { Post } from './post.ts';
 import type { Sightings } from './sightings.ts';
 
@@ -15,12 +15,12 @@ export function sendSnapshots(sim: MatchSim, seats: Seats, sight: Sightings, pos
   for (const s of seats.values()) {
     if (!s.ready || s.cid === null) continue;
     if (s.busy) { if (s.fx.length > FX_BACKLOG) s.fx.splice(0, s.fx.length - FX_BACKLOG); continue; }
-    const me = vehicleOf(w, s), out: Uint8Array[] = [];
+    const me = vehicleOf(w, s), eye = eyeOf(w, s), out: Uint8Array[] = [];
     for (const v of w.vehicles.values()) {
       const slot = sight.slotOf(v.id);
       if (slot === undefined || !s.known.has(v.id) || (v === me && v.alive)) continue;
       const last = s.sent.get(slot), age = last ? tick - last.tick : Infinity;
-      if (age < interval(s, me, v)) continue;
+      if (age < interval(s, eye, v)) continue;
       let now = steps.get(v.id);
       if (!now) { steps.set(v.id, (now = stepsOf(v, getDef(v.defId).kind === 'air', w.time, sim.poseAge(v.id)))); encoded.set(now, new Map()); }
       if (last && age < REFRESH_TICKS && sameSteps(last.steps, now)) continue;

@@ -19,6 +19,7 @@ import { freeRoam } from '../../battle/match/size.ts';
 import { DeployMap, MapPiece, metres, pointName, siteWays, type Point } from './DeployMap.tsx';
 import { Bushes, Coats, Pictures } from '../garage/Look.tsx';
 import { Btn, copyText, uiSound, useEscape, useStore, useTick } from '../parts.tsx';
+import { codeLabel } from '../../play/input/keys.ts';
 import { Callouts } from './Callouts.tsx';
 import { CARD, Cards, type Card } from './Cards.tsx';
 import type { Box } from './corners.ts';
@@ -104,12 +105,13 @@ function Desk({ game }: { game: Game }) {
       if (e.key === 'Enter' && !el.matches?.('button:not(.on)')) { e.preventDefault(); go.current?.(); }
       const n = /^Digit([1-4])$/.exec(e.code);
       if (n && !taking) { uiSound('tab'); openRef.current(STEPS[Number(n[1]) - 1]); }
+      if (e.code === 'KeyR' && !e.repeat) game.rideAlong();
       if (e.code === 'KeyQ') muster.turn(-0.14);
       if (e.code === 'KeyE') muster.turn(0.14);
     };
     addEventListener('keydown', on);
     return () => removeEventListener('keydown', on);
-  }, [muster, taking]);
+  }, [game, muster, taking]);
   if (!session || !me) return null;
 
   const w = session.world, roam = freeRoam(w), t = Math.max(0, Math.ceil(w.clock)), canChange = lobby && sidesOpenS(w, me) > 0;
@@ -180,6 +182,7 @@ function Desk({ game }: { game: Game }) {
       <footer className="launch">
         <div onMouseEnter={() => setPeek(def.id)} onMouseLeave={() => setPeek(null)}><h2>{nuke ? 'Nuclear strike' : def.name}</h2><p>{cost ? `${cost} of your ${Math.floor(me.sp)} points` : 'Free'}</p></div>
         {fresh && (session as NetSession).offers && <Btn kind="line" onClick={() => { setStep('vehicle'); setFresh(false); }}>Take over a bot's vehicle</Btn>}
+        {game.life.died && <Btn kind="line" disabled={!game.life.canRide} onClick={() => game.rideAlong()}><kbd>{codeLabel('KeyR')}</kbd> Ride along</Btn>}
         <div className="launch-go"><button type="button" className={`go ${wait > 0 ? 'wait' : ''}`} disabled={blocked} onMouseEnter={() => uiSound('hover')} onClick={deploy}>{wait > 0 ? `Ready in ${Math.ceil(wait)}` : 'Deploy'}</button><p role="status">{wait > 0 ? '' : reason ?? ''}</p></div>
       </footer>
     </main>

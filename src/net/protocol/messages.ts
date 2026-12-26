@@ -8,7 +8,7 @@ import type { BotTask } from '../../battle/bots/index.ts';
 import type { Wish } from '../sides.ts';
 import type { PoseArray } from './pose.ts';
 
-export const PROTOCOL = 15;
+export const PROTOCOL = 16;
 export const SNAP_HZ = 30;
 export const INPUT_HZ = 30;
 export const RESUME_S = 30;
@@ -33,6 +33,7 @@ export type ClientMsg =
   | { t: 'ready'; match: number; map?: string }
   | { t: 'spawn'; req: number; def: VehicleId; opts: SpawnOptions }
   | { t: 'take'; req: number; vehicle: number }
+  | { t: 'ride'; vehicle: number | null }
   | { t: 'act'; a: PlayerAction }
   | { t: 'crush'; ids: number[] };
 

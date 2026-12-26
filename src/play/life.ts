@@ -19,6 +19,7 @@ import type { Input } from './input/Input.ts';
 import type { Overlays } from './input/overlays.ts';
 import type { Battle } from './session/battle.ts';
 import type { Picture } from './stage/picture.ts';
+import { Ride } from './ride.ts';
 import type { Station } from './station.ts';
 import { store } from './store.ts';
 
@@ -30,6 +31,7 @@ export interface LifeParts { battle: Battle; station: Station; commands: Command
 export class Life {
   readonly film: Film;
   readonly nuke = new NukeView();
+  readonly ride: Ride;
   remains: VehicleState | null = null;
   hurt = 0;
   private death: Death | null = null;
@@ -41,9 +43,15 @@ export class Life {
   private readonly ahead = new PerspectiveCamera();
   private readonly parts: LifeParts;
 
-  constructor(parts: LifeParts) { this.parts = parts; this.film = parts.film; }
+  constructor(parts: LifeParts) { this.parts = parts; this.film = parts.film; this.ride = new Ride(parts.battle, parts.station); }
 
   get inBattle(): boolean { return store.get().screen === 'battle' && !this.film.rolling && !this.nuke.on; }
+  get seen(): VehicleState | null {
+    const { watched, session } = this.parts.battle;
+    return watched ?? (this.remains && (session?.world.vehicles.get(this.remains.id) ?? this.remains));
+  }
+  get died(): boolean { return this.diedAt !== null; }
+  get canRide(): boolean { const { battle } = this.parts; return this.died && !this.nuke.on && !battle.vehicle && battle.session?.world.phase !== 'ended' && this.ride.possible; }
   get filming(): boolean {
     const w = this.parts.battle.session!.world;
     return this.nuke.on && w.endReason === 'nuke' && w.clock > RESTART_S;
@@ -53,6 +61,7 @@ export class Life {
     this.lastVehicleId = this.diedAt = this.death = this.remains = null;
     this.film.stop();
     this.nuke.stop();
+    this.ride.stop();
   }
   spawn(id: VehicleId, opts: SpawnOptions): string | null {
     const { session } = this.parts.battle;
@@ -92,6 +101,7 @@ export class Life {
     if (e.stage === 'released' && (screen === 'deploy' || escOpen)) store.set({ toast: `${e.team === battle.me?.team ? 'Your team has' : 'The enemy has'} dropped the nuclear bomb. It goes off in ${NUKE.fallS} seconds.` });
     if (e.stage !== 'detonated' || !e.pos) return;
     this.film.stop();
+    this.ride.stop();
     this.nuke.start(e.pos, battle.session!.map, battle.stage!.sky.sunDir);
     station.view = 'nuke';
     input.release();
@@ -99,6 +109,19 @@ export class Life {
     store.set({ screen: 'battle', escOpen: false, scoreboard: false, toast: null });
   }
 
+  rideAlong() {
+    const { input, overlays } = this.parts;
+    if (!this.canRide || !this.ride.start(this.remains?.pos ?? null)) return;
+    this.film.stop();
+    input.release();
+    store.set({ screen: 'battle', escOpen: false });
+    overlays.takeMouse();
+  }
+  endRide() {
+    if (!this.ride.on || lastStand(this.parts.battle.session!.world)) return;
+    this.ride.stop();
+    this.skippedAt = -Infinity;
+  }
   playKillCam() {
     const { battle, input } = this.parts;
     if (!this.death || !battle.stage || this.film.on) return;
@@ -109,7 +132,7 @@ export class Life {
     this.roll(AGAIN_S);
   }
   private premiere() {
-    if (this.diedAt === null || !this.death || this.nuke.on || store.get().screen !== 'battle' || !store.get().settings.killCam) return;
+    if (this.diedAt === null || !this.death || this.nuke.on || this.ride.on || store.get().screen !== 'battle' || !store.get().settings.killCam) return;
     this.roll(Math.max(AGAIN_S, WRECK_S - (this.parts.battle.session!.world.time - this.diedAt)));
   }
   private roll(wreck: number) {
@@ -142,10 +165,11 @@ export class Life {
     if (v && store.get().screen === 'battle' && !store.get().escOpen && grip.state === 'free') overlays.takeMouse();
     if (!v && this.lastVehicleId !== null && this.diedAt === null) this.die(this.lastVehicleId);
     const waiting = (s as Partial<NetSession>).spawning === true, last = lastStand(s.world), left = s.world.clock - RESTART_S, dusk = last && left < LAST_DUSK_S;
+    if (this.ride.on && (!this.ride.update() || (s.world.phase === 'ended' && !last))) this.endRide();
     if (dusk !== store.get().dusk) store.set({ dusk });
     if (last && this.film.on && this.film.t < -AGAIN_S && this.film.hitIn > left) this.film.stop();
     if (screen === 'battle' && !v && !waiting && this.diedAt === null) { grip.drop(); store.set({ screen: 'deploy' }); }
-    if (screen === 'battle' && !waiting && this.diedAt !== null && ((this.skippedAt !== null && s.world.time - this.skippedAt > OUT_S) || (this.film.on ? this.film.over : s.world.time - this.diedAt > WRECK_S))) {
+    if (screen === 'battle' && !waiting && !this.ride.on && this.diedAt !== null && ((this.skippedAt !== null && s.world.time - this.skippedAt > OUT_S) || (this.film.on ? this.film.over : s.world.time - this.diedAt > WRECK_S))) {
       this.film.stop();
       this.parts.station.view = 'spectate';
       if (last) this.skippedAt = null;
@@ -157,6 +181,7 @@ export class Life {
   private board(v: VehicleState) {
     const { battle, station, commands } = this.parts, s = battle.session!;
     this.film.stop();
+    this.ride.stop();
     this.death = this.wound = null;
     store.set({ filmed: false });
     this.lastVehicleId = v.id;
@@ -178,7 +203,7 @@ export class Life {
   }
 
   get words(): FilmWords | null {
-    if (this.diedAt === null || !this.remains || store.get().screen !== 'battle' || this.nuke.on) return null;
+    if (this.diedAt === null || !this.remains || store.get().screen !== 'battle' || this.nuke.on || this.ride.on) return null;
     const w = this.parts.battle.session!.world, own = this.parts.hud.feeds.ownDeath, t = w.time, { film, skippedAt } = this;
     const say = film.on ? film.words! : own && !own.killer && !this.death ? plainWords(own.cause, own.leftArea ?? false) : NO_WORDS;
     const last = lastStand(w), dusk = film.on ? say.dark : last ? 0 : smooth(WRECK_S - DUSK_S, WRECK_S - 0.05, t - this.diedAt), out = skippedAt === null ? 0 : smooth(0, OUT_S, t - skippedAt);

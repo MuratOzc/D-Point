@@ -14,5 +14,6 @@ export interface GameSession {
   setInput(input: ControlInput): void;
   act(action: PlayerAction): void;
   spawn(defId: VehicleId, opts: SpawnOptions): string | null;
+  watch?(vehicleId: number | null): void;
   dispose(): void;
 }

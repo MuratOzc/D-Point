@@ -21,6 +21,7 @@ import { drawFoeMarks, drawPings, drawSites, drawTeams } from './markers.ts';
 import { drawInside, drawMinimap, drawScore } from './panels.ts';
 import { C } from '../../view/colours.ts';
 import { Pen, cue, loadHudFonts } from './pen.ts';
+import { drawRide } from './ride.ts';
 import { ModernSight, Ww2Sight, drawBinocular } from './sight.ts';
 import { Sky } from './sky.ts';
 import { Stamp, drawStruck } from './stamp.ts';
@@ -135,6 +136,7 @@ export class HudOverlay {
     const signed = this.verdict.draw(p, f, (v && f.def?.kind === 'air' && !away && !(f.view === 'cockpit' && f.def.era === 'modern') ? 128 : 74) * p.k + inside), below = this.stamp.draw(p, f, fd, signed), free = this.assists.draw(p, fd.assists, fd.clock, f.dt, below, this.stamp.busy);
     drawNotices(p, f, fd, Math.max(148 * p.k, free + 22 * p.k));
     if (f.film) drawFilm(p, f.film);
+    if (f.ride) drawRide(p, f.ride);
     if (store.get().settings.showFps) p.text(`${store.get().fps} fps`, 12 * p.k, 18 * p.k, 13, C.dim);
   }
   clear() { const c = this.pen.c; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.canvas.width, this.canvas.height); this.bar.id = this.approach.id = -1; this.threats.clear(); }

@@ -8,7 +8,7 @@ import type { ViewMode } from '../hud/frame.ts';
 
 const SPRING = 18, CALM = 0.72, STEP = 1 / 120, MAX_PULL = 45, MAX_OFF = 0.34;
 const TREMBLE_M = 0.13, TREMBLE = 0.42 * DEG, MAX_TILT = 1.1 * DEG;
-const SHARE: Record<ViewMode, number> = { chase: 1, cockpit: 0.6, sight: 0.3, binocular: 0.3, bombsight: 0.12, bombcam: 0.5, nuke: 1, killcam: 0.5, orbit: 1, spectate: 1 };
+const SHARE: Record<ViewMode, number> = { chase: 1, cockpit: 0.6, sight: 0.3, binocular: 0.3, bombsight: 0.12, bombcam: 0.5, nuke: 1, killcam: 0.5, orbit: 1, spectate: 1, ride: 1 };
 const pull = new Vector3(), side = new Vector3();
 const wave = (t: number, a: number, b: number) => (Math.sin(t * a) + Math.sin(t * b + 1.7)) * 0.5;
 

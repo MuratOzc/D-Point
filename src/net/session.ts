@@ -45,6 +45,7 @@ export class OnlineSession extends NetSession {
   private readonly stats = new Map<number, StatWire>();
   private spawnReq = 0;
   private spawnAt = 0;
+  private watching: number | null = null;
 
   constructor(map: GameMap, m: MatchMsg, link: NetLink) {
     super();
@@ -164,11 +165,16 @@ export class OnlineSession extends NetSession {
     if (this.ready) this.timeline.overlook(fallen, pits, whole.length > 0);
     w.burning = new Map(m.burning);
     this.ready = true;
+    if (this.watching !== null) this.watch(this.watching);
     for (const v of m.vehicles) this.addVehicle(v, m.at, true);
     for (const s of m.shells) {
       const def = typeof s.ref === 'number' ? this.table.get(s.ref) : s.ref;
       if (def) w.shells.set(s.id, { id: s.id, def, ownerId: s.owner, team: s.team, pos: new Vector3(...s.pos), vel: new Vector3(...s.vel), age: s.age, dist: 0, targetId: s.target });
     }
+  }
+  watch(vehicleId: number | null) {
+    this.watching = vehicleId;
+    if (this.ready && !this.superseded) this.link.send({ t: 'ride', vehicle: vehicleId });
   }
   private applyWorld(s: Changes<WorldWire>) {
     const w = this.world;

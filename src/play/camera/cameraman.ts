@@ -33,7 +33,7 @@ export class Cameraman {
     const { cam } = this, { battle, station, life, muster } = this.parts, { settings: cfg, screen } = store.get(), s = battle.session!, st = battle.stage!, { map } = s;
     const def = v ? getDef(v.defId) : null;
     let fov = cfg.fov;
-    sightline.value = !(v ?? life.remains) || station.view === 'sight' || APART.has(station.view) ? 0 : station.view === 'binocular' ? 7 : station.seat.camDist + 5;
+    sightline.value = !(v ?? life.seen) || station.view === 'sight' || APART.has(station.view) ? 0 : station.view === 'binocular' ? 7 : station.seat.camDist + 5;
     if (v && def?.kind === 'air') station.strike.aim(s, v, def, def.era === 'modern' || station.view === 'bombsight');
     this.leaveApart(v, flow);
     if (APART.has(station.view)) {
@@ -57,11 +57,10 @@ export class Cameraman {
         fov = 72;
       } else fov = this.follow(v, def, map);
       cam.getWorldDirection(station.lookDir);
-    } else if (life.remains && station.view === 'spectate') {
-      const lost = s.world.vehicles.get(life.remains.id) ?? life.remains, own = getDef(lost.defId);
-      life.remains = lost;
+    } else if (life.seen && (station.view === 'spectate' || station.view === 'ride')) {
+      const lost = life.seen, own = getDef(lost.defId);
       if (own.kind === 'ground') station.seat.place('chase', lost, own, 1, cam.position, cam.quaternion);
-      else { station.pilot.update(station.aimDir, dt); fov = this.follow(lost, own, map); cam.getWorldDirection(station.lookDir); }
+      else { if (station.view === 'ride') station.trail(lost, own); station.pilot.update(station.aimDir, dt); fov = this.follow(lost, own, map); cam.getWorldDirection(station.lookDir); }
     } else this.circle(map);
     this.feel.update(flow, v, def, st.fx.shake, s.world.weather.wind);
     this.feel.apply(cam, station.view, station.zoomOf(def), cfg.shake);

@@ -79,9 +79,24 @@ export class Station {
     this.aimDir.copy(this.lookDir);
     this.rotor.reset();
     if (def.kind === 'air' && def.rotor) this.aimDir.setY(0).normalize();
-    if (def.kind === 'ground') this.seat.reset(v, def, used); else { this.pilot.reset(v); this.flightDist = Math.max(...def.dims) * 1.6; }
+    this.behind(v, def, used);
     if (this.startView) { this.view = this.startView; this.startView = null; }
     return onItsWay;
+  }
+  private behind(v: VehicleState, def: VehicleDef, used = false) {
+    if (def.kind === 'ground') this.seat.reset(v, def, used); else { this.pilot.reset(v); this.flightDist = Math.max(...def.dims) * 1.6; }
+  }
+  ride(v: VehicleState) {
+    this.view = 'ride';
+    this.lookDir.set(0, 0, 1).applyQuaternion(v.quat);
+    this.aimDir.copy(this.lookDir);
+    this.behind(v, getDef(v.defId));
+  }
+  trail(v: VehicleState, def: AirDef) {
+    if (!v.alive) return;
+    nose.set(0, 0, 1).applyQuaternion(v.quat);
+    if (def.rotor) nose.setY(0);
+    if (nose.lengthSq() > 0.05) this.aimDir.copy(nose).normalize();
   }
   stepOut(v: VehicleState) {
     if (getDef(v.defId).kind === 'ground') this.seat.stepOut(); else if (APART.has(this.view)) this.takeStick(v, 'chase');
