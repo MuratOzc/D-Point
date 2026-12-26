@@ -22,7 +22,7 @@ function draw(shape: BuildingShape, detail: Detail, step: number, lean: boolean,
     else if (f.t === 'leaf') openings.leaf(id, shape.walls[f.wall], shape.walls[f.wall].openings[f.opening], f.part, f.parts);
     else if (f.t === 'roof') roofs.tile(id, f, shape.planes[f.plane]);
     else if (f.t === 'rib') { if (!lean && !closed) roofs.rib(id, f, shape.planes[f.plane]); }
-    else if (f.t === 'floor') { if (!lean || shape.lost.length > 0) floors.draw(id, cell, f); }
+    else if (f.t === 'floor') { if (!lean || f.deck || shape.lost.length > 0) floors.draw(id, cell, f); }
     else if (f.t === 'chimney') roofs.chimney(id, cell, f);
     else if (f.t === 'dormer') { if (!lean) roofs.dormer(id, f, shape.planes[f.plane]); }
     else if (f.t === 'balcony') { if (!lean) openings.balcony(id, shape.walls[f.wall], shape.walls[f.wall].openings[f.opening]); }

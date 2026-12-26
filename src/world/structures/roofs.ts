@@ -79,7 +79,7 @@ export class Roofer {
       const step = (run: number, up: number, g: number[][][]): void => { below = g.map((x) => x[x.length - 1]); y += up; back += run; lx -= 2 * run; lz -= 2 * run; };
       if (t === 'mansard') { const up = spec.rise ?? 2.7, run = up * 0.34, g = tier(run, up, 0.25, false); first = g; step(run, up, g); }
       const half = Math.min(lx, lz) / 2;
-      if (t === 'mansard' && half > 2.2) layFloor(d, grain, wing, { x0: r.x0 + back + 0.05, x1: r.x1 - back - 0.05, z0: r.z0 + back + 0.05, z1: r.z1 - back - 0.05 }, y + 0.12, 'timber', 'zinc', 0, { name: 'top' });
+      if (t === 'mansard' && half > 2.2) layFloor(d, grain, wing, { x0: r.x0 + back + 0.05, x1: r.x1 - back - 0.05, z0: r.z0 + back + 0.05, z1: r.z1 - back - 0.05 }, y + 0.12, 'timber', 'zinc', 0, { name: 'top', rim: below.flatMap((x) => x!.filter((i) => i >= 0)) });
       else { const up = t === 'mansard' ? half * 0.36 : rise * (half / span), g = tier(half, up, t === 'mansard' ? 0.1 : over, true); if (!first.length) first = g; const [a, b] = lx >= lz ? [0, 2] : [1, 3]; link(g[a!]!, g[b!]!); }
       const at = t === 'mansard' ? [0, 1, 2, 3] : eaves, planes = at.map((k) => this.planeOf(k, faces));
       dressRoof(d, wing, w, spec, planes, at.map((k) => first[k]!), r, eave, y - eave + 0.3, axis);

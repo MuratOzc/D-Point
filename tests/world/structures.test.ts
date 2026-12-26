@@ -94,3 +94,11 @@ test('a shot at the roof meets the slope, not a box around it', () => {
     assert.ok(Math.abs(Math.hypot(...n) - 1) < 1e-9 && n[1] > 0.5 && Math.abs(n[1] - Math.cos(Math.atan2(p.rise, p.run))) < 0.02, `normal ${n}`);
   }
 });
+
+test('a mansard roof has a top, however coarse its pieces are', () => {
+  for (const grain of ['fine', 'coarse', 'bulk'] as const) for (const size of [[15, 10.4], [17, 10.4], [24, 13]] as const) {
+    const s = defineBuilding({ name: 'mansard', size, storeys: 2, grain, roof: { type: 'mansard', rise: 3 } }), top = s.cells.reduce((a, { form: f }) => (f.t === 'floor' && f.deck ? a + (f.x1 - f.x0) * (f.z1 - f.z0) : a), 0);
+    assert.ok(top > 0.98 * (size[0] - 2.14) * (size[1] - 2.14), `${grain} ${size}: ${top.toFixed(1)} m2 of top`);
+    assert.equal(fall(s, whole(s)), 0, `${grain} ${size} falls by itself`);
+  }
+});
