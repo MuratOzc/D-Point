@@ -5,7 +5,7 @@ import type { FlapSetting } from '../../core/types/state.ts';
 import { stallNow } from '../air/index.ts';
 import { flapNext, flapStep, flapStrain, indicated } from '../air/flaps.ts';
 import { fitness } from '../damage/index.ts';
-import { type Ctx } from './context.ts';
+import type { Ctx } from './context.ts';
 import { figures } from './match-up.ts';
 
 type Leg = 'none' | 'home' | 'final' | 'around' | 'stop' | 'turn' | 'takeoff';
@@ -20,6 +20,7 @@ export class Airframe {
   power = 1;
   leg: Leg = 'none';
   care = 1;
+  readonly ahead = new Vector3();
   private readonly sweep = new Vector3();
   private readonly was = new Vector3();
   private sightAt = -1;
@@ -39,6 +40,7 @@ export class Airframe {
     if (now >= this.fitAt) { const f = fitness(me, def); this.steer = f.steer; this.power = f.drive; this.fitAt = now + 0.25; }
     this.agl = me.pos.y - floorAt(c, me.pos.x, me.pos.z);
     nose.set(0, 0, 1).applyQuaternion(me.quat);
+    this.ahead.copy(nose);
     top.set(0, 1, 0).applyQuaternion(me.quat);
     const bank = Math.acos(clamp(top.y / Math.max(0.2, Math.sqrt(1 - nose.y * nose.y)), -1, 1)), ail = Math.max(0.15, this.steer);
     const roll = def.rates.rollDegS * DEG * 0.6 * clamp((sp / def.cornerMs) * 1.35, 0.1, 1) * ail;
