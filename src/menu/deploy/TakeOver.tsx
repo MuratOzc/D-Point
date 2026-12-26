@@ -6,7 +6,7 @@ import type { Game } from '../../play/Game.ts';
 import { shown } from '../../play/store.ts';
 import type { OfferWire } from '../../net/protocol.ts';
 import type { NetSession } from '../../net/client.ts';
-import { MapSheet } from '../battle/DeployMap.tsx';
+import { MapSheet } from './DeployMap.tsx';
 import { useArrows } from '../arrows.ts';
 import { Btn, Mark, uiSound } from '../parts.tsx';
 import { Silhouette } from '../Silhouette.tsx';
