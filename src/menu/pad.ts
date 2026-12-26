@@ -1,6 +1,6 @@
 import type { Hangar } from '../view/scenes/hangar.ts';
 import type { Game } from '../play/Game.ts';
-import { tapKey, type MenuStep, type PadMenu, type Way } from '../play/input/pad/Pad.ts';
+import { sayWheel, tapKey, type MenuStep, type PadMenu, type Way } from '../play/input/pad/Pad.ts';
 import { store } from '../play/store.ts';
 import { nextBox } from './nextBox.ts';
 import { uiSound } from './parts.tsx';
@@ -106,6 +106,6 @@ export class MenuPad implements PadMenu {
     else if (screen === 'hangar') this.hangar?.turn(x * TURN_PX, y * TURN_PX);
     else if (stage) this.game.muster.turn(-x * TURN_RAD);
     this.rolled += closer;
-    if (stage && Math.abs(this.rolled) > ZOOM_S) { document.querySelector(stage)?.dispatchEvent(new WheelEvent('wheel', { deltaY: this.rolled > 0 ? -90 : 90, cancelable: true })); this.rolled = 0; }
+    if (stage && Math.abs(this.rolled) > ZOOM_S) { const el = document.querySelector(stage); if (el) sayWheel(el, this.rolled > 0 ? -90 : 90); this.rolled = 0; }
   }
 }

@@ -12,6 +12,7 @@ export class Grip {
   resting = false;
   onState: ((s: MouseState) => void) | null = null;
   onLost: (() => void) | null = null;
+  doubled: (() => boolean) | null = null;
   onLeftFull: (() => void) | null = null;
   private readonly target: HTMLElement;
   private wanted = false;
@@ -93,7 +94,7 @@ export class Grip {
     } else if (this.wanted && this.state === 'held') {
       this.since = performance.now();
       this.weigh();
-      this.onLost?.();
+      if (!this.doubled?.()) this.onLost?.();
     }
   }
   private set(s: MouseState) { if (s !== this.state) { this.state = s; this.onState?.(s); } }

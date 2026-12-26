@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { beforeEach, test } from 'node:test';
+import { beforeEach, mock, test } from 'node:test';
 import { PerspectiveCamera } from 'three';
 
 class Field extends EventTarget {}
@@ -9,8 +9,10 @@ const top = new EventTarget(), page = Object.assign(new EventTarget(), { pointer
 const plug = { pads: [] as (Gamepad | null)[] };
 Object.assign(globalThis, { document: page, window: globalThis, HTMLInputElement: Field, HTMLTextAreaElement: Field, HTMLSelectElement: Field, KeyboardEvent: Press, MouseEvent: Click, WheelEvent: class extends Event {}, innerWidth: 1600, innerHeight: 900, addEventListener: top.addEventListener.bind(top), dispatchEvent: top.dispatchEvent.bind(top) });
 Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userActivation: { isActive: false }, getGamepads: () => plug.pads } });
+const clock = { ms: 1e6 };
+mock.method(performance, 'now', () => clock.ms);
 const { Input } = await import('../../src/play/input/Input.ts');
-const { Pad, choosing } = await import('../../src/play/input/pad/Pad.ts');
+const { Pad, choosing, sayWheel } = await import('../../src/play/input/pad/Pad.ts');
 const { aimCurve, crossed } = await import('../../src/play/input/pad/sticks.ts');
 const { ACTIONS, REALMS, graspOf, keyLabel, noChoice, rivals } = await import('../../src/play/input/keys.ts');
 const { BUTTONS, assignPad, cleanPad, padTable } = await import('../../src/play/input/pad/layout.ts');
@@ -19,7 +21,7 @@ const { cleanSettings, store } = await import('../../src/play/store.ts');
 const { nextBox } = await import('../../src/menu/nextBox.ts');
 
 const DT = 1 / 60;
-function rig(mode = 'solo', id = 'Pad (STANDARD GAMEPAD Vendor: 045e)') {
+function rig(mode = 'solo', id = 'Pad (STANDARD GAMEPAD Vendor: 045e)', told = true, down?: number) {
   const input = new Input({} as HTMLElement), done = { menu: 0, stopped: 0, codes: [] as string[], steps: [] as string[] };
   input.onPress = (code) => { done.codes.push(code); };
   const overlays = { openMenu: () => { done.menu++; store.set({ escOpen: true }); } }, station = { view: 'chase', scoped: false, cruise: { stop: () => { done.stopped++; } } }, battle = { session: { mode }, vehicle: null };
@@ -27,9 +29,10 @@ function rig(mode = 'solo', id = 'Pad (STANDARD GAMEPAD Vendor: 045e)') {
   pad.menu = { step: (s) => { done.steps.push(s); }, turn() {}, rest() {} };
   const gp = { id, index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: BUTTONS.map(() => ({ pressed: false, value: 0 })) };
   plug.pads = [gp as unknown as Gamepad];
-  top.dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: gp }));
+  if (down !== undefined) gp.buttons[down] = { pressed: true, value: 1 };
+  if (told) top.dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: gp }));
   const set = (name: (typeof BUTTONS)[number], on: boolean) => { gp.buttons[BUTTONS.indexOf(name)] = { pressed: on, value: on ? 1 : 0 }; pad.update(DT); };
-  return { input, pad, gp, done, set, end: () => { top.dispatchEvent(new Press('keydown', { code: 'F20' })); input.dispose(); } };
+  return { input, pad, gp, done, set, end: () => { top.dispatchEvent(new Press('keydown', { code: 'F20' })); input.dispose(); Object.assign(pad, { sense() {}, echo: { doubles: () => false } }); } };
 }
 beforeEach(() => { store.set({ screen: 'battle', escOpen: false, mapMode: 'off', settings: cleanSettings({}) }); });
 
@@ -169,4 +172,122 @@ test('a big gun and a near bomb shake more than a machine gun and a far one', ()
   assert.ok(blast(10)!.heavy > blast(60)!.heavy);
   assert.equal(blast(900), null);
   assert.equal(shakeOf({ t: 'shot', vehicleId: 2, shell: { caliberMm: 120, velocity: 800 } } as never, 1, () => false, null), null);
+});
+
+test('a controller is found without its event, wherever it sits, and looked for only now and then', () => {
+  store.set({ screen: 'menu' });
+  const r = rig('solo', undefined, false);
+  r.gp.index = 2;
+  let asked = 0;
+  plug.pads = new Proxy([null, null, null, null] as (Gamepad | null)[], { get: (t, k) => { if (k === 'find') asked++; return Reflect.get(t, k); } });
+  for (let i = 0; i < 60; i++) r.pad.update(DT);
+  assert.ok(asked <= 3, `asked ${asked} times in a second`);
+  plug.pads = [null, null, r.gp as unknown as Gamepad, null];
+  for (let i = 0; i < 40; i++) r.pad.update(DT);
+  assert.equal(store.get().pad, null, 'found is not used');
+  r.set('Down', true);
+  assert.deepEqual([store.get().pad, r.done.steps], ['xbox', ['down']]);
+  r.end();
+});
+
+test('the press that shows the controller counts, even when it is over before the next frame', () => {
+  store.set({ screen: 'menu' });
+  const held = rig('solo', undefined, true, BUTTONS.indexOf('Down'));
+  held.pad.update(DT);
+  assert.deepEqual([store.get().pad, held.done.steps], ['xbox', ['down']]);
+  held.end();
+  const tapped = rig('solo', undefined, true, BUTTONS.indexOf('Down'));
+  tapped.set('Down', false);
+  assert.equal(store.get().pad, 'xbox');
+  tapped.end();
+});
+
+/** What another program makes of the controller; answers whether the game heard it. */
+function sent(type: string, more: object = {}): boolean {
+  let heard = false;
+  const ear = () => { heard = true; };
+  top.addEventListener(type, ear);
+  top.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { movementX: 12, movementY: 6, detail: 1, getModifierState: () => false }, more));
+  top.removeEventListener(type, ear);
+  return heard;
+}
+const pass = (r: ReturnType<typeof rig>, ms: number, each = () => {}) => { for (let t = 0; t < ms; t += 16) { clock.ms += 16; each(); r.pad.update(0.016); } };
+
+test('a pointer that another program moves along with the stick neither takes over nor aims', () => {
+  for (const screen of ['menu', 'deploy', 'battle'] as const) {
+    store.set({ screen });
+    const r = rig();
+    let heard = 0;
+    r.gp.axes[0] = 1;
+    pass(r, 1000, () => { if (sent('mousemove')) heard++; });
+    assert.deepEqual([store.get().pad, heard], ['xbox', 0], screen);
+    r.gp.axes[0] = 0;
+    pass(r, 250, () => { if (sent('mousemove')) heard++; });
+    assert.deepEqual([store.get().pad, heard], ['xbox', 0], `${screen}, rolling out`);
+    pass(r, 350);
+    for (let i = 0; i < 3; i++) sent('mousemove');
+    assert.equal(store.get().pad, null, 'a hand on the mouse takes over at once');
+    r.end();
+  }
+});
+
+test('clicks and keys made from a button are not heard, the same ones by hand are', () => {
+  store.set({ screen: 'menu' });
+  const r = rig();
+  r.set('A', true);
+  for (const [type, more] of [['pointerdown'], ['mousedown'], ['click'], ['keydown', { code: 'Enter' }], ['keydown', { code: 'ArrowDown' }]] as [string, object?][]) assert.ok(!sent(type, more), type);
+  assert.ok(sent('click', { detail: 0 }), 'the menu itself clicks');
+  assert.ok(sent('keyup', { code: 'Enter' }) && sent('mouseup'), 'nothing stays down');
+  assert.ok(r.input.grip.doubled!(), 'nor does Escape made from a button open the menu');
+  r.set('A', false);
+  assert.equal(store.get().pad, 'xbox');
+  assert.ok(sent('keydown', { code: 'KeyW' }));
+  assert.equal(store.get().pad, null, 'a letter is always a hand');
+  r.set('A', true);
+  r.set('A', false);
+  pass(r, 400);
+  assert.ok(sent('mousedown'));
+  assert.equal(store.get().pad, null);
+  r.end();
+});
+
+test('a double that comes before the frame is known by the controller itself', () => {
+  store.set({ screen: 'menu' });
+  const r = rig();
+  r.gp.buttons[0] = { pressed: true, value: 1 };
+  assert.ok(!sent('mousedown'));
+  assert.equal(store.get().pad, 'xbox');
+  r.pad.update(DT);
+  assert.deepEqual(r.done.steps, ['press']);
+  r.end();
+});
+
+test('a stick that never rests does not lock the mouse out', () => {
+  store.set({ screen: 'menu' });
+  const r = rig();
+  r.set('A', true);
+  r.set('A', false);
+  r.gp.axes[0] = 0.28;
+  pass(r, 1500);
+  for (let i = 0; i < 3; i++) sent('mousemove');
+  assert.equal(store.get().pad, null);
+  r.end();
+  const worse = rig();
+  worse.gp.axes[0] = 0.7;
+  pass(worse, 5000);
+  assert.equal(store.get().pad, 'xbox');
+  sent('mousedown');
+  assert.equal(store.get().pad, null, 'a click takes over from any stick');
+  pass(worse, 500, () => { sent('mousemove'); });
+  assert.equal(store.get().pad, null);
+  worse.end();
+});
+
+test('the wheel the controller turns itself is not a hand on the mouse', () => {
+  store.set({ screen: 'hangar' });
+  const r = rig();
+  r.set('A', true);
+  sayWheel(document.documentElement, 90);
+  assert.equal(store.get().pad, 'xbox');
+  r.end();
 });

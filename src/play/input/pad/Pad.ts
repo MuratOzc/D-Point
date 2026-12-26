@@ -4,6 +4,7 @@ import { store } from '../../store.ts';
 import type { Overlays } from '../overlays.ts';
 import { touching } from '../touching.ts';
 import { steer, type AimParts } from './aim.ts';
+import { Echo } from './echo.ts';
 import { BUTTONS, LAYER, MENU, STICK, codeAt, codeFor, hand, type PadKind } from './layout.ts';
 import { Rumble, shakeOf } from './rumble.ts';
 import { loadSigns } from './signs.ts';
@@ -15,20 +16,22 @@ export interface PadMenu { step(s: MenuStep, again: boolean): void; turn(x: numb
 export interface PadParts extends AimParts { overlays: Overlays; audio: AudioEngine; isMine: (vehicleId: number) => boolean; }
 
 const PRESS = 0.45, LET_GO = 0.3, STICK_PRESS = 0.5, STICK_LET_GO = 0.38, WAKE = 0.55, ASLEEP = 0.35;
-const NUDGE_PX = 24, NUDGE_MS = 400, REPEAT_S = 0.38, AGAIN_S = 0.085, CURSOR = 0.75, WHEEL_PX = 200;
+const NUDGE_PX = 24, NUDGE_MS = 400, REPEAT_S = 0.38, AGAIN_S = 0.085, CURSOR = 0.75, WHEEL_PX = 200, LOOK_S = 0.5;
 const STEPS: Partial<Record<number, MenuStep>> = { 0: 'press', 1: 'back', 2: 'x', 3: 'y', 4: 'before', 5: 'after', 8: 'view', 9: 'menu', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
 const WAYS: readonly Way[] = ['up', 'down', 'left', 'right'], REPEATS = new Set<MenuStep>([...WAYS, 'press']);
 
 const kindOf = (gp: Gamepad): PadKind => (/054c|playstation|dualshock|dualsense|wireless controller/i.test(gp.id) && !/xbox/i.test(gp.id) ? 'ps' : 'xbox');
+const usable = (g: Gamepad | null | undefined): g is Gamepad => !!g?.connected && g.mapping === 'standard';
 /** Set while the settings wait for a button to be chosen. */
 export const choosing = { on: false };
 
 const ours = new WeakSet<Event>();
 export const isOurs = (e: Event): boolean => ours.has(e);
 /** Sent from inside the page: straight at the window, capturing listeners would not come first. */
-function say(e: Event): void { ours.add(e); document.documentElement.dispatchEvent(e); }
+function say(e: Event, at: Element = document.documentElement): void { ours.add(e); at.dispatchEvent(e); }
 export function sayKey(type: 'keydown' | 'keyup', code: string): void { say(new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true })); }
 export function tapKey(code: string): void { sayKey('keydown', code); sayKey('keyup', code); }
+export function sayWheel(at: Element, deltaY: number): void { say(new WheelEvent('wheel', { deltaY, cancelable: true }), at); }
 function sayMouse(type: string, movementX = 0, movementY = 0, button = 0): void {
   const e = new MouseEvent(type, { button, bubbles: true, cancelable: true });
   Object.defineProperties(e, { movementX: { value: movementX }, movementY: { value: movementY } });
@@ -38,6 +41,10 @@ function sayMouse(type: string, movementX = 0, movementY = 0, button = 0): void 
 export class Pad {
   menu: PadMenu | null = null;
   private index: number | null = null;
+  private look = 0;
+  /** The press that made the browser show the controller may be over before the next frame. */
+  private tapped = false;
+  private readonly echo = new Echo();
   private inBattle = false;
   private readonly rumble = new Rumble();
   private readonly pressed = BUTTONS.map(() => false);
@@ -51,7 +58,15 @@ export class Pad {
 
   constructor(parts: PadParts) {
     this.parts = parts;
-    addEventListener('gamepadconnected', (e) => { if (this.index === null) { this.index = e.gamepad.index; this.read(e.gamepad); this.awake = false; } });
+    addEventListener('gamepadconnected', ({ gamepad: gp }) => { if (this.index === null && usable(gp)) { this.index = gp.index; this.tapped = gp.buttons.some((b) => b.pressed); } });
+    parts.input.grip.doubled = () => { this.sense(); return hand.on && this.echo.clicked(performance.now()); };
+    for (const t of Echo.heard) addEventListener(t, (e) => {
+      if (ours.has(e)) return;
+      this.sense();
+      if (!hand.on || !this.echo.doubles(e, performance.now())) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, { capture: true, passive: false });
   }
 
   feel(e: SimEvent, mine: number | null): void {
@@ -62,14 +77,13 @@ export class Pad {
   }
 
   update(dt: number): void {
-    if (this.index === null) return;
+    if (this.index === null && ((this.look -= dt) > 0 || !this.seek())) return;
     const gp = this.now();
     if (!gp) { this.lose(); return; }
-    const fresh = this.read(gp);
+    this.notice(gp);
     if (!document.hasFocus()) { this.letGo(); return; }
+    if (!hand.on) return;
     const { screen, escOpen } = store.get(), battle = screen === 'battle' && !escOpen;
-    if (!hand.on) { if (!fresh) return; this.take(gp); this.inBattle = battle; }
-    if (fresh) this.parts.audio.resume();
     if (battle !== this.inBattle) { this.letGo(); this.inBattle = battle; }
     if (choosing.on) this.choose();
     else if (battle) this.fight(gp, dt);
@@ -78,8 +92,22 @@ export class Pad {
   }
 
   private nameOf(list: readonly boolean[], i: number) { return list === this.pressed ? BUTTONS[i] : STICK[i]; }
+  private seek(): boolean {
+    this.look = LOOK_S;
+    this.index = navigator.getGamepads().find(usable)?.index ?? null;
+    return this.index !== null;
+  }
+  private sense(): void { const gp = this.index === null ? null : this.now(); if (gp) this.notice(gp); }
+  private notice(gp: Gamepad): void {
+    const fresh = this.read(gp) || this.tapped;
+    this.tapped = false;
+    this.echo.hear(gp, performance.now());
+    if (!fresh || !document.hasFocus()) return;
+    if (!hand.on) this.take(gp);
+    this.parts.audio.resume();
+  }
   private now(): Gamepad | null {
-    const all = navigator.getGamepads(), own = all[this.index!], usable = (g: Gamepad | null | undefined): g is Gamepad => !!g?.connected && g.mapping === 'standard';
+    const all = navigator.getGamepads(), own = all[this.index!];
     const busy = all.find((g) => usable(g) && g !== own && g.buttons.some((b) => b.pressed));
     if (busy && !(usable(own) && own.buttons.some((b) => b.pressed))) { this.index = busy.index; return busy; }
     return usable(own) ? own : null;
@@ -101,6 +129,8 @@ export class Pad {
 
   private take(gp: Gamepad): void {
     const { input, overlays } = this.parts, stop = this.using = new AbortController(), o = { signal: stop.signal, capture: true, passive: true };
+    const { screen, escOpen } = store.get();
+    this.inBattle = screen === 'battle' && !escOpen;
     touching.leave();
     hand.on = true;
     hand.kind = kindOf(gp);
@@ -129,7 +159,7 @@ export class Pad {
     store.set({ pad: null });
   }
   private lose(): void {
-    this.index = navigator.getGamepads().find((g) => g?.connected && g.mapping === 'standard')?.index ?? null;
+    this.seek();
     this.pressed.fill(false);
     this.pushed.fill(false);
     if (!hand.on) return;
