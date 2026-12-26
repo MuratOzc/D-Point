@@ -1,4 +1,4 @@
-"""Building surfaces for the browser: colour 1024 px (occlusion baked in), normal + roughness 512 px. python tools/art/houses.py <env/_textures folder>"""
+"""Building surfaces for the browser: colour 1024 px (occlusion baked in), normal + roughness 512 px. python tools/art/houses.py <env/_textures folder>, then python tools/art/repeats.py even 0.8 <new pictures>"""
 import json, os, sys
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageChops, ImageEnhance
