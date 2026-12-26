@@ -1,22 +1,19 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { availableParallelism, freemem } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { MapId } from '../src/core/types/ids.ts';
 import { MAPS } from '../src/world/maps/list.ts';
+import { once, put, text } from './made.ts';
 import { SRC, mapFiles } from './map-files.ts';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url)), SELF = fileURLToPath(import.meta.url), WAIT_MS = 180_000, MAP_BYTES = 1.2e9;
+const ROOT = fileURLToPath(new URL('..', import.meta.url)), SELF = fileURLToPath(import.meta.url), MAP_BYTES = 1.2e9;
 export const BUILT = join(ROOT, 'built', 'maps');
 type Names = Record<MapId, string>;
 
-const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch (e) { return (e as NodeJS.ErrnoException).code === 'EPERM'; } };
-const nap = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-const text = (file: string) => { try { return readFileSync(file, 'utf8'); } catch { return ''; } };
-const put = (file: string, data: string | Uint8Array) => { writeFileSync(`${file}.new`, data); renameSync(`${file}.new`, file); };
 const listed = (to: string) => JSON.parse(text(join(to, 'maps.json')) || '{}') as Partial<Names>;
 export const sourcesOf = (id: MapId, src = SRC): string[] => [SELF, ...mapFiles(id, ['world/make.ts', 'world/made/pack.ts'], src)];
 function keyOf(id: MapId, src: string) {
@@ -30,21 +27,11 @@ function stale(ids: readonly MapId[], src: string, to: string) {
 }
 
 export function madeMaps(ids: readonly MapId[] = MAPS.map((m) => m.id), src = SRC, to = BUILT): Names {
-  const lock = join(to, 'lock');
-  for (const end = Date.now() + WAIT_MS; Date.now() < end; nap(100)) {
-    if (!stale(ids, src, to).length) return listed(to) as Names;
-    mkdirSync(to, { recursive: true });
-    try { writeFileSync(lock, String(process.pid), { flag: 'wx' }); } catch {
-      const pid = Number(text(lock));
-      if (pid && !alive(pid)) rmSync(lock, { force: true });
-      continue;
-    }
-    try {
-      const { status, stderr } = spawnSync(process.execPath, [SELF, 'all', src, to, ...ids], { cwd: ROOT, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
-      if (status) throw new Error(`the maps could not be made: ${stderr}`);
-    } finally { rmSync(lock, { force: true }); }
-  }
-  throw new Error('waited too long for the maps to be made');
+  once(to, () => !stale(ids, src, to).length, () => {
+    const { status, stderr } = spawnSync(process.execPath, [SELF, 'all', src, to, ...ids], { cwd: ROOT, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+    if (status) throw new Error(`the maps could not be made: ${stderr}`);
+  });
+  return listed(to) as Names;
 }
 
 async function make(id: MapId, src: string, to: string) {
