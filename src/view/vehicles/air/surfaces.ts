@@ -5,12 +5,8 @@ import { cross, norm, sub } from './vec.ts';
 export type Surf = (u: number, v: number) => { p: V3; n: V3 };
 
 const ARC = 24;
-export function ringAngle(sec: Sec, s: number): number {
-  const q = Math.floor(s + 1e-9), f = s - q;
-  if (f < 1e-6) return (q * Math.PI) / 2;
-  const n = q % 4 < 2 ? sec.n : sec.m;
-  if (Math.abs(n - 2) < 0.02 && Math.abs(sec.w - (q % 4 < 2 ? sec.t : sec.b)) < 0.02 * sec.w) return ((q + f) * Math.PI) / 2;
-  const a0 = (q * Math.PI) / 2;
+const arc: { sec: Sec | null; q: number; acc: number[] } = { sec: null, q: 0, acc: [] };
+function measure(sec: Sec, a0: number) {
   let prev = secPoint(sec, a0), len = 0;
   const acc = [0];
   for (let i = 1; i <= ARC; i++) {
@@ -19,7 +15,16 @@ export function ringAngle(sec: Sec, s: number): number {
     acc.push(len);
     prev = p;
   }
-  const want = f * len;
+  return acc;
+}
+export function ringAngle(sec: Sec, s: number): number {
+  const q = Math.floor(s + 1e-9), f = s - q;
+  if (f < 1e-6) return (q * Math.PI) / 2;
+  const n = q % 4 < 2 ? sec.n : sec.m;
+  if (Math.abs(n - 2) < 0.02 && Math.abs(sec.w - (q % 4 < 2 ? sec.t : sec.b)) < 0.02 * sec.w) return ((q + f) * Math.PI) / 2;
+  const a0 = (q * Math.PI) / 2;
+  if (arc.sec !== sec || arc.q !== q) Object.assign(arc, { sec, q, acc: measure(sec, a0) });
+  const { acc } = arc, want = f * acc[ARC];
   let i = 1;
   while (acc[i] < want && i < ARC) i++;
   const u = (want - acc[i - 1]) / Math.max(1e-9, acc[i] - acc[i - 1]);
