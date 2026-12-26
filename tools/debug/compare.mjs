@@ -11,8 +11,8 @@ import { tally } from './tally.mjs';
 const ground = (id) => (q) => [`map ${id} veh=tiger1 q=${q}`, 'cam me dist=30 dir=160 up=9'];
 const SCENES = {
   city: ground('city'),
-  xray: (q) => [`map city veh=tiger1 q=${q}`, 'foe panther as=T1 at=me dist=60 dir=0', 'hit T1 by=me kill=1', 'run 1', 'xray T1 t=2'],
-  breaking: (q) => [`map city veh=tiger1 q=${q}`, 'cam me dist=30 dir=160 up=9', 'blast me kg=400', 'run 1.5'],
+  xray: (q) => [`map city veh=tiger1 q=${q}`, 'foe panther_g as=T1 at=me dist=60 dir=0', 'hit T1 by=me kill=1', 'run 1', 'xray T1 t=2'],
+  breaking: (q) => [`map city veh=tiger1 q=${q}`, 'cam kind:brick_cell dist=32 dir=180 up=8', 'blast kind:brick_cell kg=60', 'run 1.5'],
   valley: ground('valley'),
   tank: (q) => [`map valley veh=tiger1 q=${q}`, 'cam me dist=10 dir=35 up=3'],
   plane: (q) => [`map valley veh=p51d q=${q}`, 'cam me dist=14 dir=40 up=3'],

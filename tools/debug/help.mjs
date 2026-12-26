@@ -4,8 +4,8 @@ change a line, give the order again. Without a new map order the scene is made a
   node tools/debug.mjs "map city veh=tiger1 q=low" "shot a.png"         a battle and its picture          (city valley desert snow coast; q=low|medium|high|ultra)
   node tools/debug.mjs "cam me dist=14 dir=160 up=4" "shot b.png"       another view, same battle         (or cam x,+h,z look=x,z)
   node tools/debug.mjs "cost"                                           ms of graphics card and processor ("cost s=10" in 10 s of battle)
-  node tools/debug.mjs "compare city-low tank-high"                     origin/master left, working copy right: one sheet, changed pixels, light, ms, memory
-                                                                        (without names every place, about 4 minutes; against=<commit or folder>)
+  node tools/debug.mjs "compare city-low tank-high"                     master as the branch left it, then the working copy: one sheet, changed pixels, light, ms, memory
+                                                                        (without names every place, about 4 minutes; against=<commit or folder>; unchanged code: Low 0.0 %, High up to 2 %, the turning hangar 10 %)
   node tools/debug.mjs "eval return v.pos"                              anything else in the page         (d debug, g game, s session, w world, v your vehicle)
 
 Several orders in one call run one after the other. --help all shows every order: fight, bots, X-ray, breaking, menus, films.
