@@ -110,9 +110,15 @@ const NAMES: Record<string, string> = {
   NumpadEnter: 'Num Enter', NumpadAdd: 'Num +', NumpadSubtract: 'Num -', NumpadMultiply: 'Num *', NumpadDivide: 'Num /', NumpadDecimal: 'Num .',
 };
 const PRINTED = /^(Key[A-Z]|Backquote|Minus|Equal|Bracket(Left|Right)|(Intl)?Backslash|Semicolon|Quote|Comma|Period|Slash)$/;
+const labels = new Map<string, string>();
 let layout: ReadonlyMap<string, string> | null = null;
-if (typeof navigator !== 'undefined') void (navigator as Navigator & { keyboard?: { getLayoutMap?(): Promise<ReadonlyMap<string, string>> } }).keyboard?.getLayoutMap?.().then((m) => { layout = m; }, () => {});
+if (typeof navigator !== 'undefined') void (navigator as Navigator & { keyboard?: { getLayoutMap?(): Promise<ReadonlyMap<string, string>> } }).keyboard?.getLayoutMap?.().then((m) => { layout = m; labels.clear(); }, () => {});
 export function codeLabel(code: string): string {
+  let label = labels.get(code);
+  if (label === undefined) labels.set(code, (label = labelOf(code)));
+  return label;
+}
+function labelOf(code: string): string {
   const own = PRINTED.test(code) ? layout?.get(code) : undefined;
   if (own?.trim()) return own.toLocaleUpperCase([...layout!.values()].includes('ı') ? 'tr' : 'en');
   return NAMES[code] ?? code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ');

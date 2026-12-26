@@ -53,7 +53,12 @@ function once(text: string) {
   known.set(text, (out = covered(text)));
   return out;
 }
+const done = new Map<string, string>();
 export function hideSwears(text: string): string {
+  let out = done.get(text);
+  if (out !== undefined) return out;
+  if (done.size > 1000) done.clear();
   const same = text.replace(NUMBER, (_, gap: string) => `${gap}0`);
-  return once(same) === same ? text : once(text);
+  done.set(text, (out = once(same) === same ? text : once(text)));
+  return out;
 }
