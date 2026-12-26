@@ -1,5 +1,3 @@
-import './touch.css';
-import './menus.css';
 import type { Game } from '../Game.ts';
 import type { ActionId } from '../input/keys.ts';
 import { repeat } from '../input/repeat.ts';

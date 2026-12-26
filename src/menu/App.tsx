@@ -16,6 +16,8 @@ import { Invited, Online, Solo } from './start/Play.tsx';
 import { MenuPad } from './pad.ts';
 import { bindSound, uiSound, useStore } from './parts.tsx';
 import { Vehicles } from './garage/Vehicles.tsx';
+import '../play/touch/touch.css';
+import '../play/touch/menus.css';
 
 const lastSeen = (): VehicleId => {
   try { const id = localStorage.getItem('hulldown.vehicle') as VehicleId | null; if (id) { getDef(id); return id; } } catch { }

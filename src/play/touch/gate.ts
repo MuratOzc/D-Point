@@ -7,7 +7,7 @@ import { watchBack } from './back.ts';
 import type { Touch } from './index.ts';
 import { watchTaps } from './tap.ts';
 
-const NUDGE_PX = 24, NUDGE_MS = 400;
+const NUDGE_PX = 24, NUDGE_MS = 400, AGAIN_MS = 1500;
 
 function goBack({ battle, life }: Game): void {
   const { screen, escOpen, scoreboard } = store.get();
@@ -16,7 +16,10 @@ function goBack({ battle, life }: Game): void {
 }
 export function watchTouch(game: Game): void {
   let touch: Touch | null = null, moved = 0, since = 0;
-  const glass = matchMedia('(hover: none) and (pointer: coarse)');
+  const glass = matchMedia('(pointer: coarse)');
+  const start = (): void => {
+    import('./index.ts').then((m) => { if (touching.on) touch ??= new m.Touch(game); }, () => { setTimeout(() => { if (touching.on && !touch) start(); }, AGAIN_MS); });
+  };
   const turn = (on: boolean) => {
     if (touching.on === on) return;
     touching.on = on;
@@ -24,7 +27,7 @@ export function watchTouch(game: Game): void {
     store.set({ touch: on });
     game.input.release();
     game.input.grip.drop();
-    if (on) void import('./index.ts').then((m) => { if (touching.on) touch ??= new m.Touch(game); });
+    if (on) start();
     else {
       touch?.dispose();
       touch = null;
