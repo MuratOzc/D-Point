@@ -93,6 +93,7 @@ function skyline(map: GameMap, material: THREE.Material, canal: Canal, plain: bo
   for (const e of entries) crowd.setMatrixAt(crowd.addInstance(ids[e.kind]), e.matrix);
   crowd.receiveShadow = true;
   crowd.castShadow = false;
+  crowd.renderOrder = 0.5;
   return crowd.seal();
 }
 
