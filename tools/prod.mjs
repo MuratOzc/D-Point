@@ -1,0 +1,25 @@
+// Drives a finished build with key presses: PORT=8788 node tools/prod.mjs "map=city&seed=7" out/prefix [1600x900]
+import puppeteer from 'puppeteer-core';
+import { slot } from './slots.mjs';
+const [q, out, size = '1600x900'] = process.argv.slice(2), [width, height] = size.split('x').map(Number);
+await slot('browser', 2);
+const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, protocolTimeout: 120000, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--force_high_performance_gpu', '--autoplay-policy=no-user-gesture-required'] });
+const page = await browser.newPage(), faults = [];
+await page.setViewport({ width, height });
+page.on('pageerror', (e) => faults.push(`page error ${e.stack ?? e.message}`));
+page.on('console', (m) => { if (m.type() === 'error') faults.push(m.text().slice(0, 400)); });
+page.on('response', (r) => { if (r.status() >= 400) faults.push(`${r.status()} ${r.url()}`); });
+const t0 = Date.now(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+await page.goto(`http://localhost:${process.env.PORT ?? 8788}/?auto=solo&${q}`, { waitUntil: 'load' });
+await page.waitForFunction('window.ready === true', { timeout: 100000 });
+const load = (Date.now() - t0) / 1000;
+await page.evaluate(() => { window.ft = []; let p = performance.now(); const f = (t) => { window.ft.push(t - p); p = t; requestAnimationFrame(f); }; requestAnimationFrame(f); });
+await wait(2500); await page.keyboard.press('Enter'); await wait(1500); await page.mouse.click(width / 2, height / 2); await wait(500);
+await page.keyboard.down('KeyW'); await wait(16000);
+await page.screenshot({ path: `${out}-drive.png` });
+await page.keyboard.press('ShiftLeft'); await wait(2500);
+await page.screenshot({ path: `${out}-sight.png` });
+await page.keyboard.up('KeyW');
+const ft = (await page.evaluate(() => window.ft)).slice(5).sort((a, b) => a - b), at = (p) => ft[Math.floor(ft.length * p)]?.toFixed(1);
+console.log(q, 'load', load.toFixed(1), 's, frames', ft.length, 'ms p50', at(0.5), 'p99', at(0.99), 'max', ft.at(-1)?.toFixed(0), faults.length ? faults : 'no errors');
+await browser.close();

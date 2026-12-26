@@ -1,0 +1,11 @@
+{
+  "small": [800, 200, 40],
+  "row": [400, 120, 24],
+  "machine": [5000, 1200, 200],
+  "big": [12000, 3000, 500],
+  "kinds": {
+    "row": ["wall", "fence", "avfence", "palmfence", "gate", "terrace", "mudwall", "stubwall", "shard", "rebar", "boards", "snowbank", "quayside", "pipe"],
+    "machine": ["cart", "kitchen", "car", "lorry", "tractor", "implement", "wagon", "hulk", "fieldgun", "orecart", "sledge", "boat", "bunker", "stall", "barricade", "piperack", "pumpjack", "valves", "vessel", "watertank", "planewreck", "statue", "cabin"],
+    "big": ["quaycrane", "ship", "loco", "tram", "shovel", "conveyor", "tower", "pylon", "derrick", "column", "flare", "barge", "steamer", "trawler", "lander", "bridge", "viaduct", "stonearch", "stonepier", "railtunnel", "tunnel", "trestle", "gatearch"]
+  }
+}
