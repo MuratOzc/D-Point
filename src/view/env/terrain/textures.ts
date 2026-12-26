@@ -70,20 +70,20 @@ async function pixels(url: string, n: number): Promise<Uint8ClampedArray> {
   img.close();
   return g.getImageData(0, 0, n, n).data;
 }
-async function build(specs: readonly SoilSpec[], n: number, aniso: number): Promise<SoilTextures> {
-  const size = n * n * 4, albedo = new Uint8Array(size * specs.length), normal = new Uint8Array(size * specs.length);
+async function build(specs: readonly SoilSpec[], n: number, aniso: number, lite: boolean): Promise<SoilTextures> {
+  const size = n * n * 4, albedo = new Uint8Array(size * specs.length), normal = lite ? null : new Uint8Array(size * specs.length);
   await Promise.all(specs.map(async (l, k) => {
-    const [name, ext = 'jpg'] = l.file.split('.'), [c, m, h] = await Promise.all(['c', 'n', 'h'].map((q) => pixels(asset(`terrain/${name}_${q}.${ext}`), n))) as [Uint8ClampedArray, Uint8ClampedArray, Uint8ClampedArray];
+    const [name, ext = 'jpg'] = l.file.split('.'), read = (q: string) => pixels(asset(`terrain/${name}_${q}.${ext}`), n), [c, h, m] = await Promise.all([read('c'), read('h'), lite ? null : read('n')]);
     const mean = [0, 0, 0], tilt = [0, 0];
     for (let i = 0; i < size; i += 16) {
       for (let q = 0; q < 3; q++) mean[q] += toLinear[c[i + q]];
-      tilt[0] += m[i];
-      tilt[1] += m[i + 1];
+      if (m) { tilt[0] += m[i]; tilt[1] += m[i + 1]; }
     }
     const gain = mean.map((v) => 0.25 / (v / (size / 16))), off = tilt.map((v) => 127.5 - v / (size / 16)), o = k * size;
     for (let i = 0; i < size; i += 4) {
       for (let q = 0; q < 3; q++) albedo[o + i + q] = SRGB_LUT[Math.min(4095, (toLinear[c[i + q]] * gain[q] * 4095) | 0)];
       albedo[o + i + 3] = h[i];
+      if (!normal || !m) continue;
       normal[o + i] = Math.max(0, Math.min(255, m[i] + off[0]));
       normal[o + i + 1] = 255 - Math.max(0, Math.min(255, m[i + 1] + off[1]));
       normal[o + i + 2] = 255;
@@ -91,14 +91,15 @@ async function build(specs: readonly SoilSpec[], n: number, aniso: number): Prom
     }
     await new Promise((r) => { setTimeout(r, 0); });
   }));
-  return { albedo: arrayTex(albedo, n, true, aniso), normal: arrayTex(normal, n, false, aniso) };
+  return { albedo: arrayTex(albedo, n, true, aniso), normal: normal ? arrayTex(normal, n, false, aniso) : placeholderSoil(specs.length).normal };
 }
 let current: { key: string; soil: Promise<SoilTextures> } | null = null;
 export function soilFor(q: Quality, soils: Soils = soilsOf(lookOf('valley'))): Promise<SoilTextures> {
-  const n = q.levels.textures === 'low' ? 512 : 1024, key = `${n}|${anisotropyFor(q)}|${soils.specs.map((s) => s.file).join()}`;
+  // The ground shaders of Low (HD_LITE) never read the normals.
+  const lite = q.levels.textures === 'low', n = lite ? 512 : 1024, key = `${n}|${anisotropyFor(q)}|${soils.specs.map((s) => s.file).join()}`;
   if (current?.key === key) return current.soil;
   current?.soil.then((t) => { t.albedo.dispose(); t.normal.dispose(); }, () => {});
-  const soil = build(soils.specs, n, anisotropyFor(q)), mine = (current = { key, soil });
+  const soil = build(soils.specs, n, anisotropyFor(q), lite), mine = (current = { key, soil });
   soil.catch(() => { if (current === mine) current = null; });
   return soil;
 }
