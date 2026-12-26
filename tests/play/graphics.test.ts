@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import * as THREE from 'three';
+import type { BufferGeometry, Material, Mesh, Object3D, WebGLRenderer } from 'three';
+import { cleanSettings } from '../../src/play/store.ts';
+import { RoadTrim } from '../../src/view/env/terrain/roads.ts';
+import { FxSystem } from '../../src/view/fx/index.ts';
+import { Pace } from '../../src/view/gpu/pace.ts';
+import { LEVELS, PARTS, TIERS, TUNES, cleanGraphics, preset, qualityOf, type Graphics, type Part } from '../../src/view/gpu/quality.ts';
+import { createMap, type GameMap } from '../helpers/maps.ts';
+
+test('every preset names itself, holds only levels its page can show and costs no less than the one below', () => {
+  let below: Graphics | null = null;
+  for (const t of TIERS) for (const large of [false, true]) {
+    const g = preset(t, large), q = qualityOf(g);
+    assert.equal(g.preset, t);
+    for (const p of PARTS) assert.ok(LEVELS[p].includes(g[p]), `${t}: ${p} ${g[p]}`);
+    for (const [k, [lo, hi]] of Object.entries(TUNES)) assert.ok(g[k as keyof typeof TUNES] >= lo && g[k as keyof typeof TUNES] <= hi, `${t}: ${k}`);
+    assert.ok(preset(t, true).scale < preset(t, false).scale, `${t}: a large window draws fewer pixels for each of its own`);
+    if (large || !below) { below = large ? below : g; continue; }
+    const o = qualityOf(below);
+    assert.ok(g.scale > below.scale && q.grass >= o.grass && q.particles > o.particles && q.shadowMap * q.shadowCascades > o.shadowMap * o.shadowCascades, t);
+    below = g;
+  }
+});
+
+test('a new scene is needed for a level and never for a slider', () => {
+  const g = preset('high'), q = qualityOf(g);
+  for (const patch of [{ scale: 0.5 }, { floor: 0 }, { cap: 60 }, { bloom: 0 }, { shafts: false }, { sharpen: 2 }, { grain: 0 }, { brightness: 1.3 }, { preset: 'custom' }] as Partial<Graphics>[]) assert.equal(qualityOf({ ...g, ...patch }), q, JSON.stringify(patch));
+  for (const p of PARTS) for (const l of LEVELS[p]) assert.equal(qualityOf({ ...g, [p]: l }) === q, l === g[p], `${p} ${l}`);
+});
+
+test('each part follows its own level and "off" takes it away', () => {
+  const g = preset('high'), off = (p: Part) => qualityOf({ ...g, [p]: 'off' });
+  assert.equal(off('grass').grass, 0);
+  assert.equal(off('clouds').clouds, false);
+  assert.equal(off('ao').ao, false);
+  assert.equal(off('aa').aa, false);
+  for (const p of PARTS) {
+    const q = qualityOf({ ...g, [p]: 'low' });
+    assert.equal(q.levels[p], 'low');
+    for (const o of PARTS) if (o !== p) assert.equal(q.levels[o], qualityOf(g).levels[o], `${p} changed ${o}`);
+  }
+  assert.equal(qualityOf({ ...g, distance: 'low' }).tier, 'low');
+  assert.ok(qualityOf({ ...g, shadows: 'low' }).shadowMap < qualityOf(g).shadowMap);
+  assert.ok(qualityOf({ ...g, effects: 'ultra' }).particles > qualityOf(g).particles);
+});
+
+test('saved graphics come back as they were, whatever else is in the file', () => {
+  const own: Graphics = { ...preset('medium'), preset: 'custom', grass: 'off', ao: 'high', scale: 0.85, cap: 90, floor: 45, brightness: 1.25, shafts: false };
+  assert.deepEqual(cleanGraphics(JSON.parse(JSON.stringify(own))), own);
+  assert.deepEqual(cleanGraphics(own, 'low'), own);
+  assert.deepEqual(cleanSettings({ graphics: own }).graphics, own);
+  for (const raw of [undefined, null, 7, 'high', []]) assert.deepEqual(cleanGraphics(raw), { ...preset('high'), preset: 'auto' }, String(raw));
+  const odd = cleanGraphics({ preset: 'best', textures: 'off', clouds: 'huge', scale: 99, bloom: -4, sharpen: NaN, grain: '1', floor: 61, cap: 1000, shafts: 'no', extra: 1 });
+  assert.deepEqual(odd, { ...preset('high'), preset: 'auto', scale: TUNES.scale[1], bloom: TUNES.bloom[0] });
+});
+
+test('the single level of older versions becomes its preset', () => {
+  for (const t of TIERS) assert.deepEqual(cleanSettings({ quality: t }).graphics, { ...preset(t), preset: t === 'high' ? 'auto' : t }, t);
+  assert.equal(cleanSettings({ quality: 'medium', fov: 80 }).fov, 80);
+  assert.equal(cleanSettings({ quality: 'epic' }).graphics.preset, 'auto');
+});
+
+test('the picture shrinks only below the frame rate to hold, and never when told not to', () => {
+  const pace = (floor: number, cap: number, ms: number, seconds: number) => {
+    const p = new Pace({ getContext: () => ({ getExtension: () => null }) } as unknown as WebGLRenderer);
+    p.hold(floor, cap);
+    Object.assign(p, { busy: 0 });
+    for (let t = 1000; t < 1000 + seconds * 1000; t += ms) p.tick(t);
+    return p.scale;
+  };
+  assert.equal(pace(0, 0, 60, 10), 1, 'never');
+  assert.ok(pace(60, 0, 1000 / 40, 10) < 1, '40 frames where 60 are wanted');
+  assert.equal(pace(30, 0, 1000 / 40, 10), 1, '40 frames where 30 are enough');
+  assert.equal(pace(120, 60, 1000 / 60, 10), 1, 'the limit of the player is no reason to shrink');
+  assert.ok(pace(120, 0, 1000 / 60, 10) < 1, '60 frames where 120 are wanted');
+  assert.ok(pace(60, 0, 1000 / 20, 20) >= 0.55, 'there is a smallest size');
+});
+
+test('the effects of an old scene leave no geometry and no material behind', () => {
+  const map = { height: () => 0, waterLevel: -1, size: 1, zones: [] } as unknown as GameMap;
+  for (const t of TIERS) {
+    const fx = new FxSystem(map, qualityOf(preset(t))), left = new Map<BufferGeometry | Material, string>();
+    const watch = (x: BufferGeometry | Material, name: string) => { left.set(x, name); (x as BufferGeometry).addEventListener('dispose', () => { left.delete(x); }); };
+    for (const [i, root] of ([fx.group, ...fx.nested] as Object3D[]).entries()) root.traverse((o) => {
+      const { geometry, material } = o as Mesh;
+      if (geometry) watch(geometry, `${i} geometry`);
+      for (const m of [material ?? []].flat()) watch(m, `${i} ${m.type}`);
+    });
+    assert.ok(left.size > 12, t);
+    fx.dispose();
+    assert.deepEqual([...left.values()], [], t);
+  }
+});
+
+test('kerbs, rails and ballast turn their upper sides to the sky', async () => {
+  for (const id of ['valley', 'snow', 'city', 'coast'] as const) {
+    const bars = new RoadTrim(await createMap(id, 7)).group.children.filter((m): m is THREE.Mesh => m instanceof THREE.Mesh && !(m instanceof THREE.InstancedMesh)), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+    assert.ok(bars.length > 0, id);
+    let wrong = 0, inward = 0, flat = 0;
+    for (const { geometry: g } of bars) for (let i = 0, p = g.getAttribute('position'), q = g.getAttribute('normal'), x = g.getIndex()!; i < x.count; i += 3) {
+      a.fromBufferAttribute(p, x.getX(i)); b.fromBufferAttribute(p, x.getX(i + 1)).sub(a); c.fromBufferAttribute(p, x.getX(i + 2)).sub(a);
+      n.crossVectors(b, c).normalize();
+      if (n.dot(a.fromBufferAttribute(q, x.getX(i))) < 0) inward++;
+      if (Math.abs(n.y) > 0.8) { flat++; if (n.y < 0) wrong++; }
+    }
+    assert.ok(flat > 100, `${id}: ${flat} flat faces`);
+    assert.equal(wrong, 0, `${id}: ${wrong} of ${flat} upper sides look down`);
+    assert.equal(inward, 0, `${id}: ${inward} faces are lit from the wrong side`);
+  }
+});

@@ -1,0 +1,123 @@
+import type { RadioMode } from '../sound/radio/index.ts';
+import { hideSwears } from '../core/swears.ts';
+import type { BotFill, LobbyInfo } from '../core/types/lobby.ts';
+import type { Era, MapId, Team, VehicleId } from '../core/types/ids.ts';
+import type { HitReport } from '../core/types/hits.ts';
+import type { Spam } from '../core/types/input.ts';
+import type { VehicleLook } from '../core/types/state.ts';
+import { getDef, roster } from '../content/index.ts';
+import { cleanLook } from '../content/looks.ts';
+import { isMapId } from '../world/maps/list.ts';
+import type { NetStatus } from '../net/client.ts';
+import type { Ballot } from '../net/protocol.ts';
+import { cleanGraphics, preset, type Graphics } from '../view/gpu/quality.ts';
+import type { Difficulty } from '../battle/bots/index.ts';
+import { SIDE_MAX } from '../battle/match/size.ts';
+import { cleanMix } from '../battle/ammo.ts';
+import type { MouseState } from './input/Grip.ts';
+import { applyKeys, cleanGrasps, cleanKeys, noChoice, type GraspChoice, type KeyChoice } from './input/keys.ts';
+import { isDaytime, isWeatherKind, type Daytime, type WeatherChoice } from '../world/weather.ts';
+
+export type Screen = 'menu' | 'solo' | 'online' | 'hangar' | 'loading' | 'deploy' | 'battle' | 'results';
+export type TeamPalette = 'standard' | 'wide';
+export interface Settings {
+  master: number; engines: number; combat: number; ui: number;
+  sensitivity: number; sightSensitivity: number; invertPitch: boolean;
+  graphics: Graphics; fov: number; hitcam: boolean; killCam: boolean; showFps: boolean;
+  teamColours: TeamPalette; tips: boolean;
+  fullScreen: boolean;
+  radioVoices: RadioMode;
+  shake: number;
+  keys: KeyChoice;
+  grasps: GraspChoice;
+  reverse: 'nose' | 'car';
+  cleanWords: boolean;
+}
+export interface SoloSetup { map: MapId; era: Era; sleds?: boolean; home?: MapId; countries?: boolean; difficulty: Difficulty; own: number; foes: number; weather: WeatherChoice; daytime: Daytime; }
+export interface VehicleLoad { mix?: number[]; last?: number[]; stores?: 'guns' | 'full'; }
+export type Loads = Partial<Record<VehicleId, VehicleLoad>>;
+export interface ClientState {
+  screen: Screen;
+  callsign: string;
+  settings: Settings;
+  solo: SoloSetup;
+  look: VehicleLook;
+  loads: Loads;
+  escOpen: boolean;
+  mouse: MouseState;
+  scoreboard: boolean;
+  mapMode: 'off' | 'map' | 'artillery';
+  loading: { label: string; f: number } | null;
+  battlefield: MapId;
+  netStatus: NetStatus;
+  lobbies: LobbyInfo[];
+  lobby: { id: string; name: string; host: boolean; private: boolean; invite: string; team: Team | 'auto'; max: number; bots: BotFill } | null;
+  ballot: Ballot | null;
+  waits: Partial<Record<Spam, number>>;
+  toast: string | null;
+  dusk: boolean;
+  rehearsal: boolean;
+  lastDeath: HitReport | null;
+  filmed: boolean;
+  fps: number;
+}
+const KEY = 'hulldown.v1';
+const defaults: ClientState = {
+  screen: 'menu', callsign: '', escOpen: false, mouse: 'free', scoreboard: false, mapMode: 'off', loading: null, battlefield: 'valley', netStatus: 'offline', lobbies: [], lobby: null, ballot: null, waits: {}, toast: null, dusk: false, rehearsal: false, lastDeath: null, filmed: false, fps: 0,
+  settings: { master: 0.45, engines: 0.5, combat: 0.8, ui: 0.6, sensitivity: 1, sightSensitivity: 1, invertPitch: false, graphics: { ...preset('high'), preset: 'auto' }, fov: 62, hitcam: true, killCam: true, showFps: false, teamColours: 'standard', tips: true, fullScreen: false, radioVoices: 'all', shake: 1, keys: noChoice(), grasps: {}, reverse: 'nose', cleanWords: true },
+  solo: { map: 'valley', era: 'ww2', difficulty: 'regular', own: 10, foes: 10, weather: 'changing', daytime: 'afternoon', countries: true },
+  look: { foliage: 0, decal: null },
+  loads: {},
+};
+const LIMITS: Partial<Record<keyof Settings, readonly [number, number]>> = { master: [0, 1], engines: [0, 1], combat: [0, 1], ui: [0, 1], sensitivity: [0.2, 3], sightSensitivity: [0.2, 3], fov: [50, 90], shake: [0, 1] };
+const CHOICES: Partial<Record<keyof Settings, readonly string[]>> = { teamColours: ['standard', 'wide'], radioVoices: ['all', 'team', 'off'], reverse: ['nose', 'car'] };
+export function cleanSettings(raw: unknown): Settings {
+  const s = (typeof raw === 'object' && raw ? raw : {}) as Record<string, unknown>, out: Record<string, unknown> = { ...defaults.settings };
+  for (const key of Object.keys(out) as (keyof Settings)[]) {
+    if (key === 'graphics') { out.graphics = cleanGraphics(s.graphics, s.quality); continue; }
+    if (key === 'keys') { out.keys = cleanKeys(s.keys); continue; }
+    if (key === 'grasps') { out.grasps = cleanGrasps(s.grasps); continue; }
+    const v = s[key], lim = LIMITS[key], list = CHOICES[key];
+    if (typeof v !== typeof out[key] || (lim && !Number.isFinite(v)) || (list && !list.includes(v as string))) continue;
+    out[key] = lim ? Math.min(lim[1], Math.max(lim[0], v as number)) : v;
+  }
+  return out as unknown as Settings;
+}
+export function cleanSolo(raw: (Partial<SoloSetup> & { botsPerTeam?: number }) | undefined): SoloSetup {
+  const { botsPerTeam = defaults.solo.own, ...given } = raw ?? {}, s = { ...defaults.solo, own: botsPerTeam, foes: botsPerTeam, ...given };
+  const size = (n: number, least: number) => (Number.isFinite(n) ? Math.min(SIDE_MAX, Math.max(least, Math.round(n))) : defaults.solo.own);
+  return { ...s, own: size(s.own, 1), foes: size(s.foes, 0), map: s.sleds && isMapId(s.home) ? s.home : isMapId(s.map) ? s.map : defaults.solo.map, sleds: false, countries: s.countries !== false, weather: isWeatherKind(s.weather) ? s.weather : 'changing', daytime: isDaytime(s.daytime) ? s.daytime : defaults.solo.daytime };
+}
+export function cleanLoads(raw: unknown): Loads {
+  const out: Loads = {}, r = (typeof raw === 'object' && raw ? raw : {}) as Record<string, Partial<VehicleLoad> | null>;
+  for (const { id } of [...roster('ww2'), ...roster('modern')]) {
+    const l = r[id];
+    if (!l || typeof l !== 'object') continue;
+    const def = getDef(id), mix = cleanMix(def, l.mix), last = cleanMix(def, l.last);
+    out[id] = { ...(mix && { mix }), ...(last && { last }), ...((l.stores === 'guns' || l.stores === 'full') && { stores: l.stores }) };
+  }
+  return out;
+}
+function load(): ClientState {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<ClientState>;
+    return { ...defaults, callsign: typeof s.callsign === 'string' ? s.callsign : '', settings: cleanSettings(s.settings), solo: cleanSolo(s.solo), look: cleanLook(s.look, 'ground'), loads: cleanLoads(s.loads) };
+  } catch { return { ...defaults }; }
+}
+let state = load();
+applyKeys(state.settings.keys, state.settings.grasps);
+const subs = new Set<() => void>();
+export const store = {
+  get: (): ClientState => state,
+  set(patch: Partial<ClientState>): void {
+    state = { ...state, ...patch };
+    if (patch.settings) applyKeys(patch.settings.keys, patch.settings.grasps);
+    if ('callsign' in patch || 'settings' in patch || 'solo' in patch || 'look' in patch || 'loads' in patch) {
+      try { localStorage.setItem(KEY, JSON.stringify({ callsign: state.callsign, settings: state.settings, solo: state.solo, look: state.look, loads: state.loads })); } catch { }
+    }
+    for (const f of subs) f();
+  },
+  subscribe(f: () => void) { subs.add(f); return () => { subs.delete(f); }; },
+};
+export const shown = (text: string): string => (state.settings.cleanWords ? hideSwears(text) : text);
+export const waitS = (what: Spam): number => Math.max(0, Math.ceil(((state.waits[what] ?? 0) - performance.now()) / 1000));
