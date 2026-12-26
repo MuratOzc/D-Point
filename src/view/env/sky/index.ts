@@ -105,7 +105,7 @@ export class SkyView {
     renderer.capabilities.textureTypeReadable = () => true;
     this.read(camera.position);
     this.sun = new SunCascades(renderer, this.sunDir, q.shadowCascades, q.shadowMap);
-    this.env = new EnvMap(renderer, this.sky);
+    this.env = new EnvMap(renderer, this.sky, this.lite);
     this.settle(camera);
     scene.environment = this.env.texture;
     scene.background = null;

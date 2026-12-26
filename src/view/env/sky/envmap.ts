@@ -3,6 +3,7 @@ import type { Atmosphere } from './atmosphere.ts';
 import { draw, pass, target } from './gpu.ts';
 
 interface Filter {
+  readonly _pingPongRenderTarget: THREE.WebGLRenderTarget | null;
   _allocateTargets(): THREE.WebGLRenderTarget;
   _textureToCubeUV(t: THREE.Texture, out: THREE.WebGLRenderTarget): void;
   _blur(t: THREE.WebGLRenderTarget, from: number, to: number, sigma: number, pole: THREE.Vector3): void;
@@ -21,8 +22,11 @@ export class EnvMap {
   private readonly back: THREE.WebGLRenderTarget;
   private readonly flat = target(1024, 512, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
   private readonly copy = pass(COPY, { src: { value: null } });
+  private readonly seldom: boolean;
   private step = 0;
-  constructor(r: THREE.WebGLRenderer, sky: Atmosphere) {
+  /** `seldom`: only `rebuild` is used, and between two of them the sheets it works on are given back. */
+  constructor(r: THREE.WebGLRenderer, sky: Atmosphere, seldom: boolean) {
+    this.seldom = seldom;
     this.gen = new THREE.PMREMGenerator(r);
     sky.equirect(r, this.flat);
     this.front = this.gen.fromEquirectangular(this.flat.texture);
@@ -43,7 +47,8 @@ export class EnvMap {
     this.step = (i + 1) % (n + 2);
     return this.step === 0;
   }
-  rebuild(r: THREE.WebGLRenderer, sky: Atmosphere) { this.step = 0; while (!this.advance(r, sky)); }
+  rebuild(r: THREE.WebGLRenderer, sky: Atmosphere) { this.step = 0; while (!this.advance(r, sky)); if (this.seldom) this.rest(); }
+  private rest() { for (const x of [this.back, this.flat, (this.gen as unknown as Filter)._pingPongRenderTarget]) x?.dispose(); }
   dispose() {
     this.gen.dispose();
     for (const x of [this.front, this.back, this.flat, this.copy]) x.dispose();
