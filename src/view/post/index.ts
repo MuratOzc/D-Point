@@ -52,7 +52,10 @@ export class PostFX {
     c.addPass(this.grade);
     if (q.aa) c.addPass(new EffectPass(camera, new SMAAEffect({ preset: SMAA[q.levels.aa] })));
     c.addPass(this.finish);
-    this.depth = (c as unknown as { depthRenderTarget: THREE.WebGLRenderTarget }).depthRenderTarget;
+    const own = c as unknown as { depthRenderTarget: THREE.WebGLRenderTarget; outputBuffer: THREE.WebGLRenderTarget };
+    this.depth = own.depthRenderTarget;
+    this.depth.texture.format = THREE.RedFormat;
+    Object.assign(own.outputBuffer, { depthTexture: null, depthBuffer: false });
     const clouds = sky?.clouds.live ? sky.clouds : null;
     main.needsDepthBlit = !clouds && !q.ao;
     if (clouds || q.ao) {
