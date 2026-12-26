@@ -1,0 +1,1 @@
+export const CAR_PAINT = [0x23292c, 0x4a2422, 0x37443a, 0x6f6a58];
