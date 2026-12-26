@@ -1,11 +1,13 @@
 import type * as THREE from 'three';
 import { Rng } from '../../core/math.ts';
+import type { VehicleId } from '../../core/types/ids.ts';
 import type { ControlInput } from '../../core/types/input.ts';
 import type { VehicleState } from '../../core/types/state.ts';
 import type { SimEvent } from '../../core/types/events.ts';
 import { getDef } from '../../content/index.ts';
 import type { Game } from '../../play/Game.ts';
 import { store } from '../../play/store.ts';
+import { getModel } from '../../view/vehicles/index.ts';
 import { hush, whenIdle } from '../../view/xray/gpu.ts';
 import { TICK } from '../../battle/match/index.ts';
 import type { Core } from '../../battle/match/core.ts';
@@ -67,6 +69,9 @@ export class Held {
     requestAnimationFrame((t) => game['frame'](t));
   }
 
+  /** A vehicle's paint must not depend on whether its model was built before. */
+  model(id: VehicleId) { getModel(id); this.roll(); }
+  roll() { this.dice = new Rng(this.seed ^ Math.imul(this.turn, 0x9e3779b1)); }
   get solo(): SoloSession { return need(this.game.session as SoloSession | null, 'the first order must be map'); }
   private get stands(): boolean { return this.clock.held && this.still; }
   get core(): Core { return this.solo.sim['c']; }

@@ -16,6 +16,7 @@ export class Units {
 
   veh(id: string, o: Opts): object {
     const s = this.held.solo, p = s.world.players.get(s.localPlayerId)!, def = getDef(id as VehicleId), { game } = this.held;
+    this.held.model(def.id);
     if (p.vehicleId !== null) removeVehicle(this.held.core, p.vehicleId);
     Object.assign(p, { sp: 1e6, respawnAt: 0 });
     const err = game.spawn(def.id, { point: startsForward(def) ? num(o.point, 1) : 'air', look: cleanLook({ foliage: o.foliage, decal: o.decal }, def.kind) });
@@ -33,6 +34,7 @@ export class Units {
   join(id: string, side: 'foe' | 'friend', o: Opts): object {
     const s = this.held.solo, def = getDef(id as VehicleId), own = s.world.players.get(s.localPlayerId)!.team, team = side === 'friend' ? own : own === 'blue' ? 'red' : 'blue', name = o.as ?? `${id}-${this.places.names.size + 1}`;
     if (this.places.names.has(name)) throw new Error(`there is a ${name} already`);
+    this.held.model(def.id);
     Object.assign(s.sim.addPlayer(name, name, true, team), { sp: 1e6 });
     const { blocs } = s.world;
     s.world.blocs = undefined;

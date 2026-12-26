@@ -1,4 +1,3 @@
-import { Rng } from '../../core/math.ts';
 import type { Game } from '../../play/Game.ts';
 import type { Opts, Orders } from './args.ts';
 import { Held } from './held.ts';
@@ -55,7 +54,8 @@ export class Debug {
       o[k] = v!;
     }
     if (!['map', 'eval', 'page', 'click', 'scale'].includes(verb)) held.solo['smoother'].restore();
-    held.dice = new Rng(held.seed ^ Math.imul(++held.turn, 0x9e3779b1));
+    held.turn++;
+    held.roll();
     if (!raw) held.fresh = true;
     return await order.run(args, o, line.trim().slice(verb.length).trim());
   }

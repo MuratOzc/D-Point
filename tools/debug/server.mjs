@@ -9,7 +9,7 @@ const MIME = { '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg',
 const src = `${slash(root)}/src/`, MAPS = join(tmpdir(), 'dpoint-maps'), CAP_BYTES = 3e9;
 const isFile = (p) => existsSync(p) && statSync(p).isFile();
 // The page keeps what these set up (the graphics card, the way maps are made) when only its other parts run again.
-const FOR_GOOD = ['play/stage/picture.ts', 'view/gpu/depth.ts', 'dev/mapStore.ts'];
+const FOR_GOOD = ['view/gpu/depth.ts', 'dev/mapStore.ts'];
 
 const swap = (code, from, to) => { if (!code.includes(from)) throw new Error(`tools/debug/server.mjs looks for "${from}", which the game no longer has`); return code.replace(from, to); };
 const HOOKS = {
@@ -63,7 +63,7 @@ export class PageServer {
       for (const m of mods ?? []) graph.invalidateModule(m, hit, stamp, true);
     }
     const parts = new Set([...hit].map((m) => m.file && slash(m.file)).filter((f) => f?.startsWith(src)).map((f) => f.slice(src.length)));
-    if (whole || this.strange || [...hit].some((m) => /worker_file|\?worker/.test(m.id ?? '')) || FOR_GOOD.some((f) => parts.has(f))) return { list, parts: null };
+    if (whole || this.strange || [...hit].some((m) => /worker_file|\?worker/.test(m.id ?? '')) || FOR_GOOD.some((f) => parts.has(f)) || list.some((f) => f.endsWith('/play/stage/picture.ts'))) return { list, parts: null };
     return { list, parts, entry: hit.size ? `/src/dev/stand.ts?t=${stamp}` : null };
   }
   keyOf(id, agent) {
