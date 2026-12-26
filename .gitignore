@@ -2,6 +2,7 @@ node_modules/
 publish/
 dist/
 built/
+public/assets/vehicles/shades-*.bin
 art/_work/
 *.zip
 __pycache__/

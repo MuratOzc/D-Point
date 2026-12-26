@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, damp } from '../../core/math.ts';
-import type { Climate, V3 } from '../../core/types/ids.ts';
+import type { Climate } from '../../core/types/ids.ts';
 import type { VehicleState } from '../../core/types/state.ts';
 import type { AirDef, GroundDef, VehicleDef } from '../../core/types/vehicles.ts';
 import { eraIndices } from '../../battle/damage/index.ts';
@@ -9,54 +9,15 @@ import { skinMaterial } from './air/materials.ts';
 import { axesOf, tornEnd } from './burst.ts';
 import { charState } from './char.ts';
 import { liveryOf } from './livery.ts';
-import type { PartGeo, VehicleModel, WheelSpot } from './model.ts';
+import type { VehicleModel } from './model.ts';
 import { makeMaterials, paintMaterial, type Life } from './paint.ts';
 import { Scars } from './scars.ts';
-import { bakeAO, type AOVolume } from './shadebake.ts';
-import { trackLoop } from './stand.ts';
+import { shadesOf } from './shades.ts';
 
 export type Materials = Record<string, THREE.Material>;
 export type Zone = 'hull' | 'turret' | 'gun' | 'running';
 export type Coat = Zone | `${Zone}:${number}`;
 const materialCache = new Map<string, Materials>();
-const aoCache = new WeakMap<VehicleModel, { hull: AOVolume; turret: AOVolume }>();
-
-function occlusion(def: GroundDef, model: VehicleModel) {
-  let v = aoCache.get(model);
-  if (v) return v;
-  const move = (p: V3) => new THREE.Matrix4().makeTranslation(...p);
-  const list = (parts: PartGeo | undefined, m?: THREE.Matrix4): { geo: THREE.BufferGeometry; m?: THREE.Matrix4 }[] => [...(parts?.values() ?? [])].map((geo) => ({ geo, m }));
-  const hull = list(model.groups.get('hull'));
-  const run = model.running;
-  if (run) {
-    const wheels = (spots: WheelSpot[] | undefined, geo: PartGeo | undefined) => {
-      for (const w of spots ?? []) for (const s of [1, -1]) hull.push(...list(geo ?? run.wheelGeo, move([s * (def.running.gauge / 2 + (w.dx ?? 0)), w.y, w.z])));
-    };
-    wheels(run.roadWheels, run.wheelGeo);
-    if (run.sprocket) wheels([run.sprocket], run.sprocketGeo);
-    if (run.idler) wheels([run.idler], run.idlerGeo);
-    wheels(run.rollers, run.rollerGeo);
-    for (const e of run.extra ?? []) wheels(e.spots, e.geo);
-    if (run.linkGeo) {
-      const w = def.running.trackWidth / 2;
-      const belt = trackLoop(run).pts.map((p) => [p.y, p.z] as const);
-      const pos: number[] = [];
-      belt.forEach(([y, z], i) => {
-        const [y1, z1] = belt[(i + 1) % belt.length];
-        for (const s of [1, -1]) {
-          const x = (s * def.running.gauge) / 2;
-          pos.push(x - w, y, z, x + w, y, z, x + w, y1, z1, x - w, y, z, x + w, y1, z1, x - w, y1, z1);
-        }
-      });
-      hull.push({ geo: new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)) });
-    }
-  }
-  const t = def.turret.pivot, g: V3 = [t[0] + def.gun.pivot[0], t[1] + def.gun.pivot[1], t[2] + def.gun.pivot[2]];
-  const top = [...list(model.groups.get('turret'), move(t)), ...list(model.groups.get('gun'), move(g)), ...list(model.groups.get('barrel'), move(g))];
-  v = { hull: bakeAO(hull, 0), turret: top.length ? bakeAO(top, t[1] - 0.12) : bakeAO(hull, 0) };
-  aoCache.set(model, v);
-  return v;
-}
 
 /** Everything but the paint of a ground vehicle, which each one has for itself: its dirt is its own. */
 function commonFor(def: VehicleDef, model: VehicleModel, wreck: boolean) {
@@ -73,7 +34,7 @@ function commonFor(def: VehicleDef, model: VehicleModel, wreck: boolean) {
   return m;
 }
 function coat(def: GroundDef, model: VehicleModel, wreck: boolean, zone: Zone, life: Life, seed: THREE.Vector3, spent: THREE.Vector2, climate: Climate, scars: Scars, burns: [THREE.Vector4, THREE.Vector4], charred: THREE.Vector4): THREE.Material {
-  const ao = occlusion(def, model), t = def.turret.pivot, g = def.gun.pivot, engine = def.modules.find((x) => x.type === 'engine');
+  const ao = shadesOf(def, model), t = def.turret.pivot, g = def.gun.pivot, engine = def.modules.find((x) => x.type === 'engine');
   const m = paintMaterial({
     ...def.paint, livery: liveryOf(def, climate, model.livery), dirt: def.skis ? 0.22 : def.airscrew ? 0.36 : 0.62, wear: 0.7, life, seed, spent, stains: model.stains, scars: scars.uniforms(zone === 'running'), burns, charred: wreck && model.charred ? charred : undefined,
     ao: wreck && model.charred ? null : zone === 'turret' || zone === 'gun' ? ao.turret : ao.hull, mud: zone === 'running' ? 0.36 : 0,

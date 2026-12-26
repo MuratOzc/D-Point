@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { V3 } from '../../core/types/ids.ts';
 
 export interface AOVolume { tex: THREE.Data3DTexture; min: THREE.Vector3; inv: THREE.Vector3; }
 export const blankAO = ((): AOVolume => {
@@ -9,6 +10,14 @@ export const blankAO = ((): AOVolume => {
 })();
 
 const AO_CELL = 0.07;
+export function volumeOf(cells: Uint8Array<ArrayBuffer>, size: V3, min: V3): AOVolume {
+  const tex = new THREE.Data3DTexture(cells, ...size);
+  tex.format = THREE.RedFormat;
+  tex.minFilter = tex.magFilter = THREE.LinearFilter;
+  tex.unpackAlignment = 1;
+  tex.needsUpdate = true;
+  return { tex, min: new THREE.Vector3(...min), inv: new THREE.Vector3(1 / (size[0] * AO_CELL), 1 / (size[1] * AO_CELL), 1 / (size[2] * AO_CELL)) };
+}
 export function bakeAO(list: { geo: THREE.BufferGeometry; m?: THREE.Matrix4 }[], floorY: number): AOVolume {
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   const soups = list.map(({ geo, m }) => {
@@ -67,10 +76,5 @@ export function bakeAO(list: { geo: THREE.BufferGeometry; m?: THREE.Matrix4 }[],
     for (const d of around) { const v = open[i + d]; if (v >= 0) { s += v; n++; } }
     out[o] = Math.round(255 * Math.min(1, n ? s / n : 0.2));
   }
-  const tex = new THREE.Data3DTexture(out, nx, ny, nz);
-  tex.format = THREE.RedFormat;
-  tex.minFilter = tex.magFilter = THREE.LinearFilter;
-  tex.unpackAlignment = 1;
-  tex.needsUpdate = true;
-  return { tex, min: new THREE.Vector3(x0, y0, z0), inv: new THREE.Vector3(1 / (nx * C), 1 / (ny * C), 1 / (nz * C)) };
+  return volumeOf(out, [nx, ny, nz], [x0, y0, z0]);
 }

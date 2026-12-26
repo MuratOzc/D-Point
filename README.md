@@ -73,6 +73,8 @@ Then open http://localhost:8788. Set `PORT` to use another port.
 
 The maps are made ahead of time and sent as finished files. The build, the development server and the tests make these files in `built/maps` by themselves when one is missing or out of date.
 
+`npm run build` also makes the baked shading of the tanks ahead of time, as `public/assets/vehicles/shades-*.bin`. A page without these files computes the shading itself.
+
 | Folder | What is in it |
 | --- | --- |
 | `src` | The game: battle rules, vehicles, maps, picture, sound and menus |
