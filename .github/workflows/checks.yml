@@ -3,45 +3,82 @@ name: Checks
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      set:
+        description: Which tests
+        type: choice
+        options: [long, quick]
 
 permissions:
   contents: read
 
 concurrency:
-  group: checks-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
+  group: checks-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
-  checks:
-    name: ${{ github.event_name == 'workflow_dispatch' && 'long tests' || 'checks' }} (${{ startsWith(matrix.folder, '!') && 'the rest' || matrix.folder }})
+  commits:
+    name: commit rules
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: ${{ github.event_name != 'workflow_dispatch' }}
-      matrix:
-        folder: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["battle", "!(battle)"]' || '["net", "!(net)"]') }}
-    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 20 || 15 }}
+    timeout-minutes: 5
+    outputs:
+      game: ${{ steps.changes.outputs.game }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: blob:none
+          sparse-checkout: tools
+      - name: Commit rules
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node tools/commit-message.mjs --range HEAD^1..HEAD^2
+      - name: Does it change more than texts and picture sources
+        id: changes
+        run: |
+          git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed"
+          if grep -qvE '^(README\.md|LICENSE[^/]*|docs/.*|art/.*|\.github/(readme|ISSUE_TEMPLATE)/.*|\.github/pull_request_template\.md)$' "$RUNNER_TEMP/changed"; then echo game=true; else echo game=false; fi | tee -a "$GITHUB_OUTPUT"
+
+  tests:
+    name: ${{ inputs.set == 'long' && 'long tests' || 'tests' }} (${{ matrix.part }})${{ matrix.part == 1 && inputs.set != 'long' && ', types and build' || '' }}
+    needs: commits
+    if: ${{ !cancelled() && (needs.commits.outputs.game == 'true' && needs.commits.result == 'success' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: ${{ github.event_name == 'pull_request' }}
+      matrix:
+        part: ${{ fromJSON(inputs.set == 'long' && '[1, 2]' || '[1, 2, 3, 4]') }}
+    timeout-minutes: ${{ inputs.set == 'long' && 25 || 12 }}
+    steps:
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-      - name: Commit rules
-        if: matrix.folder == 'net' && github.event_name == 'pull_request'
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: node tools/commit-message.mjs --range HEAD^1..HEAD^2
       - run: npm ci
+      - name: Fingerprint of maps and vehicles
+        id: sources
+        run: echo "key=built-$(node tools/built.ts key)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v6
+        id: built
+        with:
+          path: built
+          key: ${{ steps.sources.outputs.key }}
+          restore-keys: built-
       - name: Type check
-        if: matrix.folder == 'net'
+        if: matrix.part == 1 && inputs.set != 'long'
         run: npm run check
+      - name: Maps and vehicles
+        if: matrix.part == 1
+        run: node tools/built.ts
+      - uses: actions/cache/save@v6
+        if: matrix.part == 1 && steps.built.outputs.cache-hit != 'true'
+        with:
+          path: built
+          key: ${{ steps.sources.outputs.key }}
       - name: Build
-        if: matrix.folder == 'net'
+        if: matrix.part == 1 && inputs.set != 'long'
         run: npx vite build
       - name: Tests
-        env:
-          FILES: tests/${{ matrix.folder }}/**/${{ github.event_name == 'workflow_dispatch' && '*.long' || '!(*.long)' }}.test.ts
-        run: node --test --test-concurrency=2 "$FILES"
+        run: node tools/test.ts ${{ inputs.set || 'quick' }} --part ${{ matrix.part }}/${{ strategy.job-total }} --at-once 2

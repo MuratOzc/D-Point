@@ -68,7 +68,8 @@ Then open http://localhost:8788. Set `PORT` to use another port.
 | --- | --- |
 | `npm run dev` | Starts the server and the page at http://localhost:5173, both follow your changes |
 | `npm run check` | Checks the types of the whole project |
-| `npm run test:quick` | Runs all tests except the long ones |
+| `npm run test:quick` | Runs all tests except the long ones; words after `--` choose files, for example `npm run test:quick -- tests/net` |
+| `npm run test:long` | Runs the long tests only |
 | `npm test` | Runs all tests |
 
 The maps and the vehicles are made ahead of time and sent as finished files. The build, the development server and the tests make these files in `built` by themselves when one is missing or out of date.
@@ -82,6 +83,8 @@ The maps and the vehicles are made ahead of time and sent as finished files. The
 | `art` | Scripts and sources the models and pictures are made from |
 | `tools` | Helpers for development, tests and pictures |
 | `tests` | The tests |
+
+GitHub checks every pull request: commit messages, types, the build and the quick tests, spread over four machines by the times in `tests/times.json`. The long tests run by hand, there under Actions, Checks, or here.
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org), for example `fix(battle): stop tanks sliding on ice`. A hook checks them.
 Changes come in as pull requests. The form asks what changes, whether players will notice it, and how it was checked.

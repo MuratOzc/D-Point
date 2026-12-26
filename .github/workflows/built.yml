@@ -1,0 +1,52 @@
+name: Maps and vehicles
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/built.yml
+      - package-lock.json
+      - src/battle/**
+      - src/content/**
+      - src/core/**
+      - src/view/**
+      - src/world/**
+      - tools/*.ts
+  schedule:
+    - cron: '17 3 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: built
+  cancel-in-progress: true
+
+jobs:
+  built:
+    name: keep for the checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - id: sources
+        run: echo "key=built-$(node tools/built.ts key)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v6
+        id: built
+        with:
+          path: built
+          key: ${{ steps.sources.outputs.key }}
+          restore-keys: built-
+      - if: steps.built.outputs.cache-hit != 'true'
+        run: node tools/built.ts
+      - uses: actions/cache/save@v6
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          path: built
+          key: ${{ steps.sources.outputs.key }}

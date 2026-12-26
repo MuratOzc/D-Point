@@ -11,9 +11,9 @@
     "start": "node server/index.ts",
     "typecheck": "tsc --noEmit",
     "check": "node tools/check.mjs",
-    "test": "node --test \"tests/**/*.test.ts\"",
-    "test:quick": "node --test \"tests/**/!(*.long).test.ts\"",
-    "test:long": "node --test \"tests/**/*.long.test.ts\"",
+    "test": "node tools/test.ts all",
+    "test:quick": "node tools/test.ts quick",
+    "test:long": "node tools/test.ts long",
     "prepare": "git config core.hooksPath tools/hooks || exit 0",
     "shot": "node tools/shot.mjs"
   },
