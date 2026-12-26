@@ -4,16 +4,14 @@ import type { Climate, MapId } from '../core/types/ids.ts';
 import type { Crater } from '../core/types/state.ts';
 import type { SurfaceKind } from '../core/types/events.ts';
 import { mapInfo } from './maps/list.ts';
-import { FAR, bspline, clamp, smooth, type Pt } from './terrain/grid.ts';
+import { FAR, bspline, clamp, type Pt } from './terrain/grid.ts';
 import { CROP_STEP, Ground, type Splat } from './terrain/ground.ts';
 import type { IceSheet } from './terrain/ice.ts';
 import { KINDS } from './props/kinds.ts';
-import { Ledges, type Ledge } from './terrain/ledges.ts';
+import type { Ledges, Ledge } from './terrain/ledges.ts';
 import { loadRecipe } from './maps/index.ts';
-import { Nav, type NavInput } from './nav.ts';
 import { holdsOf } from './props/holds.ts';
 import type { Hole } from './structures/holes.ts';
-import { hash2 } from './terrain/noise.ts';
 import { Plan, ROADS, roadKind, type Bore, type Road, type Runway } from './design/plan.ts';
 import { PropGrid } from './props/proptree.ts';
 import { TerrainRay } from './terrain/raycast.ts';
@@ -22,6 +20,11 @@ import { Terrain } from './terrain/relief.ts';
 import { Scatter, type Deck } from './design/scatter.ts';
 import { loosen } from './props/yield.ts';
 import { floorCells, floorKey } from './structures/place.ts';
+import { DeckGrid } from './terrain/decks.ts';
+import { Craters } from './terrain/craters.ts';
+import { ShovedProps } from './props/shoved.ts';
+import { Routes } from './routes.ts';
+import { plantScenery } from './design/scenery.ts';
 
 export interface TerrainSource {
   core: { n: number; cell: number; half: number; data: Float32Array };
@@ -59,7 +62,7 @@ export type GameMap = BattleMap & TerrainSource;
 const NONE: ReadonlySet<number> = new Set();
 export const AFLOAT_M = 0.5;
 const SOILS: readonly SurfaceKind[] = ['dirt', 'sand', 'road', 'rock', 'ice'], BASE = SOILS.length, FAR_ROCK = 8;
-const DECK_CELL = 32, STILL: Pt = { x: 0, z: 0 };
+const STILL: Pt = { x: 0, z: 0 };
 
 class World implements BattleMap, TerrainSource {
   readonly id: MapId;
@@ -91,9 +94,7 @@ class World implements BattleMap, TerrainSource {
   private readonly ground: Ground;
   private readonly rays: TerrainRay;
   private readonly grid: PropGrid;
-  private readonly nav: Nav;
-  private readonly ways: NavInput;
-  private frail: Nav | null = null;
+  private readonly routes: Routes;
   readonly holds: BattleMap['holds'];
   private readonly h: Float32Array;
   private readonly n: number;
@@ -103,11 +104,10 @@ class World implements BattleMap, TerrainSource {
   private readonly banks: Ledges;
   private readonly tunnels: boolean;
   private readonly soil: Uint8Array;
-  private readonly deckCells: (Deck[] | undefined)[] = [];
-  private readonly deckN: number;
+  private readonly deckGrid: DeckGrid;
+  private readonly craters: Craters;
+  private readonly shoved: ShovedProps;
   private gone: ReadonlySet<number> = NONE;
-  private readonly intact = new Map<number, [height: number, scorch: number]>();
-  private readonly rerouted = new Map<string, [x: number, z: number, r: number]>();
   constructor(id: MapId, recipe: MapRecipe, plan: Plan, D: MapDesign, t: Terrain, ground: Ground, s: Scatter, scenery: Float32Array) {
     this.id = id;
     this.climate = mapInfo(id).climate;
@@ -144,36 +144,22 @@ class World implements BattleMap, TerrainSource {
     this.sceneryKinds = D.scenery?.kinds ?? [];
     this.ground = ground;
     this.rays = new TerrainRay(t.core, t.g, t.coarse);
-    this.deckN = Math.ceil((2 * this.half) / DECK_CELL);
-    for (const d of this.decks) {
-      const r = Math.hypot(d.length, d.width) / 2, a = (v: number) => clamp(Math.floor((v + this.half) / DECK_CELL), 0, this.deckN - 1);
-      for (let j = a(d.z - r); j <= a(d.z + r); j++) for (let i = a(d.x - r); i <= a(d.x + r); i++) (this.deckCells[j * this.deckN + i] ??= []).push(d);
-    }
+    this.deckGrid = new DeckGrid(this.decks, this.half);
+    this.craters = new Craters(this.h, this.roadMap, t.g, this.seed, this.banks, this.rays);
     for (const p of this.props) if (p.kind === 'rock') p.variant = (p.variant % 5) + (this.surface(p.x, p.z) === 'grass' ? 5 : 0);
     this.grid = new PropGrid(this.props);
-    this.ways = {
+    this.shoved = new ShovedProps(this.grid);
+    this.routes = new Routes({
       size: plan.size, g: t.g, core: t.core, roadMap: t.roadMap, water: recipe.water, base: this.base, wood: (x, z) => ground.woodAt(x, z),
       props: this.props, decks: this.decks, buildings: s.buildings, near: (x, z, r, out) => this.grid.query(x, z, r, out), height: (x, z, y) => this.height(x, z, y),
-    };
-    this.nav = new Nav(this.ways);
+    });
     this.holds = holdsOf(this);
   }
   bind(destroyed: ReadonlySet<number>): void { this.gone = destroyed; }
   fallen(id: number): boolean { return this.gone.has(id); }
   get fell(): number { return this.gone.size; }
-  private deck(x: number, z: number, y: number) {
-    const list = this.deckCells[((z + this.half) / DECK_CELL | 0) * this.deckN + ((x + this.half) / DECK_CELL | 0)];
-    if (!list) return null;
-    let best: Deck | null = null;
-    for (const d of list) {
-      if (d.deckY > y + 1.5 || (best && best.deckY >= d.deckY)) continue;
-      const dx = x - d.x, dz = z - d.z, c = Math.cos(d.yaw), s = Math.sin(d.yaw);
-      if (Math.abs(dx * c - dz * s) <= d.length / 2 && Math.abs(dx * s + dz * c) <= d.width / 2 && !this.gone.has(d.prop.id)) best = d;
-    }
-    return best;
-  }
   raised(x: number, z: number) {
-    const d = this.tunnels ? this.deck(x, z, Infinity) : null;
+    const d = this.tunnels ? this.deckGrid.under(x, z, Infinity, this.gone) : null;
     if (d?.prop.kind === 'tunnel') {
       const c = Math.cos(d.yaw), s = Math.sin(d.yaw), w = (x - d.x) * s + (z - d.z) * c, on = (w < 0 ? -1 : 1) * d.width - 2 * w;
       return { y: d.deckY, x: x + on * s, z: z + on * c };
@@ -183,7 +169,7 @@ class World implements BattleMap, TerrainSource {
   }
   deckAt(x: number, z: number, y: number) {
     if (Math.abs(x) >= this.half || Math.abs(z) >= this.half) return null;
-    const d = this.deck(x, z, y), h = this.bare(x, z);
+    const d = this.deckGrid.under(x, z, y, this.gone), h = this.bare(x, z);
     return d && d.deckY > h ? d.prop : this.ice && this.ice.y - h > AFLOAT_M ? this.floe(x, z, y) : null;
   }
   private floe(x: number, z: number, y: number) { return this.ice && this.ice.y <= y + 1.5 ? this.ice.carries(x, z, this.gone) : null; }
@@ -206,7 +192,7 @@ class World implements BattleMap, TerrainSource {
     if (b) return b.y;
     const h = !this.banks.empty ? this.banks.height(x, z, y, this.bare, this.gone) : this.bare(x, z);
     if ((!this.decks.length && !this.ice) || Math.abs(x) >= this.half || Math.abs(z) >= this.half) return h;
-    const d = this.deck(x, z, y);
+    const d = this.deckGrid.under(x, z, y, this.gone);
     return d && d.deckY > h ? d.deckY : this.ice && this.ice.y > h && this.floe(x, z, y) ? this.ice.y : h;
   }
   normal(x: number, z: number, out: Vector3, y = Infinity) {
@@ -284,76 +270,23 @@ class World implements BattleMap, TerrainSource {
   queryProps(x: number, z: number, r: number, out: MapProp[]) { return this.grid.query(x, z, r, out); }
   applyCrater(c: Crater) {
     if (c.wall) { this.grid.holes.cut(c, this); return; }
-    if (c.shift) { const { id, ...to } = c.shift; this.shove(this.props[id], { x: c.x, z: c.z, ...to }); return; }
+    if (c.shift) { const { id, ...to } = c.shift; this.shoved.move(this.props[id], { x: c.x, z: c.z, ...to }); return; }
     if (c.depth === 0) { this.ice?.holes.push(c); return; }
-    const { n, cell, half, h } = this, R = c.radius * 1.7, m = this.roadMap;
-    const i0 = Math.max(0, Math.ceil((c.x - R + half) / cell)), i1 = Math.min(n - 1, Math.floor((c.x + R + half) / cell));
-    const j0 = Math.max(0, Math.ceil((c.z - R + half) / cell)), j1 = Math.min(n - 1, Math.floor((c.z + R + half) / cell));
-    if (i0 > i1 || j0 > j1) return;
-    const heap = c.depth < 0;
-    if (heap) this.banks.bury(c.x, c.z, c.radius);
-    for (let j = j0; j <= j1; j++) {
-      for (let i = i0; i <= i1; i++) {
-        const q = Math.hypot(i * cell - half - c.x, j * cell - half - c.z) / c.radius, o = j * n + i;
-        if (q > (heap ? 1 : 1.7)) continue;
-        if (!this.intact.has(o)) this.intact.set(o, [h[o], m[o * 4 + 3]]);
-        const wob = 0.82 + 0.36 * hash2(i, j, this.seed);
-        if (heap) {
-          h[o] -= c.depth * (1 - q * q) * wob;
-          m[o * 4 + 3] = Math.max(m[o * 4 + 3], 200 * (1 - smooth(0.7, 1, q)));
-          continue;
-        }
-        if (q < 1) h[o] -= c.depth * (1 - q * q) * wob;
-        h[o] += c.depth * 0.24 * smooth(0.62, 1, q) * (1 - smooth(1, 1.7, q)) * wob;
-        m[o * 4 + 3] = Math.max(m[o * 4 + 3], 255 * (1 - smooth(0.85, 1.7, q)));
-      }
-    }
-    this.rays.refresh(i0, j0, i1, j1);
+    this.craters.dig(c);
   }
-  private readonly moved = new Map<MapProp, Pick<MapProp, 'x' | 'y' | 'z' | 'yaw' | 'lean'>>();
-  private shove(p: MapProp, to: Pick<MapProp, 'x' | 'y' | 'z' | 'yaw' | 'tip' | 'lean'>) {
-    if (!this.moved.has(p)) this.moved.set(p, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, lean: p.lean });
-    Object.assign(p, to);
-    this.grid.move(p);
-  }
-  origin(p: MapProp): MapProp { return { ...p, ...this.moved.get(p), ...(this.moved.has(p) ? { tip: undefined } : {}) }; }
-  strayed(p: MapProp, x: number, z: number) { const from = this.moved.get(p) ?? p; return Math.hypot(x - from.x, z - from.z); }
+  origin(p: MapProp): MapProp { return this.shoved.origin(p); }
+  strayed(p: MapProp, x: number, z: number) { return this.shoved.strayed(p, x, z); }
   holesIn(id: number): readonly Hole[] { return this.grid.holes.in(id); }
   clearCraters(): void {
     if (this.ice) this.ice.holes.length = 0;
     this.grid.holes.clear();
-    for (const [p, from] of this.moved) { Object.assign(p, from, { tip: undefined }); this.grid.move(p); }
-    this.moved.clear();
-    this.level();
-    for (const [x, z, r] of this.rerouted.values()) { this.nav.refresh(x, z, r, NONE); this.frail?.refresh(x, z, r, NONE); }
-    this.rerouted.clear();
+    this.shoved.restore();
+    this.craters.level();
+    this.routes.restore();
   }
-  private level() {
-    if (!this.intact.size) return;
-    const n = this.n;
-    let i0 = n, j0 = n, i1 = 0, j1 = 0;
-    for (const [o, [height, scorch]] of this.intact) {
-      const i = o % n, j = (o - i) / n;
-      this.h[o] = height;
-      this.roadMap[o * 4 + 3] = scorch;
-      i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j);
-    }
-    this.intact.clear();
-    this.banks.clean();
-    this.rays.refresh(i0, j0, i1, j1);
-  }
-  private way(frail?: boolean) {
-    if (!frail) return this.nav;
-    if (!this.frail) { this.frail = new Nav(this.ways, true); for (const [x, z, r] of this.rerouted.values()) this.frail.refresh(x, z, r, this.gone); }
-    return this.frail;
-  }
-  findPath(fromX: number, fromZ: number, toX: number, toZ: number, fromY?: number, frail?: boolean): { x: number; z: number }[] { return this.way(frail).path(fromX, fromZ, toX, toZ, fromY); }
-  open(fromX: number, fromZ: number, toX: number, toZ: number, frail?: boolean) { return this.way(frail).line(fromX, fromZ, toX, toZ) < Infinity; }
-  reopen(x: number, z: number, r: number, destroyed: ReadonlySet<number>) {
-    this.rerouted.set(`${x},${z},${r}`, [x, z, r]);
-    this.nav.refresh(x, z, r, destroyed);
-    this.frail?.refresh(x, z, r, destroyed);
-  }
+  findPath(fromX: number, fromZ: number, toX: number, toZ: number, fromY?: number, frail?: boolean): { x: number; z: number }[] { return this.routes.over(this.gone, frail).path(fromX, fromZ, toX, toZ, fromY); }
+  open(fromX: number, fromZ: number, toX: number, toZ: number, frail?: boolean) { return this.routes.over(this.gone, frail).line(fromX, fromZ, toX, toZ) < Infinity; }
+  reopen(x: number, z: number, r: number, destroyed: ReadonlySet<number>) { this.routes.reopen(x, z, r, destroyed); }
   private farAt(x: number, z: number) {
     const n = this.splat.n, i = clamp(Math.round(((x + FAR.half) / (2 * FAR.half)) * (n - 1)), 0, n - 1), j = clamp(Math.round(((z + FAR.half) / (2 * FAR.half)) * (n - 1)), 0, n - 1);
     return j * n + i;
@@ -401,22 +334,6 @@ function soilOf({ n, data: d }: Splat) {
   }
   return out;
 }
-function scenery(D: MapDesign, t: Terrain, ground: Ground, plan: Plan): Float32Array {
-  const S = D.scenery, out: number[] = [], seed = plan.seed, from = plan.size.ground + 54;
-  if (!S) return new Float32Array(0);
-  const n = Math.floor((2 * S.half) / S.step), H = (x: number, z: number) => t.height(x, z);
-  for (let j = 0; j < n; j++) {
-    for (let i = 0; i < n; i++) {
-      const x = -S.half + (i + hash2(i, j, seed + 40)) * S.step, z = -S.half + (j + hash2(i, j, seed + 41)) * S.step, e = Math.max(Math.abs(x), Math.abs(z));
-      if (e < from || hash2(i, j, seed + 42) > 1 - 0.75 * smooth(from + 650, S.half, e)) continue;
-      const y = H(x, z), slope = Math.hypot(H(x + 12, z) - y, H(x, z + 12) - y) / 12;
-      if (y < t.water + 2 || hash2(i, j, seed + 43) > (e < t.g.half ? ground.woodAt(x, z) : ground.woodFar(x, z, y, slope))) continue;
-      const k = S.pick(x, z, y, hash2(i, j, seed + 44));
-      if (k >= 0) out.push(x, y, z, 0.8 + 0.6 * hash2(i, j, seed + 45), k);
-    }
-  }
-  return new Float32Array(out);
-}
 
 /** Same id and seed, same map, in the browser and in Node. */
 export async function createMap(id: MapId, seed: number, onProgress?: (label: string, f: number) => void): Promise<GameMap> {
@@ -440,7 +357,7 @@ export async function buildMap(id: MapId, recipe: MapRecipe, seed: number, onPro
   s.settle();
   loosen(s.props);
   await step('Plotting routes', 0.94);
-  const map = new World(id, recipe, plan, D, t, s.g, s, scenery(D, t, s.g, plan));
+  const map = new World(id, recipe, plan, D, t, s.g, s, plantScenery(D, t, s.g, plan));
   onProgress?.('Ready', 1);
   return map;
 }
