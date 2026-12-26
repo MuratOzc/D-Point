@@ -2,7 +2,8 @@ import { Vector3 } from 'three';
 import type { SimEvent } from '../../src/core/types/events.ts';
 import type { VehicleId } from '../../src/core/types/ids.ts';
 import type { VehicleState } from '../../src/core/types/state.ts';
-import { OnlineSession, type MatchMsg } from '../../src/net/session.ts';
+import type { MatchMsg } from '../../src/net/link.ts';
+import { OnlineSession } from '../../src/net/session.ts';
 import { neutralInput, type MatchSim } from '../../src/battle/match/index.ts';
 import { createMap, storeEverywhere } from './maps.ts';
 import type { FromRoom } from '../../server/roomTypes.ts';
@@ -71,7 +72,7 @@ export class NetLab {
     this.session.spawn(def, { point: 1 });
     this.run(700);
     core(this.sim).rng.gauss = () => 0;
-    (this.session as unknown as { own: { core: { rng: { gauss: () => number } } } }).own.core.rng.gauss = () => 0;
+    (this.session as unknown as { own: { predictor: { core: { rng: { gauss: () => number } } } } }).own.predictor.core.rng.gauss = () => 0;
   }
   stall(side: Side, ms: number) { this.busy[side] = Math.max(this.busy[side], this.now + ms); }
   hold(to: Side, ms: number) { this.held[to] = Math.max(this.held[to], this.now + ms); }

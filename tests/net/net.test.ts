@@ -286,7 +286,7 @@ describe('online battle', () => {
   });
 
   test('a speed hack is refused and the client is put back', async () => {
-    const own = (b.session as unknown as { own: { body: VehicleState } }).own, before = simOf(srv, LOBBY).world.vehicles.get(b.me!.id)!.pos.clone();
+    const own = (b.session as unknown as { own: { predictor: { body: VehicleState } } }).own.predictor, before = simOf(srv, LOBBY).world.vehicles.get(b.me!.id)!.pos.clone();
     own.body.pos.x += 220;
     await until('a correction', () => b.session!.corrections > 0);
     await sleep(300);

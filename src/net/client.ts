@@ -5,7 +5,8 @@ import type { GameMap } from '../world/map.ts';
 import { myId } from './person.ts';
 import { DATA_HASH, PROTOCOL, RESUME_S, inviteQuery, invitedTo, type Ballot, type ClientMsg, type InviteLink, type LobbySeat, type ServerMsg } from './protocol.ts';
 import type { Wish } from './sides.ts';
-import { NetSession, OnlineSession, type MatchMsg, type NetLink } from './session.ts';
+import { NetSession, type MatchMsg, type NetLink } from './link.ts';
+import { OnlineSession } from './session.ts';
 
 export { NetSession, inviteQuery, invitedTo, type InviteLink };
 export type NetStatus = 'offline' | 'connecting' | 'online' | 'lost';
