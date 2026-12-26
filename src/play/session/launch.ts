@@ -57,7 +57,7 @@ export class Launch {
   /** What a battle needs apart from its map. A second call shares the work of the first. */
   private loadRest(id: MapId, era: Era) {
     const { renderer, quality: q } = this.parts.picture;
-    return Promise.all([loadLook(id), loadPropAssets(), ready(renderer).then(() => FxSystem.load(renderer, q)), loadLeaves(), loadSkin(), loadMen(q.levels.textures === 'low'), buildRoster(era, q, mapInfo(id).climate, (f) => this.progress.set('vehicles', f))]);
+    return Promise.all([loadLook(id), loadPropAssets(q), ready(renderer).then(() => FxSystem.load(renderer, q)), loadLeaves(), loadSkin(), loadMen(q.levels.textures === 'low'), buildRoster(era, q, mapInfo(id).climate, (f) => this.progress.set('vehicles', f))]);
   }
   async startSolo(id: MapId = store.get().solo.map, weather?: WeatherPlan): Promise<void> {
     this.leave(false);

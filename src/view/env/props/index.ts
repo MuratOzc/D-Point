@@ -24,7 +24,7 @@ import { SkyCover, covers, rock } from '../sky/cover.ts';
 import { invalidateStaticShadows } from '../sky/csm.ts';
 
 export class PropsView {
-  static load(map: GameMap, q: Quality): Promise<unknown> { return Promise.all([loadPlants(map, at(q, 'textures')), loadPropAssets(), loadBaked(map, at(q, 'textures')), loadFittings((map.buildings ?? []).map((b) => b.shape))]); }
+  static load(map: GameMap, q: Quality): Promise<unknown> { return Promise.all([loadPlants(map, at(q, 'textures')), loadPropAssets(q), loadBaked(map, at(q, 'textures')), loadFittings((map.buildings ?? []).map((b) => b.shape))]); }
   readonly group = new THREE.Group();
   private readonly forest: Forest;
   private readonly structures: Structures;

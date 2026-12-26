@@ -4,11 +4,12 @@ import { URBAN, type UrbanKind } from '../../../world/props/urban.ts';
 import { loadPropAssets, uploadPropAssets } from '../../../view/env/props/assets.ts';
 import { PROP_ART } from '../../../view/env/props/registry.ts';
 import { makeStructMaterial } from '../../../view/env/props/structMaterial.ts';
+import { QUALITY } from '../../../view/gpu/quality.ts';
 import type { Bench } from '../main.ts';
 
 export default async function run({ scene, camera, renderer, params }: Bench): Promise<void> {
   const kinds = (params.get('kinds')?.split(',') ?? Object.keys(CLUTTER)) as (ClutterKind | UrbanKind)[], lod = Number(params.get('lod') ?? 0), m = makeStructMaterial();
-  await loadPropAssets();
+  await loadPropAssets(QUALITY.high);
   uploadPropAssets(renderer);
   scene.background = new THREE.Color(0x9fb4c4);
   const sun = new THREE.DirectionalLight(0xfff0dc, 4.2);
