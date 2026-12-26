@@ -23,14 +23,14 @@ export function virtualPointer(): void {
   Document.prototype.exitFullscreen = () => { show(null); return Promise.resolve(); };
   Object.defineProperty(navigator, 'keyboard', { configurable: true, value: { lock: (k: string[]) => { keys = k; return Promise.resolve(); }, unlock: () => { keys = []; } } });
   addEventListener('keydown', (e) => {
-    if (e.code !== 'Escape' || (!held && !full) || (full && keys.includes('Escape'))) return;
+    if (!e.isTrusted || e.code !== 'Escape' || (!held && !full) || (full && keys.includes('Escape'))) return;
     e.stopImmediatePropagation();
     escaped = performance.now();
     taken();
     show(null);
   }, true);
   addEventListener('keyup', (e) => {
-    if (e.code !== 'Escape' || !held || (full && keys.includes('Escape'))) return;
+    if (!e.isTrusted || e.code !== 'Escape' || !held || (full && keys.includes('Escape'))) return;
     escaped = performance.now();
     taken();
     show(null);
