@@ -132,3 +132,10 @@ test('the wheels of the Centauro steer round its third axle', () => {
   assert.ok(angles[0] > 0.2 && angles[1] > 0.1 && angles[3] < -0.1);
   rig.dispose();
 });
+
+test('vehicles of one kind share the simple track link of the second step', () => {
+  const def = getDef('tiger1') as GroundDef, model = getModel('tiger1'), of = (r: Rig) => (r as unknown as { running: { farLinks: THREE.InstancedMesh[] } }).running.farLinks.map((m) => m.geometry);
+  const a = of(new Rig(def, model)), b = of(new Rig(def, model));
+  assert.ok(a.length > 0);
+  a.forEach((g, i) => { assert.equal(g, b[i]); });
+});

@@ -17,14 +17,19 @@ export function plainWheel(wheel: PartGeo, size?: number): PartGeo {
   return new Assembler().lathe('hull', rubber ? 'rubber' : 'steel', [[ri, x0], [r, x0], [r, x1], [ri, x1]], [0, 0, 0], about, 18)
     .lathe('hull', 'base', [[ri, x1 - 0.005], [r * 0.34, x1 - 0.05], [r * 0.3, x1 + 0.02], [0, x1 + 0.02]], [0, 0, 0], about, 14).lathe('hull', 'base', [[0, x0 + 0.01], [ri, x0 + 0.01]], [0, 0, 0], about, 12).build().get('hull')!;
 }
+const plainLinks = new WeakMap<PartGeo, PartGeo>();
 export function plainLink(link: PartGeo): PartGeo {
+  const had = plainLinks.get(link);
+  if (had) return had;
   const box = new THREE.Box3();
   for (const g of link.values()) { g.computeBoundingBox(); box.union(g.boundingBox!); }
   const w = box.max.x - box.min.x, l = box.max.z - box.min.z;
   const horn = box.max.y > 0.05 ? box.max.y : 0, a = new Assembler();
   a.add('hull', 'track', blockGeo([w, 0.034, l * 0.86], 'XxYyZz', { Y: 0.4 })).add('hull', 'track', blockGeo([w * 0.96, 0.024, l * 0.2], 'yZz', { y: 0.9 }), xf([0, -0.028, 0]));
   if (horn) a.add('hull', 'track', blockGeo([Math.min(0.3, w * 0.4), horn, l * 0.3], 'XxYZz'), xf([0, horn / 2, 0]));
-  return a.build().get('hull')!;
+  const plain = a.build().get('hull')!;
+  plainLinks.set(link, plain);
+  return plain;
 }
 
 export interface PathPoint { y: number; z: number; }
