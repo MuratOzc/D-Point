@@ -13,8 +13,11 @@ const PLACES = new Set<SoundName>(Object.values(PLACE_SOUNDS).flat());
 const MODERN = /^(turbine_|diesel_|jet_|rotor_|heli_|tracks_pad|gun_(gau8|m61|gsh)|missile_|autoloader|flare_pop|seeker_|warn_missile)/;
 const WW2 = /^(petrol_|prop_|ski_|turret_crank|gun_(mgs|mixed))/;
 const FIRST = /^(ui_|cannon_|end_|petrol_|v2_|prop_|turbine_|diesel_|jet_|rotor_|heli_|tracks_|ski_|he_|mg_|ac_)/;
-const PARALLEL = 20;
+const PARALLEL = 8;
+/** Of a sound with many long versions this many are unpacked at a time; each one played makes room for another. */
+const HELD = 2, LONG_S = 0.7;
 
+const shuffled = (list: readonly number[]): number[] => list.map((i) => [Math.random(), i] as const).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
 const MENU = NAMES.filter((n) => n.startsWith('ui_'));
 const eraOf = (n: SoundName): Era | null => (MODERN.test(n) ? 'modern' : WW2.test(n) ? 'ww2' : null);
 export function battleSounds(map: MapId, era: Era | null): SoundName[] {
@@ -26,6 +29,8 @@ export const menuSounds = (): readonly SoundName[] => MENU;
 export class Bank {
   private readonly clips = new Map<SoundName, (Clip | null)[]>();
   private readonly last = new Map<SoundName, number>();
+  private readonly packed = new Map<SoundName, Map<number, ArrayBuffer>>();
+  private readonly swapping = new Set<SoundName>();
   private readonly asked = new Map<SoundName, Promise<void>>();
   private readonly waiting: (() => void)[] = [];
   private busy = 0;
@@ -45,23 +50,30 @@ export class Bank {
     if (!p) {
       const list = MANIFEST[name] as readonly Entry[], out: (Clip | null)[] = list.map(() => null);
       this.clips.set(name, out);
-      p = Promise.all(list.map((e, i) => this.decode(fileOf(name, i), e).then((c) => { out[i] = c; }))).then(() => {});
+      const long = list.flatMap(([, dur, loop], i) => (loop || dur < LONG_S ? [] : [i])), waits = new Set(long.length > HELD ? shuffled(long).slice(HELD) : []), packed = new Map<number, ArrayBuffer>();
+      if (waits.size) this.packed.set(name, packed);
+      p = Promise.all(list.map((e, i) => this.read(fileOf(name, i), async (file) => {
+        if (waits.size && long.includes(i)) packed.set(i, file.slice(0));
+        if (!waits.has(i)) out[i] = await this.unpack(file, e);
+      }))).then(() => {});
       this.asked.set(name, p);
     }
     return p;
   }
-  private async decode(file: string, [lufs, dur, loop = false]: Entry): Promise<Clip | null> {
+  private async unpack(file: ArrayBuffer, [lufs, dur, loop = false]: Entry): Promise<Clip> {
+    const buffer = await this.ctx.decodeAudioData(file);
+    return { buffer, lufs: lufs + (buffer.numberOfChannels > 1 ? 3 : 0), dur, loop };
+  }
+  private async read(file: string, use: (bytes: ArrayBuffer) => Promise<void>): Promise<void> {
     if (this.busy >= PARALLEL) await new Promise<void>((r) => { this.waiting.push(r); });
     this.busy++;
     try {
-      if (this.closed) return null;
+      if (this.closed) return;
       const r = await fetch(asset(`audio/${file}`));
       if (!r.ok) throw new Error(`${r.status}`);
-      const buffer = await this.ctx.decodeAudioData(await r.arrayBuffer());
-      return { buffer, lufs: lufs + (buffer.numberOfChannels > 1 ? 3 : 0), dur, loop };
+      await use(await r.arrayBuffer());
     } catch (err) {
       if (!this.closed) console.warn(`sound ${file} unavailable`, err);
-      return null;
     } finally {
       this.busy--;
       this.waiting.shift()?.();
@@ -70,23 +82,30 @@ export class Bank {
 
   keep(names: readonly SoundName[]) {
     const wanted = new Set([...names, ...MENU]);
-    for (const n of this.asked.keys()) if (!wanted.has(n)) { this.asked.delete(n); this.clips.delete(n); }
+    for (const n of this.asked.keys()) if (!wanted.has(n)) { this.asked.delete(n); this.clips.delete(n); this.packed.delete(n); }
   }
   get(name: SoundName) {
     const list = this.clips.get(name);
     if (!list) { void this.fetch(name); return null; }
-    const n = list.length;
-    let i = Math.floor(Math.random() * n);
-    if (n > 1 && i === this.last.get(name)) i = (i + 1) % n;
-    for (let k = 0; k < n; k++, i = (i + 1) % n) {
-      const c = list[i];
-      if (c) { this.last.set(name, i); return c; }
-    }
-    return null;
+    const here = list.flatMap((c, i) => (c ? [i] : [])), others = here.filter((i) => i !== this.last.get(name)), from = others.length ? others : here;
+    if (!from.length) return null;
+    const i = from[Math.floor(Math.random() * from.length)];
+    this.last.set(name, i);
+    this.swap(name, i);
+    return list[i];
+  }
+  /** Unpacks another version in the place of the one just played, which can still be heard until then. */
+  private swap(name: SoundName, played: number) {
+    const packed = this.packed.get(name), out = this.clips.get(name)!, rest = [...packed?.keys() ?? []].filter((i) => !out[i]);
+    if (!packed?.has(played) || !rest.length || this.swapping.has(name)) return;
+    const next = rest[Math.floor(Math.random() * rest.length)];
+    this.swapping.add(name);
+    void this.unpack(packed.get(next)!.slice(0), (MANIFEST[name] as readonly Entry[])[next]).then((c) => { out[next] = c; out[played] = null; }, () => {}).finally(() => { this.swapping.delete(name); });
   }
   close() {
     this.closed = true;
     this.clips.clear();
+    this.packed.clear();
     for (const r of this.waiting.splice(0)) r();
   }
 }
