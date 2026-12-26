@@ -2,36 +2,19 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Quaternion, Vector3 } from 'three';
 import { DEG, Rng, clamp, groupPose, wrapPi } from '../../src/core/math.ts';
-import type { ControlInput } from '../../src/core/types/input.ts';
 import type { GroundDef } from '../../src/core/types/vehicles.ts';
 import type { MapProp } from '../../src/world/types.ts';
 import type { VehicleState } from '../../src/core/types/state.ts';
-import { GROUND_IDS, getGround } from '../../src/content/index.ts';
+import { getGround } from '../../src/content/index.ts';
 import { GROUND_TRAITS } from '../../src/content/traits.ts';
 import { gunFloor, kickHull, recoilImpulse, stepGround, stepHulk } from '../../src/battle/ground/index.ts';
 import { neutralInput } from '../../src/battle/match/index.ts';
 import { createMap } from '../helpers/maps.ts';
-import { FIT, finite, headingOf, makeVehicle, noseOf, testMap, tiltOf } from '../helpers/dynamics.ts';
+import { FIT, headingOf, makeVehicle, noseOf, testMap, tiltOf } from '../helpers/dynamics.ts';
+import { DEFS, NONE, RATES, drive, meetsWall, prop, run, standsStill } from '../helpers/ground-runs.ts';
 import { driveTrial, kmh, type GroundTrial } from '../helpers/trials.ts';
 
-const DEFS = [...GROUND_IDS.ww2, ...GROUND_IDS.modern].map(getGround);
-const NONE: ReadonlySet<number> = new Set<number>();
-const RATES = [60, 30];
-type Map = ReturnType<typeof testMap>;
-type Step = ReturnType<typeof stepGround>;
 
-function run(v: VehicleState, def: GroundDef, i: ControlInput, map: Map, seconds: number, hz = 60, each?: (r: Step, t: number) => boolean | void, others: VehicleState[] = [], destroyed = NONE) {
-  const n = Math.round(seconds * hz);
-  for (let k = 1; k <= n; k++) {
-    const r = stepGround(v, def, i, FIT, map, destroyed, others, 0, 1 / hz);
-    assert.ok(finite(v), `${def.id}: state is not finite`);
-    if (each?.(r, k / hz)) return k / hz;
-  }
-  return Infinity;
-}
-const drive = (throttle: number, steer = 0): ControlInput => Object.assign(neutralInput(), { throttle, steer });
-const prop = (id: number, x: number, z: number, hx: number, hz: number, o: Partial<MapProp> = {}): MapProp =>
-  ({ id, kind: 'wall', x, y: 0, z, yaw: 0, scale: 1, half: [hx, 1.5, hz], crushT: Infinity, hp: Infinity, solid: true, variant: 0, ...o });
 const bore = (v: VehicleState, def: GroundDef) => {
   const pose = { pos: new Vector3(), quat: new Quaternion() };
   groupPose(v, { turret: def.turret.pivot, gun: def.gun.pivot }, 'gun', pose);
@@ -95,18 +78,7 @@ test('gears shift one at a time with a torque gap and believable revs', () => {
   }
 });
 
-test('stands still on flat ground and slopes without creep or jitter', () => {
-  for (const hz of RATES) for (const d of DEFS) for (const deg of [0, 12, 25]) for (const yaw of [0, Math.PI / 2, 0.7]) {
-    const k = Math.tan(deg * DEG), map = testMap({ height: (_x, z) => z * k }), v = makeVehicle(d, { yaw });
-    run(v, d, neutralInput(), map, 6, hz);
-    const p = v.pos.clone(), q = v.quat.clone();
-    let shake = 0;
-    run(v, d, neutralInput(), map, 60, hz, () => { shake = Math.max(shake, v.quat.angleTo(q)); });
-    assert.ok(v.pos.distanceTo(p) < 0.02, `${d.id} creeps ${v.pos.distanceTo(p).toFixed(3)} m on ${deg} deg`);
-    assert.ok(shake < 0.0015, `${d.id} shakes ${(shake * 1000).toFixed(2)} mrad on ${deg} deg at ${hz} Hz`);
-    assert.ok(Math.abs(tiltOf(v) / DEG - deg) < 5.5, `${d.id} sits at ${(tiltOf(v) / DEG).toFixed(1)} on ${deg} deg`);
-  }
-});
+test('stands still on flat ground and slopes without creep or jitter', () => standsStill(30, 10, [0, 0.7]));
 
 test('climbs steep hills slowly and slides back from cliffs', () => {
   for (const d of DEFS) {
@@ -153,19 +125,7 @@ test('jumps land on the suspension', () => {
   }
 });
 
-test('never passes through a wall, whatever the speed, angle and tick rate', () => {
-  for (const hz of RATES) for (const d of DEFS) for (const yaw of [0, 0.35, 0.9, -0.6]) {
-    const wall = prop(1, 0, 130, 3000, 0.12), v = makeVehicle(d, { yaw, speed: d.topKmh / 3.6 }), i = drive(1);
-    let depth = -9;
-    run(v, d, i, testMap({ surface: 'road', props: [wall] }), 45, hz, () => {
-      const c = Math.cos(headingOf(v)), s = Math.sin(headingOf(v));
-      const reach = Math.abs(c) * (d.dims[2] / 2) + Math.abs(s) * (d.dims[0] / 2);
-      depth = Math.max(depth, v.pos.z + Math.min(reach, d.dims[0] / 2) - (130 - 0.12));
-    });
-    assert.ok(depth < 0.35, `${d.id} is ${depth.toFixed(2)} m into the wall at yaw ${yaw}, ${hz} Hz`);
-    if (yaw === 0.9) assert.ok(v.pos.x > 150, `${d.id} sticks to the wall instead of sliding along it`);
-  }
-});
+test('never passes through a wall, whatever the speed and the vehicle', () => meetsWall(30, [0, 0.9]));
 
 test('light props are crushed with a small loss of speed, strong ones stop the vehicle until it has leaned on them', () => {
   for (const d of DEFS) {

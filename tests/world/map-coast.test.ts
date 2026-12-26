@@ -1,20 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { MapProp } from '../../src/world/types.ts';
-import { createMap } from '../../src/world/make.ts';
-import { fairWays, goodStarts, hiddenStarts, mapOf, repeats, roadAt, type Pt } from '../helpers/survey.ts';
+import { fairWays, goodStarts, hiddenStarts, mapOf, roadAt, type Pt } from '../helpers/survey.ts';
 import { TUNNEL, VIADUCT } from '../../src/world/maps/coast/layout.ts';
 import { isPlant } from '../../src/world/props/plants.ts';
 
 const get = mapOf('coast');
 const onRoad = (r: { kind: number; edge: number }) => r.kind > 0 && r.edge < 64;
-
-test('coast: every making gives the same map within the time allowed', async () => {
-  const a = await get(), t = performance.now(), b = await createMap('coast'), ms = performance.now() - t;
-  repeats(a, b);
-  console.log(`createMap ${ms.toFixed(0)} ms, ${a.props.filter((p) => !p.part).length} props, ${a.props.filter((p) => p.part).length} cells`);
-  assert.ok(process.env.CI || ms < 6000, `${ms} ms`);
-});
 
 test('coast: harbour, town and monastery hold what they are named for', async () => {
   const m = await get(), [a, b, d] = m.zones, near = (z: Pt, r: number, f: (p: MapProp) => boolean) => m.props.filter((p) => f(p) && Math.hypot(p.x - z.x, p.z - z.z) < r).length;

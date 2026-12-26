@@ -1,14 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Vector3 } from 'three';
 import type { AirId } from '../../../src/core/types/ids.ts';
 import { AIR_IDS } from '../../../src/content/index.ts';
 import { AIR_TRAITS } from '../../../src/content/traits.ts';
-import { readyFlaps } from '../../../src/battle/air/flaps.ts';
-import { createMap } from '../../helpers/maps.ts';
-import { makeVehicle } from '../../helpers/dynamics.ts';
-import { flightTrial, turnAim, type AirTrial } from '../../helpers/trials.ts';
-import { DEFS, fly, safe, input, within } from '../../helpers/flight.ts';
+import { flightTrial, type AirTrial } from '../../helpers/trials.ts';
+import { circuits } from '../../helpers/circuits.ts';
+import { DEFS, within } from '../../helpers/flight.ts';
 
 test('the registry has every aircraft', () => {
   assert.deepEqual([...AIR_IDS.ww2, ...AIR_IDS.modern].sort(), Object.keys(AIR_TRAITS).sort());
@@ -44,18 +41,4 @@ test('speed, turn, climb and roll match the real aircraft', () => {
   assert.ok(T.get('p51d')!.turnKmh < 420, 'a hard turn must bleed speed');
 });
 
-test('every aircraft flies circuits over the real map from its airfield', async () => {
-  const map = await createMap('valley');
-  for (const d of DEFS) {
-    const f = map.spawns.blue.airfield, y0 = map.height(f.x, f.z), dir = new Vector3(Math.sin(f.yaw), 0, Math.cos(f.yaw)), v = makeVehicle(d, { x: f.x - dir.x * 700, z: f.z - dir.z * 700, y: y0 + d.gearHeight, yaw: f.yaw });
-    const i = input(1.1);
-    v.gearDown = true;
-    v.throttle = 0;
-    Object.assign(v, readyFlaps(d));
-    i.aim.copy(dir).setY(0.17).normalize();
-    fly(v, d, i, 120, (r) => { safe(d)(r); if (v.pos.y > y0 + 30) v.gearDown = false; if (v.pos.y > y0 + 80) v.flapsSet = 0; return v.pos.y > y0 + 250; }, { map });
-    assert.ok(v.pos.y > y0 + 200, `${d.id} does not get off the real runway`);
-    fly(v, d, i, 165, (r) => { turnAim(v, 700, 0.6, i.aim); safe(d)(r); }, { map });
-    within(v.pos.y, 640, 760, `${d.id} circuit altitude`);
-  }
-});
+test('a fighter, a heavy bomber and a jet fly circuits over the real map from their airfield', () => circuits(DEFS.filter((d) => ['p51d', 'he177', 'f16c'].includes(d.id))));

@@ -6,10 +6,7 @@ import { stepGround } from '../../src/battle/ground/index.ts';
 import { neutralInput } from '../../src/battle/match/index.ts';
 import { openMap } from '../../server/maps.ts';
 import { FIT, headingOf, makeVehicle } from '../helpers/dynamics.ts';
-import { proveFile } from '../helpers/made.ts';
 import { finished } from '../helpers/maps.ts';
-
-proveFile('valley', 1900);
 
 test('bots are led through both fords of the valley, and what they drive gets across', async () => {
   finished();

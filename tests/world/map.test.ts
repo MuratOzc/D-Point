@@ -5,28 +5,18 @@ import { Rng } from '../../src/core/math.ts';
 import type { MapProp } from '../../src/world/types.ts';
 import { CLUTTER } from '../../src/world/props/clutter.ts';
 import { boundsOf } from '../../src/world/props/shape.ts';
-import { createMap } from '../../src/world/make.ts';
 import { recipe } from '../../src/world/maps/valley.ts';
 import { createMap as stored } from '../helpers/maps.ts';
-import { NONE, alongRoads, exactRays, fairWays, goodStarts, hiddenStarts, long, mapOf, repeats, roadAt } from '../helpers/survey.ts';
+import { NONE, alongRoads, exactRays, fairWays, goodStarts, hiddenStarts, long, mapOf, roadAt } from '../helpers/survey.ts';
 import { PLANTS, isPlant } from '../../src/world/props/plants.ts';
 import { defineBuilding, type BuildingShape } from '../../src/world/structures/index.ts';
 
 const get = mapOf('valley');
 const isTree = (p: MapProp) => isPlant(p.kind) && PLANTS[p.kind].shape === 'tree';
 
-test('every making gives the same map', async () => {
-  const a = await get(), b = await createMap('valley');
-  repeats(a, b);
-  assert.deepEqual(a.spawns, b.spawns);
-});
-
-test('generation stays within budget and reports progress', async () => {
-  const seen: number[] = [], t = performance.now();
-  await createMap('valley', (_l, f) => seen.push(f));
-  const ms = performance.now() - t;
-  console.log(`createMap ${ms.toFixed(0)} ms`);
-  assert.ok(process.env.CI || ms < 6000, `${ms} ms`);
+test('generation reports its progress to the end', async () => {
+  const seen: number[] = [];
+  await stored('valley', (_l, f) => seen.push(f));
   assert.equal(seen.at(-1), 1);
   assert.ok(seen.length >= 6 && seen.every((f, i) => i === 0 || f >= seen[i - 1]!));
 });

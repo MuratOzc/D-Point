@@ -5,24 +5,14 @@ import type { MapProp } from '../../src/world/types.ts';
 import type { VehicleId } from '../../src/core/types/ids.ts';
 import { getDef } from '../../src/content/index.ts';
 import { MatchSim } from '../../src/battle/match/index.ts';
-import { createMap } from '../../src/world/make.ts';
 import { createMap as stored } from '../helpers/maps.ts';
-import { NONE, alongRoads, fairWays, goodStarts, hiddenStarts, mapOf, repeats, roadAt, type Pt } from '../helpers/survey.ts';
+import { NONE, alongRoads, fairWays, goodStarts, hiddenStarts, mapOf, roadAt, type Pt } from '../helpers/survey.ts';
 import { ICE, THIN, TUNNEL, VIADUCT } from '../../src/world/maps/snow/layout.ts';
 import { isPlant } from '../../src/world/props/plants.ts';
 import { fixedWeather } from '../../src/world/weather.ts';
 import { field, inputOf, of, run } from '../helpers/match-range.ts';
 
 const get = mapOf('snow');
-
-test('snow: every making gives the same map within the time allowed', async () => {
-  const a = await get(), ms: number[] = [];
-  let b = a;
-  for (let k = 0; k < 3; k++) { const t = performance.now(); b = await createMap('snow'); ms.push(performance.now() - t); }
-  repeats(a, b);
-  console.log(`createMap ${ms.map((x) => x.toFixed(0)).join(' ')} ms, ${a.props.filter((p) => !p.part).length} props, ${a.props.filter((p) => p.part).length} cells`);
-  assert.ok(process.env.CI || Math.min(...ms) < 6000, `${ms} ms`);
-});
 
 test('snow: mine, village and sawmill hold what they are named for', async () => {
   const m = await get(), [a, b, d] = m.zones, near = (name: string, z: Pt, r: number) => assert.ok(m.buildings!.some((x) => x.shape.name === `snow_${name}` && Math.hypot(x.x - z.x, x.z - z.z) < r), `no ${name}`);

@@ -6,9 +6,17 @@ import { Rng } from '../../src/core/math.ts';
 import { Unpacker } from '../../src/world/made/sheets.ts';
 import { BUILT, madeMaps } from '../../tools/made-maps.ts';
 import { SRC, mapFiles } from '../../tools/map-files.ts';
+import { openMap } from '../../server/maps.ts';
+import { differences } from '../helpers/differences.ts';
 import { proveFile } from '../helpers/made.ts';
+import { createMap, finished } from '../helpers/maps.ts';
 
-proveFile('city', 650);
+proveFile('snow', 1900);
+for (const id of ['city', 'coast', 'desert', 'valley'] as const) test(`${id}: another making puts the same things in the same places as the file`, async () => {
+  finished();
+  const made = await createMap(id), read = await openMap(id);
+  for (const k of ['roadMap', 'splat', 'scenery', 'props', 'buildings', 'decks', 'ledges', 'roads', 'spawns', 'zones'] as const) assert.deepEqual(differences(made[k], read[k]).found, [], k);
+});
 test('a file arrives in any pieces, and a short or foreign one is refused', () => {
   const file = readFileSync(join(BUILT, madeMaps().city!)), rng = new Rng(9), u = new Unpacker();
   for (let at = 0; at < file.length;) { const n = 1 + rng.int(at < 4000 ? 7 : 300_000); u.push(file.subarray(at, at + n)); at += n; }
