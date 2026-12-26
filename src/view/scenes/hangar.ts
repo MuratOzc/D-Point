@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import { clamp, DEG, damp, smooth, wrapPi } from '../../core/math.ts';
-import type { ModuleType } from '../../core/types/armour.ts';
+import { DEG, smooth } from '../../core/math.ts';
 import type { ShellDef } from '../../core/types/weapons.ts';
 import type { V3, VehicleId } from '../../core/types/ids.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
@@ -13,30 +12,20 @@ import { DRAFT_DEFAULTS, Drafting, type DraftOptions } from '../xray/drafting.ts
 import { Finish } from '../xray/finish.ts';
 import { present, reserve, whenIdle } from '../xray/gpu.ts';
 import { dirt, Hall, hallFor, Showpiece } from '../xray/hall.ts';
-import { ArmourMap, CHANCE, type FaceHit, THICKNESS } from '../xray/heat.ts';
-import { css, INK } from '../xray/palette.ts';
+import { ArmourMap, type FaceHit } from '../xray/heat.ts';
 import { mainShell, subject, type Subject } from '../xray/subject.ts';
+import { HangarLabels } from './hangarLabels.ts';
+import { legendOf, type HangarLegend, type HangarMode, type Measure, type Threat } from './hangarLegend.ts';
+import { HangarOrbit } from './hangarOrbit.ts';
+import { findPart, type PartHit } from './partPick.ts';
 
-export type HangarMode = 'showcase' | 'armor' | 'xray' | 'protection';
+export type { HangarLegend, HangarMode } from './hangarLegend.ts';
 export interface HangarPick {
   plate: string; thicknessMm: number; angleDeg: number; effectiveMm: number; penMm: number; chance: number; behind: string[];
   kind?: 'plate' | 'crew' | 'module';
 }
-export interface HangarLegend { mode: HangarMode; title: string; unit: string; stops: { value: number; color: string; label: string }[]; note: string; }
 
-const STACK = '"Bahnschrift","DIN Alternate","DIN 2014","Roboto Condensed","Arial Narrow",sans-serif';
-const MAX_PIXELS = 3.7e6, FADE_S = 0.55, IDLE_S = 3.5, RAY_START = 60;
-const PART_KEY: { label: string; color: number; types: ModuleType[] }[] = [
-  { label: 'Ammunition', color: INK.brass, types: ['ammo', 'autoloader', 'launcher'] },
-  { label: 'Fuel', color: INK.fuel, types: ['fuel'] },
-  { label: 'Engine and drive', color: INK.iron, types: ['engine', 'transmission', 'radiator'] },
-  { label: 'Gun and laying gear', color: INK.steel, types: ['breech', 'barrel', 'traverse', 'elevation'] },
-  { label: 'Sights', color: INK.lens, types: ['optics'] },
-  { label: 'Electronics', color: INK.indigo, types: ['radio', 'radar'] },
-  { label: 'Airframe and controls', color: INK.darkSteel, types: ['wing_l', 'wing_r', 'tail', 'controls', 'gear', 'rotor', 'tail_rotor'] },
-];
-const EXTERNAL = new Set<ModuleType>(['track_l', 'track_r']);
-interface PartHit { slot: number; name: string; kind: 'crew' | 'module'; point: THREE.Vector3; }
+const MAX_PIXELS = 3.7e6, FADE_S = 0.55, RAY_START = 60;
 
 interface Stage { def: VehicleDef; mode: HangarMode; hall: Hall | null; piece: Showpiece | null; sub: Subject | null; map: ArmourMap | null; }
 function rival(def: VehicleDef) {
@@ -66,7 +55,9 @@ export class Hangar {
   onPick: ((p: HangarPick | null) => void) | null = null;
   onReady: ((id: VehicleId) => void) | null = null;
   private readonly ctx: CanvasRenderingContext2D;
-  private readonly camera = new THREE.PerspectiveCamera(32, 1, 0.1, 400);
+  private readonly orbit = new HangarOrbit();
+  private readonly camera = this.orbit.camera;
+  private readonly labels: HangarLabels;
   private readonly finish = studio.finish ??= new Finish();
   private readonly draft = studio.draft ??= new Drafting();
   private readonly halls = studio.halls;
@@ -87,8 +78,8 @@ export class Hangar {
   private sub: Subject | null = null;
   private map: ArmourMap | null = null;
   private mode: HangarMode = 'showcase';
-  private measure: 'nominal' | 'effective' = 'nominal';
-  private threat: { shell: ShellDef; dist: number } | null = null;
+  private measure: Measure = 'nominal';
+  private threat: Threat | null = null;
   private w = 2;
   private h = 2;
   private css: [w: number, h: number] = [2, 2];
@@ -98,10 +89,6 @@ export class Hangar {
   private readonly old = document.createElement('canvas');
   private fade = 0;
   private reveal = 1;
-  private readonly orbit = { yaw: -0.62, pitch: 0.1, zoom: 1, vYaw: -0.62, vPitch: 0.1, vZoom: 1.1 };
-  private readonly offset = { x: 0, y: 0, room: 1, vx: 0, vy: 0, vroom: 1 };
-  private readonly look = new THREE.Vector3();
-  private idle = 0;
   private pointer: { x: number; y: number; id: number | null; moved: boolean; inside: boolean } = { x: 0, y: 0, id: null, moved: false, inside: false };
   private hot: FaceHit | null = null;
   private part: PartHit | null = null;
@@ -111,6 +98,7 @@ export class Hangar {
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d', { alpha: false })!;
+    this.labels = new HangarLabels(this.ctx, this.camera);
     this.ctx.fillStyle = '#0c0f11';
     this.ctx.fillRect(0, 0, canvas.width, canvas.height);
     this.watch = new ResizeObserver(() => { this.resized = true; });
@@ -120,15 +108,10 @@ export class Hangar {
       canvas.addEventListener(t, f as EventListener, o);
       this.undo.push(() => { canvas.removeEventListener(t, f as EventListener, o); });
     };
-    on('pointerdown', (e) => { if (e.button > 1) return; this.pointer.id = e.pointerId; this.settleDrift(); try { canvas.setPointerCapture(e.pointerId); } catch { } });
+    on('pointerdown', (e) => { if (e.button > 1) return; this.pointer.id = e.pointerId; this.orbit.settle(); try { canvas.setPointerCapture(e.pointerId); } catch { } });
     on('pointermove', (e) => {
       const r = canvas.getBoundingClientRect(), p = this.pointer;
-      if (p.id === e.pointerId) {
-        const k = 3.4 / Math.max(400, r.height);
-        this.orbit.yaw -= e.movementX * k;
-        this.orbit.pitch = clamp(this.orbit.pitch + e.movementY * k * 0.8, this.mode === 'showcase' ? -0.02 : -0.35, 1.25);
-        this.idle = 0;
-      }
+      if (p.id === e.pointerId) this.orbit.drag(e.movementX, e.movementY, r.height);
       p.x = (e.clientX - r.left) / r.width; p.y = (e.clientY - r.top) / r.height;
       p.moved = p.inside = true;
     });
@@ -138,8 +121,7 @@ export class Hangar {
     on('pointerleave', () => { this.pointer.inside = false; this.pointer.moved = true; });
     on('wheel', (e) => {
       e.preventDefault();
-      this.settleDrift();
-      this.orbit.zoom = clamp(this.orbit.zoom * Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -240, 240) * 0.0011), 0.34, 1.7);
+      this.orbit.wheel(e.deltaY * (e.deltaMode ? 30 : 1));
     }, { passive: false });
   }
 
@@ -160,28 +142,19 @@ export class Hangar {
     piece.reveal();
     if (piece === this.piece) this.hall?.reshade();
   }
-  setMeasure(m: 'nominal' | 'effective') { this.measure = m; this.lastPick = ''; this.pointer.moved = true; }
+  setMeasure(m: Measure) { this.measure = m; this.lastPick = ''; this.pointer.moved = true; }
   setThreat(shell: ShellDef, distM: number) {
     this.threat = { shell, dist: distM };
     this.map?.setThreat(shell, distM);
     this.pointer.moved = true;
   }
   getThreat() { const def = this.goal.id ? getDef(this.goal.id) : this.def; return this.threat ?? (def ? rival(def) : null); }
-  setOffset(x: number, y: number, room = 1) { Object.assign(this.offset, { x, y, room }); }
-  view(yawDeg: number, pitchDeg: number, zoom = 1) { this.settleDrift(); Object.assign(this.orbit, { yaw: this.orbit.vYaw + wrapPi(yawDeg * DEG - this.orbit.vYaw), pitch: pitchDeg * DEG, zoom }); }
+  setOffset(x: number, y: number, room = 1) { this.orbit.setOffset(x, y, room); }
+  view(yawDeg: number, pitchDeg: number, zoom = 1) { this.orbit.face(yawDeg, pitchDeg, zoom); }
 
   getLegend(): HangarLegend | null {
     const { mode, id } = this.goal;
-    if (mode === 'armor') return { mode, title: this.measure === 'nominal' ? 'Plate thickness' : 'Thickness along the view', unit: 'mm', stops: THICKNESS.map((s) => ({ value: s.value, color: css(s.color), label: `${s.value}` })), note: this.measure === 'nominal' ? 'As built, before slope.' : 'Slope and material included.' };
-    if (mode === 'protection') {
-      const t = this.getThreat();
-      return { mode, title: 'Chance to penetrate', unit: '%', stops: CHANCE.map((s) => ({ value: s.value * 100, color: css(s.color), label: `${Math.round(s.value * 100)}` })), note: t ? `${t.shell.name} at ${Math.round(t.dist)} m, fired from where you are looking.` : '' };
-    }
-    if (mode === 'xray') {
-      const has = new Set(id ? getDef(id).modules.map((m) => m.type) : []);
-      return { mode, title: 'Inside the vehicle', unit: '', stops: [{ value: 0, color: css(INK.linen), label: 'Crew' }, ...PART_KEY.filter((k) => k.types.some((t) => has.has(t))).map((k, i) => ({ value: i + 1, color: css(k.color), label: k.label }))], note: 'Point at a part for its name.' };
-    }
-    return null;
+    return legendOf(mode, id, this.measure, mode === 'protection' ? this.getThreat() : null);
   }
 
   prepare(ids: VehicleId[]) { for (const id of ids) whenIdle(() => { subject(id); }); }
@@ -229,14 +202,14 @@ export class Hangar {
     if (this.next) { this.snapshot(); this.enter(this.next); this.next = null; }
     if (!this.def) return;
     this.clock += dt;
-    this.steer(dt, built);
+    this.orbit.steer(dt, this.w / this.h, this.pointer.id !== null, built && !this.fade, this.def, this.piece, this.hall?.size ?? null);
     this.fade = Math.max(0, this.fade - dt / FADE_S);
     this.reveal = Math.min(1, this.reveal + dt / 1.1);
     const { ctx, w, h } = this;
     if (this.mode === 'showcase') { this.piece?.rig.rustle(dt); this.photograph(); } else this.drawPlan();
     ctx.globalAlpha = 1;
     present(ctx, w, h, w, h);
-    if (this.mode !== 'showcase') this.annotate();
+    if (this.mode !== 'showcase') this.labels.draw(w, h, this.css, this.reveal, this.hot, this.mode === 'armor' ? this.map : null, this.measure, this.part);
     if (this.fade > 0) {
       ctx.globalAlpha = smooth(0, 1, this.fade);
       ctx.drawImage(this.old, 0, 0, w, h);
@@ -297,67 +270,25 @@ export class Hangar {
     if (st.map !== this.map) st.map?.dispose();
   }
   private enter(st: Stage) {
-    const flat = this.mode === 'showcase' || st.mode === 'showcase', fresh = st.def !== this.def, o = this.orbit;
+    const flat = this.mode === 'showcase' || st.mode === 'showcase', fresh = st.def !== this.def;
     if (fresh) this.map?.dispose();
     this.def = st.def; this.mode = st.mode; this.piece = st.piece; this.sub = st.sub; this.map = st.map;
     this.hot = this.part = null;
     this.lastPick = '';
     this.pointer.moved = true;
-    this.idle = 0;
     this.reveal = flat || fresh ? 0 : 1;
     if (st.mode === 'showcase') {
       this.hall = st.hall!;
       this.hall.receive(this.piece!);
       this.setLook(this.wear);
       for (const [k, h] of this.halls) if (this.halls.size > 2 && h !== this.hall) { h.dispose(); this.halls.delete(k); }
-      if (flat && !fresh) { o.pitch = clamp(o.pitch, 0.02, 0.5); o.zoom = 1; }
     } else {
-      if (st.mode === 'protection') o.pitch = 0.07; else if (flat) o.pitch = Math.max(o.pitch, 0.26);
       this.sub!.reset();
       this.sub!.pose(0, 0);
       const t = this.getThreat();
       if (t) this.map?.setThreat(t.shell, t.dist);
     }
-    if (fresh) { if (st.mode === 'showcase') o.zoom = 1; o.vZoom = o.zoom * 1.1; }
-  }
-
-  private settleDrift() { this.orbit.yaw = this.orbit.yaw + this.drift(); this.idle = 0; }
-  private drift() { return this.mode === 'showcase' ? Math.sin(Math.max(0, this.idle - IDLE_S) * 0.085) * 0.3 : 0; }
-  private steer(dt: number, snap: boolean) {
-    const { orbit: o, offset: f, camera: cam } = this, def = this.def!, show = this.mode === 'showcase', aspect = this.w / this.h;
-    if (this.pointer.id === null) this.idle += dt; else this.idle = 0;
-    const rate = snap && !this.fade ? 1e3 : 9;
-    o.vYaw = damp(o.vYaw, o.yaw + this.drift(), rate, dt);
-    o.vPitch = damp(o.vPitch, o.pitch, rate, dt);
-    o.vZoom = damp(o.vZoom, o.zoom, 4.5, dt);
-    f.vx = damp(f.vx, f.x, 6, dt);
-    f.vy = damp(f.vy, f.y, 6, dt);
-    f.vroom = damp(f.vroom, f.room, 6, dt);
-
-    const [w, h, l] = def.dims, air = def.kind === 'air', half = show && this.piece ? this.piece.half : new THREE.Vector3(w / 2, h / 2, l / 2 + (def.kind === 'ground' ? 0.5 : 0));
-    this.look.set(0, show && this.piece ? half.y * (air ? 0.92 : 0.84) : air ? 0 : h * 0.46, show && this.piece && !air ? this.piece.centre.z * 0.55 : 0);
-    const fov = show ? (hallFor(def).key === 'great' ? 40 : 31) : 17, tv = Math.tan((fov * DEG) / 2), th = tv * Math.min(aspect, 2.2);
-    const snug = air ? (w > 27 ? 0.82 : show ? 0.66 : 0.74) : show ? 0.84 : 0.92, wide = (half.x * 0.79 + half.z * 0.61) * snug, tall = half.y + wide * 0.16, deep = half.x * 0.61 + half.z * 0.79;
-    let dist = (Math.max(wide / (th * (show ? 0.74 : 0.76)), tall / (tv * 0.64)) + deep * (show ? 0.42 : 0.2)) * (o.vZoom / f.vroom);
-    const cp = Math.cos(o.vPitch), dir = new THREE.Vector3(Math.sin(o.vYaw) * cp, Math.sin(o.vPitch), Math.cos(o.vYaw) * cp);
-    let grow = 1;
-    if (show && this.hall) {
-      const { hw, hl, eaves } = this.hall.size, room = (a: number, d: number, lim: number) => (Math.abs(d) < 1e-4 ? 1e4 : ((d > 0 ? lim : -lim) - a) / d);
-      const max = Math.min(room(0, dir.x, hw - 1.3), room(this.look.z, dir.z, hl - 0.9), dir.y > 0 ? (eaves - 1.4 - this.look.y) / dir.y : (0.32 - this.look.y) / Math.min(-1e-4, dir.y));
-      if (dist > max) { grow = dist / max; dist = max; }
-    }
-    cam.position.copy(this.look).addScaledVector(dir, dist);
-    if (show) cam.position.y = Math.max(0.32, cam.position.y);
-    cam.fov = clamp((Math.atan(tv * Math.min(grow, 1.55)) * 2) / DEG, 5, 62);
-    cam.aspect = aspect;
-    cam.near = show ? 0.1 : Math.max(0.1, dist - Math.hypot(w, h, l) - 4);
-    cam.far = show ? 400 : dist + Math.hypot(w, h, l) * 3 + 20;
-    cam.lookAt(this.look);
-    cam.updateProjectionMatrix();
-    cam.projectionMatrix.elements[8] = -2 * f.vx;
-    cam.projectionMatrix.elements[9] = 2 * f.vy;
-    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
-    cam.updateMatrixWorld();
+    this.orbit.enter(st.mode, flat, fresh);
   }
 
   private photograph() {
@@ -367,7 +298,7 @@ export class Hangar {
     this.finish.render({ scene: hall.scene, camera: this.camera, sun: hall.sun, floor: hall.floor, noise: dirt(), exposure: 1.12, time: this.clock, far: hall.size.hl * 1.5, dim: 1, haze: (14 / hall.size.hw) ** 1.1 });
   }
 
-  private threatDir() { return this.look.clone().sub(this.camera.position).normalize(); }
+  private threatDir() { return this.orbit.look.clone().sub(this.camera.position).normalize(); }
   private drawPlan() {
     const { sub, map, camera, mode } = this;
     if (!sub) return;
@@ -394,7 +325,7 @@ export class Hangar {
     if (!p.inside || p.id !== null) { this.hot = this.part = null; this.light(); this.emit(null, ''); return; }
     const { o, d } = this.ray();
     if (this.mode === 'xray') {
-      this.part = this.findPart(o, d);
+      this.part = findPart(this.sub!, o, d);
       this.light();
       const q = this.part;
       this.emit(q && { plate: q.name, thicknessMm: 0, angleDeg: 0, effectiveMm: 0, penMm: 0, chance: 0, behind: [], kind: q.kind }, q ? `${q.slot}` : '');
@@ -418,20 +349,6 @@ export class Hangar {
     this.canvas.style.cursor = p ? 'crosshair' : '';
     this.onPick?.(p);
   }
-  private findPart(o: THREE.Vector3, d: THREE.Vector3): PartHit | null {
-    const sub = this.sub!, { def } = sub, ray = new THREE.Ray(), box = new THREE.Box3(), at = new THREE.Vector3(), inv = new THREE.Matrix4();
-    let best: PartHit | null = null, near = Infinity;
-    const list = [...def.crew.map((c) => ({ c, kind: 'crew' as const, name: c.name })), ...def.modules.map((c) => ({ c, kind: 'module' as const, name: c.name }))];
-    list.forEach(({ c, kind, name }, slot) => {
-      if (kind === 'module' && EXTERNAL.has((c as { type: ModuleType }).type)) return;
-      ray.set(o, d).applyMatrix4(inv.copy(sub.frames[c.group].matrixWorld).invert());
-      box.setFromCenterAndSize(new THREE.Vector3(...c.center), new THREE.Vector3(...c.size).multiplyScalar(kind === 'crew' ? 0.86 : 0.94));
-      if (!ray.intersectBox(box, at)) return;
-      const t = at.distanceTo(ray.origin);
-      if (t < near) { near = t; best = { slot, name, kind, point: sub.toHull(c.group, c.center) }; }
-    });
-    return best;
-  }
   private light() {
     const sub = this.sub;
     if (!sub) return;
@@ -439,62 +356,4 @@ export class Hangar {
     if (this.part) for (let i = 0; i < sub.def.crew.length + sub.def.modules.length; i++) { const p = sub.parts[i]; if (i === this.part.slot) p.y = 0.3; else p.z = 0.55; }
   }
 
-  private project(v: THREE.Vector3) {
-    const p = v.clone().project(this.camera);
-    return { x: ((p.x + 1) / 2) * this.w, y: ((1 - p.y) / 2) * this.h };
-  }
-  private annotate() {
-    const c = this.ctx, px = this.w / this.css[0], k = px * clamp(this.css[1] / 860, 0.85, 1.35), ink = smooth(0.55, 1, this.reveal);
-    c.globalAlpha = ink;
-    c.lineJoin = 'round';
-    if (this.hot) {
-      const pts = this.hot.face.verts.map((v) => this.project(v));
-      c.beginPath();
-      pts.forEach((p, i) => { if (i) c.lineTo(p.x, p.y); else c.moveTo(p.x, p.y); });
-      c.closePath();
-      c.strokeStyle = 'rgba(10,14,18,.75)'; c.lineWidth = 4.5 * px; c.stroke();
-      c.strokeStyle = css(INK.line); c.lineWidth = 1.8 * px; c.stroke();
-    }
-    if (this.mode === 'armor') this.numbers(c, k);
-    if (this.part) this.tag(c, k, this.part);
-    c.globalAlpha = 1;
-  }
-  private numbers(c: CanvasRenderingContext2D, k: number): void {
-    const eye = this.camera.position, d = new THREE.Vector3(), taken: { x: number; y: number; w: number }[] = [], named: { key: string; x: number; y: number }[] = [];
-    const list = this.map!.faces.map((f) => { d.copy(f.centre).sub(eye); const t = d.length(); return { f, size: (f.area * -f.n.dot(d)) / (t * t * t) }; }).filter((q) => q.size > 0).sort((a, b) => b.size - a.size).slice(0, 46);
-    const min = ((22 * k) / this.h) ** 2 * Math.tan((this.camera.fov * DEG) / 2) ** 2 * 4;
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    for (const { f, size } of list) {
-      if (size < min) break;
-      d.copy(f.centre).sub(eye);
-      const far = d.length();
-      d.divideScalar(far);
-      const seen = this.map!.cast(eye, d);
-      if (!seen || seen.t < far - 0.05) continue;
-      const cos = -f.n.dot(d), mm = this.measure === 'nominal' ? f.plate.thicknessMm : (f.plate.thicknessMm * (f.plate.ke ?? 1)) / Math.max(0.13, cos), text = `${mm < 9.5 ? Math.round(mm * 10) / 10 : Math.round(mm)}`, p = this.project(f.centre), key = `${f.plate.name}|${text}`;
-      const px = Math.round(clamp(Math.sqrt(size / min) * 9, 11, 17) * k);
-      c.font = `600 ${px}px ${STACK}`;
-      const w = c.measureText(text).width + 8 * k;
-      if (taken.some((q) => Math.abs(q.x - p.x) < (q.w + w) / 2 && Math.abs(q.y - p.y) < px * 1.25) || named.some((q) => q.key === key && Math.hypot(q.x - p.x, q.y - p.y) < 110 * k)) continue;
-      taken.push({ x: p.x, y: p.y, w });
-      named.push({ key, x: p.x, y: p.y });
-      c.fillStyle = mm < 70 ? 'rgba(24,20,18,.92)' : 'rgba(250,244,230,.96)';
-      c.fillText(text, p.x, p.y);
-    }
-  }
-  private tag(c: CanvasRenderingContext2D, k: number, part: PartHit) {
-    const p = this.project(part.point), px = 15 * k, left = p.x > this.w * 0.68, dir = left ? -1 : 1, x = p.x + dir * 58 * k, y = p.y - 52 * k;
-    c.strokeStyle = css(INK.line);
-    c.lineWidth = 1.3 * k;
-    c.beginPath(); c.arc(p.x, p.y, 3 * k, 0, 7); c.moveTo(p.x + dir * 3 * k, p.y - 3 * k); c.lineTo(x, y); c.lineTo(x + dir * 14 * k, y); c.stroke();
-    c.font = `600 ${px}px ${STACK}`;
-    const w = c.measureText(part.name).width + 20 * k, bx = left ? x - 14 * k - w : x + 14 * k;
-    c.fillStyle = css(INK.line);
-    c.fillRect(bx, y - px * 0.85, w, px * 1.7);
-    c.fillStyle = css(INK.paper);
-    c.textAlign = 'left';
-    c.textBaseline = 'middle';
-    c.fillText(part.name, bx + 10 * k, y + 0.5 * k);
-  }
 }
