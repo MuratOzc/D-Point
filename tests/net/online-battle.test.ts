@@ -102,8 +102,8 @@ describe('online battle', () => {
     let spot: { ax: number; az: number; bx: number; bz: number } | null = null;
     for (let i = 0; i < 4000 && !spot; i++) {
       const ax = Math.sin(i * 12.9898) * 1200, az = Math.sin(i * 78.233) * 1200, t = i * 2.4, bx = ax + Math.sin(t) * 160, bz = az + Math.cos(t) * 160;
-      const flat = [[ax, az], [bx, bz]].every(([x, z]) => map.normal(x, z, from).y > 0.995 && map.height(x, z) > 1 && !map.queryProps(x, z, 8, []).length
-        && [...map.spawns.blue.ground, ...map.spawns.red.ground].every((p) => Math.hypot(p.x - x, p.z - z) > 400));
+      const flat = [[ax, az], [bx, bz]].every(([x, z]) => Math.max(Math.abs(x), Math.abs(z)) < map.groundHalf - 20 && map.normal(x, z, from).y > 0.995 && map.height(x, z) > 1 && !map.queryProps(x, z, 8, []).length
+        && [...map.spawns.blue.ground, ...map.spawns.red.ground].every((p) => Math.hypot(p.x - x, p.z - z) > 250));
       if (flat && map.visible(from.set(ax, map.height(ax, az) + 2, az), to.set(bx, map.height(bx, bz) + 0.8, bz), new Set()) && Math.abs(from.y - to.y) < 4) spot = { ax, az, bx, bz };
     }
     assert.ok(spot, 'no clear field of fire found');
