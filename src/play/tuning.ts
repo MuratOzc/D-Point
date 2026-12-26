@@ -1,7 +1,7 @@
 import type { AudioEngine } from '../sound/index.ts';
 import { suggest } from '../view/gpu/pace.ts';
 import { phone } from '../view/gpu/phone.ts';
-import { preset, qualityOf, type Graphics, type Step } from '../view/gpu/quality.ts';
+import { presetFor, qualityOf, type Graphics, type Step } from '../view/gpu/quality.ts';
 import { prime } from '../view/prepare/programs.ts';
 import type { Input } from './input/Input.ts';
 import type { Battle } from './session/battle.ts';
@@ -46,10 +46,11 @@ export class Tuning {
   setPreset(p: 'auto' | Step) {
     const { picture } = this.parts, { graphics } = store.get().settings, tier = p !== 'auto' ? p : picture.lost ? (picture.quality.phone ? 'phone' : picture.quality.tier) : suggest(picture.renderer);
     picture.pace.reset();
-    this.set({ graphics: { ...preset(tier, picture.large), preset: p, brightness: graphics.brightness, cap: graphics.cap } });
+    this.set({ graphics: { ...presetFor(tier, picture.large, graphics), preset: p } });
   }
   setGraphics(patch: Partial<Graphics>) {
     if ('scale' in patch || 'floor' in patch) this.parts.picture.pace.reset();
-    this.set({ graphics: { ...store.get().settings.graphics, preset: 'custom', ...patch } });
+    const { graphics } = store.get().settings, own = 'floor' in patch;
+    this.set({ graphics: { ...graphics, preset: own ? graphics.preset : 'custom', floorSet: own || graphics.floorSet, ...patch } });
   }
 }

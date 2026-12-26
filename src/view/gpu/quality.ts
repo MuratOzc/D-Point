@@ -15,7 +15,7 @@ export interface Tune {
   grain: number;
   brightness: number;
 }
-export interface Graphics extends Tune, Record<Part, Level> { preset: 'auto' | Step | 'custom'; phone: boolean; }
+export interface Graphics extends Tune, Record<Part, Level> { preset: 'auto' | Step | 'custom'; phone: boolean; floorSet: boolean; }
 export interface Quality {
   key: string;
   tier: QualityTier;
@@ -23,9 +23,9 @@ export interface Quality {
   levels: Record<Part, QualityTier>;
   pixelRatio: number; shadowMap: number; shadowCascades: number; grass: number; clouds: boolean; ao: boolean; aa: boolean; particles: number;
 }
-const TUNE = { floor: 60, cap: 0, bloom: 1, sharpen: 1, grain: 1, brightness: 1 };
+const TUNE = { floor: 0, cap: 0, bloom: 1, sharpen: 1, grain: 1, brightness: 1 };
 const all = (l: QualityTier): Record<Part, Level> => ({ textures: l, distance: l, grass: l, shadows: l, clouds: l, ao: l, effects: l, debris: l, aa: l });
-const PRESET: Record<QualityTier, Omit<Graphics, 'preset' | 'scale' | 'phone'>> = {
+const PRESET: Record<QualityTier, Omit<Graphics, 'preset' | 'scale' | 'phone' | 'floorSet'>> = {
   low: { ...all('low'), grass: 'off', clouds: 'off', ao: 'off', aa: 'off', ...TUNE, bloom: 0, sharpen: 0, grain: 0, shafts: false },
   medium: { ...all('medium'), ao: 'off', ...TUNE, shafts: true },
   high: { ...all('high'), ao: 'low', ...TUNE, shafts: true },
@@ -37,8 +37,10 @@ export const ENOUGH = 1536;
 export const isLarge = (pixels: number): boolean => pixels > 5e6;
 export function preset(step: Step, large = false): Graphics {
   const tier = step === 'phone' ? 'low' : step;
-  return { preset: step, phone: step === 'phone', scale: SCALE[tier][large ? 1 : 0], ...PRESET[tier], ...(step === 'phone' && { scale: PHONE_SCALE, aa: 'low' }) };
+  return { preset: step, phone: step === 'phone', floorSet: false, scale: SCALE[tier][large ? 1 : 0], ...PRESET[tier], ...(step === 'phone' && { scale: PHONE_SCALE, aa: 'low' }) };
 }
+/** A preset with what the player chose for themselves and no preset may take back. */
+export const presetFor = (step: Step, large: boolean, { brightness, cap, floor, floorSet }: Graphics): Graphics => ({ ...preset(step, large), brightness, cap, floor, floorSet });
 
 const SHADOWS: Record<QualityTier, readonly [cascades: number, map: number]> = { low: [0, 0], medium: [3, 1024], high: [3, 2048], ultra: [4, 3072] };
 const GRASS: Record<QualityTier, number> = { low: 0.2, medium: 0.4, high: 0.8, ultra: 1.3 }, PARTICLES: Record<QualityTier, number> = { low: 0.2, medium: 0.65, high: 1, ultra: 1.4 };
@@ -63,7 +65,10 @@ export function cleanGraphics(raw: unknown, old?: unknown): Graphics {
   const named = isStep(s.preset) ? s.preset : 'high', out: Graphics = { ...preset(named), preset: s.preset === 'custom' || isStep(s.preset) ? s.preset : 'auto' };
   for (const p of PARTS) if (LEVELS[p].includes(s[p] as Level)) out[p] = s[p] as Level;
   for (const [k, [lo, hi]] of Object.entries(TUNES) as [keyof typeof TUNES, readonly [number, number]][]) if (Number.isFinite(s[k])) out[k] = Math.min(hi, Math.max(lo, s[k] as number));
-  if ((FLOORS as readonly unknown[]).includes(s.floor)) out.floor = s.floor as number;
+  const known = (FLOORS as readonly unknown[]).includes(s.floor);
+  // Files without `floorSet` hold 60 because that was the default, unless the player mixed the graphics by hand.
+  out.floorSet = typeof s.floorSet === 'boolean' ? s.floorSet : known && s.preset === 'custom';
+  if (known && out.floorSet) out.floor = s.floor as number;
   if ((CAPS as readonly unknown[]).includes(s.cap)) out.cap = s.cap as number;
   if (typeof s.shafts === 'boolean') out.shafts = s.shafts;
   if (typeof s.phone === 'boolean') out.phone = s.phone;

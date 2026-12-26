@@ -5,7 +5,7 @@ import { TIERS, type QualityTier, type Step } from './quality.ts';
 
 const STEPS = [1, 0.92, 0.84, 0.76, 0.69, 0.62, 0.55] as const;
 const WINDOW_MS = 500;
-const LEAST = 440, LEAST_ON_PHONE = 0.76;
+const ENOUGH_FPS = 60, LEAST = 440, LEAST_ON_PHONE = 0.76;
 
 interface Timer { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number; }
 
@@ -13,6 +13,8 @@ export class Pace {
   off = false;
   gpuMs = 0;
   strain = 0;
+  private judged = 0;
+  private fixed = false;
   lines = Infinity;
   private frameMs = 1000 / 60;
   private readonly gl: WebGL2RenderingContext;
@@ -38,9 +40,16 @@ export class Pace {
     this.gl = r.getContext() as WebGL2RenderingContext;
     this.ext = this.gl.getExtension('EXT_disjoint_timer_query_webgl2') as Timer | null;
   }
-  hold(floor: number, cap: number) { this.off = !floor; if (floor) this.frameMs = 1000 / (cap ? Math.min(floor, cap) : floor); }
+  hold(floor: number, cap: number) {
+    const goal = floor || ENOUGH_FPS;
+    this.fixed = !floor;
+    if (this.fixed) this.at = 0;
+    this.frameMs = 1000 / (cap ? Math.min(goal, cap) : goal);
+  }
   get scale(): number { return this.off ? 1 : STEPS[this.at]; }
-  reset() { this.at = this.slow = this.easy = this.strain = this.from = this.last = 0; this.patience = 8; this.seen.length = 0; }
+  /** The card could not keep up although the picture was as small as the player allows. */
+  get worn(): boolean { return this.strain > 6 && (!this.fixed || this.strain > this.judged * 0.2); }
+  reset() { this.at = this.slow = this.easy = this.strain = this.judged = this.from = this.last = 0; this.patience = 8; this.seen.length = 0; }
   begin() {
     this.started = performance.now();
     if (this.off || !this.ext || this.waiting.length > 3) return;
@@ -82,7 +91,8 @@ export class Pace {
     return more;
   }
   private judge(ms: number, now: number) {
-    const last = STEPS.reduce((a, s, i) => (s * this.lines >= LEAST && (!this.phone || s >= LEAST_ON_PHONE) ? i : a), 0), here = STEPS[this.at], budget = this.frameMs * 0.75, over = this.frameMs * 0.852;
+    const last = this.fixed ? 0 : STEPS.reduce((a, s, i) => (s * this.lines >= LEAST && (!this.phone || s >= LEAST_ON_PHONE) ? i : a), 0), here = STEPS[this.at], budget = this.frameMs * 0.75, over = this.frameMs * 0.852;
+    this.judged += WINDOW_MS / 1000;
     if (ms > over) {
       this.easy = 0;
       this.slow++;

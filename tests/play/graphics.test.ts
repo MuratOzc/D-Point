@@ -8,7 +8,7 @@ import { Halved } from '../../src/view/env/terrain/halved.ts';
 import { RoadTrim } from '../../src/view/env/terrain/roads.ts';
 import { FxSystem } from '../../src/view/fx/index.ts';
 import { Pace } from '../../src/view/gpu/pace.ts';
-import { LEVELS, PARTS, TIERS, TUNES, cleanGraphics, preset, qualityOf, type Graphics, type Part } from '../../src/view/gpu/quality.ts';
+import { LEVELS, PARTS, TIERS, TUNES, cleanGraphics, preset, presetFor, qualityOf, type Graphics, type Part } from '../../src/view/gpu/quality.ts';
 import { createMap, type GameMap } from '../helpers/maps.ts';
 
 test('every preset names itself, holds only levels its page can show and costs no less than the one below', () => {
@@ -81,7 +81,7 @@ test('each part follows its own level and "off" takes it away', () => {
 });
 
 test('saved graphics come back as they were, whatever else is in the file', () => {
-  const own: Graphics = { ...preset('medium'), preset: 'custom', grass: 'off', ao: 'high', scale: 0.85, cap: 90, floor: 45, brightness: 1.25, shafts: false };
+  const own: Graphics = { ...preset('medium'), preset: 'custom', grass: 'off', ao: 'high', scale: 0.85, cap: 90, floor: 45, floorSet: true, brightness: 1.25, shafts: false };
   assert.deepEqual(cleanGraphics(JSON.parse(JSON.stringify(own))), own);
   assert.deepEqual(cleanGraphics(own, 'low'), own);
   assert.deepEqual(cleanSettings({ graphics: own }).graphics, own);
@@ -110,6 +110,35 @@ test('the picture shrinks only below the frame rate to hold, and never when told
   assert.equal(pace(120, 60, 1000 / 60, 10), 1, 'the limit of the player is no reason to shrink');
   assert.ok(pace(120, 0, 1000 / 60, 10) < 1, '60 frames where 120 are wanted');
   assert.ok(pace(60, 0, 1000 / 20, 20) >= 0.55, 'there is a smallest size');
+});
+
+test('the resolution stays as it is until the player asks for less', () => {
+  for (const t of [...TIERS, 'phone'] as const) assert.equal(preset(t).floor, 0, t);
+  const { floorSet: _, ...old } = { ...preset('high'), preset: 'auto', floor: 60 }, floorOf = (raw: object) => { const g = cleanGraphics(raw); return [g.floor, g.floorSet]; };
+  assert.deepEqual(floorOf(old), [0, false], 'the default of older versions');
+  assert.deepEqual(floorOf({ ...old, preset: 'medium', floor: 45 }), [0, false]);
+  assert.deepEqual(floorOf({ ...old, preset: 'custom' }), [60, true]);
+  assert.deepEqual(floorOf({ ...old, preset: 'custom', floor: 0 }), [0, true]);
+  assert.deepEqual(floorOf({ ...old, floor: 30, floorSet: true }), [30, true], 'chosen with a preset');
+  const kept = presetFor('low', false, { ...preset('ultra'), floor: 45, floorSet: true, cap: 90 });
+  assert.deepEqual([kept.floor, kept.floorSet, kept.cap, kept.grass], [45, true, 90, 'off']);
+});
+
+test('a card that is too slow is noticed while the resolution stays', () => {
+  const after = (floor: number, cap: number, ...parts: [ms: number, seconds: number][]) => {
+    const p = new Pace({ getContext: () => ({ getExtension: () => null }) } as unknown as WebGLRenderer);
+    p.hold(floor, cap);
+    let t = 1000;
+    for (const [ms, seconds] of parts) for (const end = t + seconds * 1000; t < end; t += ms) p.tick(t);
+    return p;
+  };
+  const slow = after(0, 0, [25, 10]);
+  assert.equal(slow.scale, 1);
+  assert.ok(slow.worn, `${slow.strain} s`);
+  assert.equal(after(0, 0, [1000 / 60, 20]).worn, false, 'fast enough');
+  assert.equal(after(0, 30, [1000 / 30, 20]).worn, false, 'the limit of the player is no strain');
+  assert.equal(after(0, 0, [25, 8], [1000 / 60, 90]).worn, false, 'a slow start of a good battle');
+  assert.ok(after(60, 0, [60, 20]).worn, 'the smallest picture is still too slow');
 });
 
 test('on a phone the picture keeps three quarters of its size and waits while shaders are built', () => {

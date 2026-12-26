@@ -14,7 +14,7 @@ import { TerrainView } from '../../view/env/terrain/index.ts';
 import { loadNoise } from '../../view/env/terrain/textures.ts';
 import { FxSystem } from '../../view/fx/index.ts';
 import { lower } from '../../view/gpu/pace.ts';
-import { preset, qualityOf, type Graphics } from '../../view/gpu/quality.ts';
+import { presetFor, qualityOf, type Graphics } from '../../view/gpu/quality.ts';
 import { loadMen } from '../../view/men/stock.ts';
 import { buildRoster, loadRoster } from '../../view/prepare/ahead.ts';
 import { fetchNeeds } from '../../view/prepare/needs.ts';
@@ -158,8 +158,8 @@ export class Launch {
   }
   private easeOff() {
     const { picture } = this.parts, { settings } = store.get(), { graphics } = settings;
-    if (picture.pace.strain <= 6 || graphics.preset !== 'auto' || graphics.phone) return;
-    const less: Graphics = { ...preset(lower(picture.quality.tier), picture.large), preset: 'auto', brightness: graphics.brightness, cap: graphics.cap };
+    if (!picture.pace.worn || graphics.preset !== 'auto' || graphics.phone) return;
+    const less: Graphics = { ...presetFor(lower(picture.quality.tier), picture.large, graphics), preset: 'auto' };
     picture.quality = qualityOf(less);
     picture.pace.reset();
     store.set({ settings: { ...settings, graphics: less } });

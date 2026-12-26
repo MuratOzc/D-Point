@@ -1,5 +1,5 @@
 import { handheld } from '../../core/handheld.ts';
-import { preset, qualityOf } from '../../view/gpu/quality.ts';
+import { presetFor, qualityOf } from '../../view/gpu/quality.ts';
 import { store, type Screen } from '../store.ts';
 
 const KEY = 'hulldown.running', RUNS = new Set<Screen>(['loading', 'deploy', 'battle', 'results']);
@@ -27,7 +27,7 @@ export function watchForClosing(canvas: HTMLCanvasElement): void {
   if (!handheld()) return;
   const mark = new Mark(localStorage), { settings } = store.get(), { graphics } = settings;
   if (mark.take() && !qualityOf(graphics).phone && graphics.preset !== 'auto') store.set({
-    settings: { ...settings, graphics: { ...preset('phone', true), brightness: graphics.brightness, cap: graphics.cap } },
+    settings: { ...settings, graphics: presetFor('phone', true, graphics) },
     toast: 'The last battle was cut off, probably for lack of memory. The graphics are back to Phone.',
   });
   const weigh = () => { const s = store.get(); mark.put(RUNS.has(s.screen) && !document.hidden && !qualityOf(s.settings.graphics).phone); };
