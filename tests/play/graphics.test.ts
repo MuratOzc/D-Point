@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import type { BufferGeometry, Material, Mesh, Object3D, WebGLRenderer } from 'three';
+import { Mark } from '../../src/play/session/closed.ts';
 import { cleanSettings } from '../../src/play/store.ts';
 import { Halved } from '../../src/view/env/terrain/halved.ts';
 import { RoadTrim } from '../../src/view/env/terrain/roads.ts';
@@ -38,6 +39,19 @@ test('Phone is Low with small textures, stays chosen and ends with better textur
   for (const t of TIERS) assert.equal(qualityOf(preset(t)).phone, false, t);
   for (const kept of [g, { ...g, preset: 'auto' }, { ...g, preset: 'custom', grass: 'low' }]) assert.deepEqual(cleanGraphics(JSON.parse(JSON.stringify(kept))), kept);
   assert.equal(qualityOf({ ...g, textures: 'high' }).phone, false);
+});
+
+test('the mark of a running battle stays only when the page ends without a word', () => {
+  const kept = new Map<string, string>(), keep = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); }, removeItem: (k: string) => { kept.delete(k); } };
+  const ends = (...steps: ((m: Mark) => void)[]) => { kept.clear(); const m = new Mark(keep); for (const f of steps) f(m); return new Mark(keep).take(); };
+  const on = (m: Mark) => m.put(true), off = (m: Mark) => m.put(false), fail = (m: Mark) => m.fail();
+  assert.equal(ends(), false);
+  assert.equal(ends(on), true, 'cut off');
+  assert.equal(ends(on, off), false, 'left, reloaded or in the background');
+  assert.equal(ends(on, off, on), true, 'cut off after a look at another app');
+  assert.equal(ends(on, fail, off), true, 'the card gave up and the player reloads');
+  assert.equal(ends(fail, off), false, 'the card gave up in the menu');
+  assert.equal(new Mark(keep).take(), false, 'it counts once');
 });
 
 test('half a ground map holds the mean of every four points and redraws only what changed', () => {

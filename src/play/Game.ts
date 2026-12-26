@@ -31,6 +31,7 @@ import { Presses } from './input/presses.ts';
 import { Life } from './life.ts';
 import { autoplay } from './session/autoplay.ts';
 import { Battle } from './session/battle.ts';
+import { watchForClosing } from './session/closed.ts';
 import { Launch } from './session/launch.ts';
 import { News } from './session/news.ts';
 import { Online } from './session/online.ts';
@@ -66,6 +67,7 @@ export class Game {
   readonly tuning: Tuning;
 
   constructor(canvas: HTMLCanvasElement, hudCanvas: HTMLCanvasElement) {
+    watchForClosing(canvas);
     const { audio, battle, blindHits } = this;
     const picture = this.picture = new Picture(canvas, battle), { camera } = picture;
     const hud = this.hudOverlay = new HudOverlay(hudCanvas);
