@@ -1,22 +1,39 @@
 import type { Game } from '../Game.ts';
 import { touching } from '../input/touching.ts';
 import { typing } from '../input/Grip.ts';
+import { store } from '../store.ts';
 import type { Touch } from './index.ts';
 
+const NUDGE_PX = 24, NUDGE_MS = 400;
+
 export function watchTouch(game: Game): void {
-  let touch: Touch | null = null;
+  let touch: Touch | null = null, moved = 0, since = 0;
+  const glass = matchMedia('(hover: none) and (pointer: coarse)');
   const turn = (on: boolean) => {
     if (touching.on === on) return;
     touching.on = on;
-    document.documentElement.toggleAttribute('data-touch', on);
+    document.documentElement.toggleAttribute('data-touch', on || glass.matches);
+    store.set({ touch: on });
     game.input.release();
     game.input.grip.drop();
     if (on) void import('./index.ts').then((m) => { if (touching.on) touch ??= new m.Touch(game); });
-    else { touch?.dispose(); touch = null; }
+    else {
+      touch?.dispose();
+      touch = null;
+      const { screen, escOpen } = store.get();
+      if (screen === 'battle' && !escOpen) game.overlays.takeMouse();
+    }
   };
+  touching.leave = () => turn(false);
+  addEventListener('pointermove', (e) => {
+    if (!touching.on || e.pointerType !== 'mouse') return;
+    if (e.timeStamp - since > NUDGE_MS) { moved = 0; since = e.timeStamp; }
+    moved += Math.abs(e.movementX) + Math.abs(e.movementY);
+    if (moved > NUDGE_PX) turn(false);
+  }, { capture: true, passive: true });
   addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') turn(true); else if (e.pointerType === 'mouse') turn(false); }, true);
   addEventListener('keydown', (e) => { if (e.code && !typing(e)) turn(false); }, true);
-  if (matchMedia('(hover: none) and (pointer: coarse)').matches) turn(true);
+  if (glass.matches) turn(true);
   // A finger may start the sound only when it leaves the glass, not when it lands.
   addEventListener('pointerup', (e) => { if (e.pointerType === 'touch') game.audio.resume(); }, true);
 }

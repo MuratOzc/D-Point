@@ -48,14 +48,14 @@ export class Pen {
   ready = false;
 
   constructor(c: CanvasRenderingContext2D) { this.c = c; this.path = new Outline(c); }
-  begin(w: number, h: number, dpr: number) {
+  begin(w: number, h: number, dpr: number, least = 0.84) {
     if (dpr !== this.dpr || h !== this.h || w !== this.w) { this.strips.clear(); this.path.forget(); }
     this.path.tick();
     if (++this.now % SWEEP === 0) for (const [id, t] of this.strips) if (this.now - t.last > SWEEP) { t.image?.close(); this.strips.delete(id); }
     this.w = w;
     this.h = h;
     this.dpr = this.path.scale = dpr;
-    this.k = Math.max(0.84, Math.min(w / 1600, h / 900));
+    this.k = Math.max(least, Math.min(w / 1600, h / 900));
     this.font = -1;
     this.align = 9;
     this.last = this.plates;

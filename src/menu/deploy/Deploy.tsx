@@ -21,7 +21,7 @@ import { Bushes, Coats, Pictures } from '../garage/Look.tsx';
 import { Btn, copyText, uiSound, useEscape, useStore, useTick } from '../parts.tsx';
 import { codeLabel } from '../../play/input/keys.ts';
 import { either } from '../../play/input/pad/layout.ts';
-import { onPhone, touching } from '../../play/input/touching.ts';
+import { onPhone } from '../../play/input/touching.ts';
 import { Callouts } from './Callouts.tsx';
 import { CARD, Cards, type Card } from './Cards.tsx';
 import type { Box } from './corners.ts';
@@ -78,7 +78,7 @@ export function Deploy({ game }: { game: Game }) {
 }
 function Desk({ game }: { game: Game }) {
   useTick(5);
-  const { look, lobby, pad } = useStore(), session = game.session, me = session?.world.players.get(session.localPlayerId), feeds = game.hudOverlay.feeds;
+  const { look, lobby, pad, touch } = useStore(), session = game.session, me = session?.world.players.get(session.localPlayerId), feeds = game.hudOverlay.feeds;
   const era = session?.world.era ?? 'ww2', world = session?.world ?? { era }, team = me?.team ?? 'blue', list = enlisted(world, team), group = session?.world.blocs?.[team] ?? era, afford = (d: VehicleDef) => !!me && leastCost(d, me) <= me.sp;
   const [id, setId] = useState<VehicleId>(() => { const last = favourite.last[group], fav = last && list.some((d) => d.id === last) ? last : null; return fav && afford(getDef(fav)) ? fav : list.filter((d) => d.kind === 'ground' && afford(d)).sort((a, b) => Number(a.cls === 'td') - Number(b.cls === 'td') || b.cost - a.cost)[0]?.id ?? fav ?? list[0].id; });
   const [spot, setSpot] = useState<Point>(favourite.ground), [nuke, setNuke] = useState(false), [error, setError] = useState<string | null>(null), [step, setStep] = useState<Step>('vehicle'), [close, setClose] = useState(true), [peek, setPeek] = useState<VehicleId | null>(null), [fresh, setFresh] = useState(false), offers = fresh || session?.mode !== 'online' ? null : (session as NetSession).offers;
@@ -101,7 +101,7 @@ function Desk({ game }: { game: Game }) {
     place();
     addEventListener('resize', place);
     return () => removeEventListener('resize', place);
-  }, [muster, editing, step, taking]);
+  }, [muster, editing, step, taking, touch]);
 
   const go = useRef<(() => void) | null>(null), openRef = useRef<(s: Step) => void>(() => {});
   useEffect(() => {
@@ -177,7 +177,7 @@ function Desk({ game }: { game: Game }) {
                 <div className="spawn-words">
                   {sites.length > 0 ? <ul>{sites.map((z) => <li key={z.id}><i className={w.zones.find((q) => q.id === z.id)?.owner ?? 'none'}>{z.id}</i><span>{session.map.zones.find((q) => q.id === z.id)?.label}</span><b>{metres(z.m)}</b></li>)}</ul> : <p>{point === 'runway' ? 'You take off yourself. It costs less.' : 'You start in the air, at speed.'}</p>}
                   {foes.length > 0 && <p className="warn">Enemy seen {metres(Math.min(...foes))} from here.</p>}
-                  <p className="note">{`${touching.on ? 'Tap' : pad ? 'Choose' : 'Click'} a ${aloft ? 'start' : 'spawn'} on the map.`}{feeds.notes.some((n) => n.foe) && ' The marks show where your team has seen the enemy.'}</p>
+                  <p className="note">{`${touch ? 'Tap' : pad ? 'Choose' : 'Click'} a ${aloft ? 'start' : 'spawn'} on the map.`}{feeds.notes.some((n) => n.foe) && ' The marks show where your team has seen the enemy.'}</p>
                 </div>
                 <DeployMap game={game} session={session} team={me.team} air={aloft} point={point} blocked={(p) => (wait > 0 ? null : spawnError(w, session.map, me.id, def.id, { ...opts, point: p }))} onPoint={(p) => { setError(null); setSpot(p); }} />
               </>
@@ -189,7 +189,7 @@ function Desk({ game }: { game: Game }) {
       <footer className="launch">
         <div onMouseEnter={() => setPeek(def.id)} onMouseLeave={() => setPeek(null)}><h2>{nuke ? 'Nuclear strike' : def.name}</h2><p>{cost ? `${cost} of your ${Math.floor(me.sp)} points` : 'Free'}</p></div>
         {fresh && (session as NetSession).offers && <Btn kind="line" onClick={() => { setStep('vehicle'); setFresh(false); }}>Take over a bot's vehicle</Btn>}
-        {game.life.died && <Btn kind="line" disabled={!game.life.canRide} onClick={() => game.rideAlong()}>{!touching.on && <kbd>{either(codeLabel('KeyR'), 'X')}</kbd>} Ride along</Btn>}
+        {game.life.died && <Btn kind="line" disabled={!game.life.canRide} onClick={() => game.rideAlong()}>{!touch && <kbd>{either(codeLabel('KeyR'), 'X')}</kbd>} Ride along</Btn>}
         <div className="launch-go"><button type="button" className={`go ${wait > 0 ? 'wait' : ''}`} disabled={blocked} onMouseEnter={() => uiSound('hover')} onClick={deploy}>{wait > 0 ? `Ready in ${Math.ceil(wait)}` : 'Deploy'}{pad && !blocked && <kbd>{either('', 'Y')}</kbd>}</button><p role="status">{wait > 0 ? '' : reason ?? ''}</p></div>
       </footer>
     </main>

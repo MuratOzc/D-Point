@@ -1,7 +1,7 @@
 import type { ActionId } from './keys.ts';
 
-export const touching = { on: false };
-export const onPhone = (): boolean => touching.on && innerHeight <= 520;
+export const touching = { on: false, leave: () => {} };
+export const onPhone = (): boolean => document.documentElement.hasAttribute('data-touch') && innerHeight <= 520;
 export const codeFor = (id: ActionId): string => `@${id}`;
 export const SPOKEN: Partial<Record<ActionId, string>> = {
   powerUp: 'Throttle up', powerDown: 'Throttle down', landingGear: 'Gear', flaps: 'Flaps', drop: 'Launch', flares: 'Flares', repair: 'Repair', extinguish: 'Extinguisher', smoke: 'Smoke', bail: 'Leave', sight: 'Sight',

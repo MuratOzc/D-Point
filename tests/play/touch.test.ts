@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { codesOf, graspOf, hits, keyLabel } from '../../src/play/input/keys.ts';
+import { codesOf, graspOf, hits, keyLabel, tiltOf } from '../../src/play/input/keys.ts';
+import { hand } from '../../src/play/input/pad/layout.ts';
 import { codeFor, touching } from '../../src/play/input/touching.ts';
 import { Fingers, heightOf, powerAt, shape, type Port } from '../../src/play/touch/fingers.ts';
 import { buttonAt, layoutOf, type Area, type Button, type Hand, type Place, type Wish } from '../../src/play/touch/layout.ts';
@@ -119,4 +120,18 @@ test('a finger needs none of the chosen keys, and with keys nothing is different
   touching.on = true;
   assert.deepEqual([graspOf('map'), graspOf('sight'), graspOf('fire'), keyLabel('repair')], ['toggle', 'toggle', 'hold', 'Repair']);
   touching.on = false;
+});
+
+test('a finger and a controller speak in turn and push the same controls', () => {
+  hand.on = true;
+  try {
+    const button = keyLabel('smoke', 'ground');
+    assert.equal(tiltOf(new Map([['PadLsUp', 0.6]]), 'forward', 'ground'), 0.6);
+    hand.on = false; touching.on = true;
+    assert.equal(keyLabel('smoke', 'ground'), 'Smoke');
+    assert.notEqual(button, 'Smoke');
+    assert.equal(tiltOf(new Map([[codeFor('forward'), 0.4]]), 'forward', 'ground'), 0.4);
+    touching.on = false;
+    assert.equal(keyLabel('smoke', 'ground'), 'G');
+  } finally { hand.on = touching.on = false; }
 });

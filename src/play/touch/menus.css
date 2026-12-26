@@ -2,8 +2,8 @@ html[data-touch] {
   --l: max(1.4rem, env(safe-area-inset-left, 0px)); --r: max(1.4rem, env(safe-area-inset-right, 0px)); --b: env(safe-area-inset-bottom, 0px); --tap: 44px;
   font-size: clamp(11px, min(1vw, 1.7778vh), 48px); touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent;
 }
+html[data-touch]:not([data-pad]) :is(:focus-visible, .choice label:has(:focus-visible), .tally:has(:focus-visible) .tally-row) { outline: none; }
 html[data-touch] {
-  :focus-visible, .choice label:has(:focus-visible), .tally:has(:focus-visible) .tally-row { outline: none; }
   :is(input, select) { font-size: max(16px, 1em); }
   .peek { display: none; }
   .back { min-width: var(--tap); min-height: var(--tap); }
@@ -144,7 +144,7 @@ html[data-touch] {
     .card[data-id='load'] .card-text { grid-column: 1; }
     .card-text { gap: 0.25rem; padding: 0 0.4rem 0 0.7rem; }
     .card b { font-size: 1.15rem; }
-    .card small { font-size: 0.92rem; white-space: nowrap; overflow: hidden; }
+    .card small { font-size: 0.92rem; }
     .card .change { grid-column: 2; font-size: 0; }
     .change svg { width: 1.3rem; height: 1.3rem; }
 

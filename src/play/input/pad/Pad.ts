@@ -2,6 +2,7 @@ import type { AudioEngine } from '../../../sound/index.ts';
 import type { SimEvent } from '../../../core/types/events.ts';
 import { store } from '../../store.ts';
 import type { Overlays } from '../overlays.ts';
+import { touching } from '../touching.ts';
 import { steer, type AimParts } from './aim.ts';
 import { BUTTONS, LAYER, MENU, STICK, codeAt, codeFor, hand, type PadKind } from './layout.ts';
 import { Rumble, shakeOf } from './rumble.ts';
@@ -99,6 +100,7 @@ export class Pad {
 
   private take(gp: Gamepad): void {
     const { input, overlays } = this.parts, stop = this.using = new AbortController(), o = { signal: stop.signal, capture: true, passive: true };
+    touching.leave();
     hand.on = true;
     hand.kind = kindOf(gp);
     input.grip.resting = true;

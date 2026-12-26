@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import type { Game } from '../../play/Game.ts';
 import type { Realm } from '../../play/input/keys.ts';
-import { touching } from '../../play/input/touching.ts';
 import { GraphicsForm } from './Graphics.tsx';
 import { ControllerPage } from './Controller.tsx';
 import { KeysPage } from './Keys.tsx';
 import { Goal, InterfaceForm, MouseForm, SoundForm } from './Settings.tsx';
-import { Head, uiSound, useEscape } from '../parts.tsx';
+import { Head, uiSound, useEscape, useStore } from '../parts.tsx';
 import './options.css';
 
 const TABS = ['Graphics', 'Sound', 'Mouse', 'Controls', 'Controller', 'Interface', 'How to win'] as const;
@@ -14,13 +13,13 @@ type Tab = (typeof TABS)[number];
 let last: Tab = 'Graphics';
 
 export function Options({ game, kind, onBack }: { game: Game; kind: Realm; onBack: () => void }) {
-  const [tab, setTab] = useState<Tab>(last), go = (t: Tab): void => { uiSound('tab'); setTab(last = t); };
+  const [tab, setTab] = useState<Tab>(last), { touch } = useStore(), go = (t: Tab): void => { uiSound('tab'); setTab(last = t); };
   useEscape(onBack);
   return (
     <main className="split options">
       <div className="split-side">
         <Head title="Settings" onBack={onBack} />
-        <nav className="words">{TABS.filter((t) => !touching.on || t !== 'Controls').map((t) => <button key={t} type="button" className={t === tab ? 'on' : ''} aria-pressed={t === tab} onMouseEnter={() => uiSound('hover')} onClick={() => go(t)}>{touching.on && t === 'Mouse' ? 'Aiming' : t}</button>)}</nav>
+        <nav className="words">{TABS.filter((t) => !touch || t !== 'Controls').map((t) => <button key={t} type="button" className={t === tab ? 'on' : ''} aria-pressed={t === tab} onMouseEnter={() => uiSound('hover')} onClick={() => go(t)}>{touch && t === 'Mouse' ? 'Aiming' : t}</button>)}</nav>
       </div>
       <div className="split-main" key={tab}>
         {tab === 'Graphics' && <GraphicsForm game={game} />}

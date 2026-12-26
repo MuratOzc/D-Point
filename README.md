@@ -100,7 +100,9 @@ Hold it sideways. The buttons appear by themselves at the first touch, and only 
 - A second finger on the picture looks around. Tap the small map for the large one and for artillery.
 - On an iPhone, add the page to the home screen to get the full screen.
 
-The graphics are not yet made for the memory of phones: many cannot load a map.
+The signs follow what you used last: a finger, a controller, or mouse and keyboard.
+
+It has not been tried on many devices yet.
 
 ## Run it yourself
 

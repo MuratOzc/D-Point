@@ -91,7 +91,7 @@ export class HudOverlay {
   draw(f: HudFrame) {
     const dpr = this.lowDpr ? 1 : Math.min(devicePixelRatio, 2), p = this.pen, cw = Math.round(f.width * dpr), ch = Math.round(f.height * dpr), v = f.vehicle, fd = this.feeds, { small } = this, room = small?.room;
     if (this.canvas.width !== cw || this.canvas.height !== ch) { this.canvas.width = cw; this.canvas.height = ch; }
-    p.begin(f.width, f.height, dpr);
+    p.begin(f.width, f.height, dpr, !small && f.height <= 520 ? 0.62 : undefined);
     p.veil = f.thermal && f.view === 'sight' ? 0.2 : 0.84 * glare(f.session.world.weather, f.session.map.climate);
     p.c.clearRect(0, 0, f.width, f.height);
     fd.tick(Math.max(0, f.dt));
