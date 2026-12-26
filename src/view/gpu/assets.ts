@@ -60,6 +60,7 @@ async function readTexture(url: string, o: TextureOptions) {
   const img = await bitmap(url, o.flipY ?? true, undefined, o.max), t = new THREE.Texture(img);
   t.flipY = false;
   settle(t, o.srgb ?? false, o.repeat ?? false, o.anisotropy ?? 8);
+  t.onUpdate = () => { img.close(); t.image = null; t.onUpdate = null; };
   return t;
 }
 async function layers(urls: readonly string[], o: ArrayOptions) {
