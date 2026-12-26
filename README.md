@@ -6,6 +6,13 @@ A War Thunder inspired battle game that runs right in your browser. Tanks, plane
 
 ![A Tiger on a hill road fires its gun and the flash lights up the dusk](.github/readme/battle.jpg)
 
+<p>
+  <img src=".github/readme/plane.jpg" alt="A Mustang banks low over the beach with an enemy fighter behind it" width="49%">
+  <img src=".github/readme/snow.jpg" alt="Two T-34-85 in winter paint drive through a snowy village" width="49%">
+  <img src=".github/readme/storm.jpg" alt="A Tiger on a wet hill road while lightning strikes the valley behind it" width="49%">
+  <img src=".github/readme/city.jpg" alt="A T-34-85 and a Sherman in the ruined city beside a burning tank" width="49%">
+</p>
+
 ## The game
 
 - **47 vehicles**: 31 on the ground, 14 planes and 2 helicopters.
@@ -15,11 +22,6 @@ A War Thunder inspired battle game that runs right in your browser. Tanks, plane
 - **Real armour and ballistics**: the plate, its angle and the distance decide if a shot goes through. An X-ray view then shows what it hit inside.
 - **Alone or online**: ten against ten in the official big battles, up to twelve on each side in your own. Bots can take the empty seats.
 - **Weather and time of day**: from a clear dawn to fog, a thunderstorm, a blizzard or a dust storm.
-
-| | |
-| --- | --- |
-| ![A Mustang banks low over the beach with an enemy fighter behind it](.github/readme/plane.jpg) | ![Two T-34-85 in winter paint drive through a snowy village](.github/readme/snow.jpg) |
-| ![A Tiger on a wet hill road while lightning strikes the valley behind it](.github/readme/storm.jpg) | ![A T-34-85 and a Sherman in the ruined city beside a burning tank](.github/readme/city.jpg) |
 
 ## Controls
 
