@@ -1,3 +1,4 @@
+import { handheld } from '../../core/handheld.ts';
 import type { Game } from '../Game.ts';
 import { touching } from '../input/touching.ts';
 import { typing } from '../input/Grip.ts';
@@ -16,14 +17,13 @@ function goBack({ battle, life }: Game): void {
 }
 export function watchTouch(game: Game): void {
   let touch: Touch | null = null, moved = 0, since = 0;
-  const glass = matchMedia('(pointer: coarse)');
   const start = (): void => {
     import('./index.ts').then((m) => { if (touching.on) touch ??= new m.Touch(game); }, () => { setTimeout(() => { if (touching.on && !touch) start(); }, AGAIN_MS); });
   };
   const turn = (on: boolean) => {
     if (touching.on === on) return;
     touching.on = on;
-    document.documentElement.toggleAttribute('data-touch', on || glass.matches);
+    document.documentElement.toggleAttribute('data-touch', on || handheld());
     store.set({ touch: on });
     game.input.release();
     game.input.grip.drop();
@@ -45,8 +45,8 @@ export function watchTouch(game: Game): void {
   }, { capture: true, passive: true });
   addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') turn(true); else if (e.pointerType === 'mouse') turn(false); }, true);
   addEventListener('keydown', (e) => { if (e.code && !typing(e) && !isOurs(e)) turn(false); }, true);
-  if (glass.matches) turn(true);
-  if (glass.matches || /Android/.test(navigator.userAgent)) watchBack(() => goBack(game));
+  if (handheld()) turn(true);
+  if (handheld() || /Android/.test(navigator.userAgent)) watchBack(() => goBack(game));
   // A finger may start the sound only when it leaves the glass, not when it lands.
   addEventListener('pointerup', (e) => { if (e.pointerType === 'touch') game.audio.resume(); }, true);
 }
