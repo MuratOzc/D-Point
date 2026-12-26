@@ -53,6 +53,14 @@ export function weld(src: THREE.BufferGeometry): THREE.BufferGeometry {
   return out.setIndex(new THREE.BufferAttribute(verts > 65535 ? vert : new Uint16Array(vert), 1));
 }
 
+const loose = new WeakSet<THREE.BufferGeometry>();
+export function welded(src: THREE.BufferGeometry): THREE.BufferGeometry {
+  const out = weld(src);
+  out.computeBoundingSphere();
+  loose.add(out);
+  return out;
+}
+
 export function lean(src: THREE.BufferGeometry, cell: number): THREE.BufferGeometry {
   const pos = src.getAttribute('position').array, n = pos.length / 3, index = src.index?.array, names = Object.keys(src.attributes).filter((k) => k !== 'position' && (cell === 0 || k !== 'uv')), attrs = names.map((k) => src.getAttribute(k));
   const step = cell || 1e-4, w = 4 + attrs.reduce((s, a) => s + a.itemSize, 0);
@@ -99,7 +107,7 @@ const cache = new WeakMap<THREE.BufferGeometry, (THREE.BufferGeometry | undefine
 export function shape(src: THREE.BufferGeometry, step: number): THREE.BufferGeometry {
   let list = cache.get(src);
   if (!list) cache.set(src, list = []);
-  return (list[step] ??= step === 0 ? lean(src, 0) : lean(shape(src, step - 1), CELLS[step - 1]));
+  return (list[step] ??= step === 0 ? lean(loose.has(src) ? src.toNonIndexed() : src, 0) : lean(shape(src, step - 1), CELLS[step - 1]));
 }
 
 export interface Piece { geo: THREE.BufferGeometry; at?: THREE.Matrix4; surf?: number; color?: [number, number, number, number]; }
