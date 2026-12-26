@@ -6,6 +6,7 @@ import type { VehicleState } from '../../core/types/state.ts';
 import { getDef } from '../../content/index.ts';
 import { Hands } from '../gpu/hands.ts';
 import { letGo } from '../gpu/send.ts';
+import { withoutPaint } from '../vehicles/air/skins.ts';
 import { tornEnd } from '../vehicles/burst.ts';
 import { loadMen, menReady } from '../men/stock.ts';
 import { createRig } from '../vehicles/index.ts';
@@ -62,7 +63,7 @@ export class Subject {
 
   constructor(id: VehicleId) {
     const def = this.def = getDef(id);
-    this.rig = createRig(id);
+    this.rig = withoutPaint(() => createRig(id));
     this.still = stillState(def);
     this.rig.update(this.still, 0);
     this.rigTurret = (this.rig as unknown as { turret?: THREE.Object3D }).turret ?? null;

@@ -14,6 +14,7 @@ import { Finish } from '../xray/finish.ts';
 import { present, reserve, whenIdle } from '../xray/gpu.ts';
 import { dirt, Hall } from '../xray/hall.ts';
 import { hallFor } from '../xray/hallBuild.ts';
+import { loadAirSkin } from '../vehicles/air/skins.ts';
 import { loadModel } from '../vehicles/index.ts';
 import { Showpiece } from '../xray/showpiece.ts';
 import { ArmourMap, type FaceHit } from '../xray/heat.ts';
@@ -252,7 +253,7 @@ export class Hangar {
 
   private async load(id: VehicleId, mode: HangarMode): Promise<void> {
     const ticket = ++this.ticket, def = getDef(id), same = this.def === def, st: Stage = { def, mode, hall: null, piece: same ? this.piece : null, sub: same ? this.sub : null, map: same ? this.map : null };
-    try { await loadModel(id); } catch { this.pending = ''; this.wait = 60; return; }
+    try { await loadModel(id); if (def.kind === 'air' && mode === 'showcase') await loadAirSkin(def.id, false); } catch { this.pending = ''; this.wait = 60; return; }
     if (ticket !== this.ticket) return;
     if (mode === 'showcase') {
       const size = hallFor(def);

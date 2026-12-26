@@ -9,6 +9,12 @@ const sent = (r: THREE.WebGLRenderer, t: THREE.Texture) => r.properties.has(t) &
 
 export function lend(t: THREE.Texture, read: () => Promise<void>): void { loans.set(t, { read, state: 'here', coming: null }); }
 
+/** For a picture that another one replaces. */
+export function forget(t: THREE.Texture): void {
+  if (loans.delete(t)) (t.image as ImageBitmap | null)?.close?.();
+  t.dispose();
+}
+
 export function settle(r: THREE.WebGLRenderer): void {
   for (const [t, l] of loans) {
     if (l.state === 'gone' || !sent(r, t) || (l.state === 'back' && !sent(gpu(), t))) continue;

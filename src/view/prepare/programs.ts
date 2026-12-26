@@ -35,6 +35,7 @@ import type { Quality } from '../gpu/quality.ts';
 import { squeezeMaterial } from '../gpu/squeeze.ts';
 import { cabinMaterial, cabinPictures } from '../vehicles/air/interior.ts';
 import { airMaterials, instrumentMaterial } from '../vehicles/air/materials.ts';
+import { withoutPaint } from '../vehicles/air/skins.ts';
 import { casterMaterial } from '../vehicles/air/sunmap.ts';
 import { makeMaterials, paintMaterial } from '../vehicles/kit.ts';
 import { decalMaterial } from '../vehicles/look/decal.ts';
@@ -92,7 +93,8 @@ function drop(s: Stock) {
   for (const m of s.bare) m.dispose();
 }
 
-export function prime(r: THREE.WebGLRenderer, q: Quality, snow: boolean): void {
+export function prime(r: THREE.WebGLRenderer, q: Quality, snow: boolean): void { withoutPaint(() => { primed(r, q, snow); }); }
+function primed(r: THREE.WebGLRenderer, q: Quality, snow: boolean): void {
   const key = `${q.key}|${snow}`;
   if (stock?.key === key || coming?.key === key) return;
   if (coming) drop(coming);

@@ -9,7 +9,7 @@ import { fetchNeeds } from './needs.ts';
 import { prime, ready } from './programs.ts';
 import type { Quality } from '../gpu/quality.ts';
 import { CABINS, loadCabin } from '../vehicles/air/interior.ts';
-import { loadAirSkin } from '../vehicles/air/skins.ts';
+import { loadAirSkin, paintAtHalf, withoutPaint } from '../vehicles/air/skins.ts';
 import { createRig, loadModel } from '../vehicles/index.ts';
 import { artTexture } from '../vehicles/look/decal.ts';
 import { loadLeaves } from '../vehicles/look/leaves.ts';
@@ -21,13 +21,16 @@ const built = new Set<string>();
 function build(id: VehicleId) {
   if (built.has(id)) return;
   built.add(id);
-  const r = createRig(id);
-  r.enlist(true);
-  r.dispose();
+  withoutPaint(() => {
+    const r = createRig(id);
+    r.enlist(true);
+    r.dispose();
+  });
 }
 const fieldedIn = (era: Era, climate: Climate) => roster(era).map((d) => fielded(d.id, climate));
 export async function loadRoster(era: Era, climate: Climate): Promise<void> { await Promise.all(fieldedIn(era, climate).map(loadModel)); }
 export async function buildRoster(era: Era, q: Quality, climate: Climate, part: (f: number) => void): Promise<void> {
+  paintAtHalf(q.levels.textures === 'low');
   const paint = roster(era).flatMap((d) => (d.kind === 'air' ? [loadAirSkin(d.id, q.levels.textures === 'low'), ...(CABINS.has(d.id) ? [loadCabin(d.id, q.levels.textures === 'low')] : [])] : []));
   const all = fieldedIn(era, climate), files = all.map((id) => loadModel(id));
   for (const f of files) f.catch(() => {});
