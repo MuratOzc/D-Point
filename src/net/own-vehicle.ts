@@ -13,17 +13,19 @@ import { isSecondary, isStore } from '../battle/match/fire.ts';
 import { shove } from '../battle/match/structures.ts';
 import type { GameMap } from '../world/map.ts';
 import { indicated, pressFlaps } from '../battle/air/flaps.ts';
+import { OwnShots } from './own-shots.ts';
 import { Predictor, type PredictedShot } from './predict.ts';
 import { CRUSH_MAX, INPUT_HZ, applyPoseArray, applyStat, applyWeapon, copyPose, encodeInput, newPose, type FxRecord, type Pose, type ServerMsg, type StatWire, type VehicleWire } from './protocol.ts';
 import type { Track } from './track.ts';
 import { STAMP_HZ } from './wire.ts';
 import type { Fate } from './protocol/input.ts';
+import type { Echo } from './protocol/snapshot.ts';
 import type { NetLink } from './link.ts';
 import { now, type Timing } from './timing.ts';
 import type { Timeline } from './timeline.ts';
 
 const SEND_TICKS = Math.round(1 / TICK / INPUT_HZ), CRUSH_TICKS = 6;
-const CONFIRM_S = 1;
+const CONFIRM_S = 1, SILENT_S = 1.5, LATE_NEWS_S = 0.25, DRIFT_S = 0.1;
 const SNAP_M = 6, CATCH_UP_S = 0.5;
 const rounds = (w: { ammo: number[] }) => w.ammo.reduce((n, x) => n + x, 0);
 const _d = new Vector3();
@@ -38,13 +40,11 @@ export class OwnVehicle {
   private fix = 0;
   private fate: Fate = null;
   private readonly offset = new Vector3();
-  private readonly shots: PredictedShot[] = [];
+  private readonly shots = new OwnShots();
   private lastShot = -1;
+  private loadedAt: number[] = [];
   private holdFire = 0;
   private sawFire = { main: false, second: false };
-  private weaponHold: number[] = [];
-  /** Until then a higher count of rounds is from before the shot; believing it would let a held trigger fire twice. */
-  private spentUntil: number[] = [];
   private weaponStat: { stat: StatWire; done: boolean[] } | null = null;
   private ranDown: number[] = [];
   private readonly shoved = new Map<number, { left: number; until: number }>();
@@ -70,16 +70,14 @@ export class OwnVehicle {
     this.fate = null;
     this.offset.set(0, 0, 0);
     this.acc = 0;
-    this.shots.length = 0;
-    this.weaponHold = v.weapons.map(() => 0);
-    this.spentUntil = v.weapons.map(() => 0);
+    this.shots.reset(v.weapons.length);
+    this.loadedAt = [];
     this.weaponStat = null;
     this.predictor = new Predictor(v, this.world, this.map, (id) => this.tracks.get(id)?.last);
     this.alive = true;
     if (wire.wheel) this.overtake(this.predictor, wire.wheel, at);
   }
   stop() { this.predictor = null; this.alive = false; this.weaponStat = null; this.holdFire = 0; }
-  forgetShots() { this.shots.length = 0; }
   forgetProps() {
     this.ranDown = [];
     this.shoved.clear();
@@ -121,11 +119,13 @@ export class OwnVehicle {
     if (m.hard || this.offset.length() > SNAP_M) this.offset.set(0, 0, 0);
     this.fate = null;
   }
-  claim(r: Extract<FxRecord, { k: 'shell' | 'shot' }>): PredictedShot | null {
-    const i = this.shots.findIndex((s) => (r.weapon === null ? s.shell === r.def.id : s.weapon === r.weapon)), known = i >= 0 ? this.shots[i] : null;
-    if (!known) return null;
-    this.shots.splice(i, 1);
-    if (!known.auto) this.holdFire = 0;
+  hear(echo: Echo | null, at: number) { if (echo) this.shots.hear(echo.stamp, at); }
+  claim(r: Extract<FxRecord, { k: 'shell' | 'shot' }>, at: number): PredictedShot | null {
+    const known = this.shots.claim(r, at);
+    if (!known || known.auto) return known;
+    this.holdFire = 0;
+    const st = this.predictor?.body.weapons[known.weapon];
+    if (st && this.world.time - known.at > this.timing.rtt + SILENT_S) st.reload = Math.max(st.reload, LATE_NEWS_S);
     return known;
   }
   justFired(weapon: number) { return this.world.time - this.lastShot < this.timing.rtt + 0.4 && this.predictor?.isAuto(weapon); }
@@ -140,6 +140,7 @@ export class OwnVehicle {
   update(dt: number, went: number, muted: boolean) {
     const own = this.predictor, me = own && this.world.vehicles.get(own.body.id);
     if (!own || !me || !this.alive) return;
+    this.takeBack();
     this.syncWeapons(own);
     // No time may be dropped here: what a stutter swallows would throw the vehicle back on every other screen.
     this.acc = clamp(this.acc + went, 0, CATCH_UP_S);
@@ -171,21 +172,37 @@ export class OwnVehicle {
     return null;
   }
 
+  private get stamp(): number { return (this.timing.pace - this.acc) * STAMP_HZ; }
+  private takeBack() {
+    for (const s of this.shots.refused(this.timing.heard)) {
+      if (s.auto) continue;
+      this.world.shells.delete(s.localId);
+      this.loadedAt[s.weapon] = 0;
+    }
+  }
   private syncWeapons(own: Predictor) {
-    const ws = this.weaponStat, t = this.world.time;
+    const ws = this.weaponStat, news = this.timing.heard, there = this.timing.clock.server + this.timing.rtt;
     if (!ws?.stat.own) return;
     ws.stat.own.weapons.forEach((sw, i) => {
       const st = own.body.weapons[i];
-      if (!st || ws.done[i] || t < (this.weaponHold[i] ?? 0) || (t < (this.spentUntil[i] ?? 0) && rounds(sw) > rounds(st))) return;
+      if (!st || !this.shots.settled(i, news)) return;
+      // A server that hung is behind: its clock says so, its date for the loaded gun stays the same.
+      if (ws.done[i]) { const left = this.left(i, sw.ready - there); if (sw.ready && !own.isAuto(i) && Math.abs(left - st.reload) > DRIFT_S) st.reload = left; return; }
+      if (rounds(sw) > rounds(st) && this.shots.spent(i, news)) return;
       ws.done[i] = true;
-      applyWeapon(st, sw, this.timing.clock.server + this.timing.rtt);
+      applyWeapon(st, sw, there);
+      if (sw.ready && !own.isAuto(i)) st.reload = this.left(i, sw.ready - there);
     });
-    if (t >= Math.max(0, ...this.weaponHold)) own.body.activeWeapon = ws.stat.aw;
+    if (own.body.weapons.every((_, i) => this.shots.settled(i, news))) own.body.activeWeapon = ws.stat.aw;
   }
+  /** The trip time is only guessed; a wrong guess must not load the gun faster than its crew can. */
+  private left(i: number, said: number) { return Math.max(0, said, (this.loadedAt[i] ?? 0) - this.timing.pace - DRIFT_S); }
   private hold(i: number) {
-    this.weaponHold[i] = this.world.time + this.timing.rtt + 0.25;
-    if (this.weaponStat) this.weaponStat.done[i] = false;
+    // The last input that was sent bears the present stamp and knows nothing of this yet.
+    this.shots.change(i, this.stamp + 1);
+    this.recheck(i);
   }
+  private recheck(i: number) { if (this.weaponStat) this.weaponStat.done[i] = false; }
   private shove(own: Predictor, p: MapProp) {
     const w = this.world, h = heave(own.body, own.def as GroundDef, this.map, w.destroyed, p, () => true);
     if (!this.ranDown.includes(p.id)) {
@@ -196,7 +213,7 @@ export class OwnVehicle {
     for (const id of h?.broken ?? []) if (!w.destroyed.has(id)) this.timeline.apply({ t: 'prop', propId: id, dir: [0, 0, 0] });
   }
   private tick(own: Predictor) {
-    const w = this.world, r = own.tick(this.input, this.timing.own - this.acc, this.timing.heard);
+    const w = this.world, r = own.tick(this.trigger(own), this.timing.own - this.acc, this.timing.heard);
     for (const id of r.crushed) {
       if (w.destroyed.has(id)) continue;
       const p = this.map.props[id];
@@ -212,15 +229,19 @@ export class OwnVehicle {
       const e = loud.shift(), weapon = e?.weapon ?? own.def.weapons.findIndex((d) => d.ammo.some((a) => a.shell.id === s.def.id));
       if (weapon < 0) continue;
       const auto = own.isAuto(weapon);
-      this.shots.push({ weapon, at: w.time, localId: s.id, shell: s.def.id, auto });
+      this.shots.add({ weapon, at: w.time, localId: s.id, shell: s.def.id, auto }, this.stamp);
       this.lastShot = w.time;
-      this.hold(weapon);
-      if (!auto) this.spentUntil[weapon] = w.time + this.timing.rtt + CONFIRM_S + 0.5;
+      if (!auto) this.loadedAt[weapon] = this.timing.pace - this.acc + own.body.weapons[weapon].reload;
+      this.recheck(weapon);
       if (!auto && own.def.kind === 'ground') this.holdFire = w.time + Math.min(this.timing.rtt + CONFIRM_S, own.def.weapons[weapon].reloadS * 0.6);
     }
-    while (this.shots.length && w.time - this.shots[0].at > this.timing.rtt + CONFIRM_S + 0.5) this.shots.shift();
     this.fate = r.fate;
     return r.fired;
+  }
+  /** While the server is silent, or silent about the last round of a gun, nobody knows whether it is loaded. */
+  private trigger(own: Predictor): ControlInput {
+    const t = this.world.time, silent = own.def.kind === 'ground' && (t - this.timing.heard > SILENT_S || this.shots.waiting(own.body.activeWeapon, t - this.timing.rtt - SILENT_S));
+    return silent ? { ...this.input, fire: false } : this.input;
   }
   private mirror(own: Predictor, me: VehicleState, f: number) {
     const b = own.body;
@@ -235,6 +256,6 @@ export class OwnVehicle {
     const i = this.input, hold = this.world.time < this.holdFire;
     const input: ControlInput = { ...i, fire: i.fire || this.sawFire.main || hold, fireSecondary: i.fireSecondary || this.sawFire.second };
     this.sawFire.main = this.sawFire.second = false;
-    this.link.sendBytes(encodeInput({ fix: this.fix, vehicle: own.body.id, view: this.timing.clock.render, stamp: (this.timing.pace - this.acc) * STAMP_HZ, input, pose: fired ?? own.body, fate: this.fate, shot: fired !== null }, own.def.kind === 'air'));
+    this.link.sendBytes(encodeInput({ fix: this.fix, vehicle: own.body.id, view: this.timing.clock.render, stamp: this.stamp, input, pose: fired ?? own.body, fate: this.fate, shot: fired !== null }, own.def.kind === 'air'));
   }
 }

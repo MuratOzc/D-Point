@@ -81,7 +81,8 @@ export function selectAmmo(rt: VehRt, weapon: number, ammo: number): boolean {
   return true;
 }
 
-const SHOWN_S = 2, UNSHOWN_S = 0.5, FRESH_S = 0.15;
+export const SHOWN_S = 2;
+const UNSHOWN_S = 0.5, FRESH_S = 0.15;
 export const awaitsShot = (rt: VehRt): boolean => { const st = rt.v.weapons[rt.v.activeWeapon]; return st.reload <= st.reloadTotal / 2; };
 const shownBy = (c: Core, rt: VehRt, i: number) => rt.fired?.weapon === i && c.world.time - rt.fired.at < SHOWN_S;
 function unseen(c: Core, rt: VehRt, i: number, dt: number) {

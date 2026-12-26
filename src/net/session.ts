@@ -118,6 +118,7 @@ export class OnlineSession extends NetSession {
   private snapshot(b: ArrayBuffer) {
     const s = decodeSnapshot(b, this.table, this.bases);
     this.timing.hear(s);
+    this.own.hear(s.echo, s.time);
     for (const { slot, at, pose } of s.vehicles) {
       const id = this.slots.get(slot);
       if (id !== undefined && !(id === this.ownId && this.own.alive)) this.tracks.get(id)?.push(at, pose);
@@ -141,7 +142,6 @@ export class OnlineSession extends NetSession {
     this.tracks.clear();
     this.slots.clear();
     this.shells.forget();
-    this.own.forgetShots();
     this.own.stop();
     this.spawning = this.reconnecting = false;
     this.offers = null;
@@ -212,7 +212,7 @@ export class OnlineSession extends NetSession {
     if (this.own.id === id) this.own.stop();
   }
   private ownFire(r: Extract<FxRecord, { k: 'shell' | 'shot' }>, at: number) {
-    const known = this.own.claim(r);
+    const known = this.own.claim(r, at);
     if (known) {
       if (r.k === 'shell') this.shells.confirm(r, known.localId);
       return;
