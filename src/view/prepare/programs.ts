@@ -12,7 +12,7 @@ import { lightMapPasses } from '../env/sky/lightmap.ts';
 import { blankLook } from '../env/sky/look.ts';
 import { domeMaterial, skyPasses } from '../env/sky/atmosphere.ts';
 import { isLite, sunTaps } from '../env/sky/index.ts';
-import { bakedGroundMaterial, groundDepth, groundMaterial } from '../env/terrain/index.ts';
+import { bakedGroundMaterial, groundDepth, groundMaterial } from '../env/terrain/ground.ts';
 import { waterMaterial } from '../env/terrain/water.ts';
 import { makeTreeDepthMaterial, makeTreeMaterial } from '../env/plants/foliageMaterial.ts';
 import { bladeMaterial } from '../env/plants/grass.ts';
