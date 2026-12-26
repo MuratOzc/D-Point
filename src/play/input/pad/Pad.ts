@@ -24,6 +24,7 @@ const kindOf = (gp: Gamepad): PadKind => (/054c|playstation|dualshock|dualsense|
 export const choosing = { on: false };
 
 const ours = new WeakSet<Event>();
+export const isOurs = (e: Event): boolean => ours.has(e);
 /** Sent from inside the page: straight at the window, capturing listeners would not come first. */
 function say(e: Event): void { ours.add(e); document.documentElement.dispatchEvent(e); }
 export function sayKey(type: 'keydown' | 'keyup', code: string): void { say(new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true })); }

@@ -3,6 +3,7 @@ import { LobbyClient, inviteQuery, type InviteLink, type NetSession, type NewLob
 import type { Wish } from '../../net/sides.ts';
 import { fetchNeeds } from '../../view/prepare/needs.ts';
 import { startWait, store } from '../store.ts';
+import { setAddress } from '../touch/back.ts';
 import type { Launch } from './launch.ts';
 
 export class Online {
@@ -18,7 +19,7 @@ export class Online {
     this.lobby.onLobby = (l) => {
       const was = store.get().lobby;
       store.set({ lobby: l && { id: l.id, name: l.name, host: l.host, private: l.private, invite: `${l.origin ?? location.origin}${inviteQuery({ lobby: l.id, by: l.me })}`, team: l.side, max: l.max, bots: l.bots }, ...(l?.note && { toast: l.note }) });
-      if (l || was) history.replaceState(null, '', l ? `/?join=${l.id}` : '/');
+      if (l || was) setAddress(l ? `/?join=${l.id}` : '/');
     };
   }
 

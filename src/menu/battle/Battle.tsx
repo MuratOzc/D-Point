@@ -132,14 +132,14 @@ function LobbyPage({ game }: { game: Game }) {
 }
 export function EscMenu({ game, onResume }: { game: Game; onResume: () => void }) {
   const [tab, setTab] = useState<'lobby' | 'settings' | null>(null), v = game.hudFrame?.vehicle, solo = game.session?.mode === 'solo';
-  const nav = useRef<HTMLElement>(null);
+  const nav = useRef<HTMLElement>(null), leave = useRef(() => {});
   useEffect(() => nav.current?.querySelector('button')?.focus(), []);
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || asking.on) return;
       e.stopImmediatePropagation();
       if (e.repeat) return;
-      if (tab) setTab(null); else onResume();
+      if (tab === 'settings') leave.current(); else if (tab) setTab(null); else onResume();
     };
     addEventListener('keydown', on, true);
     return () => removeEventListener('keydown', on, true);
@@ -157,7 +157,7 @@ export function EscMenu({ game, onResume }: { game: Game; onResume: () => void }
         {item('Leave battle', () => game.leave())}
       </nav>
       {tab === 'lobby' && <div className="esc-page" tabIndex={-1}><LobbyPage game={game} /></div>}
-      {tab === 'settings' && <Options game={game} kind={game.hudFrame?.def?.kind ?? 'ground'} onBack={() => setTab(null)} />}
+      {tab === 'settings' && <Options game={game} kind={game.hudFrame?.def?.kind ?? 'ground'} onBack={() => setTab(null)} way={leave} />}
     </div>
   );
 }

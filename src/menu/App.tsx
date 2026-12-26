@@ -3,6 +3,7 @@ import type { VehicleId } from '../core/types/ids.ts';
 import { GROUND_IDS, fielded, getDef } from '../content/index.ts';
 import { mapInfo } from '../world/maps/list.ts';
 import type { Game } from '../play/Game.ts';
+import { setAddress } from '../play/touch/back.ts';
 import { setTeamPalette } from '../play/hud/pen.ts';
 import { shown, store } from '../play/store.ts';
 import { invitedTo, type InviteLink } from '../net/client.ts';
@@ -78,7 +79,7 @@ export function App({ game }: { game: Game }) {
   return (
     <>
       {HANGAR_SCREENS.has(s.screen) && <Backdrop id={shown} page={s.screen} onReady={setHangar} />}
-      {s.screen === 'menu' && invite && <Invited onGo={() => follow(invite)} onBack={() => { setInvite(null); history.replaceState(null, '', '/'); }} />}
+      {s.screen === 'menu' && invite && <Invited onGo={() => follow(invite)} onBack={() => { setInvite(null); setAddress('/'); }} />}
       {s.screen === 'menu' && !invite && <Menu game={game} onPage={(screen) => store.set({ screen })} />}
       {s.screen === 'solo' && <Solo game={game} onEra={(e) => setShown(GROUND_IDS[e][3])} />}
       {s.screen === 'online' && <Online game={game} />}

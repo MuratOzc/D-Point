@@ -140,9 +140,11 @@ export class Life {
     const { battle, picture } = this.parts, st = battle.stage!, s = battle.session!, { levels, tier } = picture.quality;
     this.film.start(this.death!, { scene: st.scene, fx: st.fx, map: s.map, rigs: st.rigs, world: s.world, adopt: (o) => st.adopt(o), crisp: levels.shadows === 'high' || levels.shadows === 'ultra', pixels: FILM_PIXELS[tier] }, wreck);
   }
-  skip() {
+  skip(): boolean {
     const w = this.parts.battle.session!.world;
-    if (this.diedAt !== null && w.time >= this.skipFrom && (this.film.on || !lastStand(w))) this.skippedAt ??= w.time;
+    if (this.diedAt === null || (!this.film.on && lastStand(w))) return false;
+    if (w.time >= this.skipFrom) this.skippedAt ??= w.time;
+    return true;
   }
   advanceFilm(dt: number) {
     const { station } = this.parts;

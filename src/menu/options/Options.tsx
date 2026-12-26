@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
 import type { Game } from '../../play/Game.ts';
 import type { Realm } from '../../play/input/keys.ts';
 import { GraphicsForm } from './Graphics.tsx';
@@ -12,9 +12,10 @@ const TABS = ['Graphics', 'Sound', 'Mouse', 'Controls', 'Controller', 'Interface
 type Tab = (typeof TABS)[number];
 let last: Tab = 'Graphics';
 
-export function Options({ game, kind, onBack }: { game: Game; kind: Realm; onBack: () => void }) {
+export function Options({ game, kind, onBack, way }: { game: Game; kind: Realm; onBack: () => void; way?: RefObject<() => void> }) {
   const [tab, setTab] = useState<Tab>(last), [more, setMore] = useState(false), { touch } = useStore(), deep = touch && more, go = (t: Tab): void => { uiSound('tab'); setMore(false); setTab(last = t); };
   const back = () => { if (deep) setMore(false); else onBack(); };
+  if (way) way.current = back;
   useEscape(back);
   return (
     <main className="split options">
