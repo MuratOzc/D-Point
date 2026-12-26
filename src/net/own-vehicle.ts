@@ -129,13 +129,14 @@ export class OwnVehicle {
     return known;
   }
   justFired(weapon: number) { return this.world.time - this.lastShot < this.timing.rtt + 0.4 && this.predictor?.isAuto(weapon); }
-  outdated(e: SimEvent) {
+  /** The answer to the last own push must not wait for its turn on the timeline: it would undo a push made meanwhile. */
+  answer(e: SimEvent): 'old' | 'last' | null {
     const id = e.t === 'crater' ? e.crater.shift?.id : undefined, s = id === undefined ? undefined : this.shoved.get(id);
-    if (!s) return false;
+    if (!s) return null;
     s.left--;
-    if (s.left > 0 && this.world.time < s.until) return true;
+    if (s.left > 0 && this.world.time < s.until) return 'old';
     this.shoved.delete(id!);
-    return false;
+    return 'last';
   }
   update(dt: number, went: number, muted: boolean) {
     const own = this.predictor, me = own && this.world.vehicles.get(own.body.id);

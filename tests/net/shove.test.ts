@@ -62,3 +62,22 @@ for (const ping of [40, 120]) test(`with ${ping} ms a driver pushes a wreck smoo
     assert.equal(heftOf(crate), 0);
   } finally { duo.close(); }
 });
+
+for (const [ping, id] of [[120, 'centauro'], [120, 'm1a2'], [200, 'm1a2']] as const) test(`with ${ping} ms a wreck pushed again before the last answer is shown does not slide back: ${id}`, async () => {
+  const maps = [await openMap('valley'), await openMap('valley')], hulk = maps[0].props.filter((p) => p.kind === 'hulk').sort((p, q) => Math.hypot(p.x + 373, p.z + 282) - Math.hypot(q.x + 373, q.z + 282))[0];
+  const duo = await Duo.open(ping, ['Alpha', 'Bravo'], 'modern', {}, maps), [a] = duo.seats as [Seat, Seat], yaw = across(hulk), s = Math.sin(yaw), c = Math.cos(yaw), x0 = hulk.x, z0 = hulk.z;
+  duo.jitterMs = 10;
+  try {
+    duo.spawn(a, id, x0 - s * 12, z0 - c * 12, yaw);
+    a.input.throttle = 1;
+    let along = 0, back = 0;
+    duo.run(6500, () => {
+      const at = (hulk.x - x0) * s + (hulk.z - z0) * c;
+      back = Math.max(back, along - at);
+      along = Math.max(along, at);
+    });
+    assert.ok(along > 4, `pushed ${along.toFixed(1)} m`);
+    assert.ok(back < 0.35, `it came back ${back.toFixed(2)} m on the driver's screen`);
+    assert.ok(!duo.sim.world.destroyed.has(hulk.id), 'it broke');
+  } finally { duo.close(); }
+});

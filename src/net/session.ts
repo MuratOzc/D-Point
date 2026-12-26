@@ -94,8 +94,9 @@ export class OnlineSession extends NetSession {
         for (const raw of m.e) {
           const e = unpackEvent(raw, this.table);
           if (!e || (e.t === 'reloaded' && e.vehicleId === this.ownId)) continue;
-          if (this.own.outdated(e)) continue;
-          if (this.immediate(e)) this.timeline.apply(e); else this.timeline.schedule(m.at, () => this.timeline.apply(e));
+          const answer = this.own.answer(e);
+          if (answer === 'old') continue;
+          if (answer === 'last' || this.immediate(e)) this.timeline.apply(e); else this.timeline.schedule(m.at, () => this.timeline.apply(e));
         }
         break;
       case 'driver': this.timeline.schedule(m.at, () => { const v = w.vehicles.get(m.id); if (v) Object.assign(v, { playerId: m.player, name: m.name }); }); break;
