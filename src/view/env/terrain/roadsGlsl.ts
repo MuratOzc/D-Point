@@ -1,6 +1,6 @@
 export const ROADS = /* glsl */ `
 float paved = 0.0, rut = 0.0, loose = max( smoothstep( 0.5, 0.95, s0.g ) * 0.45, smoothstep( 0.35, 0.8, s1.r ) * 0.7 ) * ( 1.0 - s4.g ) * ( 1.0 - rockK );
-float roadCover = 0.0, wheelK = 0.0;
+float roadCover = 0.0, wheelK = 0.0, asphalt = 0.0;
 vec2 wheelN = vec2( 0.0 );
 vec4 rd = texture2D( tRoad, cuv );
 float edge = rd.g * 15.9375 - 4.0;
@@ -44,8 +44,9 @@ if ( inside > 0.5 && edge < 3.5 ) {
       float paint1 = ( 1.0 - smoothstep( 0.06, 0.08 + px, al ) ) * ( 1.0 - smoothstep( 0.03, 0.5, gFoot ) * 0.6 );
       c.c = mix( c.c, vec3( 0.50, 0.49, 0.44 ), paint1 * smoothstep( 0.42, 0.62, q0.b * 0.6 + q1.a * 0.4 ) * 0.8 );
     }
-    float w = body * mix( 1.0, 1.0 - smoothstep( -0.75 - px, -0.45 + px, edge + wob * 0.55 ), fringe ) * ( 1.0 - wear * 0.85 );
+    float laid = body * mix( 1.0, 1.0 - smoothstep( -0.75 - px, -0.45 + px, edge + wob * 0.55 ), fringe ), w = laid * ( 1.0 - wear * 0.85 );
     g.c = mix( g.c, c.c, w ); g.n = mix( g.n, c.n, w ); g.r = mix( g.r, 0.80 - 0.10 * rutA, w );
+    asphalt = laid * ( 1.0 - wear * 0.4 );
   } else if ( kind == 11 ) {
     Soil c = soil( L_COBBLE, P );
     c.c *= ( 0.7 + 0.5 * q1.r ) * ( 1.0 - 0.3 * smoothstep( 0.55, 0.75, q0.b ) );
@@ -83,7 +84,7 @@ if ( inside > 0.5 && edge < 3.5 ) {
     c.c = mix( c.c, vec3( 0.21, 0.205, 0.19 ) * ( 0.8 + 0.4 * q0.g ), stone * 0.85 );
     c.n *= 1.0 - 0.7 * stone;
     g.c = mix( g.c, c.c, walk ); g.n = mix( g.n, c.n, walk ); g.r = mix( g.r, c.r, walk ); g.h = mix( g.h, c.h, walk );
-    body = max( body, walk ); paved = max( paved, walk );
+    body = max( body, walk ); paved = max( paved, walk ); asphalt *= 1.0 - walk;
   }
   roadCover = body;
   if ( cls != 0 && kind != 9 ) { wheelK = rutA * body; wheelN = gl * ( al - 1.12 ) * rutA * body * detail; }

@@ -14,6 +14,7 @@ uniform sampler2D tBakedMid;
 uniform sampler2D tBaked;
 uniform sampler2D tBakedFar;
 uniform sampler2D tNoise;
+uniform sampler2D tRoad;
 uniform vec4 uMidBake;
 vec3 decodeN( vec4 t ) {
   vec2 e = t.xy * 2.0 - 1.0, n = e * abs( e );
@@ -47,6 +48,10 @@ if ( airWet > 0.0 ) {
   float up = smoothstep( 0.55, 0.98, baseN.y );
   gc *= mix( 1.0, 0.67, airWet );
   gr = mix( gr, gr * mix( 0.80, 0.50, up ), airWet );
+  vec4 rd = texture2D( tRoad, cuv );
+  float film = airWet * inside * smoothstep( 0.76, 0.81, rd.b ) * ( 1.0 - smoothstep( -0.35, 0.35, rd.g * 15.9375 - 4.0 ) );
+  gc *= 1.0 - 0.66 * film * ( 1.0 - smoothstep( 0.12, 0.30, gc.g ) );
+  gr = mix( gr, 0.28, film * up );
 }
 diffuseColor.rgb = gc;
 `;

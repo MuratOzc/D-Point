@@ -119,6 +119,10 @@ if ( airWet > 0.0 ) {
   float up = smoothstep( 0.55, 0.98, baseN.y ), soak = airWet * ( 1.0 - crown * 0.7 );
   g.c *= mix( 1.0, mix( 0.62, 0.72, hardG ), soak );
   g.r = mix( g.r, g.r * mix( 0.80, mix( 0.42, 0.56, max( s4.g, paved ) ), hardG * up ), soak );
+  float film = asphalt * soak;
+  g.c *= 1.0 - 0.68 * film * ( 1.0 - smoothstep( 0.12, 0.30, g.c.g ) );
+  g.r = mix( g.r, mix( 0.16, 0.40, smoothstep( 0.3, 0.7, mott ) ), film * up );
+  detailN = normalize( mix( detailN, baseN, film * 0.6 ) );
 }
 #ifndef HD_LITE
 if ( airPuddles > 0.0 && gDist < 420.0 ) {
