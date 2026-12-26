@@ -7,6 +7,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import type { MapId } from './src/core/types/ids.ts';
 import { BUILT, madeMaps, sourcesOf } from './tools/made-maps.ts';
+import { BUILT as GARAGE, madeVehicles, sourcesOf as vehicleSources } from './tools/made-vehicles.ts';
 
 const pack = promisify(brotliCompress), packed = (raw: Buffer) => pack(raw, { params: { [constants.BROTLI_PARAM_QUALITY]: process.env.CI ? 1 : 11, [constants.BROTLI_PARAM_SIZE_HINT]: raw.length, [constants.BROTLI_PARAM_LGWIN]: 24 } });
 const list = (dir: string) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => relative(dir, join(f.parentPath, f.name)).replaceAll('\\', '/'));
@@ -55,8 +56,36 @@ function maps(): Plugin {
   };
 }
 
+function vehicles(): Plugin {
+  let out = 'dist';
+  return {
+    name: 'vehicles',
+    config: (_, { command, isPreview }) => (command === 'build' && !isPreview ? { define: { MADE_VEHICLES: JSON.stringify(madeVehicles()) } } : {}),
+    configResolved: (c) => { out = c.build.outDir; },
+    async writeBundle() {
+      const to = join(out, 'vehicles');
+      mkdirSync(to, { recursive: true });
+      await Promise.all(Object.values(madeVehicles()).map(async (f) => { writeFileSync(join(to, `${f}.br`), await packed(readFileSync(join(GARAGE, f)))); }));
+    },
+    configureServer(s) {
+      let names: Partial<Record<string, string>> = {}, checked = 0;
+      s.middlewares.use('/vehicles/', (q, r, next) => {
+        const id = /^\/(\w+)\.bin/.exec(q.url ?? '')?.[1];
+        if (Date.now() - checked > 200) { names = madeVehicles(); checked = Date.now(); }
+        const name = id && names[id];
+        if (!name) { next(); return; }
+        r.setHeader('content-type', 'application/octet-stream');
+        r.setHeader('cache-control', 'no-store');
+        createReadStream(join(GARAGE, name)).pipe(r);
+      });
+      const parts = new Set(vehicleSources().map((f) => resolve(f)));
+      s.watcher.on('change', (f) => { if (parts.has(resolve(f))) madeVehicles(); });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), maps(), files()],
+  plugins: [react(), maps(), vehicles(), files()],
   build: { rollupOptions: { input: { main: 'index.html' } }, chunkSizeWarningLimit: 2500, target: 'es2022' },
   server: {
     hmr: !process.env.STILL,

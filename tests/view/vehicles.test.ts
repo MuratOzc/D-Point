@@ -7,6 +7,7 @@ import type { GroundDef } from '../../src/core/types/vehicles.ts';
 import type { VehicleState } from '../../src/core/types/state.ts';
 import { GROUND_IDS, getDef, getGround, isSled } from '../../src/content/index.ts';
 import { Skeleton } from '../../src/view/men/pose.ts';
+import '../../src/view/vehicles/made/make.ts';
 import { getModel } from '../../src/view/vehicles/index.ts';
 import type { PartGeo } from '../../src/view/vehicles/kit.ts';
 import { liveryOf, setTheatre } from '../../src/view/vehicles/livery.ts';

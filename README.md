@@ -71,9 +71,7 @@ Then open http://localhost:8788. Set `PORT` to use another port.
 | `npm run test:quick` | Runs all tests except the long ones |
 | `npm test` | Runs all tests |
 
-The maps are made ahead of time and sent as finished files. The build, the development server and the tests make these files in `built/maps` by themselves when one is missing or out of date.
-
-`npm run build` also makes the baked shading of the tanks ahead of time, as `public/assets/vehicles/shades-*.bin`. A page without these files computes the shading itself.
+The maps and the vehicles are made ahead of time and sent as finished files. The build, the development server and the tests make these files in `built` by themselves when one is missing or out of date.
 
 | Folder | What is in it |
 | --- | --- |

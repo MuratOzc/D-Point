@@ -126,6 +126,9 @@ export function shape(src: THREE.BufferGeometry, step: number): THREE.BufferGeom
   return (list[step] ??= step === 0 ? finest(src) : lean(step === 1 && src.index ? finest(src) : shape(src, step - 1), CELLS[step - 1]));
 }
 
+export const stepsOf = (src: THREE.BufferGeometry): readonly (THREE.BufferGeometry | undefined)[] => cache.get(src) ?? [];
+export function keepSteps(src: THREE.BufferGeometry, steps: readonly (THREE.BufferGeometry | undefined)[]): void { cache.set(src, [...steps]); }
+
 export function release(g: THREE.BufferGeometry): void {
   if (!g.boundingSphere) g.computeBoundingSphere();
   for (const a of [...Object.values(g.attributes), g.index]) if (a) letGo(a as THREE.BufferAttribute);

@@ -12,7 +12,7 @@ import { FxSystem } from '../../view/fx/index.ts';
 import { lower } from '../../view/gpu/pace.ts';
 import { preset, qualityOf, type Graphics } from '../../view/gpu/quality.ts';
 import { loadMen } from '../../view/men/stock.ts';
-import { buildRoster } from '../../view/prepare/ahead.ts';
+import { buildRoster, loadRoster } from '../../view/prepare/ahead.ts';
 import { fetchNeeds } from '../../view/prepare/needs.ts';
 import { early, prime, ready } from '../../view/prepare/programs.ts';
 import { prepareDrawings } from '../../view/scenes/hitcam.ts';
@@ -50,6 +50,7 @@ export class Launch {
     store.set({ screen: 'loading', battlefield: id });
     this.loadRest(id, era).catch(() => {});
     const map = await openMap(id, (label, f) => this.progress.map(label, f));
+    await loadRoster(era, mapInfo(id).climate);
     this.progress.set('map', 1);
     return map;
   };

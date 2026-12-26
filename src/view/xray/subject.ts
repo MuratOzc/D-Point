@@ -10,6 +10,7 @@ import { tornEnd } from '../vehicles/burst.ts';
 import { loadMen, menReady } from '../men/stock.ts';
 import { createRig } from '../vehicles/index.ts';
 import { weld } from '../vehicles/lod.ts';
+import { Packed } from '../vehicles/made/numbers.ts';
 import type { VehicleRig } from '../vehicles/kit.ts';
 import { inkMaterial, MAX_PARTS, shellMaterial } from './drafting.ts';
 import { figure } from './figures.ts';
@@ -37,7 +38,7 @@ const hulls = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
 function hullOf(src: THREE.BufferGeometry): THREE.BufferGeometry {
   let g = hulls.get(src);
   if (g) return g;
-  const own = (a: THREE.BufferAttribute) => new THREE.BufferAttribute(a.array, a.itemSize, a.normalized);
+  const own = (a: THREE.BufferAttribute) => (a instanceof Packed ? a.twin() : new THREE.BufferAttribute(a.array, a.itemSize, a.normalized));
   hulls.set(src, g = new THREE.BufferGeometry());
   for (const name of ['position', 'normal']) g.setAttribute(name, own(src.getAttribute(name) as THREE.BufferAttribute));
   if (src.index) g.setIndex(own(src.index));

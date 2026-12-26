@@ -2,10 +2,11 @@ import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { madeMaps } from '../made-maps.ts';
+import { madeVehicles } from '../made-vehicles.ts';
 import { changed, root, slash, snapshot, sumOf } from './code.mjs';
 
 const MIME = { '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg' };
-const src = `${slash(root)}/src/`, OLD_MAPS = join(root, 'built', 'maps-old');
+const src = `${slash(root)}/src/`, OLD_MAPS = join(root, 'built', 'maps-old'), OLD_VEHICLES = join(root, 'built', 'vehicles-old');
 const isFile = (p) => existsSync(p) && statSync(p).isFile();
 // These change things that outlive them (three's shader pieces, materials of others, the graphics card): run twice in one page they would mix old and new.
 const FOR_GOOD = ['view/env/sky/chunks.ts', 'view/gpu/depth.ts'];
@@ -36,6 +37,7 @@ export class PageServer {
       transformIndexHtml: { order: 'pre', handler: (html) => swap(html, '/src/main.tsx', '/src/dev/stand.ts') },
       configureServer(s) {
         if (self.over) s.middlewares.use('/maps/', (q, r) => { const id = q.url.slice(1).split('.')[0]; createReadStream(join(OLD_MAPS, madeMaps([id], join(self.over, 'src'), OLD_MAPS)[id])).pipe(r); });
+        if (self.over && isFile(join(self.over, 'src/view/vehicles/made/make.ts'))) s.middlewares.use('/vehicles/', (q, r) => { createReadStream(join(OLD_VEHICLES, madeVehicles(join(self.over, 'src'), OLD_VEHICLES)[q.url.slice(1).split('.')[0]])).pipe(r); });
         if (self.over) s.middlewares.use((q, r, next) => { const p = decodeURIComponent((q.url ?? '').split('?')[0]), f = join(self.over, 'public', p); if (p === '/' || !isFile(f)) { next(); return; } r.setHeader('content-type', MIME[extname(f)] ?? 'application/octet-stream'); r.end(readFileSync(f)); });
       },
     };
@@ -57,7 +59,7 @@ export class PageServer {
       const own = over && f.startsWith(over) ? `${slash(root)}/${f.slice(over.length)}` : f;
       if (!own.startsWith(src)) whole = true;
       const mods = graph.getModulesByFile(own);
-      if (!mods && !this.seen.has(own)) whole = true;
+      if (!mods && (!this.seen.has(own) || own.startsWith(`${src}view/vehicles/`))) whole = true;
       for (const m of mods ?? []) graph.invalidateModule(m, hit, stamp, true);
     }
     const parts = new Set([...hit].map((m) => m.file && slash(m.file)).filter((f) => f?.startsWith(src)).map((f) => f.slice(src.length)));

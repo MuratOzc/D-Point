@@ -1,37 +1,32 @@
-import type * as THREE from 'three';
+import { madeVehicle } from '../../core/files.ts';
 import type { Climate, VehicleId } from '../../core/types/ids.ts';
 import type { VehicleLook } from '../../core/types/state.ts';
 import { getDef } from '../../content/index.ts';
-import type { ModelBuilder, PartGeo, VehicleModel, VehicleRig } from './kit.ts';
-import { AIR_MODELS } from './air/index.ts';
-import { welded } from './lod.ts';
-import { MODERN_MODELS } from './modern/index.ts';
+import type { VehicleModel, VehicleRig } from './kit.ts';
+import { readVehicle } from './made/file.ts';
 import { Rig } from './rig.ts';
-import { WW2_MODELS } from './ww2/index.ts';
 
-const builders: Record<VehicleId, ModelBuilder<never>> = { ...WW2_MODELS, ...MODERN_MODELS, ...AIR_MODELS };
-const cache = new Map<VehicleId, VehicleModel>();
+const cache = new Map<VehicleId, VehicleModel>(), asked = new Map<VehicleId, Promise<void>>();
+/** The code that computes models. It puts itself here where it is loaded: in the build, the tests and the lab, never in the game. */
+export const maker: { model: ((id: VehicleId) => VehicleModel) | null } = { model: null };
 
-function compact(m: VehicleModel): VehicleModel {
-  const done = new Map<THREE.BufferGeometry, THREE.BufferGeometry>(), run = m.running, { charred } = m;
-  const tidy = (parts: PartGeo | undefined) => parts?.forEach((g, key) => {
-    if (g.index) return;
-    let w = done.get(g);
-    if (!w) done.set(g, w = welded(g));
-    parts.set(key, w);
-  });
-  for (const parts of [...m.groups.values(), ...(m.nodes ?? []).map((n) => n.parts), m.cockpit]) tidy(parts);
-  if (run) for (const parts of [run.wheelGeo, run.sprocketGeo, run.idlerGeo, run.rollerGeo, run.linkGeo, ...[...(run.extra ?? []), ...(run.arms ?? [])].map((e) => e.geo)]) tidy(parts);
-  let rest: VehicleModel | null = null;
-  if (charred) m.charred = () => (rest ??= compact(charred()));
-  return m;
+async function load(id: VehicleId) {
+  const ask = () => fetch(madeVehicle(id)), first = await ask().catch(() => null), r = first?.ok ? first : await ask();
+  if (!r.ok) throw new Error('A vehicle could not be loaded');
+  cache.set(id, readVehicle(getDef(id), await r.arrayBuffer()));
 }
+export function loadModel(id: VehicleId): Promise<void> {
+  if (maker.model || cache.has(id)) return Promise.resolve();
+  let p = asked.get(id);
+  if (!p) asked.set(id, p = load(id).finally(() => { asked.delete(id); }));
+  return p;
+}
+/** In the game only after `loadModel`. */
 export function getModel(id: VehicleId): VehicleModel {
   let m = cache.get(id);
   if (!m) {
-    const def = getDef(id);
-    m = compact((builders[id] as ModelBuilder)(def));
-    cache.set(id, m);
+    if (!maker.model) throw new Error(`the model of ${id} is not loaded`);
+    cache.set(id, m = maker.model(id));
   }
   return m;
 }

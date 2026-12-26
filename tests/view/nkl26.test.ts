@@ -8,6 +8,7 @@ import type { SurfaceKind } from '../../src/core/types/events.ts';
 import type { VehicleState } from '../../src/core/types/state.ts';
 import { fielded, getDef, GROUND_IDS } from '../../src/content/index.ts';
 import { reachOf, GroundView } from '../../src/play/camera/groundView.ts';
+import '../../src/view/vehicles/made/make.ts';
 import { getModel } from '../../src/view/vehicles/index.ts';
 import { Rig } from '../../src/view/vehicles/rig.ts';
 import { gone, NEVER } from '../../src/view/vehicles/char.ts';

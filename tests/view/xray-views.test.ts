@@ -5,6 +5,7 @@ import type { HitReport } from '../../src/core/types/hits.ts';
 import type { VehicleId } from '../../src/core/types/ids.ts';
 import { getDef } from '../../src/content/index.ts';
 import { HitCam, type Board, type Picture, type Use } from '../../src/view/scenes/hitcam.ts';
+import '../../src/view/vehicles/made/make.ts';
 import { getModel } from '../../src/view/vehicles/index.ts';
 import { hush } from '../../src/view/xray/gpu.ts';
 import { subject } from '../../src/view/xray/subject.ts';

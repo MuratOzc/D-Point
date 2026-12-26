@@ -32,6 +32,8 @@ export function plainLink(link: PartGeo): PartGeo {
   return plain;
 }
 
+export function keepPlainLink(link: PartGeo, plain: PartGeo): void { plainLinks.set(link, plain); }
+
 export interface PathPoint { y: number; z: number; }
 export function trackLoop(run: RunningGear): { pts: PathPoint[]; length: number } {
   const cloud: PathPoint[] = [], off = run.linkOffset ?? 0.03;
@@ -106,6 +108,7 @@ export type Body = 'hull' | 'turret' | 'gun';
 export interface Stand { far: Map<Body, { mat: string; geo: [THREE.BufferGeometry, THREE.BufferGeometry] }[]>; shade: Map<Body, THREE.BufferGeometry>; }
 export const LOOSE: ReadonlySet<string> = new Set(['gear', 'burner', 'propdisc', 'prop', 'own']);
 const made = new WeakMap<VehicleModel, Stand>();
+export function keepStand(model: VehicleModel, s: Stand): void { made.set(model, s); }
 
 export function stand(def: VehicleDef, model: VehicleModel): Stand {
   let s = made.get(model);

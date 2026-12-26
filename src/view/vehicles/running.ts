@@ -36,7 +36,7 @@ export class Running {
   constructor(run: RunningGear, def: GroundDef, mats: Record<string, THREE.Material>, hull: THREE.Object3D) {
     this.run = run;
     this.gauge = def.running.gauge;
-    this.thick = Math.max(...[...run.wheelGeo.values()].map((g) => { g.computeBoundingBox(); return g.boundingBox!.max.x; }));
+    this.thick = Math.max(...[...run.wheelGeo.values()].map((g) => { if (!g.boundingBox) g.computeBoundingBox(); return g.boundingBox!.max.x; }));
     this.travel = [new Float32Array(run.roadWheels.length), new Float32Array(run.roadWheels.length)];
     const reach = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), Math.hypot(...def.dims) * 0.6);
     const inst = (geo: PartGeo, n: number): THREE.InstancedMesh[] => [...geo].map(([key, g]) => {

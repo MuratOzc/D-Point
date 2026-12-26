@@ -1,3 +1,4 @@
+import '../../view/vehicles/made/make.ts';
 import * as THREE from 'three';
 
 export interface Bench { canvas: HTMLCanvasElement; renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; params: URLSearchParams; onFrame(f: (dt: number, t: number) => void): void; }

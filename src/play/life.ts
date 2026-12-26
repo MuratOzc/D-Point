@@ -11,7 +11,6 @@ import { NUKE, RESTART_S, lastStand } from '../battle/match/consts.ts';
 import type { NetSession } from '../net/client.ts';
 import type { QualityTier } from '../view/gpu/quality.ts';
 import type { Muster } from '../view/scenes/muster.ts';
-import { getModel } from '../view/vehicles/index.ts';
 import { AGAIN_S, NO_WORDS, WRECK_S, plainWords, type Death, type Film, type FilmWords } from './camera/film.ts';
 import { NukeView } from './camera/nukeView.ts';
 import type { HudOverlay } from './hud/index.ts';
@@ -58,7 +57,6 @@ export class Life {
   spawn(id: VehicleId, opts: SpawnOptions): string | null {
     const { session } = this.parts.battle;
     if (!session) return 'No battle';
-    getModel(id);
     const err = session.spawn(id, opts);
     if (err) return err;
     this.deployed();
@@ -67,7 +65,6 @@ export class Life {
   takeOver(vehicleId: number) {
     const s = this.parts.battle.session, v = s?.world.vehicles.get(vehicleId);
     if (!v || s?.mode !== 'online') return 'That vehicle has just been lost. Choose another';
-    getModel(v.defId);
     const err = (s as NetSession).take(vehicleId);
     if (!err) this.deployed();
     return err;

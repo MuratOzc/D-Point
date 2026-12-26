@@ -3,8 +3,6 @@ $root = Split-Path $PSScriptRoot
 $Out = "$root\publish"
 if (Test-Path $Out) { Remove-Item $Out -Recurse -Force }
 Push-Location $root
-node tools/made-shades.ts
-if ($LASTEXITCODE) { Pop-Location; throw 'making the vehicle shades failed' }
 npx vite build --logLevel error
 $built = $LASTEXITCODE
 Pop-Location

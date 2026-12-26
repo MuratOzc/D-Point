@@ -4,7 +4,7 @@ import type { VehicleId } from '../../core/types/ids.ts';
 import type { ControlInput } from '../../core/types/input.ts';
 import type { VehicleState } from '../../core/types/state.ts';
 import type { SimEvent } from '../../core/types/events.ts';
-import { getDef } from '../../content/index.ts';
+import { fielded, getDef } from '../../content/index.ts';
 import type { Game } from '../../play/Game.ts';
 import { store } from '../../play/store.ts';
 import { getModel } from '../../view/vehicles/index.ts';
@@ -70,7 +70,7 @@ export class Held {
   }
 
   /** A vehicle's paint must not depend on whether its model was built before. */
-  model(id: VehicleId) { getModel(id); this.roll(); }
+  model(id: VehicleId) { getModel(fielded(id, this.map.climate)); this.roll(); }
   roll() { this.dice = new Rng(this.seed ^ Math.imul(this.turn, 0x9e3779b1)); }
   get solo(): SoloSession { return need(this.game.session as SoloSession | null, 'the first order must be map'); }
   private get stands(): boolean { return this.clock.held && this.still; }

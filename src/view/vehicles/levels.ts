@@ -10,7 +10,8 @@ import { LOOSE, stand, type Stand } from './stand.ts';
 import type { MatKey } from './surfaces.ts';
 
 const tornStands = new WeakMap<PartGeo, Stand>();
-function tornStand(def: GroundDef, model: VehicleModel, broken: readonly number[]) {
+export function keepTornStand(barrel: PartGeo, s: Stand): void { tornStands.set(barrel, s); }
+export function tornStand(def: GroundDef, model: VehicleModel, broken: readonly number[]) {
   const barrel = tornBarrels(def, model, broken);
   if (!barrel) return stand(def, model);
   let s = tornStands.get(barrel);
@@ -18,7 +19,8 @@ function tornStand(def: GroundDef, model: VehicleModel, broken: readonly number[
   return s;
 }
 const hollows = new WeakMap<VehicleModel, THREE.BufferGeometry>();
-function hollow(def: VehicleDef, rest: VehicleModel) {
+export function keepHollow(rest: VehicleModel, g: THREE.BufferGeometry): void { hollows.set(rest, g); }
+export function hollow(def: VehicleDef, rest: VehicleModel) {
   let g = hollows.get(rest);
   if (!g) hollows.set(rest, (g = pierced(stand(def, rest).shade.get('hull')!)));
   return g;

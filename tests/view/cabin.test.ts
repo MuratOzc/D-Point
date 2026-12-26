@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import type { VehicleState } from '../../src/core/types/state.ts';
+import '../../src/view/vehicles/made/make.ts';
 import type { AirModel } from '../../src/view/vehicles/air/build.ts';
 import { getAir } from '../../src/content/index.ts';
 import { CABINS } from '../../src/view/vehicles/air/interior.ts';

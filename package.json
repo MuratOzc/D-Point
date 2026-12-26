@@ -7,7 +7,7 @@
     "dev": "node tools/dev.mjs",
     "dev:client": "vite",
     "dev:server": "node tools/dev.mjs server",
-    "build": "tsc --noEmit && node tools/made-shades.ts && vite build",
+    "build": "tsc --noEmit && vite build",
     "start": "node server/index.ts",
     "typecheck": "tsc --noEmit",
     "check": "node tools/check.mjs",

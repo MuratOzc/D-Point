@@ -9,6 +9,7 @@ import { Overlay } from '../xray/overlay.ts';
 import { projectile } from '../xray/rounds.ts';
 import { Sketch } from '../xray/shapes.ts';
 import { roundAt, tell, type Story } from '../xray/story.ts';
+import { loadModel } from '../vehicles/index.ts';
 import { subject, type Subject } from '../xray/subject.ts';
 import { MAX_BURST, OUT_S, endOf, queueUp, standsTill, turnOf, type Listener } from '../xray/turn.ts';
 import { FOV, prepareDrawings, shared, type Board } from './drawingBoard.ts';
@@ -67,7 +68,7 @@ export class HitCam {
     this.ctx = canvas.getContext('2d')!;
     this.observer = new ResizeObserver(() => { this.cssW = canvas.clientWidth; this.cssH = canvas.clientHeight; });
     this.observer.observe(canvas);
-    if (!warm) { warm = true; whenIdle(() => { this.warmUp(); }); }
+    if (!warm) { warm = true; loadModel(roster('ww2')[0].id).then(() => { whenIdle(() => { this.warmUp(); }); }, () => { warm = false; }); }
   }
 
   play(r: HitReport) {

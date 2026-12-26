@@ -8,4 +8,6 @@ export function asset(path: string): string {
 }
 
 declare const MADE_MAPS: Record<string, string>;
+declare const MADE_VEHICLES: Record<string, string>;
 export const madeMap = (id: string): string => `/maps/${typeof MADE_MAPS === 'undefined' ? `${id}.bin` : MADE_MAPS[id]}`;
+export const madeVehicle = (id: string): string => `/vehicles/${typeof MADE_VEHICLES === 'undefined' ? `${id}.bin` : MADE_VEHICLES[id]}`;

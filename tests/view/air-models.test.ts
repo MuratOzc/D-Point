@@ -5,6 +5,7 @@ import type { AirDef } from '../../src/core/types/vehicles.ts';
 import type { AirId } from '../../src/core/types/ids.ts';
 import type { VehicleState } from '../../src/core/types/state.ts';
 import { AIR_IDS, getAir } from '../../src/content/index.ts';
+import '../../src/view/vehicles/made/make.ts';
 import type { AirModel } from '../../src/view/vehicles/air/build.ts';
 import { HANDS, readings } from '../../src/view/vehicles/air/cabin.ts';
 import { DE, type Dial, NATO, RU, SU, turnOf, US } from '../../src/view/vehicles/air/dials.ts';

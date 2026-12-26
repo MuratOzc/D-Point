@@ -141,6 +141,7 @@ function tear(def: GroundDef, whole: THREE.BufferGeometry, axes: readonly { x: n
 }
 
 const made = new WeakMap<VehicleModel, Map<string, PartGeo>>();
+export function keepTorn(model: VehicleModel, broken: readonly number[], barrel: PartGeo): void { made.set(model, new Map([[broken.join(), barrel]])); }
 export function tornBarrels(def: GroundDef, model: VehicleModel, broken: readonly number[]): PartGeo | null {
   const parts = model.groups.get('barrel');
   if (!parts || !broken.length) return null;

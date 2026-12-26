@@ -7,6 +7,7 @@ import type { VehicleLook } from '../../src/core/types/state.ts';
 import { getDef, roster } from '../../src/content/index.ts';
 import { DECALS, FOLIAGE_CONCEALMENT, botLook, cleanLook, decalUrl, portraitUrl } from '../../src/content/looks.ts';
 import { buildVehicle, parseClientMsg, vehicleWire } from '../../src/net/protocol.ts';
+import '../../src/view/vehicles/made/make.ts';
 import { getModel } from '../../src/view/vehicles/index.ts';
 import { clearings, grow } from '../../src/view/vehicles/look/bush.ts';
 import { patches } from '../../src/view/vehicles/look/decal.ts';

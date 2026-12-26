@@ -18,9 +18,10 @@ test('every file fetched ahead exists, and every map has a list', () => {
 });
 test('a file is kept for good only under its own fingerprint, and goes out as the build packed it', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'dpoint-static-')), model = Buffer.alloc(5000, 'model'), packed = brotliCompressSync(model);
-  for (const d of ['assets', 'maps']) mkdirSync(join(dir, d));
+  for (const d of ['assets', 'maps', 'vehicles']) mkdirSync(join(dir, d));
   writeFileSync(join(dir, 'maps', 'maps.json'), model);
   writeFileSync(join(dir, 'maps', 'city-abcdefgh1234.bin.br'), packed);
+  writeFileSync(join(dir, 'vehicles', 'is1-0123456789ab.bin.br'), packed);
   writeFileSync(join(dir, 'assets', 'tank.glb.bin'), model);
   writeFileSync(join(dir, 'assets', 'tank.glb.bin.br'), packed);
   const handle = staticHandler(dir), server = createServer((q, r) => { void handle(q, r); });
@@ -39,6 +40,8 @@ test('a file is kept for good only under its own fingerprint, and goes out as th
       assert.equal(map.size === model.length, coding === 'identity');
       assert.match(map.keep, /immutable/);
     }
+    const tank = await get('', 'br', '/vehicles/is1-0123456789ab.bin');
+    assert.ok(tank.size === packed.length && tank.body.equals(model) && /immutable/.test(tank.keep));
     assert.match((await get('', 'br', '/maps/maps.json')).keep, /no-cache/);
     assert.equal((await get('', 'br', '/maps/city-00000000old0.bin')).status, 404);
   } finally { server.close(); rmSync(dir, { recursive: true, force: true }); }

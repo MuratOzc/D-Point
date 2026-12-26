@@ -3,6 +3,7 @@ import type { VehicleId } from '../../core/types/ids.ts';
 import { DRAFT_DEFAULTS, Drafting, type DraftOptions } from '../xray/drafting.ts';
 import { gpu, present, reserve, whenIdle } from '../xray/gpu.ts';
 import type { Overlay } from '../xray/overlay.ts';
+import { loadModel } from '../vehicles/index.ts';
 import { returnHulls, subject, type Subject } from '../xray/subject.ts';
 
 export const FOV = 26;
@@ -23,8 +24,7 @@ function upload(id: VehicleId) {
 export function prepareDrawings(ids: readonly VehicleId[]): void {
   for (const id of ids) if (!uploaded.has(id)) {
     uploaded.add(id);
-    whenIdle(() => { subject(id); });
-    whenIdle(() => { upload(id); });
+    loadModel(id).then(() => { whenIdle(() => { subject(id); }); whenIdle(() => { upload(id); }); }, () => { uploaded.delete(id); });
   }
 }
 

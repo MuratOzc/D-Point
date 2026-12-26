@@ -14,6 +14,7 @@ import { Finish } from '../xray/finish.ts';
 import { present, reserve, whenIdle } from '../xray/gpu.ts';
 import { dirt, Hall } from '../xray/hall.ts';
 import { hallFor } from '../xray/hallBuild.ts';
+import { loadModel } from '../vehicles/index.ts';
 import { Showpiece } from '../xray/showpiece.ts';
 import { ArmourMap, type FaceHit } from '../xray/heat.ts';
 import { mainShell, returnHulls, subject, type Subject } from '../xray/subject.ts';
@@ -161,7 +162,7 @@ export class Hangar {
     return legendOf(mode, id, this.measure, mode === 'protection' ? this.getThreat() : null);
   }
 
-  prepare(ids: VehicleId[]) { for (const id of ids) whenIdle(() => { subject(id); }); }
+  prepare(ids: VehicleId[]) { for (const id of ids) loadModel(id).then(() => { whenIdle(() => { subject(id); }); }, () => {}); }
   start() {
     if (this.raf) return;
     this.resized = true;
@@ -250,6 +251,8 @@ export class Hangar {
 
   private async load(id: VehicleId, mode: HangarMode): Promise<void> {
     const ticket = ++this.ticket, def = getDef(id), same = this.def === def, st: Stage = { def, mode, hall: null, piece: same ? this.piece : null, sub: same ? this.sub : null, map: same ? this.map : null };
+    try { await loadModel(id); } catch { this.pending = ''; this.wait = 60; return; }
+    if (ticket !== this.ticket) return;
     if (mode === 'showcase') {
       const size = hallFor(def);
       let hall = this.halls.get(size.key);

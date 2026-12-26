@@ -8,6 +8,7 @@ import { getDef, GROUND_IDS } from '../../src/content/index.ts';
 import { decodeSnapshot, encodeFx, encodeSnapshot, ShellTable } from '../../src/net/protocol.ts';
 import { Rope } from '../../src/view/fx/cable.ts';
 import { scarOf } from '../../src/view/fx/guns.ts';
+import '../../src/view/vehicles/made/make.ts';
 import { barrelModules, tornBarrels } from '../../src/view/vehicles/burst.ts';
 import { getModel } from '../../src/view/vehicles/index.ts';
 import { Rig } from '../../src/view/vehicles/rig.ts';
