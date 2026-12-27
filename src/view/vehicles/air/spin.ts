@@ -12,8 +12,8 @@ const speed = (m: Motion) => (m.s.alive || !m.s.grounded ? m.s.rpm : 0);
 const bladed = (m: Motion) => whole(m, 'rotor') && (m.s.alive || !m.s.grounded);
 
 function lean(m: Motion) {
-  const st = m.s.stick;
-  return _t.setFromAxisAngle(_u.set(st.x * 0.1, 0, st.z * 0.1), Math.min(1, m.s.rpm));
+  const st = m.s.stick, half = 0.05 * Math.min(1, m.s.rpm);
+  return _t.set(st.x * half, 0, st.z * half, 1).normalize();
 }
 const cone = (m: Motion) => REST + (LIFTED - REST) * Math.min(1, speed(m)) ** 2 * (0.55 + 0.45 * Math.min(1.6, Math.max(0, m.s.gLoad ?? 1)));
 

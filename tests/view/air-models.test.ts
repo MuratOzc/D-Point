@@ -78,6 +78,30 @@ test('gear legs travel both ways, stand on the wheels and stay hidden behind a c
   }
 });
 
+test('rotors keep their size at every speed, load and stick', () => {
+  const at = new THREE.Vector3();
+  for (const id of ALL.filter((i) => getAir(i).rotor)) {
+    const { s, nodes, run } = flying(id), seen = new Set<string>();
+    for (const rpm of [0.1, 0.4, 0.75, 1, 1.1]) for (const stick of [-1, 0, 1]) for (const gLoad of [0, 1, 1.6]) {
+      Object.assign(s, { rpm, gLoad });
+      s.stick.set(stick, 0, stick);
+      for (let k = 0; k < 6; k++) {
+        run(STEP);
+        for (const { def: n, obj } of nodes) if (n.name === 'own' && obj.visible) for (const [mat, g] of n.parts as ReadonlyMap<string, THREE.BufferGeometry>) {
+          const p = g.getAttribute('position');
+          if (mat !== 'blur' && mat !== 'decal') continue;
+          seen.add(`${n.pivot.join()} ${mat}`);
+          for (let i = 0; i < p.count; i += 7) {
+            const far = at.fromBufferAttribute(p, i).length(), now = at.multiply(obj.scale).applyQuaternion(obj.quaternion).length();
+            if (Math.abs(now - far) > far * 0.01 + 0.001) assert.fail(`${id} ${mat} at rpm ${rpm}, stick ${stick}: ${now.toFixed(2)} m from the hub instead of ${far.toFixed(2)}`);
+          }
+        }
+      }
+    }
+    assert.equal([...seen].filter((x) => x.endsWith('blur')).length, 2, `${id}: ${[...seen].join(' | ')}`);
+  }
+});
+
 test('bomb bays open for a drop and shut again', () => {
   for (const id of ['b29', 'he177', 'b2', 'tu160'] as const) {
     const { def, s, shown, run } = flying(id), shut = new Set(shown()), i = def.weapons.findIndex((w) => w.kind === 'bombs');
