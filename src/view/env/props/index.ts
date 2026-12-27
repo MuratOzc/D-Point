@@ -11,7 +11,7 @@ import { skinTo } from '../../../world/props/shape.ts';
 import { at, type Quality } from '../../gpu/quality.ts';
 import type { Landed } from '../houses/falls.ts';
 import { loadCuts } from '../houses/cuts.ts';
-import { loadFittings } from '../houses/fittings.ts';
+import { FITTED, loadFittings } from '../houses/fittings.ts';
 import { Houses } from '../houses/index.ts';
 import { lookOf, type Extras } from '../maps/index.ts';
 import { loadPropAssets, shared } from './assets.ts';
@@ -28,8 +28,7 @@ import { SkyCover, covers, rock } from '../sky/cover.ts';
 import { invalidateStaticShadows } from '../sky/csm.ts';
 
 async function loadHouses(shapes: readonly BuildingShape[], low: boolean) {
-  await loadFittings(shapes);
-  await loadCuts(shapes, low);
+  await Promise.all([loadCuts(low ? shapes : shapes.filter((s) => !FITTED.includes(s.name)), low), loadFittings(shapes).then(() => loadCuts(shapes, low))]);
 }
 
 interface Large { forest: Forest; houses: Houses; structures: Structures; }

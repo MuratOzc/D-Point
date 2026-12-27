@@ -11,7 +11,8 @@ export const LAYER_NAMES = Object.keys(LAYERS) as Layer[];
 export const LAYER_WAYS = LAYER_NAMES.map((n) => LAYERS[n][2]);
 export const LAYER_SIZES = LAYER_NAMES.map((n) => LAYERS[n][0]);
 export const SKINS: ReadonlySet<Layer> = new Set<Layer>(['plaster', 'plaster_moss', 'tile_dark', 'slate', 'mudbrick', 'orna', 'ornb']);
-export const layerOf = (n: Layer): number => LAYER_NAMES.indexOf(n);
+const LAYER_AT = Object.fromEntries(LAYER_NAMES.map((n, i) => [n, i])) as Record<Layer, number>;
+export const layerOf = (n: Layer): number => LAYER_AT[n];
 export const metalOf = (n: Layer): number => LAYERS[n][1];
 
 export type Slot = 'none' | 'wall' | 'roof' | 'trim' | 'paint' | 'room' | 'number';

@@ -15,34 +15,41 @@ export interface Packed { position: Float32Array; normal: Int8Array; uv: Float32
 const BULKY_M = 0.1;
 const LID = 0.95;
 export function layered(p: Packed): { veil: number; bulk: number; outer: number; sound: number } {
-  const { index, position: at, normal, aCell } = p, out: [number[], number[], number[], number[], number[]] = [[], [], [], [], []];
-  for (let i = 0; i < index.length; i += 3) {
-    const v0 = index[i], [a, b, c] = [v0 * 3, index[i + 1] * 3, index[i + 2] * 3] as const, mode = aCell[v0 * 4 + 2], side = (v: number, w: number): V3 => [at[w]! - at[v]!, at[w + 1]! - at[v + 1]!, at[w + 2]! - at[v + 2]!];
-    const u = side(a, b), v = side(a, c), across = Math.hypot(...cross(u, v)) / Math.max(1e-6, Math.hypot(...u), Math.hypot(...v), Math.hypot(...side(b, c)));
-    const [nx, ny, nz] = [normal[v0 * 4]! / 127, normal[v0 * 4 + 1]! / 127, normal[v0 * 4 + 2] / 127], away = Math.abs(ny) > 0.35 ? ny < 0 : at[a]! * nx + at[a + 2]! * nz > 0;
-    const bkt = mode === CUT || mode === GHOST ? 4 : mode === INDOORS || across < BULKY_M ? 3 : ny > LID ? 2 : away ? 0 : 1;
-    out[bkt].push(v0, index[i + 1]!, index[i + 2]!);
+  const { index, position: at, normal, aCell } = p, tris = index.length / 3, was = index.slice(), kind = new Uint8Array(tris), ends = [0, 0, 0, 0, 0];
+  for (let t = 0; t < tris; t++) {
+    const v0 = was[t * 3], a = v0 * 3, b = was[t * 3 + 1] * 3, c = was[t * 3 + 2] * 3, mode = aCell[v0 * 4 + 2];
+    let k = 4;
+    if (mode !== CUT && mode !== GHOST) {
+      const ny = normal[v0 * 4 + 1] / 127, away = Math.abs(ny) > 0.35 ? ny < 0 : at[a] * (normal[v0 * 4] / 127) + at[a + 2] * (normal[v0 * 4 + 2] / 127) > 0;
+      k = mode === INDOORS || across(at, a, b, c) < BULKY_M ? 3 : ny > LID ? 2 : away ? 0 : 1;
+    }
+    kind[t] = k;
+    ends[k] += 3;
   }
-  let n = 0;
-  const [veil, bulk, outer, sound] = out.map((l) => { index.set(l, n); return n += l.length; }) as [number, number, number, number, number];
+  for (let k = 1; k < 5; k++) ends[k] += ends[k - 1];
+  const next = [0, ...ends];
+  for (let t = 0, i = 0; t < tris; t++) {
+    const o = next[kind[t]];
+    next[kind[t]] = o + 3;
+    index[o] = was[i++]; index[o + 1] = was[i++]; index[o + 2] = was[i++];
+  }
+  const [veil, bulk, outer, sound] = ends;
   return { veil, bulk, outer, sound };
+}
+function across(at: Float32Array, a: number, b: number, c: number) {
+  const ux = at[b] - at[a], uy = at[b + 1] - at[a + 1], uz = at[b + 2] - at[a + 2], vx = at[c] - at[a], vy = at[c + 1] - at[a + 1], vz = at[c + 2] - at[a + 2];
+  return Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / Math.max(1e-6, Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz), Math.hypot(at[c] - at[b], at[c + 1] - at[b + 1], at[c + 2] - at[b + 2]));
 }
 
 export function distantClean(p: Packed): number {
-  const { index, position: at } = p, keep: number[] = [], drop: number[] = [];
+  const { index, position: at } = p, drop = new Uint32Array(index.length);
+  let kept = 0, dropped = 0;
   for (let i = 0; i < index.length; i += 3) {
-    const v0 = index[i]!, v1 = index[i + 1]!, v2 = index[i + 2]!;
-    const a = v0 * 3, b = v1 * 3, c = v2 * 3;
-    const ux = at[b]! - at[a]!, uy = at[b + 1]! - at[a + 1]!, uz = at[b + 2]! - at[a + 2]!;
-    const vx = at[c]! - at[a]!, vy = at[c + 1]! - at[a + 1]!, vz = at[c + 2]! - at[a + 2]!;
-    const wx = at[c]! - at[b]!, wy = at[c + 1]! - at[b + 1]!, wz = at[c + 2]! - at[b + 2]!;
-    const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
-    const across = Math.hypot(cx, cy, cz) / Math.max(1e-6, Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz), Math.hypot(wx, wy, wz));
-    if (across < 0.14) drop.push(v0, v1, v2); else keep.push(v0, v1, v2);
+    const v0 = index[i], v1 = index[i + 1], v2 = index[i + 2];
+    if (across(at, v0 * 3, v1 * 3, v2 * 3) < 0.14) { drop[dropped++] = v0; drop[dropped++] = v1; drop[dropped++] = v2; } else { index[kept++] = v0; index[kept++] = v1; index[kept++] = v2; }
   }
-  index.set(keep, 0);
-  index.set(drop, keep.length);
-  return keep.length;
+  index.set(drop.subarray(0, dropped), kept);
+  return kept;
 }
 
 export interface PolyOpts {
@@ -55,33 +62,56 @@ export interface PolyOpts {
   room?: readonly (readonly [number, number])[];
 }
 
+const VERTS = 1024;
+function longer<T extends Float32Array | Int8Array | Uint8Array | Uint16Array | Uint32Array>(a: T): T {
+  const b = new (a.constructor as new (n: number) => T)(a.length * 2);
+  b.set(a);
+  return b;
+}
 export class Shell {
-  private readonly pos: number[] = [];
-  private readonly nrm: number[] = [];
-  private readonly uvs: number[] = [];
-  private readonly dat: number[] = [];
-  private readonly tint: number[] = [];
-  private readonly cell: number[] = [];
-  private readonly idx: number[] = [];
+  private pos = new Float32Array(VERTS * 3);
+  private nrm = new Int8Array(VERTS * 4);
+  private uvs = new Float32Array(VERTS * 2);
+  private dat = new Uint8Array(VERTS * 4);
+  private tint = new Uint8Array(VERTS * 4);
+  private cell = new Uint16Array(VERTS * 4);
+  private idx = new Uint32Array(VERTS * 6);
+  private count = 0;
+  private corners = 0;
   own = NONE;
   nbr = NONE;
   mode = SOLID;
   private low = NONE;
-  get verts(): number { return this.pos.length / 3; }
-  get tris(): number { return this.idx.length / 3; }
+  get verts(): number { return this.count; }
+  get tris(): number { return this.corners / 3; }
   pen(own: number, mode = SOLID, nbr = NONE, low = NONE) { this.own = own; this.mode = mode; this.nbr = nbr; this.low = low; return this; }
   vert(p: V3, n: V3, u: number, v: number, s: Surf, ao: number, spall: number, room: readonly [number, number] = [0, 1.5]) {
-    const i = this.pos.length / 3;
-    this.pos.push(p[0], p[1], p[2]);
-    this.nrm.push(Math.round(n[0] * 127), Math.round(n[1] * 127), Math.round(n[2] * 127), 0);
-    this.uvs.push(u, v);
-    this.dat.push(layerOf(s.layer), Math.round(Math.max(0, Math.min(1, ao)) * 255), s.glass ? 210 : s.kit ? (s.kit === 'on' ? 220 : 225) : s.tri ? 255 : Math.round(metalOf(s.layer) * 200), layerOf(s.core));
-    if (s.kit) this.tint.push(Math.round((clamp(room[0], -4, 4) + 4) * 31.875), Math.round(clamp(room[1], 0, 4) * 63.75), 0); else for (const c of s.c) this.tint.push(Math.round(Math.sqrt(Math.min(4, c)) * 127.5));
-    this.tint.push(SLOTS.indexOf(s.slot));
-    this.cell.push(this.own, this.nbr, this.mode, this.mode === INDOORS ? this.low : Math.round(spall * 1000));
+    const i = this.count++, o = i * 4;
+    if (o === this.nrm.length) this.grow();
+    const { pos, nrm, uvs, dat, tint, cell } = this;
+    pos[i * 3] = p[0]; pos[i * 3 + 1] = p[1]; pos[i * 3 + 2] = p[2];
+    nrm[o] = Math.round(n[0] * 127); nrm[o + 1] = Math.round(n[1] * 127); nrm[o + 2] = Math.round(n[2] * 127);
+    uvs[i * 2] = u; uvs[i * 2 + 1] = v;
+    dat[o] = layerOf(s.layer); dat[o + 1] = Math.round(Math.max(0, Math.min(1, ao)) * 255); dat[o + 2] = s.glass ? 210 : s.kit ? (s.kit === 'on' ? 220 : 225) : s.tri ? 255 : Math.round(metalOf(s.layer) * 200); dat[o + 3] = layerOf(s.core);
+    if (s.kit) { tint[o] = Math.round((clamp(room[0], -4, 4) + 4) * 31.875); tint[o + 1] = Math.round(clamp(room[1], 0, 4) * 63.75); } else for (let k = 0; k < 3; k++) tint[o + k] = Math.round(Math.sqrt(Math.min(4, s.c[k])) * 127.5);
+    tint[o + 3] = SLOTS.indexOf(s.slot);
+    cell[o] = this.own; cell[o + 1] = this.nbr; cell[o + 2] = this.mode; cell[o + 3] = this.mode === INDOORS ? this.low : Math.round(spall * 1000);
     return i;
   }
-  tri(a: number, b: number, c: number) { this.idx.push(a, b, c); }
+  private grow() {
+    this.pos = longer(this.pos);
+    this.nrm = longer(this.nrm);
+    this.uvs = longer(this.uvs);
+    this.dat = longer(this.dat);
+    this.tint = longer(this.tint);
+    this.cell = longer(this.cell);
+  }
+  tri(a: number, b: number, c: number) {
+    const o = this.corners;
+    if (o + 3 > this.idx.length) this.idx = longer(this.idx);
+    this.idx[o] = a; this.idx[o + 1] = b; this.idx[o + 2] = c;
+    this.corners = o + 3;
+  }
   poly(pts: readonly V3[], s: Surf, o: PolyOpts = {}): void {
     let nx = 0, ny = 0, nz = 0;
     for (let i = 1; i < pts.length - 1; i++) { const c = cross(sub(pts[i], pts[0]), sub(pts[i + 1], pts[0])); nx += c[0]; ny += c[1]; nz += c[2]; }
@@ -95,12 +125,12 @@ export class Shell {
     up = unit([up[0] - n[0] * k, up[1] - n[1] * k, up[2] - n[2] * k]);
     const side = cross(up, n);
     pts.forEach((p, i) => { const t = o.uv?.[i]; this.vert(p, o.n?.[i] ?? n, t ? t[0] : dot(p, side), t ? t[1] : dot(p, up), s, ao, o.spall?.[i] ?? 0, o.room?.[i]); });
-    for (let i = 1; i < pts.length - 1; i++) if (back) this.idx.push(first, first + i + 1, first + i); else this.idx.push(first, first + i, first + i + 1);
+    for (let i = 1; i < pts.length - 1; i++) if (back) this.tri(first, first + i + 1, first + i); else this.tri(first, first + i, first + i + 1);
   }
   band(a: readonly V3[], b: readonly V3[], s: Surf, o: { uv: readonly (readonly [number, number])[]; face: V3; n?: readonly V3[]; spall?: boolean; ao?: number }): void {
     const first = this.verts, c = a.length, all = [...a, ...b], f = unit(o.face);
     all.forEach((p, i) => { this.vert(p, o.n?.[i] ?? f, o.uv[i][0], o.uv[i][1], s, o.ao ?? 1, o.spall && i < c ? 1 : 0); });
-    const put = (i: number, j: number, k: number): void => { const d = dot(cross(sub(all[j], all[i]), sub(all[k], all[i])), f); if (Math.abs(d) > 1e-6) this.idx.push(first + i, first + (d > 0 ? j : k), first + (d > 0 ? k : j)); };
+    const put = (i: number, j: number, k: number): void => { const d = dot(cross(sub(all[j], all[i]), sub(all[k], all[i])), f); if (Math.abs(d) > 1e-6) this.tri(first + i, first + (d > 0 ? j : k), first + (d > 0 ? k : j)); };
     for (let i = 0; i < c - 1; i++) { put(i, i + 1, c + i + 1); put(i, c + i + 1, c + i); }
   }
   beam(a: V3, b: V3, w: number, h: number, up: V3, s: Surf, o: { ao?: number; caps?: boolean; open?: 'top' | 'bottom' } = {}): void {
@@ -130,9 +160,9 @@ export class Shell {
       if (j) v += Math.hypot(y - rings[j - 1][0], r - rings[j - 1][1]);
       for (let i = 0; i <= sides; i++) { const g = (i / sides) * Math.PI * 2, c = Math.sin(g), d = Math.cos(g); this.vert([x + c * r, y, z + d * r], unit([c * out, up, d * out]), g * rings[0][1], v, s, ao, 0); }
     });
-    for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < sides; i++) { const a = first + j * (sides + 1) + i, b = a + sides + 1; this.idx.push(a, a + 1, b + 1, a, b + 1, b); }
+    for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < sides; i++) { const a = first + j * (sides + 1) + i, b = a + sides + 1; this.tri(a, a + 1, b + 1); this.tri(a, b + 1, b); }
     const [y, r] = rings[rings.length - 1];
     if (o.lid !== false && r > 0.02) this.poly(Array.from({ length: sides }, (_, i) => { const g = (i / sides) * Math.PI * 2; return [x + Math.sin(g) * r, y, z + Math.cos(g) * r] as V3; }), s, { face: [0, 1, 0], ao });
   }
-  pack(): Packed { return { position: new Float32Array(this.pos), normal: new Int8Array(this.nrm), uv: new Float32Array(this.uvs), aDat: new Uint8Array(this.dat), aTint: new Uint8Array(this.tint), aCell: new Uint16Array(this.cell), index: new Uint32Array(this.idx) }; }
+  pack(): Packed { const n = this.count; return { position: this.pos.slice(0, n * 3), normal: this.nrm.slice(0, n * 4), uv: this.uvs.slice(0, n * 2), aDat: this.dat.slice(0, n * 4), aTint: this.tint.slice(0, n * 4), aCell: this.cell.slice(0, n * 4), index: this.idx.slice(0, this.corners) }; }
 }
