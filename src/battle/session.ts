@@ -1,5 +1,5 @@
 import type { SimEvent } from '../core/types/events.ts';
-import type { VehicleId } from '../core/types/ids.ts';
+import type { MapId, Team, VehicleId } from '../core/types/ids.ts';
 import type { ControlInput, PlayerAction, SpawnOptions } from '../core/types/input.ts';
 import type { WorldState } from '../core/types/state.ts';
 import type { BattleMap } from '../world/types.ts';
@@ -14,6 +14,8 @@ export interface GameSession {
   setInput(input: ControlInput): void;
   act(action: PlayerAction): void;
   spawn(defId: VehicleId, opts: SpawnOptions): string | null;
+  chooseSide(side: Team): string | null;
+  vote(map: MapId): void;
   watch?(vehicleId: number | null): void;
   dispose(): void;
 }

@@ -61,7 +61,7 @@ export function pickSpawn(sim: MatchSim, board: Board, playerId: string, difficu
       return { defId: best, opts: { point: enemyAir.length > 0 ? 'air' : 'runway', stores: light ? 'guns' : 'full' } };
     }
   }
-  if (!mem.saves && w.phase === 'battle' && mem.airLosses < 4 && rng.chance(0.45)) mem.saves = rng.pick(list.some((d) => d.cls === 'helicopter') ? (['fighter', 'attacker', 'helicopter', 'bomber'] as const) : (['fighter', 'attacker', 'attacker', 'bomber'] as const));
+  if (!w.groundOnly && !mem.saves && w.phase === 'battle' && mem.airLosses < 4 && rng.chance(0.45)) mem.saves = rng.pick(list.some((d) => d.cls === 'helicopter') ? (['fighter', 'attacker', 'helicopter', 'bomber'] as const) : (['fighter', 'attacker', 'attacker', 'bomber'] as const));
 
   const dearest = Math.max(...ground.map((d) => d.cost)), types = (cls: VehicleClass) => ground.filter((d) => d.cls === cls).length;
   let best: VehicleId | null = null, score = -1e9;

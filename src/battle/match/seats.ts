@@ -1,5 +1,7 @@
 import type { PlayerState, WorldState } from '../../core/types/state.ts';
 import type { Team } from '../../core/types/ids.ts';
+import { BLOC } from '../../content/blocs.ts';
+import { getDef } from '../../content/index.ts';
 import { heliMem } from '../air/heli.ts';
 import { airMem } from '../air/state.ts';
 import type { Core, VehRt } from './core.ts';
@@ -7,10 +9,19 @@ import { removeVehicle } from './wrecks.ts';
 
 export const SIDE_WAIT_S = 10;
 
-const OPEN_S = 120;
-export const SIDES_LOCKED = 'Sides are locked after the first two minutes';
-export const sidesOpenS = (w: Pick<WorldState, 'phase' | 'clock' | 'lastsS'>, p: Pick<PlayerState, 'fought'>): number =>
-  !p.fought || w.phase === 'ended' ? Infinity : w.phase === 'warmup' ? w.clock + OPEN_S : Math.max(0, OPEN_S - w.lastsS + w.clock);
+export const SIDES_S = 60;
+export const SIDES_LOCKED = 'Sides are locked after the first minute';
+export const sidesOpenS = (w: Pick<WorldState, 'phase' | 'time' | 'sidesUntil'>, p: Pick<PlayerState, 'choosing'>): number =>
+  p.choosing || w.phase === 'ended' ? Infinity : Math.max(0, w.sidesUntil - w.time);
+export const sideName = (w: Pick<WorldState, 'blocs'>, team: Team): string => (w.blocs ? BLOC[w.blocs[team]].name : team === 'blue' ? 'Blue' : 'Red');
+export const peopleOn = (w: Pick<WorldState, 'players'>, team: Team): PlayerState[] => [...w.players.values()].filter((p) => !p.bot && !p.choosing && p.team === team);
+/** Why this player cannot fight for that side now. Must stay pure: clients call it on replicated state. */
+export function sideShut(w: WorldState, p: PlayerState, team: Team): string | null {
+  if (!p.choosing && p.team === team) return null;
+  if (sidesOpenS(w, p) <= 0) return SIDES_LOCKED;
+  if (w.places !== undefined && peopleOn(w, team).filter((o) => o !== p).length >= w.places) return `${sideName(w, team)} is full`;
+  return w.phase === 'battle' && p.vehicleId !== null && w.vehicles.get(p.vehicleId)?.alive ? 'Leave your vehicle before you change sides' : null;
+}
 
 export function withdraw(c: Core, id: string): void {
   const p = c.world.players.get(id), v = p?.vehicleId == null ? undefined : c.world.vehicles.get(p.vehicleId);
@@ -37,10 +48,14 @@ export function takeOver(c: Core, from: string, to: string): VehRt | null {
 }
 export function changeSide(c: Core, id: string, team: Team): string | null {
   const w = c.world, p = w.players.get(id);
-  if (!p || p.team === team) return null;
-  if (sidesOpenS(w, p) <= 0) return SIDES_LOCKED;
-  if (p.vehicleId !== null && w.vehicles.get(p.vehicleId)?.alive) return 'Leave your vehicle before you change sides';
-  if (p.vehicleId !== null || p.deaths > 0) p.respawnAt = Math.max(p.respawnAt, w.time + SIDE_WAIT_S);
+  if (!p) return null;
+  const why = sideShut(w, p, team);
+  if (why) return why;
+  p.choosing = false;
+  if (p.team === team) return null;
+  const v = p.vehicleId === null ? undefined : w.vehicles.get(p.vehicleId);
+  if (v?.alive) { removeVehicle(c, v.id); p.sp += getDef(v.defId).cost; }
+  if (w.phase !== 'warmup' && (p.vehicleId !== null || p.deaths > 0)) p.respawnAt = Math.max(p.respawnAt, w.time + SIDE_WAIT_S);
   p.vehicleId = null;
   p.team = team;
   return null;

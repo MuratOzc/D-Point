@@ -1,11 +1,12 @@
 import { Vector3 } from 'three';
-import type { Blocs, Era, MapId, VehicleId } from '../core/types/ids.ts';
+import type { Blocs, Era, MapId, Team, VehicleId } from '../core/types/ids.ts';
 import type { ControlInput, PlayerAction, SpawnOptions } from '../core/types/input.ts';
 import type { PlayerState, WorldState } from '../core/types/state.ts';
 import type { SimEvent } from '../core/types/events.ts';
 import type { WeatherPlan } from '../core/types/weather.ts';
 import { news, record } from '../world/props/heft.ts';
 import { spawnError } from '../battle/match/spawn.ts';
+import { sideShut } from '../battle/match/seats.ts';
 import type { GameMap } from '../world/map.ts';
 import { blankWeather, stepWeather, weatherAt } from '../world/weather.ts';
 import { unpackIds } from './ids.ts';
@@ -21,8 +22,8 @@ import { OwnVehicle } from './own-vehicle.ts';
 type InitMsg = Extract<ServerMsg, { t: 'init' }>;
 
 const SPAWN_WAIT_S = 6;
-const blankWorld = (m: { era: Era; sleds?: boolean; blocs?: Blocs; map: MapId; weather: WeatherPlan; stake: number; lastsS: number }): WorldState => ({
-  time: 0, era: m.era, ...(m.sleds && { sleds: true }), ...(m.blocs && { blocs: m.blocs }), mapId: m.map, weatherPlan: m.weather, weather: weatherAt(m.weather, 0, blankWeather()), phase: 'warmup', tickets: { blue: 1000, red: 1000 }, stake: m.stake, winner: null, endReason: null, clock: 0, lastsS: m.lastsS,
+const blankWorld = (m: { era: Era; sleds?: boolean; groundOnly?: boolean; places?: number; blocs?: Blocs; map: MapId; weather: WeatherPlan; stake: number; lastsS: number }): WorldState => ({
+  time: 0, era: m.era, ...(m.sleds && { sleds: true }), ...(m.blocs && { blocs: m.blocs }), ...(m.groundOnly && { groundOnly: true }), ...(m.places && { places: m.places }), sidesUntil: 0, mapId: m.map, weatherPlan: m.weather, weather: weatherAt(m.weather, 0, blankWeather()), phase: 'warmup', tickets: { blue: 1000, red: 1000 }, stake: m.stake, winner: null, endReason: null, clock: 0, lastsS: m.lastsS,
   zones: [], players: new Map(), vehicles: new Map(), shells: new Map(), smokes: [], craters: [], destroyed: new Set(), burning: new Map(),
 });
 
@@ -179,7 +180,7 @@ export class OnlineSession extends NetSession {
   private applyWorld(s: Changes<WorldWire>) {
     const w = this.world;
     if (s.tickets) [w.tickets.blue, w.tickets.red] = s.tickets;
-    w.clock = s.clock ?? w.clock; w.phase = s.phase ?? w.phase;
+    w.clock = s.clock ?? w.clock; w.phase = s.phase ?? w.phase; w.sidesUntil = s.sides ?? w.sidesUntil;
     if (s.winner !== undefined) w.winner = s.winner;
     if (s.end !== undefined) w.endReason = s.end;
     s.zones?.forEach((z, i) => { const t = w.zones[i]; if (t) [t.control, t.owner, t.blueIn, t.redIn] = z; });
@@ -286,6 +287,12 @@ export class OnlineSession extends NetSession {
     this.link.send({ t: 'spawn', req: ++this.spawnReq, def: defId, opts });
     return null;
   }
+  chooseSide(side: Team) {
+    const me = this.world.players.get(this.localPlayerId), why = !me || this.reconnecting ? 'Reconnecting to the server' : sideShut(this.world, me, side);
+    if (!why) this.link.send({ t: 'side', side });
+    return why;
+  }
+  vote(map: MapId) { this.link.send({ t: 'vote', map }); }
   take(vehicleId: number): string | null {
     if (this.reconnecting || !this.ready) return 'Reconnecting to the server';
     if (this.spawning) return 'Deploying';

@@ -131,7 +131,7 @@ export function killVehicle(c: Core, rt: VehRt, cause: DeathCause, by: Blame | n
 }
 
 function unlockNuke(c: Core, p: PlayerState, vehicleId: number) {
-  if (p.kills !== NUKE_KILLS || p.nukeReady || p.nukeUsed) return;
+  if (c.world.groundOnly || p.kills !== NUKE_KILLS || p.nukeReady || p.nukeUsed) return;
   p.nukeReady = true;
   emit(c, { t: 'nuke', stage: 'ready', team: p.team, by: p.name, vehicleId, pos: null });
   notice(c, p.id, 'Nuclear strike ready. Deploy the strike aircraft from the spawn screen', 'good');

@@ -84,7 +84,7 @@ export class Updates {
   private worldWire(): WorldWire {
     const w = this.sim.world, r = (v: number, k: number) => Math.round(v * k) / k;
     return {
-      tickets: [r(w.tickets.blue, 10), r(w.tickets.red, 10)], clock: r(w.clock, 10), phase: w.phase, winner: w.winner, end: w.endReason,
+      tickets: [r(w.tickets.blue, 10), r(w.tickets.red, 10)], clock: r(w.clock, 10), phase: w.phase, sides: r(w.sidesUntil, 10), winner: w.winner, end: w.endReason,
       zones: w.zones.map((z) => [r(z.control, 200), z.owner, z.blueIn, z.redIn]),
     };
   }

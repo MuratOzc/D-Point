@@ -126,6 +126,7 @@ export interface PlayerState {
   nukeUsed: boolean;
   ping: number;
   fought?: boolean;
+  choosing?: boolean;
   fielded?: VehicleId | null;
 }
 
@@ -144,6 +145,9 @@ export interface WorldState {
   endReason: 'tickets' | 'nuke' | 'time' | null;
   clock: number;
   lastsS: number;
+  sidesUntil: number;
+  places?: number;
+  groundOnly?: boolean;
   zones: ZoneState[];
   players: Map<string, PlayerState>;
   vehicles: Map<number, VehicleState>;

@@ -1,11 +1,12 @@
 import type { AudioEngine } from '../../sound/index.ts';
 import { renewed, settle } from '../../view/gpu/lent.ts';
 import { breathe, inPieces } from '../../view/gpu/pieces.ts';
-import type { Era, MapId } from '../../core/types/ids.ts';
+import type { Era, MapId, Team } from '../../core/types/ids.ts';
 import type { WeatherPlan } from '../../core/types/weather.ts';
 import { fielded, roster } from '../../content/index.ts';
 import { DECALS } from '../../content/looks.ts';
 import type { GameSession } from '../../battle/session.ts';
+import { ROUND, sizeOf } from '../../battle/match/size.ts';
 import { SoloSession } from '../../battle/solo.ts';
 import { loadLook } from '../../view/env/maps/index.ts';
 import { loadPropAssets } from '../../view/env/props/assets.ts';
@@ -89,8 +90,9 @@ export class Launch {
     let done = 0;
     await Promise.all(work.map((w) => w.then(() => part(++done / work.length))));
   }
-  async startSolo(id: MapId = store.get().solo.map, weather?: WeatherPlan): Promise<void> {
+  async startSolo(id: MapId = store.get().solo.map, weather?: WeatherPlan, side?: Team): Promise<void> {
     this.leave(false);
+    store.set({ ballot: null });
     this.settle();
     const { picture } = this.parts, { solo, callsign } = store.get();
     primeGround(picture.renderer, picture.quality, id, canSnow(mapInfo(id).climate)).catch(() => {});
@@ -98,7 +100,13 @@ export class Launch {
     const seed = Math.floor(Math.random() * 1e6);
     let map: GameMap;
     try { map = await this.loadMap(id, solo.sleds ? 'ww2' : solo.era); } catch (e) { this.leave(); store.set({ toast: e instanceof Error ? e.message : 'The map could not be loaded' }); return; }
-    await this.begin(new SoloSession({ map, era: solo.sleds ? 'ww2' : solo.era, weather: weather ?? chosenWeather(solo.weather, solo.daytime, map.climate, seed), callsign: callsign || 'Commander', own: solo.own, foes: solo.foes, difficulty: solo.difficulty, seed, sleds: solo.sleds, countries: solo.countries }));
+    const { autoplay } = this.parts.battle, size = sizeOf(solo.own, solo.foes), s = new SoloSession({ map, era: solo.sleds ? 'ww2' : solo.era, weather: weather ?? chosenWeather(solo.weather, solo.daytime, map.climate, seed), callsign: callsign || 'Commander', own: solo.own, foes: solo.foes, difficulty: solo.difficulty, seed, sleds: solo.sleds, countries: solo.countries, choose: !autoplay, ...(size && ROUND[size] && { groundOnly: ROUND[size].groundOnly, durationS: ROUND[size].lastsS }) });
+    if (side) s.chooseSide(side);
+    if (!autoplay) {
+      s.onBallot = (ballot) => store.set({ ballot });
+      s.onNext = (next, team) => queueMicrotask(() => { if (this.parts.battle.session === s) void this.startSolo(next, undefined, team); });
+    }
+    await this.begin(s);
   }
 
   async begin(session: GameSession): Promise<void> {

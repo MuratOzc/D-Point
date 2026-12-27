@@ -90,18 +90,18 @@ describe('choosing a side', () => {
     t.room.message(1, { t: 'spawn', req: 2, def: 'm18', opts: { point: 1 } });
     assert.ok(t.told.get(1)!.some((m) => m.t === 'spawnFail' && m.req === 2));
   });
-  test('two minutes into the battle the sides are locked, except for whoever has not had a vehicle yet', async () => {
+  test('after the first minute the sides are locked, except for whoever has not chosen yet', async () => {
     const t = await table({ bots: 'mixed', durationS: 600 }, [['Ann', 'blue'], ['Ben', 'red'], ['Cid', 'blue']]), w = t.room.sim!.world, me = w.players.get('p1')!;
     const change = (cid: number, side: Team) => { t.room.message(cid, { t: 'side', side }); return t.seat(cid).note; };
     t.room.message(1, { t: 'spawn', req: 1, def: 'm18', opts: { point: 1 } });
     t.room.sim!.destroy(me.vehicleId!, 'crew');
     t.tick(1);
-    w.clock = 600 - 119;
-    assert.equal(sidesOpenS(w, me), 1);
+    w.sidesUntil = w.time + 1;
+    assert.ok(Math.abs(sidesOpenS(w, me) - 1) < 1e-6);
     assert.equal(change(1, 'red'), undefined);
     assert.equal(t.team('Ann'), 'red', 'one second before the end');
     t.tick(1.1);
-    assert.equal(change(1, 'blue'), 'Sides are locked after the first two minutes');
+    assert.equal(change(1, 'blue'), 'Sides are locked after the first minute');
     assert.equal(t.team('Ann'), 'red');
     assert.equal(change(3, 'red'), undefined);
     assert.equal(t.team('Cid'), 'red', 'the first choice of somebody without a vehicle so far');
@@ -110,12 +110,12 @@ describe('choosing a side', () => {
     assert.equal(change(1, 'blue'), undefined);
     assert.equal(t.seat(1).side, 'blue', 'the choice for the next battle');
   });
-  test('during the warm-up the two minutes have not begun', async () => {
+  test('during the warm-up the first minute already runs', async () => {
     const t = await table({ bots: 'mixed', durationS: 600, warmupS: 8 }, [['Ann', 'blue']]), w = t.room.sim!.world;
-    assert.ok(Math.abs(sidesOpenS(w, { fought: true }) - 128) < 0.1);
+    assert.ok(Math.abs(sidesOpenS(w, {}) - 60) < 0.1);
     t.tick(9);
     assert.equal(w.phase, 'battle');
-    assert.ok(Math.abs(sidesOpenS(w, { fought: true }) - 119) < 0.1);
+    assert.ok(Math.abs(sidesOpenS(w, {}) - 51) < 0.1);
   });
   test('leaving and joining the other side is no way around the lock, nor is the link of a friend; a lost connection keeps the side', async () => {
     const t = await table({ bots: 'mixed', durationS: 600 }, [['Ann', 'blue'], ['Ben', 'red']]), w = t.room.sim!.world;
@@ -123,12 +123,12 @@ describe('choosing a side', () => {
     const back = (cid: number, side: 'red' | 'auto', by: string | null) => { t.room.join(cid, 'Ann', null, 40, 'ip0', side, by); return t.seat(cid); };
     t.room.leave(1, true);
     const early = back(11, 'red', null);
-    assert.deepEqual([early.side, early.note], ['red', undefined], 'within the two minutes');
+    assert.deepEqual([early.side, early.note], ['red', undefined], 'within the first minute');
     t.room.message(11, { t: 'side', side: 'blue' });
-    w.clock = 400;
+    w.sidesUntil = w.time;
     t.room.leave(11, true);
     const late = back(12, 'red', null);
-    assert.deepEqual([late.side, late.note], ['blue', 'Sides are locked after the first two minutes. You are on Blue']);
+    assert.deepEqual([late.side, late.note], ['blue', 'Sides are locked after the first minute. You are on Blue']);
     t.room.leave(12, false);
     assert.equal(back(13, 'auto', 'p2').side, 'blue');
     t.room.leave(13, true);

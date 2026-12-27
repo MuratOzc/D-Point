@@ -2,14 +2,14 @@ import { Quaternion, Vector3 } from 'three';
 import { G } from '../../core/math.ts';
 import type { BattleMap } from '../../world/types.ts';
 import type { ControlInput } from '../../core/types/input.ts';
-import type { DeathCause, VehicleState } from '../../core/types/state.ts';
+import type { DeathCause, VehicleState, WorldState } from '../../core/types/state.ts';
 import type { GroundDef, VehicleDef } from '../../core/types/vehicles.ts';
 import type { ShellDef } from '../../core/types/weapons.ts';
 import { stepAir } from '../air/index.ts';
 import { fitness, type Fitness } from '../damage/index.ts';
 import { kickHull, recoilImpulse, stepGround } from '../ground/index.ts';
 import { dropAngle } from '../ballistics.ts';
-import { AIR_CEILING_M } from './consts.ts';
+import { AIR_CEILING_M, held } from './consts.ts';
 
 export interface MoveResult { fate: DeathCause | null; crushed: number[]; rammed: { id: number; speed: number } | null; landing: number; }
 const NONE: number[] = [];
@@ -19,6 +19,7 @@ export function zeroElevation(v: VehicleState, def: VehicleDef, zeroM: number): 
   const i = v.activeWeapon, sh = def.weapons[i]?.ammo[v.weapons[i]?.loaded ?? 0]?.shell;
   return sh ? dropAngle(sh, Math.min(zeroM, 6000)) : 0;
 }
+export const allowed = (w: Pick<WorldState, 'phase' | 'clock' | 'endReason'>, def: VehicleDef, i: ControlInput): ControlInput => (def.kind === 'ground' && held(w) ? { ...i, throttle: 0, steer: 0, brake: true } : i);
 /** Online clients predict with this, so authoritative movement must not happen anywhere else. */
 export function moveVehicle(v: VehicleState, def: VehicleDef, input: ControlInput, map: BattleMap, destroyed: ReadonlySet<number>, others: Iterable<VehicleState>, dt: number, fit: Fitness = fitness(v, def)): MoveResult {
   if (def.kind === 'ground') {

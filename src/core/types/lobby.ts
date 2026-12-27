@@ -1,6 +1,7 @@
 import type { Team, Era, Blocs, MapId } from './ids.ts';
 import type { MatchPhase } from './state.ts';
 
+export type BattleSize = 6 | 12 | 32;
 export interface LobbyInfo {
   id: string;
   name: string;
@@ -15,6 +16,11 @@ export interface LobbyInfo {
   tickets: Record<Team, number>;
   official: boolean;
   phase: MatchPhase;
+  /** Players on each side, for the official battles. */
+  size?: BattleSize;
+  /** Seconds until the phase ends, as of `heardAt`: until the start in the warm-up, until the next map after the end. */
+  clock: number;
+  heardAt?: number;
   sleds?: boolean;
   blocs?: Blocs;
 }

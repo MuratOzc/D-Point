@@ -2,12 +2,13 @@ import { PerspectiveCamera } from 'three';
 import { AudioEngine } from '../sound/index.ts';
 import { handheld } from '../core/handheld.ts';
 import { clamp, damp } from '../core/math.ts';
-import type { VehicleId, MapId } from '../core/types/ids.ts';
+import type { VehicleId, MapId, Team } from '../core/types/ids.ts';
 import type { SpawnOptions } from '../core/types/input.ts';
 import type { VehicleState } from '../core/types/state.ts';
 import type { WeatherPlan } from '../core/types/weather.ts';
 import { getDef } from '../content/index.ts';
 import type { InviteLink, NewLobby } from '../net/client.ts';
+import { quickest } from '../net/battles.ts';
 import type { Wish } from '../net/sides.ts';
 import { occlusion } from '../view/gpu/occlusion.ts';
 import type { Graphics, Step } from '../view/gpu/quality.ts';
@@ -127,10 +128,11 @@ export class Game {
   goOnline() { this.online.connect(); }
   joinLobby(id: string, side?: Wish) { return this.online.join(id, side); }
   createLobby(o: NewLobby) { return this.online.create(o); }
+  quickJoin() { const b = quickest(store.get().lobbies); return b ? this.online.join(b.id) : Promise.resolve(); }
   joinInvite(link: InviteLink) { return this.online.accept(link); }
-  chooseTeam(side: Wish) { this.online.chooseTeam(side); }
+  chooseTeam(side: Team) { return this.session?.chooseSide(side) ?? null; }
   kick(playerId: string) { this.online.kick(playerId); }
-  vote(map: MapId) { this.online.vote(map); }
+  vote(map: MapId) { this.session?.vote(map); }
   spawn(id: VehicleId, opts: SpawnOptions) { return this.life.spawn(id, opts); }
   takeOver(vehicleId: number) { return this.life.takeOver(vehicleId); }
   resume() { this.overlays.resume(); }

@@ -1,5 +1,5 @@
 import type { Blocs, Era, MapId, Team, VehicleId } from '../src/core/types/ids.ts';
-import type { BotFill } from '../src/core/types/lobby.ts';
+import type { BattleSize, BotFill } from '../src/core/types/lobby.ts';
 import type { MatchPhase } from '../src/core/types/state.ts';
 import type { ClientMsg } from '../src/net/protocol.ts';
 import type { BattleNote } from './stats/battle.ts';
@@ -15,6 +15,8 @@ export interface RoomOptions {
   sleds?: boolean;
   blocs?: Blocs;
   max: number;
+  size?: BattleSize;
+  always?: boolean;
   bots?: BotFill;
   map: MapId | null;
   first: MapId;
@@ -24,7 +26,7 @@ export interface RoomOptions {
   warmupS?: number;
 }
 export const stakesOf = (o: Pick<RoomOptions, 'bots' | 'max' | 'tickets'>, map: MapId): Stakes => (!o.bots || o.bots === 'off' || o.tickets !== undefined ? usualStakes(map, o.tickets) : stakesFor(map, sideOf(o.max), sideOf(o.max)));
-export interface RoomInfo { players: number; seats: number; sides: Record<Team, string[]>; tickets: Record<Team, number>; phase: MatchPhase; map: MapId; blocs?: Blocs; host: string | null; }
+export interface RoomInfo { players: number; seats: number; sides: Record<Team, string[]>; tickets: Record<Team, number>; phase: MatchPhase; clock: number; map: MapId; blocs?: Blocs; host: string | null; }
 export interface RoomStats { tickMs: number; tickMaxMs: number; ticks: number; vehicles: number; shells: number; matches: number; rejected: number; }
 
 export type Payload = string | Uint8Array<ArrayBuffer>;

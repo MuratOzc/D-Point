@@ -7,7 +7,7 @@ export interface RoomRunner { readonly room: Room; receive(m: ToRoom): void; sto
 
 export function runRoom(o: RoomOptions, post: (m: FromRoom) => void): RoomRunner {
   let out: [number[], Payload][] = [], next = 0, running = false, infoAt = 0, timer: ReturnType<typeof setTimeout> | null = null;
-  let info: RoomInfo = { players: 0, seats: 0, sides: { blue: [], red: [] }, tickets: { blue: 0, red: 0 }, phase: 'warmup', map: o.map ?? o.first, host: null };
+  let info: RoomInfo = { players: 0, seats: 0, sides: { blue: [], red: [] }, tickets: { blue: 0, red: 0 }, phase: 'warmup', clock: 0, map: o.map ?? o.first, host: null };
   const flush = (): void => {
     if (!out.length) return;
     const list = out;
@@ -34,9 +34,11 @@ export function runRoom(o: RoomOptions, post: (m: FromRoom) => void): RoomRunner
       now = done;
     }
     flush();
-    if (now - infoAt > 2000) { infoAt = now; post({ k: 'info', i: info, s: { ...room.stats }, n: room.note() }); }
+    if (now - infoAt > 2000) { infoAt = now; post({ k: 'info', i: { ...info, clock: room.clock }, s: { ...room.stats }, n: room.note() }); }
     timer = setTimeout(loop, Math.max(0, next - performance.now()));
   };
+  const wake = () => { if (!running && !room.empty) { running = true; next = performance.now(); timer = setTimeout(loop, 0); } };
+  wake();
   return {
     room,
     receive(m) {
@@ -50,7 +52,7 @@ export function runRoom(o: RoomOptions, post: (m: FromRoom) => void): RoomRunner
         case 'test': room.testOrder(m.o); break;
       }
       flush();
-      if (!running && !room.empty) { running = true; next = performance.now(); timer = setTimeout(loop, 0); }
+      wake();
     },
     stop() { if (timer) clearTimeout(timer); running = true; },
   };

@@ -26,7 +26,7 @@ export class SoundStage {
     this.audio = audio;
     const weatherPlan = weatherFrom(weather, mapInfo(mapId).climate, 1);
     this.world = {
-      time: 0, era, mapId, weatherPlan, weather: weatherAt(weatherPlan, 0, blankWeather()), phase: 'battle', tickets: { blue: 1, red: 1 }, stake: 1, winner: null, endReason: null, clock: 600, lastsS: 1500, zones: [],
+      time: 0, era, mapId, weatherPlan, weather: weatherAt(weatherPlan, 0, blankWeather()), phase: 'battle', tickets: { blue: 1, red: 1 }, sidesUntil: 0, stake: 1, winner: null, endReason: null, clock: 600, lastsS: 1500, zones: [],
       players: new Map(), vehicles: new Map(), shells: new Map(), smokes: [], craters: [], destroyed: new Set(), burning: new Map(),
     };
     this.camera.position.set(0, 3, 0);

@@ -1,6 +1,6 @@
 import type { RadioMode } from '../sound/radio/index.ts';
 import { hideSwears } from '../core/swears.ts';
-import type { BotFill, LobbyInfo } from '../core/types/lobby.ts';
+import type { BattleSize, BotFill, LobbyInfo } from '../core/types/lobby.ts';
 import type { Era, MapId, Team, VehicleId } from '../core/types/ids.ts';
 import type { HitReport } from '../core/types/hits.ts';
 import type { Spam } from '../core/types/input.ts';
@@ -62,7 +62,7 @@ export interface ClientState {
   battlefield: MapId;
   netStatus: NetStatus;
   lobbies: LobbyInfo[];
-  lobby: { id: string; name: string; host: boolean; private: boolean; invite: string; team: Team | 'auto'; max: number; bots: BotFill } | null;
+  lobby: { id: string; name: string; host: boolean; private: boolean; invite: string; team: Team | 'auto'; max: number; size?: BattleSize; bots: BotFill } | null;
   ballot: Ballot | null;
   waits: Partial<Record<Spam, number>>;
   toast: string | null;
@@ -80,7 +80,7 @@ const KEY = 'hulldown.v1';
 const defaults: ClientState = {
   screen: 'menu', callsign: '', escOpen: false, mouse: 'free', pad: null, touch: false, scoreboard: false, mapMode: 'off', loading: null, changing: null, eased: null, slow: null, battlefield: 'valley', netStatus: 'offline', lobbies: [], lobby: null, ballot: null, waits: {}, toast: null, dusk: false, pictureLost: false, mending: false, hangarOut: false, hangars: 0, rehearsal: false, lastDeath: null, filmed: false, fps: 0,
   settings: { master: 0.45, engines: 0.5, combat: 0.8, ui: 0.6, sensitivity: 1, sightSensitivity: 1, invertPitch: false, graphics: { ...preset('high'), preset: 'auto' }, fov: 62, hitcam: true, killCam: true, showFps: false, teamColours: 'standard', tips: true, fullScreen: false, radioVoices: 'all', shake: 1, keys: noChoice(), grasps: {}, reverse: 'nose', cleanWords: true, padSensitivity: 1, padSightSensitivity: 1, padInvert: false, padInvertPitch: false, rumble: 1, padKeys: noChoice(), padGrasps: {} },
-  solo: { map: 'valley', era: 'ww2', difficulty: 'regular', own: 10, foes: 10, weather: 'changing', daytime: 'afternoon', countries: true },
+  solo: { map: 'valley', era: 'ww2', difficulty: 'regular', own: 12, foes: 12, weather: 'changing', daytime: 'afternoon', countries: true },
   look: { foliage: 0, decal: null },
   paints: {},
   loads: {},

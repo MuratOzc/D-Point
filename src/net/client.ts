@@ -97,8 +97,6 @@ export class LobbyClient {
     return new Promise((ok, bad) => { this.waiting.push({ ok, bad }); });
   }
   kick(playerId: string) { this.send({ t: 'kick', player: playerId }); }
-  vote(map: MapId) { this.send({ t: 'vote', map }); }
-  chooseSide(side: Wish) { this.send({ t: 'side', side }); }
   join(lobbyId: string, loadMap: MapLoader, side: Wish = 'auto', by: string | null = null): Promise<NetSession> {
     const old = seatStore.get();
     return this.enter({ t: 'join', lobby: lobbyId, token: old?.lobby === lobbyId ? old.token : null, side, by }, loadMap);
@@ -235,7 +233,7 @@ export class LobbyClient {
         this.watchdog();
         if (this.seat) this.send({ t: 'join', lobby: this.seat.lobby, token: this.seat.token, side: this.side ?? 'auto', by: null });
         break;
-      case 'lobbies': this.onLobbies?.(m.list); break;
+      case 'lobbies': { const heardAt = performance.now(); this.onLobbies?.(m.list.map((l) => ({ ...l, heardAt }))); break; }
       case 'refuse':
         if (!this.online) { this.refused = true; this.lastError = m.reason; this.onLobbies?.([]); }
         if (this.joining) this.joining.fail(new Error(m.reason));

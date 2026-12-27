@@ -1,4 +1,4 @@
-import type { VehicleId } from '../core/types/ids.ts';
+import type { MapId, Team, VehicleId } from '../core/types/ids.ts';
 import type { ControlInput, PlayerAction, SpawnOptions } from '../core/types/input.ts';
 import type { WorldState } from '../core/types/state.ts';
 import type { GameSession } from '../battle/session.ts';
@@ -23,6 +23,8 @@ export abstract class NetSession implements GameSession {
   abstract setInput(input: ControlInput): void;
   abstract act(action: PlayerAction): void;
   abstract spawn(defId: VehicleId, opts: SpawnOptions): string | null;
+  abstract chooseSide(side: Team): string | null;
+  abstract vote(map: MapId): void;
   abstract dispose(): void;
 }
 

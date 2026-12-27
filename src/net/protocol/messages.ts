@@ -1,6 +1,6 @@
 import type { PlayerAction, SpawnOptions, Spam } from '../../core/types/input.ts';
 import type { Blocs, Era, MapId, Team, VehicleId, V3 } from '../../core/types/ids.ts';
-import type { BotFill, LobbyInfo } from '../../core/types/lobby.ts';
+import type { BattleSize, BotFill, LobbyInfo } from '../../core/types/lobby.ts';
 import type { FlapSetting, MatchPhase, PlayerState, VehicleState, Crater, SmokeCloud } from '../../core/types/state.ts';
 import type { ShellDef } from '../../core/types/weapons.ts';
 import type { WeatherPlan } from '../../core/types/weather.ts';
@@ -8,7 +8,7 @@ import type { BotTask } from '../../battle/bots/index.ts';
 import type { Wish } from '../sides.ts';
 import type { PoseArray } from './pose.ts';
 
-export const PROTOCOL = 17;
+export const PROTOCOL = 18;
 export const SNAP_HZ = 30;
 export const INPUT_HZ = 30;
 export const RESUME_S = 30;
@@ -37,7 +37,7 @@ export type ClientMsg =
   | { t: 'act'; a: PlayerAction }
   | { t: 'crush'; ids: number[] };
 
-export interface LobbySeat { id: string; name: string; host: boolean; private: boolean; origin: string | null; me: string; max: number; bots: BotFill; side: Team; note?: string; }
+export interface LobbySeat { id: string; name: string; host: boolean; private: boolean; origin: string | null; me: string; max: number; size?: BattleSize; bots: BotFill; side: Team; choosing: boolean; note?: string; }
 export interface OfferWire { id: number; rounds: number; fuel?: number; task: BotTask; site?: string; }
 export interface Ballot { maps: MapId[]; votes: number[]; mine: MapId | null; }
 export type PlayerWire = Partial<PlayerState> & { id: string };
@@ -47,6 +47,7 @@ export interface WorldWire {
   tickets: [number, number];
   clock: number;
   phase: MatchPhase;
+  sides: number;
   winner: Team | null;
   end: 'tickets' | 'nuke' | 'time' | null;
   zones: [control: number, owner: Team | null, blueIn: number, redIn: number][];
@@ -91,7 +92,7 @@ export type ServerMsg =
   | { t: 'lobbies'; list: LobbyInfo[] }
   | { t: 'lobby'; l: LobbySeat }
   | { t: 'ballot'; b: Ballot }
-  | { t: 'match'; match: number; lobby: string; me: string; token: string; map: MapId; era: Era; sleds?: boolean; blocs?: Blocs; weather: WeatherPlan; stake: number; lastsS: number; resumed: boolean }
+  | { t: 'match'; match: number; lobby: string; me: string; token: string; map: MapId; era: Era; sleds?: boolean; groundOnly?: boolean; places?: number; blocs?: Blocs; weather: WeatherPlan; stake: number; lastsS: number; resumed: boolean }
   | {
     t: 'init'; at: number; match: number; world: WorldWire; players: PlayerWire[]; vehicles: VehicleWire[]; shells: ShellWire[];
     smokes: SmokeCloud[]; craters: Crater[]; destroyed: string; burning: [number, number][]; defs: [number, ShellDef][];

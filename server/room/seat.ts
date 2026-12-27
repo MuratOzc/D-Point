@@ -10,12 +10,13 @@ import type { Patience } from '../../src/battle/match/patience.ts';
 export interface Fx { tick: number; bytes: Uint8Array; owner: number; x: number; z: number; small: boolean; }
 export type SpawnMsg = Extract<ClientMsg, { t: 'spawn' }>;
 export interface Loan { bot: string; vehicle: number; name: string; }
-export interface Past extends Pick<PlayerState, 'sp' | 'respawnAt' | 'team' | 'fought'> { entry: boolean; loan: Loan | null; patience: Patience; }
+export interface Past extends Pick<PlayerState, 'sp' | 'respawnAt' | 'team' | 'fought'> { choosing: boolean; entry: boolean; loan: Loan | null; patience: Patience; }
 export interface Seat {
   id: string;
   team: Team;
   wish: Wish;
   friend: string | null;
+  choosing: boolean;
   seated: boolean;
   entry: boolean;
   loan: Loan | null;
@@ -54,7 +55,7 @@ export interface Seat {
 }
 export type Seats = ReadonlyMap<string, Seat>;
 
-type Taken = Pick<Seat, 'id' | 'team' | 'wish' | 'friend' | 'entry' | 'loan' | 'name' | 'who' | 'purse' | 'cid' | 'activeAt' | 'ping'>;
+type Taken = Pick<Seat, 'id' | 'team' | 'wish' | 'friend' | 'choosing' | 'entry' | 'loan' | 'name' | 'who' | 'purse' | 'cid' | 'activeAt' | 'ping'>;
 export const newSeat = (o: Taken): Seat => ({
   ...o, seated: false, taking: null, offer: 'null', token: randomBytes(18).toString('base64url'), lostAt: 0, ready: false, print: '', lag: 0, inputAt: 0, begins: false, turret: 0, turretAt: 0, spin: 0, spinAt: 0, echo: null, clock: new SenderClock(), busy: false,
   fix: 0, aim: { x: 0, y: 0, z: 1 }, sent: new Map(), stats: new Map(), players: new Map(), fx: [], known: new Map(), eye: null, riding: null, early: null,

@@ -99,7 +99,7 @@ export function think(sim: MatchSim, { brain, target }: Mind, dt: number): Retur
   return brain.think(sim, dt);
 }
 
-const room = { map: null, players: 3, max: 20, bots: 'mixed', tickets: { blue: 812, red: 640 }, phase: 'battle' } as const;
+const room = { map: null, players: 3, max: 20, bots: 'mixed', tickets: { blue: 812, red: 640 }, phase: 'battle', clock: 700 } as const;
 export const LOBBIES: LobbyInfo[] = [
   { ...room, id: 'a', name: 'Steel Front', host: 'Official', official: true, era: 'ww2', playing: 'valley', sides: { blue: ['Kestrel', 'Bram'], red: ['Vetka'] }, blocs: { blue: 'germany', red: 'allies' } },
   { ...room, id: 'b', name: 'Combined Arms', host: 'Official', official: true, era: 'modern', playing: 'desert', phase: 'warmup', sides: { blue: ['Hale'], red: ['Ossian', 'Maximilian von Str'] } },

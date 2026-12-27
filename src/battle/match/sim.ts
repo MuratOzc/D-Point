@@ -23,12 +23,12 @@ import { fateFits, inBuilding } from './fate.ts';
 import { overrun } from './heavy.ts';
 import { killVehicle } from './kill.ts';
 import { updateLock } from './lock.ts';
-import { moveVehicle } from './movement.ts';
+import { allowed, moveVehicle } from './movement.ts';
 import { Patience } from './patience.ts';
 import { acceptPose, recordPose, refillBudget, stepBloom, type ClientPose } from './poses.ts';
 import { stepBarrages, stepBoundary, stepClock, stepFlares, stepIncome, stepZones } from './rules.ts';
 import { stepService } from './service.ts';
-import { changeSide, takeOver, withdraw } from './seats.ts';
+import { SIDES_S, changeSide, takeOver, withdraw } from './seats.ts';
 import { stepShells } from './shells.ts';
 import { freeRoam, usualStakes } from './size.ts';
 import { deploy } from './spawn.ts';
@@ -56,7 +56,7 @@ export class MatchSim {
     this.world = {
       time: 0, era: o.era, mapId: o.map.id, weatherPlan: o.weather, weather: blankWeather(), phase: 'warmup', tickets: { blue: 0, red: 0 }, stake: stakes.tickets, winner: null, endReason: null,
       clock: 0, lastsS: o.durationS ?? BATTLE_S, zones: o.map.zones.map((z) => ({ id: z.id, x: z.x, z: z.z, radius: z.radius, control: 0, owner: null, blueIn: 0, redIn: 0 })),
-      players: new Map(), vehicles: new Map(), shells: new Map(), smokes: [], craters: [], destroyed: new Set(), burning: new Map(), ...(o.sleds && { sleds: true }), ...(o.blocs && { blocs: o.blocs }),
+      players: new Map(), vehicles: new Map(), shells: new Map(), smokes: [], craters: [], destroyed: new Set(), burning: new Map(), ...(o.sleds && { sleds: true }), ...(o.blocs && { blocs: o.blocs }), sidesUntil: 0, ...(o.places && { places: o.places }), ...(o.groundOnly && { groundOnly: true }),
     };
     this.c = {
       world: this.world, map: o.map, rng: this.rng, inputs: new Map(), vehs: new Map(), shells: new Map(), players: new Map(), wear: new Map(), ruins: new Ruins(o.seed), stakes, reportAt: { blue: 0, red: 0 },
@@ -73,6 +73,7 @@ export class MatchSim {
     w.winner = w.endReason = null;
     w.phase = warmup > 0 ? 'warmup' : 'battle';
     w.clock = warmup > 0 ? warmup : freeRoam(w) ? 0 : w.lastsS;
+    w.sidesUntil = w.time + SIDES_S;
     w.weatherPlan = { ...w.weatherPlan, start: w.time };
     stepWeather(w, w.time, null);
   }
@@ -209,7 +210,7 @@ export class MatchSim {
     const c = this.c, w = this.world, { v, def } = rt;
     if (rt.dead) { stepWreck(c, rt, dt); return; }
     rt.fit = fitness(v, def);
-    const input = c.inputs.get(v.playerId) ?? neutralInput();
+    const input = allowed(w, def, c.inputs.get(v.playerId) ?? neutralInput());
     refillBudget(rt, dt, w.time);
     if (this.reports(rt)) {
       trample(c, rt, dt);

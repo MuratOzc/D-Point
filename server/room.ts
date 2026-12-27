@@ -13,7 +13,8 @@ import { mapInfo } from '../src/world/maps/list.ts';
 import { planWeather } from '../src/world/weather.ts';
 import { RESUME_S, decodeInput, poseArray, type ClientMsg } from '../src/net/protocol.ts';
 import { MatchSim, TICK, neutralInput } from '../src/battle/match/index.ts';
-import { BATTLE_S } from '../src/battle/match/consts.ts';
+import { BATTLE_S, MUSTER_S, WARMUP_S } from '../src/battle/match/consts.ts';
+import { ROUND } from '../src/battle/match/size.ts';
 import { levelFlight } from './crew.ts';
 import { evenOut } from './friends.ts';
 import { openMap } from './maps.ts';
@@ -66,9 +67,14 @@ export class Room {
     this.vote = new MapVote(o.map, o.first);
     this.blocs = o.blocs;
     this.stage = this.plan(o.map ?? o.first);
+    if (o.always) void this.startMatch();
   }
   get sim(): MatchSim | null { return this.battle?.sim ?? null; }
-  get empty(): boolean { return this.seats.size === 0; }
+  get empty(): boolean { return this.seats.size === 0 && !this.o.always; }
+  get clock(): number { return Math.round(this.sim?.world.clock ?? this.warmupS); }
+  private get warmupS() { return this.o.warmupS ?? (this.o.size ? MUSTER_S : WARMUP_S); }
+  private get lastsS() { return this.o.durationS ?? (this.o.size ? ROUND[this.o.size].lastsS : BATTLE_S); }
+  private get rules() { const { size, max } = this.o; return { ...(size && ROUND[size].groundOnly && { groundOnly: true }), ...(!this.o.private && { places: sideOf(max) }) }; }
   private readonly log = new BattleLog();
   note(): BattleNote | null { return this.sim && this.log.note(this.match, this.sim.world, this.seats.values()); }
 
@@ -87,11 +93,12 @@ export class Room {
       const got = place(this.o, this.seats, this.sim?.world, side, by, purse, was);
       note = got.note;
       if (held) held.loan = null;
-      seat = newSeat({ id: `p${this.nextPlayer++}`, team: got.team, wish: side, friend: by, entry: was?.entry ?? true, loan: was?.team === got.team ? was.loan : null, name: this.uniqueName(name), who, purse, cid, activeAt: this.now, ping });
+      seat = newSeat({ id: `p${this.nextPlayer++}`, team: got.team, wish: side, friend: by, choosing: was && was.team === got.team ? was.choosing : side === 'auto' || side !== got.team, entry: was?.entry ?? true, loan: was?.team === got.team ? was.loan : null, name: this.uniqueName(name), who, purse, cid, activeAt: this.now, ping });
       this.seats.set(seat.id, seat);
       if (!this.o.official) this.hostId ??= seat.id;
       const p = this.sim?.addPlayer(seat.id, seat.name, false, seat.team, was?.patience), renamed = this.battle?.crew?.rename(seat.name);
       if (renamed) this.battle?.handover.announce(renamed);
+      if (p) p.choosing = seat.choosing;
       if (p && was) { p.sp = Math.min(p.sp, was.sp); p.respawnAt = was.respawnAt; p.fought = was.fought; }
       this.agenda.players = true;
     }
@@ -127,10 +134,10 @@ export class Room {
     this.sim?.removePlayer(seat.id);
     if (seat.id === this.hostId) this.passHost();
     this.agenda.players = true;
-    if (!this.seats.size) this.reset();
+    if (!this.seats.size && !this.o.always) this.reset();
     this.publish();
   }
-  private pastOf(s: Seat, p: PlayerState): Past { return { sp: p.sp, respawnAt: p.respawnAt, team: s.team, fought: p.fought, entry: s.entry, loan: s.loan, patience: this.sim!.patienceOf(p.id) }; }
+  private pastOf(s: Seat, p: PlayerState): Past { return { sp: p.sp, respawnAt: p.respawnAt, team: s.team, fought: p.fought, choosing: s.choosing, entry: s.entry, loan: s.loan, patience: this.sim!.patienceOf(p.id) }; }
   private passHost() {
     const all = [...this.seats.values()], next = all.find((s) => s.cid !== null) ?? all[0];
     this.hostId = next?.id ?? null;
@@ -139,8 +146,8 @@ export class Room {
     this.post.say(next, this.time, 'You are now the host of this lobby', 'good');
   }
   private describe(s: Seat, note?: string) {
-    const { id, name, origin, max, bots } = this.o;
-    this.post.tell(s, { t: 'lobby', l: { id, name, host: s.id === this.hostId, private: this.o.private, origin, me: s.id, max, bots, side: s.team, ...(note && { note }) } });
+    const { id, name, origin, max, size, bots } = this.o;
+    this.post.tell(s, { t: 'lobby', l: { id, name, host: s.id === this.hostId, private: this.o.private, origin, me: s.id, max, ...(size && { size }), bots, side: s.team, choosing: s.choosing, ...(note && { note }) } });
   }
   private kick(by: Seat, id: string) {
     const s = this.seats.get(id);
@@ -166,18 +173,24 @@ export class Room {
   private chooseSide(s: Seat, wish: Wish) {
     s.wish = wish;
     const { sim } = this, { want, full } = sideWanted(this.o, this.seats, s, wish);
-    if (want === s.team) { this.describe(s); return; }
+    if (want === s.team && !s.choosing) { this.describe(s); return; }
     const why = full ?? (sim && sim.world.phase !== 'ended' ? sim.changeSide(s.id, want) : null);
     if (why) { this.describe(s, why); return; }
+    if (want !== s.team) { s.early = s.loan = null; this.battle?.handover.dropTaking(s); }
     s.team = want;
     s.friend = null;
-    s.early = s.loan = null;
-    this.battle?.handover.dropTaking(s);
+    s.choosing = false;
+    if (sim?.world.phase === 'warmup') s.seated = true;
     this.agenda.players = this.agenda.stats = this.agenda.offers = true;
     this.describe(s);
     this.publish();
   }
 
+  private settled(s: Seat, req: number) {
+    if (s.choosing) this.chooseSide(s, s.team);
+    if (s.choosing) this.post.tell(s, { t: 'spawnFail', req, reason: 'That side is full. Choose the other one' });
+    return !s.choosing;
+  }
   private idleInput(seat: Seat) {
     const i = neutralInput(), v = this.sim ? vehicleOf(this.sim.world, seat) : undefined;
     i.brake = true;
@@ -205,14 +218,14 @@ export class Room {
       map.undress();
       tidy();
       const sim = new MatchSim({
-        era: this.o.era, map, weather, seed: randomInt(2 ** 31), stakes: stakesOf(this.o, id), durationS: this.o.durationS, warmupS: this.o.warmupS, externalMovement: true, sleds: this.o.sleds, blocs: this.blocs,
+        era: this.o.era, map, weather, seed: randomInt(2 ** 31), stakes: stakesOf(this.o, id), durationS: this.lastsS, warmupS: this.warmupS, ...this.rules, externalMovement: true, sleds: this.o.sleds, blocs: this.blocs,
       });
       sim.onOver = () => { this.over = true; };
       this.over = false;
       this.quit.clear();
       for (const s of this.seats.values()) {
-        sim.addPlayer(s.id, s.name, false, s.team);
-        s.seated = s.cid !== null;
+        sim.addPlayer(s.id, s.name, false, s.team).choosing = s.choosing;
+        s.seated = s.cid !== null && !s.choosing;
         s.entry = false;
         s.loan = s.taking = null;
       }
@@ -220,13 +233,13 @@ export class Room {
       this.stats.matches++;
       for (const s of this.seats.values()) if (s.ready) this.init(s, this.battle);
     } finally { this.loading = false; }
-    if (!this.seats.size) this.reset();
+    if (this.empty) this.reset();
     this.publish();
   }
   private sendBallot(s: Seat) { this.post.tell(s, { t: 'ballot', b: this.vote.paper(s.id) }); }
   private invite(s: Seat, resumed: boolean) {
     s.ready = false;
-    this.post.tell(s, { t: 'match', match: this.match, lobby: this.o.id, me: s.id, token: s.token, ...this.stage, era: this.o.era, sleds: this.o.sleds, blocs: this.blocs, stake: stakesOf(this.o, this.stage.map).tickets, lastsS: this.o.durationS ?? BATTLE_S, resumed });
+    this.post.tell(s, { t: 'match', match: this.match, lobby: this.o.id, me: s.id, token: s.token, ...this.stage, era: this.o.era, sleds: this.o.sleds, ...this.rules, blocs: this.blocs, stake: stakesOf(this.o, this.stage.map).tickets, lastsS: this.lastsS, resumed });
   }
   private init(s: Seat, battle: Battle) {
     if (s.print !== (battle.sim.map.print ?? '')) {
@@ -254,6 +267,7 @@ export class Room {
     }
     const { battle } = this, sim = battle?.sim;
     if (!battle || !sim || !s.ready) return;
+    if ((m.t === 'spawn' || m.t === 'take') && !this.settled(s, m.req)) return;
     if (m.t === 'vote') this.vote.vote(s.id, m.map);
     else if (m.t === 'spawn') {
       const wait = (sim.world.players.get(s.id)?.respawnAt ?? 0) - sim.world.time;
@@ -354,12 +368,12 @@ export class Room {
 
   private publish(): void {
     const w = this.sim?.world, sides: RoomInfo['sides'] = { blue: [], red: [] }, full = stakesOf(this.o, this.stage.map).tickets;
-    for (const s of this.seats.values()) if (s.cid !== null) sides[s.team].push(s.name);
+    for (const s of this.seats.values()) if (s.cid !== null && !s.choosing) sides[s.team].push(s.name);
     const i: RoomInfo = {
-      players: sides.blue.length + sides.red.length, seats: this.seats.size, sides, phase: w?.phase ?? 'warmup', map: this.stage.map, ...(this.blocs && { blocs: w?.phase === 'ended' ? traded(this.blocs) : this.blocs }), host: this.hostId === null ? null : this.seats.get(this.hostId)?.name ?? null,
+      players: [...this.seats.values()].filter((s) => s.cid !== null).length, seats: this.seats.size, sides, phase: w?.phase ?? 'warmup', clock: this.clock, map: this.stage.map, ...(this.blocs && { blocs: w?.phase === 'ended' ? traded(this.blocs) : this.blocs }), host: this.hostId === null ? null : this.seats.get(this.hostId)?.name ?? null,
       tickets: w ? { blue: Math.ceil(w.tickets.blue), red: Math.ceil(w.tickets.red) } : { blue: full, red: full },
     };
-    const j = JSON.stringify(i);
+    const j = JSON.stringify({ ...i, clock: 0 });
     if (j !== this.lastInfo) { this.lastInfo = j; this.host.info(i); }
   }
 }

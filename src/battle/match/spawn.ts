@@ -29,11 +29,12 @@ export function spawnError(world: WorldState, map: BattleMap, playerId: string, 
   if (p.vehicleId !== null && world.vehicles.get(p.vehicleId)?.alive) return 'You are already in the field';
   if (p.respawnAt > world.time) return `Redeploying in ${Math.ceil(p.respawnAt - world.time)} s`;
   if (def.era !== world.era) return `${def.name} does not serve in this battle`;
-  if (!opts?.nuke && !mayField(world, p.team, def)) return world.sleds ? 'Only sleds in this battle' : `The ${def.name} does not fight for ${BLOC[world.blocs![p.team]].the}`;
+  if (!opts?.nuke && !mayField(world, p.team, def)) return world.sleds ? 'Only sleds in this battle' : world.groundOnly && def.kind === 'air' ? 'No aircraft in this battle' : `The ${def.name} does not fight for ${BLOC[world.blocs![p.team]].the}`;
   const point: unknown = opts?.point;
   if (!startsForward(def)) { if (point !== 'air' && point !== 'runway') return 'Choose an airspawn or the runway'; }
   else if (typeof point !== 'number' || !map.spawns[p.team].ground[point]) return 'Choose a ground spawn point';
   if (opts.nuke) {
+    if (world.groundOnly) return 'No aircraft in this battle';
     const carrier = nukeCarrier(world, p.team);
     if (defId !== carrier) return `Only the ${getDef(carrier).name} carries the strike`;
     if (p.nukeUsed) return 'The nuclear strike has already been used';

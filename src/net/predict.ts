@@ -10,7 +10,7 @@ import { fitness } from '../battle/damage/index.ts';
 import { TICK } from '../battle/match/index.ts';
 import type { Core, VehRt } from '../battle/match/core.ts';
 import { selectAmmo, selectSalvo, stepWeapons } from '../battle/match/fire.ts';
-import { moveVehicle } from '../battle/match/movement.ts';
+import { allowed, moveVehicle } from '../battle/match/movement.ts';
 import { usualStakes } from '../battle/match/size.ts';
 import { Neighbours, type Heard } from './neighbours.ts';
 import { newPose, copyPose, type Pose } from './protocol/pose.ts';
@@ -59,7 +59,7 @@ export class Predictor {
     copyPose(this.prev, body);
     rt.fit = fitness(body, def);
     if (ground) beside.gather(body, now, news);
-    const m = moveVehicle(body, def, input, core.map, real.destroyed, beside.bodies(), TICK, rt.fit);
+    const m = moveVehicle(body, def, allowed(real, def, input), core.map, real.destroyed, beside.bodies(), TICK, rt.fit);
     if (ground) beside.step(body, now);
     const w = core.world;
     w.time = real.time;

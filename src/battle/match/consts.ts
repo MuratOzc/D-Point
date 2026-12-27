@@ -10,11 +10,14 @@ import type { Stakes } from './size.ts';
 export const TICK = 1 / 60;
 export const RESPAWN_S = 5;
 export const WARMUP_S = 8;
+export const MUSTER_S = 60;
 export const BATTLE_S = 1500;
 export const RESTART_S = 15;
 export const LAST_S = 6;
 type Course = Pick<WorldState, 'phase' | 'clock' | 'endReason'>;
 export const lastStand = (w: Course): boolean => w.phase === 'ended' && w.endReason !== 'nuke' && w.clock > RESTART_S;
+/** Crews may deploy in the minute before a battle, but nobody drives off until its last seconds. */
+export const held = (w: Course): boolean => w.phase === 'warmup' && w.clock > WARMUP_S;
 export const armed = (w: Course): boolean => w.phase === 'battle' || lastStand(w);
 
 export const SP = {
@@ -77,5 +80,7 @@ export interface MatchOptions {
   externalMovement?: boolean;
   sleds?: boolean;
   blocs?: Blocs;
+  places?: number;
+  groundOnly?: boolean;
 }
 export const neutralInput = (): ControlInput => ({ throttle: 0, steer: 0, brake: false, aim: new Vector3(0, 0, 1), pitch: 0, roll: 0, yaw: 0, zeroM: 0, fire: false, fireSecondary: false, freeLook: false });
