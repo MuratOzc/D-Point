@@ -14,6 +14,8 @@ const servo = (err: number, max: number, acc: number, gain: number) => {
   return Math.sign(err) * Math.min(max, gain * e, Math.sqrt(1.6 * acc * e));
 };
 
+export const traverseGain = (def: GroundDef): number => (def.era === 'modern' || def.gun.byHand ? 9 : 6);
+
 export function gunFloor(def: GroundDef, turretYaw: number): number {
   const min = def.gun.elevMin * DEG;
   return def.turret.yawLimit || min >= 0 ? min : min * (1 - 0.7 * smooth(118, 152, Math.abs(wrapPi(turretYaw)) / DEG));
@@ -44,7 +46,7 @@ export function aimTurret(v: VehicleState, def: GroundDef, input: ControlInput, 
     err = wrapPi(yaw - v.turretYaw);
     if (Math.abs(err) > 172 * DEG && Math.abs(m.yawRate) > 0.02) err = Math.abs(err) * Math.sign(m.yawRate);
   }
-  m.yawRate = approach(m.yawRate, servo(err, maxYaw, accYaw, modern || def.gun.byHand ? 9 : 6), accYaw * dt);
+  m.yawRate = approach(m.yawRate, servo(err, maxYaw, accYaw, traverseGain(def)), accYaw * dt);
   const yawStep = (m.yawRate - w.y * holdYaw * (fit.traverse > 0 ? 1 : 0)) * dt;
   if (lim) {
     v.turretYaw = clamp(v.turretYaw + yawStep, lim[0] * DEG, lim[1] * DEG);

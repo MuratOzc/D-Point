@@ -15,7 +15,7 @@ import { groundSpec, surfaceOf, turnRate, type GroundSpec, type Surface } from '
 import { groundMem, type GroundMem } from './state.ts';
 import { aimTurret } from './turret.ts';
 
-export { aimTurret, gunFloor } from './turret.ts';
+export { aimTurret, gunFloor, traverseGain } from './turret.ts';
 
 export interface GroundStep {
   crushed: number[];

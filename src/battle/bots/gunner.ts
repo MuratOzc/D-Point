@@ -6,7 +6,7 @@ import type { ShellDef, WeaponDef } from '../../core/types/weapons.ts';
 import type { V3 } from '../../core/types/ids.ts';
 import { getDef } from '../../content/index.ts';
 import { probeArmor } from '../damage/index.ts';
-import { gunFloor } from '../ground/index.ts';
+import { gunFloor, traverseGain } from '../ground/index.ts';
 import { arcOf, type Ctx } from './context.ts';
 import type { Contact } from './senses.ts';
 import { solveAim } from './solve.ts';
@@ -15,7 +15,7 @@ const pose = { pos: new Vector3(), quat: new Quaternion() };
 const tpose = { pos: new Vector3(), quat: new Quaternion() };
 const bore = new Vector3(), want = new Vector3(), spot = new Vector3(), up = new Vector3(0, 1, 0), left = new Vector3(), o = new Vector3(), d = new Vector3(), q = new Quaternion();
 const ZERO = new Vector3();
-const HAND_S = 0.14;
+const THINK_LAG_S = 0.025;
 
 interface AimPoint { group: PartGroup; at: V3; worth: number; man: number; }
 export interface GunPlan { weapon: number; ammo: number; point: AimPoint; kill: number; }
@@ -72,8 +72,6 @@ export class Gunner {
   private ammoLeft = -1;
   private lockAt = 0;
   private readonly soak = new Map<number, number>();
-  private readonly swept = new Vector3();
-  private sweptAt = -1;
 
   guiding = false;
 
@@ -129,15 +127,16 @@ export class Gunner {
     else spot.copy(k.pos).setY(k.pos.y + td.dims[1] * 0.5);
     const dist = pose.pos.distanceTo(spot), guided = this.guiding || (!!shell.guidance && shell.guidance.kind !== 'none');
     if (k.air) this.radar(c, k);
+    let reach = dist;
     if (guided) want.copy(spot).sub(pose.pos).normalize();
-    else solveAim(pose.pos, def.gun.stabilizer === 'full' ? ZERO : me.vel, spot, k.seen ? k.vel : ZERO, shell, this.range, this.lead, want);
+    else reach = solveAim(pose.pos, def.gun.stabilizer === 'full' ? ZERO : me.vel, spot, k.seen ? k.vel : ZERO, shell, this.range, this.lead, want).range;
     this.wander(c, k, dist);
     left.crossVectors(up, want).normalize();
     d.copy(want).addScaledVector(left, this.err.x / 1000).addScaledVector(up, this.err.y / 1000).normalize();
     input.aim.copy(d);
-    if (def.gun.byHand && now - this.sweptAt < 0.2) input.aim.addScaledVector(this.swept.sub(want).negate(), HAND_S / Math.max(0.01, now - this.sweptAt)).normalize();
-    this.swept.copy(want);
-    this.sweptAt = now;
+    const ahead = (1 / traverseGain(def) + THINK_LAG_S) / Math.max(20, reach);
+    if (k.seen) input.aim.addScaledVector(k.vel, ahead);
+    input.aim.addScaledVector(me.vel, -ahead).normalize();
     input.zeroM = 0;
 
     const off = bore.angleTo(d);
