@@ -179,6 +179,8 @@ export class Hangar {
     this.canvas.dispatchEvent(new PointerEvent('pointermove', { pointerId: -1, clientX: r.left + r.width * x, clientY: r.top + r.height * y, bubbles: true }));
   }
   setOffset(x: number, y: number, room = 1) { this.orbit.setOffset(x, y, room); }
+  zoom(px: number) { this.orbit.wheel(px); }
+  zoomTo(k: number) { this.orbit.zoomTo(k); }
   view(yawDeg: number, pitchDeg: number, zoom = 1) { this.orbit.face(yawDeg, pitchDeg, zoom); }
 
   getLegend(): HangarLegend | null {
