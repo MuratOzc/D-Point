@@ -6,7 +6,7 @@ import type { PlayerState, WorldState } from '../../core/types/state.ts';
 import type { Team } from '../../core/types/ids.ts';
 import { otherSide } from '../../net/sides.ts';
 import { shown } from '../../play/store.ts';
-import { usePhone } from '../look/parts.tsx';
+import { Icon, usePhone } from '../look/parts.tsx';
 import { useTick } from '../parts.tsx';
 import { ownTeam, sideOf } from './Score.tsx';
 
@@ -23,7 +23,7 @@ function Side({ session, team }: { session: GameSession; team: Team }) {
     <table className="tb">
       <thead><tr><th scope="col"><b className={sideOf(team, ownTeam(session))}>{sideName(w, team, ownTeam(session))}{!freeRoam(w) && ` ${Math.max(0, Math.ceil(w.tickets[team]))}`}</b></th>{columns.map(([name]) => <th key={name} scope="col">{name}</th>)}</tr></thead>
       <tbody>{ranked(w, team).map((p) => (
-        <tr key={p.id} className={p.id === session.localPlayerId ? 'me' : p.bot ? 'bot' : ''}><th scope="row">{shown(p.name)}</th>{columns.map(([name, of]) => <td key={name}>{of(p)}</td>)}</tr>
+        <tr key={p.id} className={p.id === session.localPlayerId ? 'me' : p.bot ? 'bot' : ''}><th scope="row">{shown(p.name)}{p.bot && <Icon name="bot" />}</th>{columns.map(([name, of]) => <td key={name}>{of(p)}</td>)}</tr>
       ))}</tbody>
     </table>
   );

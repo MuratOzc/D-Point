@@ -24,6 +24,7 @@ const SIGNS = {
   check: '<path d="M4 12.500l5 5L20 6.500"/>',
   turn: '<path d="M3 12c0-3 4-5 9-5s9 2 9 5-4 5-9 5M12 13l-3 4 3 4"/>',
   none: '<circle cx="12" cy="12" r="8"/><path d="M6.500 17.500l11-11"/>',
+  bot: '<path d="M4 8h16v12H4zM12 8V3M9 13v2M15 13v2M1.500 12v4M22.500 12v4"/>',
   leaf: '<path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15zM5 19l8-8"/>',
   back: '<path d="M15 4l-8 8 8 8" stroke-width="3"/>', next: '<path d="M9 4l8 8-8 8" stroke-width="3"/>',
 };
