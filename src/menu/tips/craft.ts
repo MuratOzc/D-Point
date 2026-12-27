@@ -71,12 +71,20 @@ export const AIR: readonly Tip[] = [
   () => `${keyLabel('freeLook', 'air')} looks around while the aircraft keeps its course. Look behind you often.`,
   'Fire short bursts from close by. Most long ones miss at both ends.',
   'Anti-aircraft tanks are the first target, not the last.',
+  () => `${keyLabel('cockpit', 'air')} switches to the cockpit. ${keyLabel('zoom', 'air')} helps to tell a friend from a target.`,
 ];
 export const PLANE: readonly Tip[] = [
   'In the air, speed is height you have not used yet. Climb before you turn.',
   'Bombs fall short of where you point. Release when the ring at the end of the line covers the target.',
   'Pull out of the dive early. The ground never misses.',
   'Hard turns eat speed. Two in a row and you are a slow target.',
+  'The yellow circle ahead of an enemy aircraft is where to aim. Bring the cross onto it, then fire.',
+  () => `${keyLabel('powerUp', 'air')} past 100 % gives emergency power. Take it for the climb and the escape.`,
+  () => `${keyLabel('salvo', 'air')} changes how many bombs or rockets leave with one press. One target rarely needs all of them.`,
+  'Raise the landing gear and the flaps after take-off. Both cost speed.',
+  'Low on fuel? The way home is part of the flight. Turn back while you still can choose how to land.',
+  'Come in for landing slow, level and with the gear down. Then stop on the field: bombs, fuel and repairs come to you.',
+  () => `Bombers have a sight of their own. ${keyLabel('sight', 'air')} opens it, and the aircraft steers to the mark by itself.`,
 ];
 export const JET: readonly Tip[] = ['A heat seeker follows engines. Drop flares, then turn across its path.', 'Behind you is where missiles come from. Never fly straight for long.'];
 export const ROTOR: readonly Tip[] = [

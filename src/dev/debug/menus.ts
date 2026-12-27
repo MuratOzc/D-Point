@@ -8,7 +8,7 @@ import { nameOf } from './names.ts';
 import type { Held } from './held.ts';
 import type { Hide } from './hide.ts';
 
-const PAGES: Record<string, Screen> = { menu: 'menu', solo: 'solo', online: 'online', vehicles: 'hangar', loading: 'loading', settings: 'menu', host: 'online' };
+const PAGES: Record<string, Screen> = { menu: 'menu', solo: 'solo', online: 'online', vehicles: 'hangar', loading: 'loading', settings: 'menu' };
 const IN_BATTLE = ['deploy', 'pause', 'results'], LATE_MS = 2000;
 
 export class Menus {
@@ -31,12 +31,11 @@ export class Menus {
     if (game.session) game.leave();
     this.held.paged = true;
     if (store.get().screen === screen) { store.set({ screen: screen === 'menu' ? 'solo' : 'menu' }); await this.held.nap(30); }
-    store.set({ callsign: 'Commander', screen, escOpen: false, toast: null, lobbies: LOBBIES, netStatus: name === 'online' || name === 'host' ? 'online' : 'offline', loading: name === 'loading' ? { label: 'Growing the forest', f: 0.62 } : null });
+    store.set({ callsign: 'Commander', screen, escOpen: false, toast: null, lobbies: LOBBIES, netStatus: name === 'online' ? 'online' : 'offline', loading: name === 'loading' ? { label: 'Growing the forest', f: 0.62 } : null });
     const t0 = this.held.clock.wall(), ready = () => { const art = document.querySelector('.key-art'); return !art || art.classList.contains('gone') || screen === 'solo' || screen === 'online'; };
     do { await new Promise((r) => { setTimeout(r, 30); }); if (this.held.clock.wall() - t0 > 20_000) throw new Error('the hangar never came up'); } while (!ready());
     await this.held.settle();
     if (name === 'settings') { await this.click('Settings'); if (o.tab) await this.click(o.tab); }
-    if (name === 'host') await this.click('Create lobby');
     return { page: name, ...(o.tab && { tab: o.tab }) };
   }
   private async muster(o: Opts): Promise<object> {

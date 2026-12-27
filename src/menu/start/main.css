@@ -10,4 +10,4 @@
 .letters{right:var(--mx);top:12.8rem;display:grid;grid-template-columns:repeat(10,5.4rem);gap:.4rem;padding:.8rem;margin:-.8rem;background:rgba(14,17,19,.6)}
 .letters .opt{height:5.4rem;background:rgba(14,17,19,.94)}.letters .w3{grid-column:span 3}.letters .w4{grid-column:span 4}
 .ph .letters{top:7rem;grid-template-columns:repeat(10,4.8rem)}.ph .letters .opt{height:4.8rem}
-.scr>.go{right:var(--mx);bottom:7.2rem;width:48rem;font-size:5.4rem}.ph .scr>.go{bottom:1.8rem;width:30rem;font-size:2.5rem}
+.scr>.onto{right:var(--mx);bottom:7.2rem;width:48rem;font-size:5.4rem}.ph .scr>.onto{bottom:1.8rem;width:30rem;font-size:2.5rem}

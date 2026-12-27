@@ -31,7 +31,7 @@ function More({ solo, set, onDone }: { solo: SoloSetup; set: (p: Partial<SoloSet
         <RowSwitch k="sleds" label="Sleds only" value={!!solo.sleds} onChange={sleds} />
         {!solo.foes && <p className="sh">Without enemies every vehicle is free.</p>}
       </div>
-      <Board className="go">Done</Board>
+      <Board className="onto">Done</Board>
     </Screen>
   );
 }

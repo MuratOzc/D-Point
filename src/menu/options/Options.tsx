@@ -28,7 +28,7 @@ export function Options({ game, kind, onBack, way }: { game: Game; kind: Realm; 
       {!game.session && <Picture src={asset(`menu/set-${tier}.webp`)} drift={false} style={looks} />}
       <Screen name="settings" shades={game.session ? 'a' : ''} live={false} back={onBack} first=".body [data-f]" className={controls ? 'far' : ''} bump={(by) => go(turn(TABS, tab, by))} trig={controls ? (by, round) => setOf(turn(kinds, now, by, round)) : undefined}>
         <i className="shade ll" />
-        <Top title="Settings" back={tab === 'graphics' && game.picture.stale ? 'Back and apply' : 'Back'} />
+        <Top title="Settings" back={tab === 'graphics' && game.picture.stale ? 'Apply' : 'Back'} />
         <Tabs g="tab" className="t0" of={TABS} value={tab} onPick={go} keys={['Q', 'LB', 'E', 'RB']} />
         {controls && <Tabs g="kind" className="t1" of={kinds} value={now} onPick={setOf} keys={['', 'LT', 'Tab', 'RT']} />}
         <div className={`body scroll ${controls ? 'low' : ''}`} key={`${tab} ${controls ? now : ''}`}>

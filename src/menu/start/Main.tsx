@@ -30,7 +30,7 @@ export function Invited({ onGo, onBack }: { onGo: () => void; onBack: () => void
     <Screen name="invited" shades="l b" first="[data-board]" board={join} back={writes ? naming.stop : onBack} y={() => { if (!writes) naming.open(); }}>
       <Top title="A friend is waiting for you" back="Not now" />
       <NameTag of={naming} />
-      <Board className="go">Join the battle</Board>
+      <Board className="onto">Join the battle</Board>
     </Screen>
   );
 }

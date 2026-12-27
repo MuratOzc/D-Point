@@ -2,11 +2,11 @@ import { Quaternion, Vector3 } from 'three';
 import { DEG, groupPose } from '../core/math.ts';
 import type { DeathCause, VehicleState } from '../core/types/state.ts';
 import type { HitReport } from '../core/types/hits.ts';
-import type { LobbyInfo } from '../core/types/lobby.ts';
+import type { BattleSize, LobbyInfo } from '../core/types/lobby.ts';
 import type { PartVolume } from '../core/types/armour.ts';
 import type { SimEvent } from '../core/types/events.ts';
 import type { VehicleDef } from '../core/types/vehicles.ts';
-import type { VehicleId } from '../core/types/ids.ts';
+import type { Era, MapId, VehicleId } from '../core/types/ids.ts';
 import { getDef } from '../content/index.ts';
 import { stepShell } from '../battle/ballistics.ts';
 import type { BotBrain } from '../battle/bots/index.ts';
@@ -100,8 +100,8 @@ export function think(sim: MatchSim, { brain, target }: Mind, dt: number): Retur
 }
 
 const room = { map: null, players: 3, max: 20, bots: 'mixed', tickets: { blue: 812, red: 640 }, phase: 'battle', clock: 700 } as const;
+const battle = (id: string, era: Era, size: BattleSize, playing: MapId, players: number, clock: number, phase: LobbyInfo['phase'] = 'battle'): LobbyInfo => ({ ...room, id, name: `${size} v ${size}`, host: 'Official', official: true, era, size, playing, players, max: size * 2, clock, phase, sides: { blue: [], red: [] } });
 export const LOBBIES: LobbyInfo[] = [
-  { ...room, id: 'a', name: 'Steel Front', host: 'Official', official: true, era: 'ww2', playing: 'valley', sides: { blue: ['Kestrel', 'Bram'], red: ['Vetka'] }, blocs: { blue: 'germany', red: 'allies' } },
-  { ...room, id: 'b', name: 'Combined Arms', host: 'Official', official: true, era: 'modern', playing: 'desert', phase: 'warmup', sides: { blue: ['Hale'], red: ['Ossian', 'Maximilian von Str'] } },
-  { ...room, id: 'c', name: 'Friday evening', host: 'Hale', official: false, era: 'ww2', playing: 'snow', map: 'snow', players: 0, sides: { blue: [], red: [] } },
+  battle('a', 'ww2', 32, 'valley', 51, 698), battle('b', 'ww2', 12, 'snow', 17, 1084), battle('c', 'ww2', 6, 'city', 9, 251),
+  battle('d', 'modern', 32, 'desert', 64, 1287), battle('e', 'modern', 12, 'coast', 20, 42, 'warmup'), battle('f', 'modern', 6, 'city', 4, 467),
 ];

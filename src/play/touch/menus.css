@@ -14,12 +14,7 @@ html[data-touch] {
   .slider input { height: var(--tap); }
   .slider input::-webkit-slider-thumb { width: 1.2rem; height: 2.2rem; }
   .field :is(input, select) { height: var(--tap); }
-  .tally-row { height: 26px; margin-block: 9px; }
-  .tally-row input { inset: -9px 0; height: var(--tap); }
-  .callsign input { height: var(--tap); }
-  .menu .callsign { text-shadow: 0 0 0.4rem var(--ink); }
   :is(.presets, .results-row) button { min-width: var(--tap); }
-  .setup .choice-row { gap: 0 0.4rem; }
   .dot { width: var(--tap); height: var(--tap); margin: -22px 0 0 -22px; }
   .dot i, .dot.new::before { inset: 11px; }
   .cars, .takes { overflow-y: auto; }
@@ -31,84 +26,17 @@ html[data-touch] {
   .mixer li { grid-template-columns: 5rem minmax(0, 1fr) var(--tap) 3.4rem var(--tap); }
   .step, .count { height: var(--tap); }
   .pt::after { content: ''; position: absolute; inset: calc(50% - 20px) min(0px, calc(50% - 20px)); }
-  .more-line { min-height: var(--tap); }
-  .extras { width: 46rem; }
-  .keys-buttons .keys-list li { grid-template-columns: 1fr auto var(--tap) calc(8rem + var(--tap)); gap: 0 0.5rem; height: 48px; padding: 0; }
-  .slot > button:first-child { height: var(--tap); }
-  .slot .off { position: static; width: var(--tap); height: var(--tap); font-size: 1.4rem; opacity: 0.8; }
-  .grasp { gap: 0; }
-  .grasp button, .back-one { min-width: var(--tap); height: var(--tap); }
-  .back-one svg { width: 1.5rem; height: 1.5rem; vertical-align: middle; }
-  .keys-told button { position: relative; }
-  .keys-told button::after { content: ''; position: absolute; inset: -6px -12px -20px; }
-  .options .form-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.6rem; margin-top: 0; }
-  .options .form-wide section { display: contents; }
-  .options .form-wide .choice-row { gap: 0; }
-  .options .form-wide .choice label { flex: 1 1 auto; min-width: 40px; }
 }
 @media (max-height: 520px) {
   html[data-touch] { font-size: 12px; }
   html[data-touch] {
-    .menu .logo { left: var(--l); bottom: calc(var(--b) + 8.4rem); height: 5rem; }
-    .menu-row { left: var(--l); right: var(--r); bottom: calc(var(--b) + 1.6rem); }
-    .menu nav { gap: 2.6rem; }
-    .menu nav button:first-child { font-size: 4.4rem; }
-    .menu-row { align-items: flex-end; gap: 1rem; }
-    .menu .callsign input { width: 13rem; }
 
-    .split { grid-template-columns: calc(var(--l) + 15rem) 1fr; }
-    .split-side { padding: 0.5rem 1rem var(--b) var(--l); }
-    .split-main { padding: 1rem var(--r) calc(var(--b) + 1rem) 0; }
     .head h1 { margin: 0; font-size: 2.1rem; }
-    .words { flex: 1; min-height: 0; margin-top: 0.5rem; overflow-y: auto; align-content: start; }
-    .words button { width: 100%; padding: 0; font-size: 1.45rem; text-align: left; }
 
-    .options .form { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem 2rem; padding-top: 0; }
-    .options .form-wide { gap: 1rem 1.6rem; }
-    .options .form > :is(.choice, div) { grid-column: 1 / -1; }
 
-    .pad-picture { grid-template-columns: 1fr 12rem 1fr; gap: 0 1rem; }
-    .pad-picture li { height: auto; min-height: 2.5rem; }
 
-    .setup-main { gap: 0.7rem; padding: 0 var(--r) calc(var(--b) + 0.8rem) 0; }
-    .setup-map { flex: 1 1 0; min-height: 4rem; margin-right: calc(-1 * var(--r)); }
-    .setup-map > div { left: 1.2rem; bottom: 0.7rem; width: auto; right: var(--r); }
-    .setup-map h2 { font-size: 1.7rem; }
-    .setup-map .one-of { font-size: 1rem; }
-    .kinds label { height: var(--tap); padding: 0 0.8rem; }
-    .kinds b { font-size: 1.2rem; }
-    .kinds .sil + .sil { display: none; }
-    .setup-set { grid-template-columns: auto auto minmax(0, 1fr); gap: 0 1.6rem; }
-    .setup .choice legend { margin: 0; }
-    .setup .choice-row { gap: 0; }
-    .setup .choice label { padding-inline: 0.55rem; font-size: 1.15rem; }
-    .setup .note { margin-top: 0.4rem; }
-    .setup-form { gap: 0.7rem; }
-    .setup-go .btn-go { width: 15rem; height: 46px; font-size: 1.7rem; }
-    .extras { inset: 0; width: auto; align-content: start; gap: 0.7rem; padding: 0.7rem var(--r) calc(var(--b) + 1rem) 1.4rem; border: 0; box-shadow: none; overflow-y: auto; animation: none; }
 
-    .lobbies .btn-line { margin-bottom: 1rem; font-size: 1.3rem; }
-    .net { margin-top: 0.6rem; font-size: 1rem; }
-    .lobby-list { margin-top: -1rem; }
-    .lobby-list li { grid-template-columns: 1fr 7.6rem 7.6rem 4rem; gap: 0 0.7rem; height: 7.6rem; }
-    .lob { grid-template-columns: 6rem 1fr 21.3rem; gap: 0 1rem; }
-    .lob .shot { height: 5rem; }
-    .lob b { font-size: 1.4rem; }
-    .lob p { font-size: 1rem; }
-    .lob small { display: none; }
-    .lob strong { font-size: 1.4rem; }
-    .lob-side { padding: 1rem 0.5rem 0; }
-    .invited { gap: 1rem; padding-block: 1.4rem calc(var(--b) + 1.4rem); }
-    .invited .logo { height: 3.4rem; }
-    .invited h2 { font-size: 2rem; }
-    main.invite { grid-template-columns: calc(var(--l) + 30rem) 1fr; background: linear-gradient(to right, var(--ink) calc(var(--l) + 30rem), transparent 0), url(/assets/key/ruined_square_breach.webp) center / cover; }
 
-    .loading-map { left: var(--l); bottom: calc(var(--b) + 1.2rem); width: 30rem; }
-    .loading-map h1 { font-size: 4.6rem; }
-    .loading-map p { margin-top: 0.8rem; font-size: 1rem; }
-    .loading-tip { right: var(--r); bottom: calc(var(--b) + 3.8rem); width: 25rem; font-size: 1.1rem; }
-    .loading-eased { right: var(--r); top: 1.2rem; font-size: 1.1rem; }
-    .loading-now { right: var(--r); bottom: calc(var(--b) + 1.2rem); width: 25rem; }
 
     .vehicles, .backdrop { --side: calc(var(--l) + 21rem); --foot: calc(var(--b) + 4.6rem); }
     .backdrop-hangar { left: var(--side); width: calc(100% - var(--side)); height: calc(100% - var(--foot)); }
@@ -196,7 +124,6 @@ html[data-touch] {
     .seating h2 { font-size: 1.6rem; }
     .seats-two { gap: 1.4rem; }
     .link { margin: 0.6rem 0 1rem; }
-    .toast { top: 0.8rem; }
     .slow { width: 23rem; padding: 0.7rem 1rem 0.8rem; }
     .slow p { font-size: 1.1rem; }
     .esc .slow { right: var(--r); bottom: calc(var(--b) + 1rem); }

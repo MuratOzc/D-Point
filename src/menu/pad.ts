@@ -5,18 +5,17 @@ import { store } from '../play/store.ts';
 import { hands } from './look/hands.ts';
 import { nextBox } from './nextBox.ts';
 import { uiSound } from './parts.tsx';
-import { anyName } from './start/NameTag.tsx';
 
 const START = [
-  '.extras input:checked', '.look-panel .on', '.esc-nav button', '.options .words .on', '.editor .on', '.menu nav button', '.setup-go .btn-go', '.invited .btn-go', '.lob', '.lobbies .btn', '.launch .go', '.takes .on', '.car.on', '.results-row button',
+  '.extras input:checked', '.look-panel .on', '.esc-nav button', '.editor .on', '.launch .go', '.takes .on', '.car.on', '.results-row button',
   '.results .back', '.veh.on', '.done', '.back',
 ];
-const SCROLLS = '.esc-page, .options .split-main, .editor-body, .facts-body, .lobbies .split-main', FIELDS = 'button, input, select, a[href]';
+const SCROLLS = '.esc-page, .editor-body, .facts-body', FIELDS = 'button, input, select, a[href]';
 const TURN_PX = 620, TURN_RAD = 2.1, SCROLL_PX = 1500, ZOOM_S = 0.07, REST_S = 0.12;
 
 const frameOf = (el: HTMLElement): HTMLElement => (el instanceof HTMLInputElement ? el.closest('label') ?? el : el);
 function reachable(el: HTMLElement): boolean {
-  if (el.tabIndex < 0 || el.matches(':disabled, [aria-hidden="true"]') || (el instanceof HTMLInputElement && !/^(radio|checkbox|range)$/.test(el.type) && !el.closest('.callsign'))) return false;
+  if (el.tabIndex < 0 || el.matches(':disabled, [aria-hidden="true"]') || (el instanceof HTMLInputElement && !/^(radio|checkbox|range)$/.test(el.type))) return false;
   const frame = frameOf(el), r = frame.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
   if (r.width < 1 || r.height < 1 || !el.checkVisibility({ visibilityProperty: true })) return false;
   const list = el.closest(SCROLLS), edge = list?.getBoundingClientRect(), head = list?.querySelector('.keys-page > header');
@@ -61,11 +60,10 @@ export class MenuPad implements PadMenu {
 
   step(s: MenuStep, again: boolean): void {
     if (hands.open) { hands.pad(s, again); return; }
-    if (s === 'lt' || s === 'rt') return;
+    if (s === 'lt' || s === 'rt' || s === 'before' || s === 'after') return;
     const { screen, escOpen, scoreboard } = store.get(), deploy = screen === 'deploy' && !escOpen;
     if (s === 'press') this.press(again);
     else if (s === 'back') { if (deploy && scoreboard) store.set({ scoreboard: false }); else if (!deploy || document.querySelector('.editor:not(.take-map)')) tapKey('Escape'); }
-    else if (s === 'before' || s === 'after') this.page(s === 'after' ? 1 : -1);
     else if (s === 'menu') { if (escOpen) { if (screen === 'battle') this.game.resume(); else store.set({ escOpen: false }); } else if (deploy) store.set({ escOpen: true }); }
     else if (s === 'view') { if (deploy) store.set({ scoreboard: !scoreboard }); else if (screen === 'results') tapKey('Tab'); }
     else if (s === 'x') { if (deploy) this.game.rideAlong(); }
@@ -93,13 +91,7 @@ export class MenuPad implements PadMenu {
     if (!el) { this.begin(); return; }
     this.row = el.closest<HTMLElement>('.keys-page li, .keys-page > header');
     if (el instanceof HTMLSelectElement) this.pick(el, 1, true);
-    else if (el instanceof HTMLInputElement && el.closest('.callsign')) { uiSound('click'); setValue(el, anyName()); } else if (!(el instanceof HTMLInputElement && el.type === 'range')) el.click();
-  }
-  private page(by: number): void {
-    const tabs = [...document.querySelectorAll<HTMLButtonElement>('.options .words button')], now = tabs.findIndex((t) => t.classList.contains('on')), to = tabs[(now + by + tabs.length) % tabs.length];
-    if (!to || now < 0) return;
-    to.click();
-    focus(to);
+    else if (!(el instanceof HTMLInputElement && el.type === 'range')) el.click();
   }
 
   turn(x: number, y: number, closer: number): void {
