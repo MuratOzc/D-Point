@@ -104,8 +104,7 @@ function gear(run: RunningGear, def: GroundDef): Piece[] {
   return out;
 }
 
-export type Body = 'hull' | 'turret' | 'gun';
-export interface Stand { far: Map<Body, { mat: string; geo: [THREE.BufferGeometry, THREE.BufferGeometry] }[]>; shade: Map<Body, THREE.BufferGeometry>; }
+export interface Stand { far: Map<RigGroup, { mat: string; geo: [THREE.BufferGeometry, THREE.BufferGeometry] }[]>; shade: Map<RigGroup, THREE.BufferGeometry>; }
 export const LOOSE: ReadonlySet<string> = new Set(['gear', 'burner', 'propdisc', 'prop', 'own']);
 const made = new WeakMap<VehicleModel, Stand>();
 export function keepStand(model: VehicleModel, s: Stand): void { made.set(model, s); }
@@ -114,24 +113,24 @@ export function stand(def: VehicleDef, model: VehicleModel): Stand {
   let s = made.get(model);
   if (s) return s;
   made.set(model, s = { far: new Map(), shade: new Map() });
-  const bodies = new Map<Body, Map<string, Piece[]>>();
-  const put = (body: Body, mat: string, p: Piece) => {
+  const bodies = new Map<RigGroup, Map<string, Piece[]>>();
+  const put = (body: RigGroup, mat: string, p: Piece) => {
     const b = bodies.get(body) ?? new Map<string, Piece[]>();
     bodies.set(body, b);
     b.set(mat, [...(b.get(mat) ?? []), p]);
   };
   const add = (g: RigGroup, parts: PartGeo | undefined, at?: THREE.Matrix4): void => parts?.forEach((geo, key) => {
-    const body = g === 'barrel' ? 'gun' : g, src = shape(geo, 1), mat = key as string;
+    const src = shape(geo, 1), mat = key as string;
     if (mat === 'rim') return;
-    if (def.kind === 'ground') put(body, 'paint', { geo: src, at, surf: mat === 'glass' ? LENS : mat === 'light' ? WHITE : undefined });
-    else if (mat === 'clear') put(body, 'decal', { geo: src, at, color: [0.05, 0.07, 0.08, 0] });
-    else if (mat === 'paint' || mat === 'decal' || mat === 'mark') put(body, mat, { geo: src, at });
+    if (def.kind === 'ground') put(g, 'paint', { geo: src, at, surf: mat === 'glass' ? LENS : mat === 'light' ? WHITE : undefined });
+    else if (mat === 'clear') put(g, 'decal', { geo: src, at, color: [0.05, 0.07, 0.08, 0] });
+    else if (mat === 'paint' || mat === 'decal' || mat === 'mark') put(g, mat, { geo: src, at });
   });
   for (const [g, parts] of model.groups) add(g, parts);
   for (const n of model.nodes ?? []) if (!LOOSE.has(n.name) && n.name !== 'crew') add(n.group, n.parts, new THREE.Matrix4().makeTranslation(...n.pivot));
   if (def.kind === 'ground' && model.running) for (const p of gear(model.running, def)) put('hull', 'paint', p);
   for (const [body, mats] of bodies) {
-    const fit = body === 'gun' ? 0.45 : 1;
+    const fit = body === 'gun' || body === 'barrel' ? 0.45 : 1;
     s.far.set(body, [...mats].map(([mat, list]) => {
       const want: Record<string, number> = { position: 3, normal: 3, ...(def.kind === 'ground' ? { edge: 1, surf: 1 } : mat === 'paint' ? { surf: 1, tint: 4, hpos: 3 } : mat === 'mark' ? { muv: 2 } : { color: 4 }) };
       const near = lean(fuse(list, want), CELLS[1] * fit);

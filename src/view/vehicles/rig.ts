@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { groundTraits } from '../../content/traits.ts';
 import type { V3 } from '../../core/types/ids.ts';
 import type { VehicleLook, VehicleState } from '../../core/types/state.ts';
 import type { GroundDef, VehicleDef } from '../../core/types/vehicles.ts';
@@ -16,6 +17,7 @@ import { Dressing } from './look/index.ts';
 import type { Contact, PartGeo, VehicleModel, VehicleRig } from './model.ts';
 import { MovingNodes } from './nodes.ts';
 import { Running } from './running.ts';
+import { Stroke } from './stroke.ts';
 import type { MatKey } from './surfaces.ts';
 
 function meshes(parts: PartGeo | undefined, mats: Materials, into: THREE.Object3D) {
@@ -46,8 +48,7 @@ export class Rig implements VehicleRig {
   private tornMask = 0;
   private readonly trackLIdx: number;
   private readonly trackRIdx: number;
-  private kick = 0;
-  private kickV = 0;
+  private readonly stroke: Stroke;
   private wreck: string | null = null;
   private first = false;
   private readonly animator: ReturnType<NonNullable<VehicleModel['animate']>> | null;
@@ -63,6 +64,7 @@ export class Rig implements VehicleRig {
     this.tubes = def.kind === 'ground' ? barrelModules(def) : [];
     this.trackLIdx = def.kind === 'ground' ? def.modules.findIndex((m) => m.type === 'track_l') : -1;
     this.trackRIdx = def.kind === 'ground' ? def.modules.findIndex((m) => m.type === 'track_r') : -1;
+    this.stroke = new Stroke(groundTraits(def.id)?.recoilM ?? 0);
     this.root.add(this.hull);
     if (def.kind === 'ground') {
       this.turret.position.set(...def.turret.pivot);
@@ -158,9 +160,8 @@ export class Rig implements VehicleRig {
     this.root.quaternion.copy(s.quat);
     this.root.updateWorldMatrix(false, false);
     if (this.levels.step >= 0) this.pick();
-    this.kickV += (-this.kick * 90 - this.kickV * 13) * dt;
-    this.kick = Math.max(0, this.kick + this.kickV * dt);
-    this.barrel.position.z = -this.kick;
+    this.stroke.step(dt);
+    this.barrel.position.z = -this.stroke.back;
     if (this.def.kind === 'ground') {
       this.coats.weather(s, dt);
       if (this.model.reactive) this.coats.shedTiles(s, this.model.reactive);
@@ -190,7 +191,7 @@ export class Rig implements VehicleRig {
   recoil(weapon: number) {
     const w = this.def.weapons[weapon];
     if (!w || w.mount !== 'gun') return;
-    this.kickV += w.kind === 'cannon' ? 7.5 : 1.6;
+    this.stroke.fire(w);
     this.coats.heat(w.kind === 'cannon' ? 0.07 : 0.01);
     this.dressing.recoil(w.kind === 'cannon' ? 1 : 0.12);
   }
@@ -243,7 +244,7 @@ export class Rig implements VehicleRig {
       this.levels.tear(this.def, []);
     }
     this.fall.reset();
-    this.kick = this.kickV = 0;
+    this.stroke.reset();
     this.hull.position.set(0, 0, 0);
     this.hull.quaternion.identity();
     if (this.def.kind === 'ground') {
