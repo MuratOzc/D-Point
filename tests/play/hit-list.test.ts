@@ -58,6 +58,16 @@ test('hits without damage on the same vehicle never start the picture anew, with
   assert.equal(c.on, false);
 });
 
+test('a shot of the main gun between machine gun fire joins the same picture', () => {
+  for (const shell of [report(20, 7), report(20, 7, { engine: 0 }), report(20, 7, {}, { outcome: 'kill' })]) {
+    const { c, told, run } = clock();
+    let begun = 0;
+    c.listener = { begin: () => { begun++; }, tell: (r) => { told.push(r.id); } };
+    for (let i = 0; i < 41; i++) { c.play(i === 20 ? shell : report(i, 7)); run(0.1); }
+    assert.deepEqual([begun, told.length], [1, 41]);
+  }
+});
+
 test('another vehicle waits 2 s for a result with damage, 3 s for a kill, and not for a ricochet', () => {
   for (const [first, s] of [[report(1, 7, { engine: 0 }), 2], [report(1, 7, {}, { outcome: 'kill' }), 3], [report(1, 7), 0]] as const) {
     const { c, told, run } = clock();
