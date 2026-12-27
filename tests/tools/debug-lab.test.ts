@@ -9,7 +9,7 @@ const part = <T>(name: string) => import(new URL(`../../tools/debug/${name}.mjs`
 const { unroll, cropOf, columns } = await part<{ unroll(l: string[]): { line: string; name: string | null; first?: boolean }[]; cropOf(t: string, w: number, h: number): object; columns(n: number, asked?: string): number }>('sheets');
 const { leaves } = await part<{ leaves(now: number, last: number, line: object, dice: () => number): number }>('online');
 const { SITUATIONS, situation } = await part<{ SITUATIONS: object; situation(name: string, o: object): string[] }>('situations');
-const { keep, kept } = await part<{ keep(n: string, l: string[]): void; kept(n: string): string[] }>('saved');
+const { keep, kept } = await part<{ keep(home: string, n: string, l: string[]): void; kept(home: string, n: string): string[] }>('saved');
 const { ownersText } = await part<{ ownersText(now: object, old?: object): string }>('numbers');
 
 const W = 100, H = 60, SCREEN = { left: 0, top: 0, right: W, bottom: H };
@@ -63,8 +63,13 @@ test('situations begin with a map, a saved one comes back', () => {
   assert.match(situation('duel', { map: 'snow', veh: 'm26' })[0]!, /^map snow veh=m26/);
   assert.throws(() => situation('party', {}), /no scene "party", only duel/);
   const name = `test-${process.pid}`;
-  try { keep(name, ['map city', 'run 2']); assert.deepEqual(kept(name), ['map city', 'run 2']); } finally { rmSync(join(tmpdir(), 'dpoint-saved', `${name}.json`), { force: true }); }
-  assert.throws(() => kept(name), /nothing is saved/);
+  try {
+    keep(name, 'a', ['map city', 'run 2']);
+    assert.deepEqual(kept(name, 'a'), ['map city', 'run 2']);
+    assert.throws(() => kept(`${name}-other`, 'a'), /nothing is saved/);
+    assert.throws(() => keep(name, 'last', ['map city']), /last is the name/);
+  } finally { rmSync(join(tmpdir(), 'dpoint-saved', name), { recursive: true, force: true }); }
+  assert.throws(() => kept(name, 'a'), /nothing is saved/);
 });
 
 test('owners stand by size, beside an older build with the difference', () => {

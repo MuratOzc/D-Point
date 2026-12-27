@@ -22,9 +22,6 @@ import type { Units } from './units.ts';
 import type { Bots } from './bots.ts';
 import type { Hide } from './hide.ts';
 
-interface Seat { quality: Game['picture']['quality']; phone: boolean; settings: ReturnType<typeof store.get>['settings']; }
-interface Seats { first?: Seat; all: Map<string, Seat>; }
-const seats: Seats = (window as unknown as { seats?: Seats }).seats ??= { all: new Map() };
 const LOG = 5000, SEED = 7;
 const sky = (text: string, climate: Climate, seed: number) => {
   const [kind = '', hour] = text.split('@'), kinds: readonly string[] = [...weatherKinds(climate), 'golden', 'dawn', 'changing'];
@@ -40,23 +37,8 @@ export class Scene {
   private readonly bots: Bots;
   private readonly hide: Hide;
 
-  constructor(held: Held, places: Places, camera: Camera, units: Units, bots: Bots, hide: Hide) { this.held = held; this.places = places; this.camera = camera; this.units = units; this.bots = bots; this.hide = hide; seats.first ??= this.seat; }
+  constructor(held: Held, places: Places, camera: Camera, units: Units, bots: Bots, hide: Hide) { this.held = held; this.places = places; this.camera = camera; this.units = units; this.bots = bots; this.hide = hide; }
 
-  private get seat(): Seat { return { quality: this.held.game.picture.quality, phone: phone.on, settings: store.get().settings }; }
-  sit(who: string, was: string) {
-    const { game } = this.held, map = game.session?.map as GameMap | undefined;
-    seats.all.set(was, this.seat);
-    const { quality, phone: on, settings } = seats.all.get(who) ?? seats.first!;
-    this.hide.clear();
-    this.held.clock.go();
-    this.held.film = this.held.goal = this.held.helm = this.held.head = null;
-    game.input.held.clear();
-    if (map) { game.leave(false); (window as { standMap?: GameMap | null }).standMap = map; }
-    this.held.paged = false;
-    store.set({ screen: 'loading', escOpen: false, toast: null, settings });
-    game.picture.quality = quality;
-    phone.on = on;
-  }
   private async load(id: string, o: Opts): Promise<object> {
     const { game } = this.held, veh = o.veh as VehicleId | undefined, era = (o.era ?? (veh ? getDef(veh).era : 'ww2')) as Era, shared = window as { standMap?: GameMap | null }, was = (game.session?.map ?? shared.standMap) as GameMap | undefined;
     if (!isMapId(id)) throw new Error(`no map "${id}", only ${MAPS.map((m) => m.id).join(' ')}`);

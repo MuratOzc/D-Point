@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { put } from '../made.ts';
 
 const HOME = join(tmpdir(), 'dpoint-kept'), SETS = 12;
 /** The finished places of an older build. A picture hangs on the build, the tool, the browser with its card and the size, and on nothing else. */
@@ -18,8 +19,8 @@ export class Kept {
   }
   put(name, orders, { bytes, ...rest }) {
     mkdirSync(this.dir, { recursive: true });
-    writeFileSync(join(this.dir, `${name}.png`), bytes);
-    writeFileSync(join(this.dir, `${name}.json`), JSON.stringify({ orders, at: new Date().toISOString(), ...rest }));
+    put(join(this.dir, `${name}.png`), bytes);
+    put(join(this.dir, `${name}.json`), JSON.stringify({ orders, at: new Date().toISOString(), ...rest }));
     for (const d of readdirSync(HOME).map((f) => join(HOME, f)).filter(existsSync).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs).slice(SETS)) rmSync(d, { recursive: true, force: true });
   }
 }

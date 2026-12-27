@@ -1,11 +1,12 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { git, root, short, versionOf } from './code.mjs';
 import { film } from './film.mjs';
 import { Forecast, kindOf } from './forecast.mjs';
 import { Hands, screenOf } from './hands.mjs';
 import { differ, grid, suffix } from './images.mjs';
 import { costs, joined, ms, ownersText, rank } from './numbers.mjs';
+import { Lost } from './lost.mjs';
 import { withoutS3tc } from './pretend.mjs';
 import { PageServer } from './server.mjs';
 import { cut, diff, sheetOf } from './pictures.mjs';
@@ -19,42 +20,77 @@ const ARGS = ['--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--force
 const CARDS = { full: { args: ['--use-angle=d3d11'], early: [] }, etc2: { args: ['--use-angle=d3d11'], early: [withoutS3tc] }, software: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'], early: [withoutS3tc] } };
 const LOOKS = new Set(['shot', 'strip', 'film', 'cost', 'live', 'events', 'state', 'near', 'hash', 'size', 'scale', 'reload', 'compare', 'screen', 'card', 'lab', 'read', 'names', 'check', 'flicker', 'popping', 'owners', 'sheet', 'scene', 'save', 'load', 'online', 'as', 'line', 'rule', 'offline', 'cut', 'diff']), TELLS = /^(cut|diff|read|names|check|flicker|popping|owners|sheet|shot|strip|film|state|events|near|hash|eval|cost|live|hit|compare)\b/;
 export const real = (p) => (process.platform === 'win32' ? p.replace(/^\/([a-z])\//i, '$1:/') : p);
-const up = (p) => fetch(`http://localhost:${p}`).then(() => true, () => false);
+const up = (p) => fetch(`http://localhost:${p}`).then((r) => ({ ours: r.headers.has('x-debug-page') }), () => null);
 const WxH = (t) => { const m = /^(\d+)x(\d+)$/.exec(t ?? ''); if (!m) throw new Error(`"${t}" is no size like 1920x1080`); return [Number(m[1]), Number(m[2])]; };
 const since = (t) => `${((Date.now() - t) / 1000).toFixed(1).padStart(5)} s`;
 const begins = (line) => /^(map|page|scene|load)\b(?!\s+(deploy|pause|results)\b)/.test(line);
 const words = (line) => (line.match(/(?:[^\s"]|"[^"]*")+/g) ?? []).map((w) => w.replaceAll('"', ''));
 
 export class Stage {
-  constructor(say, { port, against = null, out = '.', quiet = false, browser = null, early = [], card = 'full' }) {
-    Object.assign(this, { say, out, quiet, browser, early, against, port, card, past: [], tray: [], found: new Set(), name: null, forecast: new Forecast(), inLab: null });
+  constructor(say, { port, against = null, out = '.', quiet = false, browser = null, early = [], card = 'full', given = false, key = 'none', home, who }) {
+    Object.assign(this, { say, out, quiet, browser, early, against, port, card, given, key, home, who, lost: new Lost(), profiles: 0, past: [], tray: [], found: new Set(), name: null, forecast: new Forecast(), inLab: null });
     this.whole = [{ name: 'new', port, over: null }, ...(against ? [{ name: 'old', port: port + 1, over: against }] : [])];
     for (const s of this.whole) Object.assign(s, { old: s.over !== null, lame: true });
     this.sides = this.whole;
   }
-  async open(text) {
+  async open(text = '1600x900', call = {}) {
     const { against } = this;
     if (against && !statSync(against, { throwIfNoEntry: false })?.isDirectory()) {
       const { checkout } = await import('./compare.mjs'), commit = against === 'master' ? git('merge-base', 'HEAD', 'origin/master') : git('rev-parse', '--verify', '--quiet', `${against}^{commit}`);
       if (!commit) throw new Error(`--against ${against} is no folder and no commit`);
-      this.whole[1].over = this.dir = checkout(commit);
+      this.whole[1].over = this.dir = checkout(commit, this.home);
     }
     WxH(text);
     this.size = text;
     this.screenAs = [text, {}];
     this.own = !this.browser;
-    if (this.own) { const { slot } = await import('../slots.mjs'); this.free = await slot('browser'); this.start(); }
+    if (this.own && !(await this.seat(call))) return false;
     for (const s of this.sides) {
-      if (await up(s.port)) { if (s.old) throw new Error(`port ${s.port} is taken, the older build needs it`); continue; }
-      s.server = new PageServer(s.port, s.over);
+      const other = await up(s.port);
+      if (other && (s.old || !this.given || other.ours)) throw new Error(`port ${s.port} is taken${other.ours ? ' by the page of another caller' : ''}`);
+      if (other) continue;
+      s.server = new PageServer(s.port, s.over, this.key);
       await s.server.start();
     }
     if (this.own) this.browser = await this.launch;
     for (const s of this.sides) await this.tab(s);
+    return true;
   }
   start() {
-    this.launch = import('puppeteer-core').then(({ default: p }) => p.launch({ executablePath: CHROME.find(existsSync), headless: true, protocolTimeout: 600_000, args: [...CARDS[this.card].args, ...ARGS] }));
+    this.profile = this.home && join(this.home, `profile-${++this.profiles}`);
+    this.launch = import('puppeteer-core').then(({ default: p }) => p.launch({ executablePath: CHROME.find(existsSync), headless: true, pipe: true, protocolTimeout: 600_000, ...(this.profile && { userDataDir: this.profile }), args: [...CARDS[this.card].args, ...ARGS] }));
     this.launch.catch(() => {});
+  }
+  async quit() {
+    await this.browser?.close().catch(() => {});
+    this.browser = null;
+    if (this.profile) try { rmSync(this.profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch { }
+  }
+  /** Waits for a place among the browsers and starts one; false if the caller went away meanwhile. */
+  async seat(call) {
+    const { slot } = await import('../slots.mjs');
+    this.place = await slot('browser', { ...call, who: this.who, say: (x) => this.say(x) });
+    if (this.place) this.start();
+    return !!this.place;
+  }
+  /** Makes sure of the browser before a call: the old one, or a new one if somebody took the place or it broke. */
+  async hold(call) {
+    if (this.browser?.connected && !this.broken && this.place?.busy()) return true;
+    if (this.browser) await this.yield(this.place?.taken() ? undefined : 'its browser broke');
+    if (!(await this.seat(call))) return false;
+    this.browser = await this.launch;
+    for (const s of this.sides) await this.tab(s);
+    return true;
+  }
+  /** Gives browser and place away; the page server stays for the next order. */
+  async yield(why = `${this.place.taken()} waited for a browser and took the place while you were idle`) {
+    this.lost.lose({ past: this.past, inLab: this.inLab, online: !!this.net }, why);
+    await this.net?.close();
+    await this.pair?.close();
+    await this.quit();
+    this.place?.();
+    for (const s of this.whole) Object.assign(s, { page: null, cdp: null, lame: true });
+    Object.assign(this, { net: null, pair: null, place: null, blank: null, labPage: null, labWatch: null, inLab: null, past: [], tray: [], broken: false, told: null, sides: this.whole });
   }
   watch(s, page) {
     const refused = async (url) => (s.server ? (await s.server.why(url)) : null);
@@ -111,12 +147,11 @@ export class Stage {
     if (this.net) { await this.net.close(); this.net = null; }
     const newer = (s) => s.server && (s.server.owed.length || s.server.news().length), late = this.sides.filter((s) => s.lame || newer(s));
     if (this.inLab && /^shot\b/.test(line)) { if (this.labStale || this.sides.some(newer)) await this.lab(this.inLab); return; }
-    if (!late.length) { await this.seats?.again(line, begins(line)); return; }
+    if (!late.length) return;
     const t = Date.now(), first = late.every((s) => !s.born), done = [];
     for (const s of late) { if (s.server && s.born) done.push(await this.renew(s)); else { await this.enter(s); done.push({ list: [], how: 'page loaded', again: s.born }); } s.born = true; }
-    const past = begins(line) || this.seats?.owed || !done.some((d) => d.again) ? [] : this.past;
+    const past = begins(line) || !done.some((d) => d.again) ? [] : this.past;
     await this.again(past);
-    await this.seats?.again(line, begins(line));
     const files = [...new Set(done.flatMap((d) => d.list))];
     if (first || (this.quiet && !files.length)) return;
     this.say(`${since(t)}  ${files.length ? `NEW CODE ${short(files)}` : 'NEW PAGE'}: ${[...new Set(done.map((d) => d.how))].join('; ')}${past.length ? `; again: ${past.map((l) => l.slice(0, 60)).join(' | ')}` : ''}`);
@@ -156,7 +191,7 @@ export class Stage {
     if (other && !this.own) throw new Error('this browser is shared and keeps its card');
     this.card = card;
     this.blank = this.labPage = null;
-    if (other) { await this.browser.close(); this.start(); this.browser = await this.launch; }
+    if (other) { await this.quit(); this.start(); this.browser = await this.launch; }
     for (const s of this.sides) await this.tab(s);
     return card;
   }
@@ -254,8 +289,8 @@ export class Stage {
     if (verb === 'diff') return diff(this, plain);
     if (verb === 'sheet') return plain.length > 1 ? sheetOf(this, file, plain.slice(1), o) : this.sheet(file, o);
     if (verb === 'scene') { this.past = []; await this.play(situation(file, o)); return this.past.join(' | '); }
-    if (verb === 'save') { keep(file, this.past); return `${this.past.length} orders kept as ${file}`; }
-    if (verb === 'load') { const list = kept(file); this.past = []; await this.play(list); return list.join(' | '); }
+    if (verb === 'save') { keep(this.key, file, this.past); return `${this.past.length} orders kept as ${file}`; }
+    if (verb === 'load') { const list = file === 'last' ? this.lost.orders : kept(this.key, file); this.past = []; await this.play(list); return list.join(' | '); }
     if (verb === 'cost') return this.cost(line, o);
     if (verb === 'owners') { const [now, old] = await this.each(line); return ownersText(now, old, Number(o.n ?? 10)); }
     if (verb === 'film') return film(this, file, o);
@@ -307,6 +342,9 @@ export class Stage {
   }
   async all(given) {
     this.failed = false;
+    if (this.lost.was) this.say(this.lost.notice);
+    if (this.cutAt) this.say(`note: your last call ended from outside; "${this.cutAt}" and what came after it did not run`);
+    this.cutAt = null;
     this.tray = [];
     this.found.clear();
     let steps;
@@ -318,6 +356,7 @@ export class Stage {
     await this.sides[0].page.bringToFront();
     for (const [i, l] of list.entries()) {
       if (l === 'close') { this.done = true; break; }
+      if (this.left?.()) { this.cutAt = l; return false; }
       this.name = steps[i].name;
       this.sheeted = list.slice(i + 1).some((x) => /^sheet\b/.test(x));
       if (steps[i].first) this.tray = [];
@@ -326,13 +365,15 @@ export class Stage {
         const where = /^(Type|Reference|Range|Syntax)Error/.test(e.name ?? '') || /^(Type|Reference|Range)Error/.test(e.message ?? '') ? placeIn(e.stack, this.sides[0].watch.where) : '', left = list.slice(i + 1).filter((x) => x !== 'close');
         this.failed = true;
         this.say(`FAILED  ${what}  ->  ${String(e.message ?? e).split('\n')[0].slice(0, 600)}${where}${left.length ? `   (left out: ${left.map((x) => x.slice(0, 40)).join(' | ')})` : ''}`);
-        if (/Target closed|Session closed|detached/.test(String(e))) this.done = true;
+        if (/Target closed|Session closed|detached/.test(String(e))) this.broken = true;
       };
-      try { await this.fresh(l); } catch (e) { fail(/^your last battle/.test(e.message) ? l : 'the new code does not run', e); break; }
+      if (this.lost.bars(l)) { fail(l, new Error('your scene is gone, and this order needs one: "load last", map, page or scene before it')); break; }
+      try { await this.fresh(l); } catch (e) { fail('the new code does not run', e); break; }
       const t = Date.now();
       try {
         const r = await this.order(l), text = r === undefined ? 'ok' : typeof r === 'string' ? r : JSON.stringify(r);
         this.remember(l);
+        this.lost.begun(l);
         if (!l.startsWith('compare')) this.forecast.learn(kindOf(l), (Date.now() - t) / 1000 / this.sides.length);
         if (!this.quiet || TELLS.test(l)) this.say(`${since(t)}  ${l}  ->  ${text}`);
       } catch (e) { fail(l, e); if (list.includes('close')) this.done = true; break; }
@@ -341,16 +382,15 @@ export class Stage {
   }
   /** An empty page in front, so that the others draw nothing while nobody asks. */
   async rest() { if (this.browser?.connected) { this.blank ??= await this.browser.newPage(); await this.blank.bringToFront(); } }
-  /** Gives the place among the browsers away while the page only waits. */
-  lend() { this.free?.(); this.free = null; }
-  async regain() { if (this.own && !this.free) { const { slot } = await import('../slots.mjs'); this.free = await slot('browser'); } }
+  /** From now on somebody who waits may take the place. */
+  free() { if (this.browser) this.place?.idle(); }
   async close() {
     await this.net?.close();
     await this.pair?.close();
-    if (this.own) await this.browser?.close().catch(() => {}); else for (const s of this.whole) await s.page?.close().catch(() => {});
+    if (this.own) { await this.launch?.catch(() => {}); await this.quit(); } else for (const s of this.whole) await s.page?.close().catch(() => {});
     for (const s of this.whole) await s.server?.close();
     if (this.dir) rmSync(this.dir, { recursive: true, force: true });
     this.dir = null;
-    this.lend();
+    if (this.own) { if (this.home) rmSync(this.home, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); this.place?.(); }
   }
 }

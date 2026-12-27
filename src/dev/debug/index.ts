@@ -55,7 +55,6 @@ export class Debug {
   get me() { return this.held.me; }
   get log() { return this.held.log; }
   get names() { return this.places.names; }
-  sit(who: string, was: string) { this.scene.sit(who, was); }
   picture() { return this.held.picture(); }
   blank() { return this.held.blank(); }
   beat(ticks: number) { return this.held.beat(ticks); }

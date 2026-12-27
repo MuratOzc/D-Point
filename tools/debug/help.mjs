@@ -18,7 +18,7 @@ In js: d debug, g game, s session, w world, v your vehicle, st store, use('src/x
 hide sites|hud|<css selector> ...      out of the picture until hide off, the next map or page (sites: the rings of the capture points)` },
   ready: { what: 'situations by one word, save and load', example: '"scene wreck" "shot w.jpg" "save mine" "page menu" "load mine"', text: `scene <name> [map= veh= q= weather= foe= dist= bots= foes=]   ready made, in 1 to 8 s:
 ${Object.entries(SITUATIONS).map(([k, x]) => `     ${k.padEnd(9)} ${x.what}`).join('\n')}
-save <name>      load <name>      the orders since the last map, given again on the present code` },
+save <name>      load <name>      the orders since the last map, given again on the present code; each name has its own. load last: those of a scene that was lost` },
   fight: { what: 'time, driving, bots, hits, wrecks, messages', example: '"scene duel" "bot me veteran target=T1" "run 30 until impact" "read vehicles"', text: `run <s> [until <word|js>]      drive <spot> [speed=1 max=180]      aim <spot|T1|off> [zero=m]      fire      step <n> (ticks of 1/60 s)      tap|down|up <key or action> ...  (down noseUp holds the stick)      mouse <dx> <dy>
      words for until: shot impact hit kill explosion reloaded crater prop smoke flare lightning track reward captured battle dead landed; if it does not come in time the call fails
 begin   ends the countdown before the battle      approach [dist= kmh=]   your plane on its way down to its runway
@@ -74,7 +74,7 @@ Address of the page, also on a phone
      hangar only: noao  nomirror` },
 };
 const page = (k) => `${k}: ${TOPICS[k].what}\n  node tools/debug.mjs ${TOPICS[k].example}\n\n${TOPICS[k].text}\n`;
-export const HELP = `Everything about the running game in one command. The page stays open between calls; every order runs on the code as it is on the disk.
+export const HELP = `Everything about the running game in one command. Your page stays open between calls and is yours alone (--name <x>, else one per folder); every order runs on the code as it is on the disk.
 Several orders in one call run one after the other; the first that fails ends the call with one line.
 
   node tools/debug.mjs "map city veh=tiger1 q=low" "shot a.jpg"       a battle and its picture, 8 s, then 1 s     (city valley desert snow coast)
@@ -90,10 +90,13 @@ ${Object.entries(TOPICS).map(([k, t]) => `  ${k.padEnd(9)}${t.what}`).join('\n')
 `;
 const INTRO = `node tools/debug.mjs [--size 1600x900] [--out dir] [--quiet] [--keep 600 | --once] [--against <dir>] [--name me] [--port n] "<order>" "<order>" ...     or a file with one order per line (# starts a remark)
 
---keep: idle seconds the page stays open; while others wait for a browser it lends them its place and stays, only with little memory left it goes after 15 s. The order close ends it at once, --once closes it after the call.
---name: agents may share one copy: calls wait in line, and each caller finds its own battle, screen and quality again, also after the page was closed. A conversation has a name of its own; several agents inside
-        one conversation each give one: --name anna. For an untouched page: reload
---port: every copy of the repository has a page and a port of its own; with a port that already serves the game, that server is used and "reload" is up to you.
+--name: every name has a page completely of its own: browser, server, ports, screen, scene and saved orders, and the same name in another copy of the repository is another page. Without a name there is one page
+        for the folder, so several agents in one folder each give a name: --name anna. Give the same name every time
+Places: three pages are open at once. A call that finds none free says who holds them. A page idle for 20 s gives its place to a caller who waits; one in the middle of a call is never taken.
+        The page opens again at your next order, but with nothing in it: the call says YOUR SCENE IS GONE, and orders that need a scene fail until map, page, scene or lab begins one or "load last" gives the lost
+        orders again. What eval or the battle did by itself is made again only as far as orders made it. Whoever is done says close and frees the place at once
+--keep: idle seconds the page stays open while nobody waits. The order close ends it at once, --once closes it after the call.
+--port: not needed. With a port that already serves the game, that server is used and "reload" is up to you.
 A script error, a shader that does not compile or a missing element ends the call at once: one line FAILED, with the place in the code, and what was left out. Calls that need more than 100 s say so first.
 The battle stands on held time: it moves only when an order says so, and then as fast as the processor allows.
 `;

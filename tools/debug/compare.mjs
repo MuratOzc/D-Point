@@ -29,8 +29,8 @@ const PLACES = [...['low', 'high'].flatMap((q) => Object.entries(SCENES).map(([k
 function tidy() { const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms === 30000 ? 0 : ms, ...a); }
 
 /** The game's files as they were at a commit, in a folder of their own; of public/ only what is different now. */
-export function checkout(commit) {
-  const dir = mkdtempSync(join(tmpdir(), 'dpoint-old-')), env = { ...process.env, GIT_INDEX_FILE: join(dir, 'index') }, run = (args, input) => { const r = spawnSync('git', ['-C', root, ...args], { env, input, encoding: 'utf8', windowsHide: true, maxBuffer: 1e9 }); if (r.status) throw new Error(`git ${args[0]}: ${r.stderr.trim()}`); return r.stdout; };
+export function checkout(commit, home = tmpdir()) {
+  const dir = mkdtempSync(join(home, 'dpoint-old-')), env = { ...process.env, GIT_INDEX_FILE: join(dir, 'index') }, run = (args, input) => { const r = spawnSync('git', ['-C', root, ...args], { env, input, encoding: 'utf8', windowsHide: true, maxBuffer: 1e9 }); if (r.status) throw new Error(`git ${args[0]}: ${r.stderr.trim()}`); return r.stdout; };
   run(['read-tree', commit]);
   const list = [...run(['ls-files', 'src']).split('\n'), ...git('diff', '--name-only', '--diff-filter=MD', commit, '--', 'public').split('\n')].filter(Boolean);
   run(['checkout-index', `--prefix=${dir.replaceAll('\\', '/')}/`, '--stdin'], `${list.join('\n')}\n`);
@@ -70,8 +70,8 @@ export class Compare {
     if (this.stage && this.commit === commit && (this.stage.against || !both)) { this.stage.say = owner.say; for (const s of this.stage.whole) s.lame = true; return; }
     await this.close();
     this.commit = commit;
-    this.dir = folder || !both ? null : checkout(commit);
-    this.stage = new Stage(owner.say, { port: owner.port + 2, against: both ? (folder ? commit : this.dir) : null, browser: owner.browser, card: owner.card, early: [tally, tidy], quiet: true });
+    this.dir = folder || !both ? null : checkout(commit, owner.home);
+    this.stage = new Stage(owner.say, { port: owner.port + 2, key: owner.key, home: owner.home, against: both ? (folder ? commit : this.dir) : null, browser: owner.browser, card: owner.card, early: [tally, tidy], quiet: true });
     await this.stage.open(owner.size);
   }
   async place(p, old) {

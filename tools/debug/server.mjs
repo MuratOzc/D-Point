@@ -7,7 +7,7 @@ import { changed, root, slash, snapshot, sumOf } from './code.mjs';
 import { Garage, madeOfMaps, mapFile, sameMap, sameVehicles } from './garage.mjs';
 
 const MIME = { '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg' };
-const IDS = ['valley', 'desert', 'snow', 'city', 'coast'], src = `${slash(root)}/src/`, OLD_MAPS = join(root, 'built', 'maps-old'), OLD_VEHICLES = join(root, 'built', 'vehicles-old');
+const IDS = ['valley', 'desert', 'snow', 'city', 'coast'], src = `${slash(root)}/src/`;
 const isFile = (p) => existsSync(p) && statSync(p).isFile();
 // These change things that outlive them (three's shader pieces, materials of others, the graphics card): run twice in one page they would mix old and new.
 const FOR_GOOD = ['view/env/sky/chunks.ts', 'view/gpu/depth.ts'];
@@ -29,11 +29,12 @@ const HOOKS = {
 
 /** The page server of the tool, for the present code or with the files in `over` laid over it. It watches nothing: `renew` tells it what changed. */
 export class PageServer {
-  constructor(port, over = null) {
+  constructor(port, over = null, key = 'none') {
+    this.oldFiles = join(root, 'built', 'old', key); this.cache = join(root, 'node_modules', '.vite-debug', key);
     this.port = port; this.over = over; this.owed = [];
-    this.garage = over && !sameVehicles(join(over, 'src')) ? new Garage(join(over, 'src'), OLD_VEHICLES) : new Garage(join(root, 'src'), VEHICLES);
+    this.garage = over && !sameVehicles(join(over, 'src')) ? new Garage(join(over, 'src'), join(this.oldFiles, 'vehicles')) : new Garage(join(root, 'src'), VEHICLES);
   }
-  map(id) { const old = this.over && join(this.over, 'src'); return old && !sameMap(id, old) ? mapFile(id, old, OLD_MAPS) : mapFile(id, undefined, MAPS); }
+  map(id) { const old = this.over && join(this.over, 'src'); return old && !sameMap(id, old) ? mapFile(id, old, join(this.oldFiles, 'maps')) : mapFile(id, undefined, MAPS); }
   old(id) { if (!this.over) return null; const p = slash(id.split('?')[0]); if (!p.toLowerCase().startsWith(src.toLowerCase())) return null; const name = p.slice(src.length), f = join(this.over, 'src', name); return !name.startsWith('dev/') && isFile(f) ? f : null; }
   async start() {
     const [{ createServer }, { default: react }] = await Promise.all([import('vite'), import('@vitejs/plugin-react')]), self = this;
@@ -54,6 +55,7 @@ export class PageServer {
       },
       transformIndexHtml: { order: 'pre', handler: (html, { path }) => (path.startsWith('/lab') ? html : swap(html, '/src/main.tsx', '/src/dev/stand.ts')) },
       configureServer(s) {
+        s.middlewares.use((q, r, next) => { r.setHeader('x-debug-page', '1'); next(); });
         s.middlewares.use('/__use', (q, r) => { const at = self.address(decodeURIComponent((q.url ?? '').split('?')[1] ?? '')); r.statusCode = at ? 200 : 404; r.end(at ?? `use('src/play/store.ts') or use('three'): there is no such file`); });
         s.middlewares.use('/maps/', made((id) => self.map(id)));
         s.middlewares.use('/vehicles/', made((id) => self.garage.file(id)));
@@ -61,7 +63,7 @@ export class PageServer {
       },
     };
     this.note();
-    this.vite = await createServer({ root, configFile: false, logLevel: 'silent', clearScreen: false, plugins: [react(), plugin], cacheDir: join(root, 'node_modules', '.vite-debug'), server: { port: this.port, strictPort: true, hmr: false, watch: null, proxy: { '/ws': { target: `ws://127.0.0.1:${this.port + 6}`, ws: true } } } });
+    this.vite = await createServer({ root, configFile: false, logLevel: 'silent', clearScreen: false, plugins: [react(), plugin], cacheDir: this.cache, server: { port: this.port, strictPort: true, hmr: false, watch: null, proxy: { '/ws': { target: `ws://127.0.0.1:${this.port + 6}`, ws: true } } } });
     await this.vite.listen();
   }
   /** Where the page got a module from. */
