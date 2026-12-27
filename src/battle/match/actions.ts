@@ -12,6 +12,7 @@ import { sweepVehicle } from '../damage/index.ts';
 import { ARTY, REWARD, SP, SPOT_S } from './consts.ts';
 import { blameOf, emit, inputOf, isAir, kmh, may, mountOf, notice, type Core, type VehRt } from './core.ts';
 import { isSecondary, isStore, selectAmmo, selectSalvo } from './fire.ts';
+import { fireSmoke } from './grenades.ts';
 import { aimLine, distract } from './guide.ts';
 import { killVehicle, reward } from './kill.ts';
 import { hasRadar, startLock } from './lock.ts';
@@ -59,7 +60,7 @@ export function act(c: Core, id: string, x: PlayerAction): void {
     case 'selectAmmo': selectAmmo(rt, x.weapon, x.ammo); return;
     case 'repair': startRepair(c, rt); return;
     case 'extinguish': extinguish(c, rt); return;
-    case 'smoke': smoke(c, rt); return;
+    case 'smoke': fireSmoke(c, rt); return;
     case 'range':
       if (isAir(def)) return;
       if (rt.ranging <= 0) rt.ranging = def.optics.lrf ? LRF_S : OPTICAL_S;
@@ -117,21 +118,6 @@ export function watchRepair(c: Core, rt: VehRt): void {
   v.repair.kind = 'none';
   v.repair.left = v.repair.total = 0;
   notice(c, v.playerId, 'Repair interrupted', 'bad');
-}
-
-function smoke(c: Core, rt: VehRt) {
-  const { v, def } = rt, modern = def.era === 'modern';
-  if (isAir(def) || v.smoke <= 0) { if (!isAir(def)) notice(c, v.playerId, 'No smoke left', 'bad'); return; }
-  v.smoke--;
-  groupPose(v, mountOf(def), 'turret', pose);
-  dir.set(0, 0, 1).applyQuaternion(pose.quat);
-  const yaw = Math.atan2(dir.x, dir.z), n = modern ? 6 : 4, reach = modern ? 34 : 27;
-  for (let i = 0; i < n; i++) {
-    const at = yaw + ((i / (n - 1)) * 2 - 1) * (modern ? 0.85 : 0.6), r = reach * c.rng.range(0.9, 1.1), px = v.pos.x + Math.sin(at) * r, pz = v.pos.z + Math.cos(at) * r;
-    const cloud = { id: c.nextId++, pos: new Vector3(px, c.map.height(px, pz) + 3, pz), radius: c.rng.range(8, 9.5), bornAt: c.world.time, lifeS: modern ? 24 : 21 };
-    c.world.smokes.push(cloud);
-    emit(c, { t: 'smoke', cloud, vehicleId: v.id });
-  }
 }
 
 export function stepRanging(c: Core, rt: VehRt, dt: number): void {

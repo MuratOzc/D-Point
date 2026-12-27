@@ -9,7 +9,7 @@ import type { Wish } from '../sides.ts';
 import type { PoseArray } from './pose.ts';
 
 export type { Ballot };
-export const PROTOCOL = 19;
+export const PROTOCOL = 20;
 export const SNAP_HZ = 30;
 export const INPUT_HZ = 30;
 export const RESUME_S = 30;

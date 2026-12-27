@@ -92,7 +92,11 @@ export interface ShellState {
   dist: number;
   targetId: number | null;
 }
-export interface SmokeCloud { id: number; pos: Vector3; radius: number; bornAt: number; lifeS: number; }
+export interface SmokeCloud {
+  id: number; pos: Vector3; radius: number;
+  /** When the grenade bursts; in the future while it still flies. */
+  bornAt: number; lifeS: number; growS: number; drift: V3;
+}
 export interface Crater { x: number; z: number; radius: number; depth: number; wall?: { id: number; y: number }; shift?: { id: number; y: number; yaw: number; tip: number; lean: readonly [x: number, z: number] }; }
 
 export interface ZoneState {

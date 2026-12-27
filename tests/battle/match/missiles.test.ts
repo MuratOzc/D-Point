@@ -18,7 +18,7 @@ test('missiles go where the gunner looks, and nowhere once the launcher or its s
       if (of(last, 'hit').some((e) => e.report.victimId === b.id && e.report.shellType === 'ATGM')) hit = true;
       if (a.alive) aimAt(sim, a, mode === 'away' || t < 1 ? wrong : target);
       if (t > 1 && mode === 'dead') sim.destroy(a.id, 'crew');
-      if (t > 1 && mode === 'smoke' && !sim.world.smokes.length) sim.world.smokes.push({ id: 9e6, pos: new Vector3(-1, 3, 30), radius: 12, bornAt: sim.world.time - 3, lifeS: 60 });
+      if (t > 1 && mode === 'smoke' && !sim.world.smokes.length) sim.world.smokes.push({ id: 9e6, pos: new Vector3(-1, 3, 30), radius: 12, bornAt: sim.world.time - 3, lifeS: 60, growS: 2, drift: [0, 0, 0] });
       for (const s of sim.world.shells.values()) miss = Math.min(miss, s.pos.distanceTo(target));
       return hit;
     });

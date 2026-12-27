@@ -31,7 +31,7 @@ import { Projectiles } from './projectiles.ts';
 import { Ribbons } from './ribbons.ts';
 import { Shade } from './shade.ts';
 import { UnderShade } from './under.ts';
-import { drawScreens, popSmoke, setView } from './screens.ts';
+import { drawScreens, setView, throwSmoke } from './screens.ts';
 import { shockArrival } from '../../battle/explosions.ts';
 import { Sprites } from './sprites.ts';
 import { weathered, type FxStage } from './stage.ts';
@@ -174,7 +174,7 @@ export class FxSystem {
         if (p && !RUBBLE.has(p.kind)) broken(s, p, e.dir);
         break;
       }
-      case 'smoke': popSmoke(s, e.cloud); break;
+      case 'smoke': throwSmoke(s, e, world.time); break;
       case 'flare': this.shells.flare(e.pos, e.vel); break;
       case 'kill': this.death(e, world); break;
       case 'nuke': if (e.stage === 'detonated' && e.pos) { this.nuke.detonate(e.pos[0], e.pos[2]); this.sprites.blowAway(e.pos[0], e.pos[2], shockArrival); this.kick(0.7); } break;

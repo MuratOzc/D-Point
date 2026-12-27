@@ -9,16 +9,43 @@ import { applyReport } from '../../../src/battle/match/kill.ts';
 import { BOT_REPORT_S, HIT_AGAIN_S } from '../../../src/battle/match/marks.ts';
 import { aimAt, core, duel, field, inputOf, of, run } from '../../helpers/match-range.ts';
 
-test('smoke hides what is behind it and clears', () => {
+test('smoke hides what is behind it once the grenades have burst, and clears', () => {
   const { sim } = duel('ww2'), from = new Vector3(0, 2, 0), to = new Vector3(0, 2, 400);
   field(sim, 'b', 'tiger1', 0, 0, 0);
   assert.equal(smokeBlocks(sim.world, from, to), false);
   sim.act('b', { type: 'smoke' });
-  run(sim, 2);
+  run(sim, 1);
+  assert.equal(smokeBlocks(sim.world, from, to), false, 'the grenades still fly');
+  run(sim, 3);
   assert.equal(smokeBlocks(sim.world, from, to), true);
   assert.equal(smokeBlocks(sim.world, from, new Vector3(0, 2, -400)), false);
-  run(sim, 26);
+  run(sim, 24);
   assert.equal(sim.world.smokes.length, 0);
+});
+test('modern smoke lands farther, spreads wider and faster and lasts longer than that of the war', () => {
+  const salvo = (era: 'modern' | 'ww2', id: 'm1a2' | 'tiger1') => {
+    const { sim } = duel(era);
+    field(sim, 'b', id, 0, 0, 0);
+    sim.act('b', { type: 'smoke' });
+    const s = sim.world.smokes, reach = s.reduce((n, c) => n + Math.hypot(c.pos.x, c.pos.z), 0) / s.length;
+    return { n: s.length, reach, wide: Math.max(...s.map((c) => c.pos.x)) - Math.min(...s.map((c) => c.pos.x)), growS: s[0]!.growS, lifeS: s[0]!.lifeS };
+  };
+  const now = salvo('modern', 'm1a2'), then = salvo('ww2', 'tiger1');
+  assert.ok(Math.abs(now.reach - 30) < 4 && Math.abs(then.reach - 20) < 4, `${now.reach} m and ${then.reach} m`);
+  assert.ok(now.n > then.n && now.wide > then.wide && now.growS < then.growS && now.lifeS > then.lifeS);
+});
+test('a smoke grenade bursts on the wall it meets', () => {
+  const { sim, map } = duel('modern');
+  map.add('wall', 0, 12, [60, 6, 0.5], 1e6);
+  field(sim, 'b', 'm1a2', 0, 0, 0);
+  sim.act('b', { type: 'smoke' });
+  for (const s of sim.world.smokes) assert.ok(s.pos.z < 12, `${s.pos.z}`);
+});
+test('the hidden place moves with the wind and is gone before the cloud is thin', () => {
+  const { sim } = duel('modern'), w = sim.world, cloud = { id: 9e6, pos: new Vector3(0, 3, 50), radius: 9, bornAt: w.time, lifeS: 25, growS: 2, drift: [0.8, 0, 0] as [number, number, number] };
+  const hides = (x: number, age: number) => { cloud.bornAt = w.time - age; return smokeBlocks(w, new Vector3(x, 2, 0), new Vector3(x, 2, 100)); };
+  w.smokes.push(cloud);
+  assert.deepEqual([hides(0, 3), hides(16, 3), hides(0, 20), hides(16, 20), hides(19, 24)], [true, false, false, true, false]);
 });
 
 test('rangefinders measure along the sight whatever range it is set to: laser fast and exact, optical slow and rough', () => {

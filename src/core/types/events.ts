@@ -21,7 +21,7 @@ export type SimEvent =
   | { t: 'prop'; propId: number; dir: V3 }
   | { t: 'ruins'; props: number[]; craters: Crater[]; redraw: boolean }
   | { t: 'burn'; propId: number; until: number }
-  | { t: 'smoke'; cloud: SmokeCloud; vehicleId: number }
+  | { t: 'smoke'; cloud: SmokeCloud; from: V3; vel: V3; vehicleId: number }
   | { t: 'flare'; vehicleId: number; pos: V3; vel: V3 }
   | { t: 'track'; vehicleId: number; side: 'l' | 'r' }
   | { t: 'reloaded'; vehicleId: number; weapon: number }
