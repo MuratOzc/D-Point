@@ -16,14 +16,15 @@ export function roundsOf(def: VehicleDef): ShellDef[] {
 const pierces = (def: VehicleDef, dist: number) => Math.round(Math.max(0, ...def.weapons.flatMap((w) => (def.kind === 'air' && w.kind !== 'autocannon' && w.kind !== 'mg' ? [] : w.ammo)).filter((a) => !NO_CORE.has(a.shell.type)).map((a) => penAt(a.shell, dist))));
 const front = (def: VehicleDef) => Math.round(faces(def).find((f) => f.name === 'Hull front')?.ke ?? 0);
 const gunOf = (def: VehicleDef): WeaponDef | undefined => def.weapons[Math.max(0, mainGun(def))];
+const fast = (w: WeaponDef): boolean => !!w.rpm && w.kind !== 'atgm';
 export const topSpeed = (def: VehicleDef): number => (def.kind === 'ground' ? def.topKmh : Math.round((def.rotor ? airTraits(def.id)!.topSpeed : def.vne) * 3.6));
 
 export interface Measure { name: string; unit: string; of: (d: VehicleDef) => number; less?: boolean; }
 const GROUND: Measure[] = [
   { name: 'Goes through at 500 m', unit: 'mm', of: (d) => pierces(d, 500) },
   { name: 'Front armour', unit: 'mm', of: front },
-  { name: 'Reload', unit: 's', of: (d) => { const g = gunOf(d); return g && !g.rpm ? g.reloadS : 0; }, less: true },
-  { name: 'Rate of fire', unit: 'a minute', of: (d) => gunOf(d)?.rpm ?? 0 },
+  { name: 'Reload', unit: 's', of: (d) => { const g = gunOf(d); return g && !fast(g) ? g.reloadS : 0; }, less: true },
+  { name: 'Rate of fire', unit: 'a minute', of: (d) => { const g = gunOf(d); return g && fast(g) ? g.rpm! : 0; } },
   { name: 'Top speed', unit: 'km/h', of: topSpeed },
 ];
 const AIR: Measure[] = [

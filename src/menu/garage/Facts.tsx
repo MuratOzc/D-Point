@@ -9,7 +9,7 @@ import { topSpeed } from './measure.ts';
 
 const RANGES = [100, 500, 1000, 2000], mm = (v: number) => String(Math.round(v));
 function Gun({ w }: { w: WeaponDef }) {
-  const rate = w.rpm ? `${w.rpm} rounds a minute` : `${w.reloadS} s reload`;
+  const rate = w.rpm && w.kind !== 'atgm' ? `${w.rpm} rounds a minute` : `${w.reloadS} s reload`;
   return (
     <section>
       <h2>{w.name}</h2>
