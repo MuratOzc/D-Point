@@ -31,15 +31,22 @@ const lastSeen = (): VehicleId => {
   try { const id = localStorage.getItem('hulldown.vehicle') as VehicleId | null; if (id) { getDef(id); return id; } } catch { }
   return GROUND_IDS[store.get().solo.era][3];
 };
-const STILL_MS = 1200, STILL_WIDTH = 1600;
+const STILL_MS = 1200, STILL_WIDTH = 2560;
 /** index.html shows this picture until the live hangar stands. */
 function keepStill(from: HTMLCanvasElement) {
   const k = Math.min(1, STILL_WIDTH / from.width), c = Object.assign(document.createElement('canvas'), { width: Math.round(from.width * k), height: Math.round(from.height * k) });
   c.getContext('2d')!.drawImage(from, 0, 0, c.width, c.height);
-  const url = c.toDataURL('image/webp', 0.82);
-  document.documentElement.style.setProperty('--still', `url(${url})`);
-  document.documentElement.style.setProperty('--wide', String(c.width / c.height));
-  try { localStorage.setItem('hulldown.still', JSON.stringify({ url, wide: c.width / c.height })); } catch { }
+  c.toBlob((b) => {
+    if (!b) return;
+    const read = new FileReader();
+    read.onload = () => {
+      const url = read.result as string, wide = c.width / c.height;
+      document.documentElement.style.setProperty('--still', `url(${url})`);
+      document.documentElement.style.setProperty('--wide', String(wide));
+      try { localStorage.setItem('hulldown.still', JSON.stringify({ url, wide })); } catch { }
+    };
+    read.readAsDataURL(b);
+  }, 'image/webp', 0.82);
 }
 const HANGAR_SCREENS = new Set(['menu', 'solo', 'online', 'hangar']);
 const COVERED = new Set(['solo', 'online']);

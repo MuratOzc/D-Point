@@ -1,11 +1,17 @@
 import type { Era, MapId } from '../../core/types/ids.ts';
 import { asset } from '../../core/files.ts';
+import { handheld } from '../../core/handheld.ts';
 import type { Daytime, WeatherChoice } from '../../world/weather.ts';
 import { DAYTIME } from '../words.ts';
 
-export const battlePicture = (era: Era, map: MapId): string => asset(`menu/at-${era}-${map}.webp`);
+const WIDE = 64 / 27, SMALL_PX = 1200;
+export function backdrop(name: string): string {
+  const px = Math.max(innerHeight, innerWidth / WIDE) * devicePixelRatio;
+  return asset(!handheld() && px > SMALL_PX ? `menu/big/${name}.avif` : `menu/${name}.webp`);
+}
+export const battlePicture = (era: Era, map: MapId): string => backdrop(`at-${era}-${map}`);
 export const tilePicture = (era: Era, map: MapId): string => asset(`menu/tile-${era}-${map}.webp`);
-export const loadPicture = (map: MapId): string => asset(`menu/load-${map}.webp`);
+export const loadPicture = (map: MapId): string => backdrop(`load-${map}`);
 const held = new Map<MapId, HTMLImageElement>();
 /** Fetched and decoded ahead: while a battle loads the page is too busy and the screen would stay black. */
 export function holdPicture(map: MapId): void {
@@ -15,7 +21,9 @@ export function holdPicture(map: MapId): void {
   im.src = loadPicture(map);
   im.decode().catch(() => { held.delete(map); });
 }
-export const skyPicture = (map: MapId, weather: WeatherChoice, daytime: Daytime): string => asset(`menu/solo/${map}-${weather === 'changing' ? 'fair' : weather}-${DAYTIME.findIndex((d) => d.id === daytime)}.webp`);
+const sky = (map: MapId, weather: WeatherChoice, daytime: Daytime): string => `solo/${map}-${weather === 'changing' ? 'fair' : weather}-${DAYTIME.findIndex((d) => d.id === daytime)}`;
+export const skyPicture = (map: MapId, weather: WeatherChoice, daytime: Daytime): string => backdrop(sky(map, weather, daytime));
+export const mapPicture = (map: MapId, daytime: Daytime): string => asset(`menu/${sky(map, 'clear', daytime)}.webp`);
 /** The sites in the pictures of `loadPicture`, counted from the middle in picture heights, up is positive. */
 export const SITES: Record<MapId, readonly (readonly [letter: string, name: string, x: number, y: number])[]> = {
   valley: [['A', 'Watermill', -0.579, 0.012], ['B', 'Saint-Orme', -0.006, 0.022], ['D', 'Quarry', 0.588, 0.02]],

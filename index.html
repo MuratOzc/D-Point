@@ -20,8 +20,9 @@
         let still = null;
         try { still = JSON.parse(localStorage.getItem('hulldown.still')); } catch { }
         if (!/^data:image\/[a-z]+;base64,[\w+/=]+$/.test(still?.url)) {
-          still = { url: '/assets/menu/hangar.webp', wide: 2.4 };
-          document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', type: 'image/webp', href: still.url }));
+          const big = !matchMedia('(pointer: coarse)').matches && Math.max(innerHeight, innerWidth / 2.4) * devicePixelRatio > 1200;
+          still = { url: big ? '/assets/menu/big/hangar.avif' : '/assets/menu/hangar.webp', wide: 2.4 };
+          document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', href: still.url }));
         }
         root.setProperty('--still', `url(${still.url})`);
         root.setProperty('--wide', String(+still.wide || 2.4));

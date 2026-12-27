@@ -1,6 +1,6 @@
 import './options.css';
 import { useState, type RefObject } from 'react';
-import { asset } from '../../core/files.ts';
+import { backdrop } from '../start/pictures.ts';
 import type { Game } from '../../play/Game.ts';
 import type { Realm } from '../../play/input/keys.ts';
 import { Opt, Picture, Screen, Tabs, Top, useHand } from '../look/parts.tsx';
@@ -25,7 +25,7 @@ export function Options({ game, kind, onBack, way }: { game: Game; kind: Realm; 
   if (way) way.current = onBack;
   return (
     <>
-      {!game.session && <Picture src={asset(`menu/set-${tier}.webp`)} drift={false} style={looks} />}
+      {!game.session && <Picture src={backdrop(`set-${tier}`)} drift={false} style={looks} />}
       <Screen name="settings" shades={game.session ? 'a' : ''} live={false} back={onBack} first=".body [data-f]" className={controls ? 'far' : ''} bump={(by) => go(turn(TABS, tab, by))} trig={controls ? (by, round) => setOf(turn(kinds, now, by, round)) : undefined}>
         <i className="shade ll" />
         <Top title="Settings" back={tab === 'graphics' && game.picture.stale ? 'Apply' : 'Back'} />

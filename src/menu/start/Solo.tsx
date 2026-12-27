@@ -11,7 +11,7 @@ import { Board, Field, Icon, Key, Opt, Picture, Screen, Seg, Top, hands, usePhon
 import { RowSlide, RowSwitch } from '../look/rows.tsx';
 import { useStore } from '../parts.tsx';
 import { DAYTIME, DIFFICULTY, WEATHER } from '../words.ts';
-import { holdPicture, skyPicture } from './pictures.ts';
+import { holdPicture, mapPicture, skyPicture } from './pictures.ts';
 
 const SLED_MAP = 'snow', THUMB = { valley: 'morning', coast: 'morning', desert: 'afternoon', snow: 'afternoon', city: 'afternoon' } as const;
 const SUN = [[4, 17], [6.500, 9.500], [12, 6], [17.500, 9.500], [20, 17]] as const;
@@ -48,7 +48,7 @@ export function Solo({ game, onEra }: { game: Game; onEra: (e: Era) => void }) {
       <Picture src={skyPicture(solo.map, weather, solo.daytime)} />
       <Screen name="solo" shades="l r t b" first={`[data-k="map-${solo.map}"]`} hints={[['dpad', 'Choose']]} board={start} back={() => store.set({ screen: 'menu' })} bump={step} y={() => setMore(true)}>
         <Top title="Play solo" />
-        <div className="maps">{MAPS.map((m) => <Field key={m.id} k={`map-${m.id}`} g="map" className="mp" on={m.id === solo.map} onPick={() => set({ map: m.id })} style={{ backgroundImage: `url(${skyPicture(m.id, 'clear', THUMB[m.id])})` }}><b className="sh">{m.name}</b></Field>)}</div>
+        <div className="maps">{MAPS.map((m) => <Field key={m.id} k={`map-${m.id}`} g="map" className="mp" on={m.id === solo.map} onPick={() => set({ map: m.id })} style={{ backgroundImage: `url(${mapPicture(m.id, THUMB[m.id])})` }}><b className="sh">{m.name}</b></Field>)}</div>
         <div className="side in2">
           <section><h2 className="sh">Era</h2><Seg<Era> g="era" value={solo.era} of={[{ id: 'ww2', name: ph ? 'World War II' : 'Second World War', wide: 1.7 }, { id: 'modern', name: 'Modern' }]} onPick={(era) => { set({ era }); onEra(era); }} /></section>
           <section><h2 className="sh">Team size{!size && <em>{solo.foes ? `${solo.own} v ${solo.foes}` : 'Free roam'}</em>}</h2><Seg<BattleSize> g="size" value={size} of={SIZES.map((n) => ({ id: n, name: `${n} v ${n}` }))} onPick={(n) => set({ own: n, foes: n })} /><div className="marks"><Side n={solo.own} side="us" /><Side n={solo.foes} side="them" /></div></section>
