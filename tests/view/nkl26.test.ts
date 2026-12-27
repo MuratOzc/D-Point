@@ -167,8 +167,8 @@ test('the outside camera looks over the propeller at the ground ahead, near and 
   const def = getDef('nkl26s') as GroundDef, v = makeVehicle(def), look = new THREE.Vector3(0, 0, 1), view = new GroundView(look, look.clone(), { cast: () => -1, height: () => 0, wall: (_f, _d, max) => max }), screw = def.modules.find((m) => m.type === 'transmission')!.center, r = def.airscrew!.diameterM / 2;
   Object.assign(v, { weapons: def.weapons.map(() => ({ loaded: 0 })), activeWeapon: 0 });
   view.reset(v, def);
-  const { near, usual, far } = reachOf(def), cam = new THREE.Vector3();
-  for (const dist of [near, usual * 0.5, usual, far]) {
+  const { near, far } = reachOf(def), cam = new THREE.Vector3();
+  for (const dist of [0, near * 0.5, near, far]) {
     view.camDist = dist;
     view.reset(v, def);
     view.camDist = dist;

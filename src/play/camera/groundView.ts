@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { DEG, clamp, damp, groupPose, smooth, type GroupPose } from '../../core/math.ts';
+import { GROUND_TRAITS } from '../../content/traits.ts';
 import type { GroundDef } from '../../core/types/vehicles.ts';
 import type { VehicleState } from '../../core/types/state.ts';
 import { dropAngle } from '../../battle/ballistics.ts';
@@ -15,7 +16,7 @@ const UP = new Vector3(0, 1, 0), RIGHT = new Vector3(1, 0, 0);
 const HALF_TURN = new Quaternion().setFromAxisAngle(UP, Math.PI);
 const OPTIC = new Vector3(0, 0, 0.55);
 const FAR_M = 4000, LOB_M = 600, NEAR_M = 6, STALL_S = 0.7, WALL_M = 0.7;
-const NEAREST_M = 1.9, OVER_M = 0.6, SKIM_M = 0.34, TOUCH_M = 0.3;
+const OVER_M = 0.6, SKIM_M = 0.34, TOUCH_M = 0.3, BARREL_M = 0.5;
 const FEELERS = [0, -0.14, 0.14];
 const eye = new Vector3(), line = new Vector3(), goal = new Vector3(), q = new Quaternion();
 const pose: GroupPose = { pos: new Vector3(), quat: new Quaternion() };
@@ -27,9 +28,15 @@ export const gunPose = (v: Layed, def: GroundDef): GroupPose => groupPose(v, { t
 
 const direct = (out: Vector3, yaw: number, pitch: number) => out.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
 const pitchOf = (d: Vector3) => Math.asin(clamp(d.y, -1, 1));
-export const reachOf = (def: GroundDef): { near: number; usual: number; far: number } => { const long = Math.max(...def.dims, def.airscrew ? 7 : 0); return { near: NEAREST_M, usual: long * 1.6, far: long * 2.1 }; };
-const overRoof = ({ dims, turret, gun }: GroundDef) => clamp(((dims[1] - turret.pivot[1] - gun.pivot[1]) / gun.barrelLength) * (NEAREST_M + gun.pivot[2]), OVER_M, 1.1);
+export const reachOf = (def: GroundDef): { near: number; far: number } => { const long = Math.max(...def.dims, def.airscrew ? 7 : 0); return { near: long * 0.6, far: long * 1.6 }; };
+const crownOf = (def: GroundDef) => GROUND_TRAITS[def.id].crownM + SKIM_M;
+const commanderOf = (def: GroundDef) => def.crew.find((c) => c.role === 'commander') ?? def.crew.find((c) => c.role === 'gunner')!;
 
+const overBarrel = ({ turretYaw, gunPitch }: Layed, { turret: { pivot: t }, gun: { pivot: g, barrelLength } }: GroundDef, { x, z }: Vector3) => {
+  const c = Math.cos(turretYaw), s = Math.sin(turretYaw), along = (x - t[0]) * s + (z - t[2]) * c - g[2], aside = Math.abs((x - t[0]) * c - (z - t[2]) * s - g[0]), reach = barrelLength * Math.cos(gunPitch);
+  if (along < 0) return 0;
+  return (t[1] + g[1] + Math.min(along, reach) * Math.tan(gunPitch) + BARREL_M) * (1 - smooth(BARREL_M, BARREL_M * 3, Math.hypot(aside, Math.max(0, along - reach))));
+};
 const dishOf = (def: GroundDef) => def.modules.find((m) => m.type === 'radar' && m.group === 'turret' && m.center[2] < 0);
 const DISH_M = 1.3;
 const screwOf = (def: GroundDef) => { const m = def.airscrew && def.modules.find((x) => x.type === 'transmission'); return m ? { top: m.center[1] + def.airscrew!.diameterM / 2, z: m.center[2], r: def.airscrew!.diameterM / 2 } : null; };
@@ -62,11 +69,14 @@ export class GroundView {
     this.zeroM = this.lobM = this.lead = this.stall = 0;
     if (laid) this.sightDir(v, def, this.look); else this.look.set(0, 0, 1).applyQuaternion(v.quat);
     this.aim.copy(this.look);
-    this.dist = this.wish = this.camDist = reachOf(def).usual;
+    this.dist = this.wish = this.camDist = reachOf(def).far;
     this.peeking = this.walled = false;
   }
   stepOut() { this.glasses = this.held = null; }
-  slide(steps: number, def: GroundDef) { const { near, far } = reachOf(def); this.camDist = clamp(this.camDist * 1.14 ** steps, near, far); }
+  slide(steps: number, def: GroundDef) {
+    const { near, far } = reachOf(def), to = this.camDist > 0 ? this.camDist * 1.14 ** steps : near * 1.14 ** (steps - 1);
+    this.camDist = steps < 0 && to < near * 0.99 ? 0 : clamp(to, near, far);
+  }
 
   private elevation(v: VehicleState, def: GroundDef) {
     const w = v.weapons[v.activeWeapon], sh = def.weapons[v.activeWeapon]?.ammo[w?.loaded ?? 0]?.shell;
@@ -77,8 +87,10 @@ export class GroundView {
   }
   private opticOf(v: Layed, def: GroundDef, out: Vector3) { const p = gunPose(v, def); return out.copy(OPTIC).applyQuaternion(p.quat).add(p.pos); }
   private hub(v: VehicleState, def: GroundDef, out: Vector3) {
-    const { near, usual } = reachOf(def), k = 1 - smooth(near, usual * 0.8, this.wish), [x, , z] = def.turret.pivot, dish = dishOf(def), fore = dish ? NEAREST_M + dish.center[2] + DISH_M : 0;
-    out.set((x + Math.sin(v.turretYaw) * fore) * k, (def.dims[1] + overRoof(def)) * k, (z + Math.cos(v.turretYaw) * fore) * k).applyQuaternion(v.quat).add(v.pos);
+    const { far } = reachOf(def), k = 1 - smooth(0, far * 0.8, this.wish), { center: [x, , z], group } = commanderOf(def);
+    out.set(x, 0, z);
+    if (group !== 'hull') { out.applyAxisAngle(UP, v.turretYaw); out.x += def.turret.pivot[0]; out.z += def.turret.pivot[2]; }
+    out.setY(crownOf(def)).multiplyScalar(k).applyQuaternion(v.quat).add(v.pos);
     const screw = screwOf(def);
     out.y += (screw ? screw.top + OVER_SCREW_M : def.dims[1] + OVER_M) * (1 - k);
     return out;
@@ -93,8 +105,9 @@ export class GroundView {
   }
   private lift(v: VehicleState, def: GroundDef, out: Vector3) {
     out.sub(v.pos).applyQuaternion(q.copy(v.quat).invert());
-    const [w, h, l] = def.dims, off = Math.hypot(Math.max(0, Math.abs(out.x) - w / 2), Math.max(0, Math.abs(out.z) - l / 2)), floor = (h + SKIM_M) * (1 - smooth(0.2, 1.6, off)), dish = dishOf(def), screw = screwOf(def);
+    const [w, , l] = def.dims, off = Math.hypot(Math.max(0, Math.abs(out.x) - w / 2), Math.max(0, Math.abs(out.z) - l / 2)), floor = crownOf(def) * (1 - smooth(0.5, 1.8, off)), dish = dishOf(def), screw = screwOf(def);
     if (floor > 0) out.y = Math.max(out.y, floor);
+    out.y = Math.max(out.y, overBarrel(v, def, out));
     if (dish) {
       const { pivot } = def.turret, c = Math.cos(v.turretYaw), s = Math.sin(v.turretYaw), [a, b, d] = dish.center, aside = Math.hypot(out.x - pivot[0] - a * c - d * s, out.z - pivot[2] - d * c + a * s);
       out.y = Math.max(out.y, (pivot[1] + b + dish.size[1] / 2 + SKIM_M) * (1 - smooth(DISH_M - 0.18, DISH_M, aside)));
@@ -192,7 +205,6 @@ export class GroundView {
     }
     direct(look, yaw, pitch);
     if (seat === 'chase') {
-      const { near } = reachOf(def);
       this.hub(v, def, eye);
       this.wish = damp(this.wish, this.camDist, 11, dt);
       let free = this.wish + WALL_M, hard = free;
@@ -201,9 +213,9 @@ export class GroundView {
         if (side === 0) hard = room;
         free = Math.min(free, room);
       }
-      free = clamp(free - WALL_M, near, this.wish);
+      free = clamp(free - WALL_M, 0, this.wish);
       this.walled = free < this.wish || (this.walled && this.dist < this.wish - 0.05);
-      this.dist = this.walled ? Math.min(damp(this.dist, free, free < this.dist ? 32 : 3.5, dt), Math.max(near, hard - TOUCH_M)) : this.wish;
+      this.dist = this.walled ? Math.min(damp(this.dist, free, free < this.dist ? 32 : 3.5, dt), Math.max(0, hard - TOUCH_M)) : this.wish;
     }
     if (!sight) return;
     const ang = line.angleTo(look);

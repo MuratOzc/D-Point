@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Quaternion, Vector3 } from 'three';
 import { DEG } from '../../src/core/math.ts';
+import { GROUND_TRAITS } from '../../src/content/traits.ts';
 import type { GroundDef } from '../../src/core/types/vehicles.ts';
 import { GroundView, type Rays } from '../../src/play/camera/groundView.ts';
 import { stepGround } from '../../src/battle/ground/index.ts';
@@ -34,17 +35,17 @@ test('the outside camera stays in front of a wall behind the vehicle and eases b
   }
 });
 
-test('the wheel goes from just over the turret roof to well under 32 m, and the camera never enters the vehicle or the ground', () => {
+test('the wheel goes from over the commander\'s hatch to under 14 m, and the camera never enters the vehicle or the ground', () => {
   for (const def of GROUND) {
-    const c = outside(def), [w, h, l] = def.dims, slope = new Quaternion().setFromAxisAngle(new Vector3(0.6, 0, 0.8), 0.25), local = new Vector3();
+    const c = outside(def), [w, , l] = def.dims, slope = new Quaternion().setFromAxisAngle(new Vector3(0.6, 0, 0.8), 0.25), local = new Vector3();
     c.view.slide(40, def);
     c.after(1.5);
     const far = c.pos.distanceTo(c.v.pos);
-    assert.ok(far > 9 && far < 18.5, `${def.id}: farthest ${far.toFixed(1)} m`);
+    assert.ok(far > 8 && far < 14, `${def.id}: farthest ${far.toFixed(1)} m`);
     c.view.slide(-60, def);
     c.after(1.5);
-    const near = local.copy(c.pos).sub(c.v.pos), dish = def.modules.find((m) => m.id === 'radar_search'), back = def.turret.pivot[2] - near.z;
-    assert.ok((dish ? back < -dish.center[2] - 1.2 : Math.abs(back - c.view.camDist) < 0.1) && near.y - h < 1.2 && near.y > h + 0.5, `${def.id}: nearest ${near.toArray().map((x) => x.toFixed(1)).join(', ')}`);
+    const near = local.copy(c.pos).sub(c.v.pos), dish = def.modules.find((m) => m.id === 'radar_search'), seat = def.crew.find((x) => x.role === 'commander') ?? def.crew.find((x) => x.role === 'gunner')!, [x, z] = [0, 2].map((i) => seat.center[i] + (seat.group === 'hull' ? 0 : def.turret.pivot[i])), top = GROUND_TRAITS[def.id].crownM;
+    assert.ok(c.view.camDist === 0 && Math.hypot(near.x - x, near.z - z) < 0.05 && near.y > top + 0.3 && near.y < top + 0.4, `${def.id}: nearest ${near.toArray().map((x) => x.toFixed(1)).join(', ')}`);
     for (const tilt of [new Quaternion(), slope]) for (let n = 0; n < 16; n++) {
       c.v.quat.copy(tilt);
       for (let yaw = 0; yaw < 360; yaw += 30) for (const pitch of [-50, -20, 0, 15, 35, 65]) {
@@ -52,7 +53,7 @@ test('the wheel goes from just over the turret roof to well under 32 m, and the 
         c.after(DT);
         local.copy(c.pos).sub(c.v.pos).applyQuaternion(tilt.clone().invert());
         const over = Math.abs(local.x) < w / 2 + 0.2 && Math.abs(local.z) < l / 2 + 0.2;
-        assert.ok(!over || local.y > h + 0.3, `${def.id}: ${local.toArray().map((x) => x.toFixed(2)).join(', ')} at ${yaw}/${pitch} deg, ${c.view.camDist.toFixed(1)} m`);
+        assert.ok(!over || local.y > top + 0.3, `${def.id}: ${local.toArray().map((x) => x.toFixed(2)).join(', ')} at ${yaw}/${pitch} deg, ${c.view.camDist.toFixed(1)} m`);
         if (dish) {
           const swept = Math.hypot(local.x - dish.center[0], local.z - def.turret.pivot[2] - dish.center[2]) < dish.size[0] / 2 + 0.1 && local.y < def.turret.pivot[1] + dish.center[1] + dish.size[1] / 2 + 0.2;
           assert.ok(!swept, `${def.id}: the radar turns through the camera at ${yaw}/${pitch} deg, ${c.view.camDist.toFixed(1)} m`);
