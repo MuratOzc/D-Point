@@ -26,6 +26,7 @@ import { artTexture } from '../../view/vehicles/look/decal.ts';
 import { loadLeaves } from '../../view/vehicles/look/leaves.ts';
 import { loadSkin } from '../../view/vehicles/skin.ts';
 import { loadModel } from '../../view/vehicles/index.ts';
+import type { NetSession } from '../../net/client.ts';
 import type { GameMap } from '../../world/map.ts';
 import { mapInfo } from '../../world/maps/list.ts';
 import { canSnow, chosenWeather } from '../../world/weather.ts';
@@ -141,7 +142,7 @@ export class Launch {
     station.view = 'orbit';
     store.set({ lastDeath: null, filmed: false, escOpen: false, rehearsal: !battle.vehicle });
     for (let i = 0; i < 6 && !battle.vehicle && !document.hidden; i++) await new Promise((r) => { requestAnimationFrame(r); setTimeout(r, 600); });
-    if (live()) { this.progress.end(); store.set({ screen: session.drill ? 'battle' : 'deploy', loading: null, eased: null, rehearsal: false }); }
+    if (live()) { this.progress.end(); store.set({ screen: session.drill ? 'battle' : 'deploy', loading: null, eased: null, rehearsal: false }); if (session.mode === 'online') (session as NetSession).here(); }
     else store.set({ rehearsal: false });
   }
   private async raise(session: GameSession, live: () => boolean): Promise<boolean> {

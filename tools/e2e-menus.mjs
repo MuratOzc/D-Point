@@ -32,14 +32,14 @@ async function tank() {
     await pic('loading');
     await all((p) => seen(p, '.s-teams', 90_000));
     const { phase, clock } = await a.eval(() => window.game.session.world);
-    check('at most twenty seconds before a battle of six', phase === 'battle' || clock <= 20, `${phase} ${clock.toFixed(1)}`);
+    check('the first one to have loaded gets the whole time before a battle of six', phase === 'warmup' && clock <= 20, `${phase} ${clock.toFixed(1)}`);
+    check('the sides are countries', /Join (Germany|Allies)/.test(await a.text('.s-teams')), await a.text('.s-teams'));
     await pic('teams');
   });
   await step('side, vehicle, start and into the battle', async () => {
     await a.side(0);
     await b.side(1);
-    await a.pick('v-tiger1');
-    await b.pick('v-t34_85').catch(() => {});
+    for (const p of both) await p.pick(await p.page.$('[data-k="v-tiger1"]') ? 'v-tiger1' : 'v-t34_85');
     await sleep(1200);
     await pic('vehicle');
     for (const p of both) { await p.board('Select'); await seen(p, '.s-where'); }
@@ -286,6 +286,7 @@ async function drive() {
   });
 }
 
+process.env.COUNTRIES = '1';
 const server = await startServer('mixed');
 try {
   await openWeb();

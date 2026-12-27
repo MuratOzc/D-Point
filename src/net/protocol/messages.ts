@@ -9,7 +9,7 @@ import type { Wish } from '../sides.ts';
 import type { PoseArray } from './pose.ts';
 
 export type { Ballot };
-export const PROTOCOL = 18;
+export const PROTOCOL = 19;
 export const SNAP_HZ = 30;
 export const INPUT_HZ = 30;
 export const RESUME_S = 30;
@@ -32,6 +32,8 @@ export type ClientMsg =
   | { t: 'vote'; map: MapId }
   | { t: 'leave' }
   | { t: 'ready'; match: number; map?: string }
+  /** The battle is on the screen, not only its map in memory. */
+  | { t: 'here'; match: number }
   | { t: 'spawn'; req: number; def: VehicleId; opts: SpawnOptions }
   | { t: 'take'; req: number; vehicle: number }
   | { t: 'ride'; vehicle: number | null }

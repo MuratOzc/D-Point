@@ -48,7 +48,6 @@ export interface LobbyHooks {
 export interface LobbyConfig { threads: boolean; maxCustom: number; perIp: number; bots?: BotFill; countries?: boolean; tickets?: number; durationS?: number; warmupS?: number; origin?: string; }
 
 const shape = ({ clock: _, tickets: __, ...rest }: RoomInfo) => JSON.stringify(rest);
-const anyMap = () => MAPS[randomInt(MAPS.length)].id;
 const ERAS: { era: Era; name: string }[] = [{ era: 'ww2', name: 'Second World War' }, { era: 'modern', name: 'Modern' }];
 const OFFICIAL = SIZES.flatMap((size) => ERAS.map(({ era, name }) => ({ name: `${name}, ${size} v ${size}`, era, size, max: size * 2 })));
 
@@ -71,8 +70,12 @@ export class LobbyManager {
     return l;
   }
   private blank(l: Pick<Lobby, 'map' | 'max' | 'bots' | 'era' | 'sleds' | 'countries' | 'size'>): RoomInfo {
-    const first = l.map ?? anyMap(), t = stakesOf({ ...l, tickets: this.cfg.tickets }, first).tickets;
+    const first = l.map ?? this.rareMap(), t = stakesOf({ ...l, tickets: this.cfg.tickets }, first).tickets;
     return { players: 0, seats: 0, sides: { blue: [], red: [] }, tickets: { blue: t, red: t }, phase: 'warmup', clock: this.cfg.warmupS ?? (l.size ? ROUND[l.size].musterS : WARMUP_S), map: first, host: null, ...(l.countries && !l.sleds && { blocs: blocsFor(l.era, TEAMS[randomInt(2)]) }) };
+  }
+  private rareMap(): MapId {
+    const played = [...this.lobbies.values()].map((l) => l.info.map), times = MAPS.map((m) => played.filter((id) => id === m.id).length), least = MAPS.filter((_, i) => times[i] === Math.min(...times));
+    return least[randomInt(least.length)].id;
   }
   create(o: { name: string; host: string; hostIp: string; era: Era; sleds?: boolean; countries?: boolean; max: number; map: MapId | null; private: boolean; bots?: BotFill }): Lobby | string {
     const custom = [...this.lobbies.values()].filter((l) => !l.official);
@@ -153,7 +156,7 @@ export class LobbyManager {
   }
   list(): LobbyInfo[] {
     return [...this.lobbies.values()].filter((l) => !l.private).map((l) => ({
-      id: l.id, name: l.name, host: l.host, map: l.map, playing: l.info.map, era: l.era, ...(l.sleds && { sleds: true }), ...(l.info.blocs && { blocs: l.info.blocs }), players: l.info.seats, max: l.max, sides: l.info.sides, bots: l.bots, tickets: l.info.tickets, official: l.official, ...(l.size && { size: l.size }), phase: l.info.phase, ...(!l.info.seats && { asleep: true }), clock: Math.max(0, l.info.clock - (l.info.seats && l.info.clock ? Math.round((Date.now() - l.heardAt) / 1000) : 0)),
+      id: l.id, name: l.name, host: l.host, map: l.map, playing: l.info.map, era: l.era, ...(l.sleds && { sleds: true }), ...(l.info.blocs && { blocs: l.info.blocs }), players: l.info.seats, max: l.max, sides: l.info.sides, bots: l.bots, tickets: l.info.tickets, official: l.official, ...(l.size && { size: l.size }), phase: l.info.phase, ...((!l.info.seats || l.info.waits) && { asleep: true }), clock: Math.max(0, l.info.clock - (l.info.seats && !l.info.waits && l.info.clock ? Math.round((Date.now() - l.heardAt) / 1000) : 0)),
     }));
   }
   async close() {

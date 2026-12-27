@@ -25,7 +25,7 @@ export interface RoomOptions {
   warmupS?: number;
 }
 export const stakesOf = (o: Pick<RoomOptions, 'bots' | 'max' | 'tickets'>, map: MapId): Stakes => (!o.bots || o.bots === 'off' || o.tickets !== undefined ? usualStakes(map, o.tickets) : stakesFor(map, sideOf(o.max), sideOf(o.max)));
-export interface RoomInfo { players: number; seats: number; sides: Record<Team, string[]>; tickets: Record<Team, number>; phase: MatchPhase; clock: number; map: MapId; blocs?: Blocs; host: string | null; }
+export interface RoomInfo { players: number; seats: number; sides: Record<Team, string[]>; tickets: Record<Team, number>; phase: MatchPhase; clock: number; waits?: boolean; map: MapId; blocs?: Blocs; host: string | null; }
 export interface RoomStats { tickMs: number; tickMaxMs: number; ticks: number; vehicles: number; shells: number; matches: number; rejected: number; }
 
 export type Payload = string | Uint8Array<ArrayBuffer>;

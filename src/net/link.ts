@@ -18,6 +18,7 @@ export abstract class NetSession implements GameSession {
   offers: OfferWire[] | null = null;
   refused: string | null = null;
   abstract take(vehicleId: number): string | null;
+  abstract here(): void;
   abstract update(dt: number): void;
   abstract drainEvents(): SimEvent[];
   abstract setInput(input: ControlInput): void;

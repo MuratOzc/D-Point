@@ -35,6 +35,7 @@ const BAN_S = 300;
 
 const UP = new Vector3(0, 1, 0);
 const BALLOT_TICKS = 15;
+const LOADING_S = 120;
 
 /** V8 knows nothing of the 100 MB of arrays that hang on a map or its building and would leave them lying about for minutes. */
 const tidy = () => { (globalThis as { gc?: (o: object) => void }).gc?.({ type: 'major', execution: 'sync', flavor: 'last-resort' }); };
@@ -56,6 +57,8 @@ export class Room {
   private readonly bans = new Map<string, number>();
   private loading = false;
   private over = false;
+  /** When the clock starts at the latest, while nobody has the battle on the screen yet. */
+  private waitsTill = 0;
   private lastInfo = '';
   private nextPlayer = 1;
   private readonly quit = new Map<string, Past>();
@@ -89,7 +92,7 @@ export class Room {
       if (this.seats.size >= this.o.max) { this.host.drop(cid, 'This lobby is full'); return; }
       const purse = `${who} ${name.toLowerCase()}`, held = [...this.seats.values()].find((s) => s.cid === null && s.purse === purse);
       const old = this.sim?.world.players.get(held?.id ?? ''), was = held && old ? this.pastOf(held, old) : this.quit.get(purse);
-      const got = place(this.o, this.seats, this.sim?.world, side, by, purse, was);
+      const got = place({ ...this.o, blocs: this.blocs }, this.seats, this.sim?.world, side, by, purse, was);
       note = got.note;
       if (held) held.loan = null;
       seat = newSeat({ id: `p${this.nextPlayer++}`, team: got.team, wish: side, friend: by, choosing: was && was.team === got.team ? was.choosing : side === 'auto' || side !== got.team, entry: was?.entry ?? true, loan: was?.team === got.team ? was.loan : null, name: this.uniqueName(name), who, purse, cid, activeAt: this.now, ping });
@@ -171,7 +174,7 @@ export class Room {
 
   private chooseSide(s: Seat, wish: Wish) {
     s.wish = wish;
-    const { sim } = this, { want, full } = sideWanted(this.o, this.seats, s, wish);
+    const { sim } = this, { want, full } = sideWanted({ ...this.o, blocs: this.blocs }, this.seats, s, wish);
     if (want === s.team && !s.choosing) { this.describe(s); return; }
     const why = full ?? (sim && sim.world.phase !== 'ended' ? sim.changeSide(s.id, want) : null);
     if (why) { this.describe(s, why); return; }
@@ -221,6 +224,7 @@ export class Room {
       });
       sim.onOver = () => { this.over = true; };
       this.over = false;
+      this.waitsTill = this.now + LOADING_S;
       this.quit.clear();
       for (const s of this.seats.values()) {
         sim.addPlayer(s.id, s.name, false, s.team).choosing = s.choosing;
@@ -266,6 +270,7 @@ export class Room {
     }
     const { battle } = this, sim = battle?.sim;
     if (!battle || !sim || !s.ready) return;
+    if (m.t === 'here' ? m.match === this.match : m.t === 'spawn' || m.t === 'take') this.waitsTill = 0;
     if ((m.t === 'spawn' || m.t === 'take') && !this.settled(s, m.req)) return;
     if (m.t === 'vote') this.vote.vote(s.id, m.map);
     else if (m.t === 'spawn') {
@@ -356,6 +361,7 @@ export class Room {
       if (s.early && (w.players.get(s.id)?.respawnAt ?? 0) <= w.time) this.spawn(s, battle, s.early);
       if (s.taking) battle.handover.finishTaking(s, s.taking);
     }
+    if (this.now < this.waitsTill) sim.waitToBegin();
     battle.step(due);
     if (this.agenda.tick % 30 === 0) this.publish();
     if (w.phase === 'ended' && !this.o.map && !this.vote.open) this.vote.call(this.stage.map);
@@ -369,7 +375,7 @@ export class Room {
     const w = this.sim?.world, sides: RoomInfo['sides'] = { blue: [], red: [] }, full = stakesOf(this.o, this.stage.map).tickets;
     for (const s of this.seats.values()) if (s.cid !== null && !s.choosing) sides[s.team].push(s.name);
     const i: RoomInfo = {
-      players: [...this.seats.values()].filter((s) => s.cid !== null).length, seats: this.seats.size, sides, phase: w?.phase ?? 'warmup', clock: this.clock, map: this.stage.map, ...(this.blocs && { blocs: w?.phase === 'ended' ? traded(this.blocs) : this.blocs }), host: this.hostId === null ? null : this.seats.get(this.hostId)?.name ?? null,
+      players: [...this.seats.values()].filter((s) => s.cid !== null).length, seats: this.seats.size, sides, phase: w?.phase ?? 'warmup', clock: this.clock, ...((!w || (w.phase === 'warmup' && this.now < this.waitsTill)) && { waits: true }), map: this.stage.map, ...(this.blocs && { blocs: w?.phase === 'ended' ? traded(this.blocs) : this.blocs }), host: this.hostId === null ? null : this.seats.get(this.hostId)?.name ?? null,
       tickets: w ? { blue: Math.ceil(w.tickets.blue), red: Math.ceil(w.tickets.red) } : { blue: full, red: full },
     };
     const j = JSON.stringify({ ...i, clock: 0 });

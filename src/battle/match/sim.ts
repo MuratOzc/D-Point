@@ -78,6 +78,14 @@ export class MatchSim {
     stepWeather(w, w.time, null);
   }
 
+  /** Sets the time before the battle back to its start. */
+  waitToBegin() {
+    const w = this.world;
+    if (w.phase !== 'warmup') return;
+    w.clock = this.o.warmupS ?? WARMUP_S;
+    w.sidesUntil = w.time + (this.o.sidesS ?? SIDES_S);
+  }
+
   /** World time and entity ids must keep counting. `keepSides`: the teams stay together and may only trade ends, or countries where those matter. */
   restart(o: { weather?: WeatherPlan; keepSides?: boolean } = {}) {
     const w = this.world, c = this.c;

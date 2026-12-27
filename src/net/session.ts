@@ -292,6 +292,7 @@ export class OnlineSession extends NetSession {
     if (!why) this.link.send({ t: 'side', side });
     return why;
   }
+  here() { this.link.send({ t: 'here', match: this.match }); }
   vote(map: MapId) { this.link.send({ t: 'vote', map }); }
   take(vehicleId: number): string | null {
     if (this.reconnecting || !this.ready) return 'Reconnecting to the server';

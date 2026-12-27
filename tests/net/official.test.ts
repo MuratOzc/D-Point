@@ -33,6 +33,8 @@ describe('the six official battles', () => {
     await until('the list', () => list.length);
     assert.deepEqual(list.map((l) => `${l.era} ${l.size} ${l.max}`).sort(), ['modern 12 24', 'modern 32 64', 'modern 6 12', 'ww2 12 24', 'ww2 32 64', 'ww2 6 12']);
     assert.ok(list.every((l) => l.official && l.bots === 'mixed' && leftS(l) > 0 && leftS(l) <= 60));
+    const maps = list.map((l) => list.filter((o) => o.playing === l.playing).length);
+    assert.ok(new Set(list.map((l) => l.playing)).size === 5 && Math.max(...maps) === 2, 'all five maps are played');
     await a.join('official-5');
     assert.equal(a.session!.world.groundOnly, true);
     assert.equal(a.session!.world.places, 6);
@@ -58,6 +60,24 @@ test('a battle nobody plays sleeps, stays in the list and wakes for the first on
   r.join(1, 'Ann', null, 40, 'ip', 'red');
   await until('the next battle', () => r.sim);
   assert.equal(r.sim!.world.players.size, 12);
+});
+
+test('the time before the battle starts once the first player has it on the screen', async () => {
+  const { r, infos } = await room({ size: 6, max: 12 }), w = r.sim!.world;
+  r.message(100, { t: 'ready', match: 1, map: r.sim!.map.print });
+  run(r, 30);
+  assert.deepEqual([w.phase, Math.round(w.clock), Math.round(w.sidesUntil - w.time), infos.at(-1)!.waits], ['warmup', 20, 20, true]);
+  r.message(100, { t: 'here', match: 1 });
+  run(r, 15);
+  assert.deepEqual([w.phase, Math.round(w.clock), infos.at(-1)!.waits], ['warmup', 5, undefined]);
+  run(r, 6);
+  assert.equal(w.phase, 'battle');
+});
+
+test('a player who never finishes loading does not hold the battle for ever', async () => {
+  const { r } = await room({ size: 6, max: 12 });
+  run(r, 145);
+  assert.equal(r.sim!.world.phase, 'battle');
 });
 
 test('six a side fly nothing, not even with ten kills', async () => {
