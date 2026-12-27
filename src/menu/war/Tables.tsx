@@ -21,7 +21,7 @@ function Side({ session, team }: { session: GameSession; team: Team }) {
   const w = session.world, columns = usePhone() ? NARROW : WIDE;
   return (
     <table className="tb">
-      <thead><tr><th scope="col"><b className={sideOf(team, ownTeam(session))}>{sideName(w, team)}{!freeRoam(w) && ` ${Math.max(0, Math.ceil(w.tickets[team]))}`}</b></th>{columns.map(([name]) => <th key={name} scope="col">{name}</th>)}</tr></thead>
+      <thead><tr><th scope="col"><b className={sideOf(team, ownTeam(session))}>{sideName(w, team, ownTeam(session))}{!freeRoam(w) && ` ${Math.max(0, Math.ceil(w.tickets[team]))}`}</b></th>{columns.map(([name]) => <th key={name} scope="col">{name}</th>)}</tr></thead>
       <tbody>{ranked(w, team).map((p) => (
         <tr key={p.id} className={p.id === session.localPlayerId ? 'me' : p.bot ? 'bot' : ''}><th scope="row">{shown(p.name)}</th>{columns.map(([name, of]) => <td key={name}>{of(p)}</td>)}</tr>
       ))}</tbody>

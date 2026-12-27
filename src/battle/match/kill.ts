@@ -3,6 +3,7 @@ import type { DeathCause, PlayerState } from '../../core/types/state.ts';
 import type { HitReport } from '../../core/types/hits.ts';
 import type { SimEvent } from '../../core/types/events.ts';
 import type { Team } from '../../core/types/ids.ts';
+import { BLOC } from '../../content/blocs.ts';
 import { NUKE_KILLS } from '../../content/index.ts';
 import { ASSIST_SHARE, CAUSE_LABEL, CREDIT_S, RESPAWN_S, REWARD, SP, TICKET_LOSS } from './consts.ts';
 import { emit, isAir, notice, playerOf, type Blame, type Core, type ShellRt, type VehRt } from './core.ts';
@@ -123,7 +124,7 @@ export function killVehicle(c: Core, rt: VehRt, cause: DeathCause, by: Blame | n
   if (rt.nuke) {
     rt.nuke = false;
     if (w.phase === 'battle') {
-      notice(c, null, `The ${v.team === 'blue' ? 'Blue' : 'Red'} strike aircraft was brought down`, 'info');
+      notice(c, null, `The strike aircraft${w.blocs ? ` of ${BLOC[w.blocs[v.team]].the}` : ''} was brought down`, 'info');
       if (killer) reward(c, killer.id, 'Strike stopped', 200, 300);
     }
   }

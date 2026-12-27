@@ -1,13 +1,14 @@
 import type { Team } from '../core/types/ids.ts';
 import type { WorldState } from '../core/types/state.ts';
+import { sideName } from '../battle/match/seats.ts';
 
 export interface Verdict { title: 'Victory' | 'Defeat' | 'Draw'; side: string; why: string; winner: Team | null; }
-const NAME = { blue: 'Blue', red: 'Red' };
 
-export function verdictOf({ winner, endReason }: Pick<WorldState, 'winner' | 'endReason'>, team: Team): Verdict {
-  const title = winner === null ? 'Draw' : winner === team ? 'Victory' : 'Defeat', side = winner ? `${NAME[winner]} wins` : 'Nobody wins';
-  const why = endReason === 'nuke' ? `${NAME[winner ?? team]} dropped the bomb.`
-    : endReason === 'time' ? (winner ? `Time ran out with ${NAME[winner]} ahead.` : 'Time ran out with the teams level.')
-    : winner ? `${NAME[winner === 'blue' ? 'red' : 'blue']} ran out of tickets.` : 'Both teams ran out of tickets.';
+export function verdictOf({ winner, endReason, blocs }: Pick<WorldState, 'winner' | 'endReason' | 'blocs'>, team: Team): Verdict {
+  const name = (t: Team) => sideName({ blocs }, t, team);
+  const title = winner === null ? 'Draw' : winner === team ? 'Victory' : 'Defeat', side = winner ? `${name(winner)} wins` : 'Nobody wins';
+  const why = endReason === 'nuke' ? `${name(winner ?? team)} dropped the bomb.`
+    : endReason === 'time' ? (winner ? `Time ran out with ${name(winner)} ahead.` : 'Time ran out with the teams level.')
+    : winner ? `${name(winner === 'blue' ? 'red' : 'blue')} ran out of tickets.` : 'Both teams ran out of tickets.';
   return { title, side, why, winner };
 }

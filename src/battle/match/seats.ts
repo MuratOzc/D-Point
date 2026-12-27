@@ -13,7 +13,8 @@ export const SIDES_S = 60;
 export const SIDES_LOCKED = 'Sides can no longer be changed';
 export const sidesOpenS = (w: Pick<WorldState, 'phase' | 'time' | 'sidesUntil'>, p: Pick<PlayerState, 'choosing'>): number =>
   p.choosing || w.phase === 'ended' ? Infinity : Math.max(0, w.sidesUntil - w.time);
-export const sideName = (w: Pick<WorldState, 'blocs'>, team: Team): string => (w.blocs ? BLOC[w.blocs[team]].name : team === 'blue' ? 'Blue' : 'Red');
+/** Without countries `own` is the side that is drawn blue. */
+export const sideName = (w: Pick<WorldState, 'blocs'>, team: Team, own: Team = 'blue'): string => (w.blocs ? BLOC[w.blocs[team]].name : team === own ? 'Blue' : 'Red');
 export const peopleOn = (w: Pick<WorldState, 'players'>, team: Team): PlayerState[] => [...w.players.values()].filter((p) => !p.bot && !p.choosing && p.team === team);
 /** Why this player cannot fight for that side now. Must stay pure: clients call it on replicated state. */
 export function sideShut(w: WorldState, p: PlayerState, team: Team): string | null {

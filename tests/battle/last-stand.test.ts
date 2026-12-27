@@ -81,9 +81,9 @@ test('a carrier cannot drop its bomb into a decided battle, and the bomb itself 
 test('the words of the sign and of the results', () => {
   const say = (winner: Team | null, endReason: WorldState['endReason'], team: Team) => { const v = verdictOf({ winner, endReason }, team); return `${v.title}. ${v.side}. ${v.why}`; };
   assert.equal(say('blue', 'tickets', 'blue'), 'Victory. Blue wins. Red ran out of tickets.');
-  assert.equal(say('blue', 'tickets', 'red'), 'Defeat. Blue wins. Red ran out of tickets.');
+  assert.equal(say('blue', 'tickets', 'red'), 'Defeat. Red wins. Blue ran out of tickets.');
   assert.equal(say('red', 'time', 'blue'), 'Defeat. Red wins. Time ran out with Red ahead.');
   assert.equal(say(null, 'time', 'blue'), 'Draw. Nobody wins. Time ran out with the teams level.');
   assert.equal(say(null, 'tickets', 'red'), 'Draw. Nobody wins. Both teams ran out of tickets.');
-  assert.equal(say('red', 'nuke', 'red'), 'Victory. Red wins. Red dropped the bomb.');
+  assert.equal(say('red', 'nuke', 'red'), 'Victory. Blue wins. Blue dropped the bomb.');
 });

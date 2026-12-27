@@ -21,7 +21,7 @@ export function drawScore(p: Pen, f: HudFrame, top = 0, small = false): void {
     const q = team === f.me.team ? -1 : 1;
     p.text(String(Math.max(0, Math.ceil(wd.tickets[team]))), cx + q * (small ? 5.8 : 8.2) * u, y + (small ? 0.9 : 2.1) * u, px(small ? 2.5 : 6), teamColor(team), -q, 'head', SOFT);
   }
-  p.text(`You: ${f.me.team.toUpperCase()}`, cx - (small ? 5.8 : 8.2) * u, y + (small ? 2.6 : 5.6) * u, px(small ? 1.3 : 2.2), C.paper, 1, 'text', SOFT);
+  p.text('You: BLUE', cx - (small ? 5.8 : 8.2) * u, y + (small ? 2.6 : 5.6) * u, px(small ? 1.3 : 2.2), C.paper, 1, 'text', SOFT);
 }
 
 export function siteWord(f: HudFrame): { zone: ZoneState; text: string; news: string } | null {

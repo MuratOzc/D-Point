@@ -27,7 +27,7 @@ async function table(o: Partial<RoomOptions>, joins: [name: string, side?: Sided
     seat: (cid) => (told.get(cid)!.filter((m) => m.t === 'lobby').at(-1) as Extract<ServerMsg, { t: 'lobby' }>).l,
     team: (name) => [...room.sim!.world.players.values()].find((p) => p.name === name)?.team,
   };
-  joins.forEach((_, i) => room.message(i + 1, { t: 'ready', match: 1, map: printOf(room.sim!.map.id) }));
+  joins.forEach((_, i) => { room.message(i + 1, { t: 'ready', match: 1, map: printOf(room.sim!.map.id) }); room.message(i + 1, { t: 'here', match: 1 }); });
   return t;
 }
 
@@ -58,7 +58,7 @@ describe('choosing a side', () => {
     assert.deepEqual(['Ann', 'Ben', 'Cid', 'Dee'].map(t.team), ['red', 'red', 'blue', 'blue']);
     assert.equal(t.seat(2).side, 'red');
     assert.equal(t.seat(2).note, undefined);
-    assert.equal(t.told.get(3)!.flatMap((m) => (m.t === 'lobby' && m.l.note ? [m.l.note] : []))[0], 'Red is full. You are on Blue');
+    assert.equal(t.told.get(3)!.flatMap((m) => (m.t === 'lobby' && m.l.note ? [m.l.note] : []))[0], 'Red is full. You fight for Blue');
   });
   test('without bots nobody can pile onto the stronger side, except among friends', async () => {
     const open = await table({ bots: 'off' }, [['Ann', 'blue'], ['Ben', 'blue'], ['Cid', 'blue']]);
@@ -129,7 +129,7 @@ describe('choosing a side', () => {
     w.sidesUntil = w.time;
     t.room.leave(11, true);
     const late = back(12, 'red', null);
-    assert.deepEqual([late.side, late.note], ['blue', 'Sides can no longer be changed. You are on Blue']);
+    assert.deepEqual([late.side, late.note], ['blue', 'Sides can no longer be changed. You fight for Blue']);
     t.room.leave(12, false);
     assert.equal(back(13, 'auto', 'p2').side, 'blue');
     t.room.leave(13, true);
