@@ -105,8 +105,8 @@ export function App({ game }: { game: Game }) {
   return (
     <>
       {HANGAR_SCREENS.has(s.screen) && <Backdrop key={s.hangars} id={shown} page={s.screen} onReady={setHangar} />}
-      {s.screen === 'menu' && invite && <Invited onGo={() => follow(invite)} onBack={() => { setInvite(null); setAddress('/'); }} />}
-      {s.screen === 'menu' && !invite && <Main game={game} onPage={(screen) => store.set({ screen })} />}
+      {s.screen === 'menu' && invite && <Invited hangar={hangar} onGo={() => follow(invite)} onBack={() => { setInvite(null); setAddress('/'); }} />}
+      {s.screen === 'menu' && !invite && <Main game={game} hangar={hangar} onPage={(screen) => store.set({ screen })} />}
       {s.screen === 'solo' && <Solo game={game} onEra={(e) => setShown(GROUND_IDS[e][3])} />}
       {s.screen === 'online' && <Online game={game} />}
       {s.screen === 'hangar' && <Vehicles game={game} hangar={hangar} id={shown} onPick={setShown} onBack={() => store.set({ screen: 'menu' })} />}

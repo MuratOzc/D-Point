@@ -1,3 +1,5 @@
+#root :is(.s-main,.s-invited){pointer-events:none}
+:is(.s-main,.s-invited)>:not(.shade,.name-need){pointer-events:auto}
 .scr .dpoint{left:var(--mx);top:5.6rem;display:flex;align-items:flex-start;gap:1.2rem;font-size:6.6rem;font-weight:900;font-stretch:122%;line-height:6.2rem}
 .dpoint i{width:6.4rem;height:7.8rem;padding-bottom:1.4rem;position:relative;background:linear-gradient(var(--acc),var(--acc)) 0 0/100% 82% no-repeat;color:var(--ink);display:grid;place-items:center;font-size:5.4rem;text-shadow:none}
 .dpoint i:after{content:'';position:absolute;left:50%;top:81.5%;border:solid transparent;border-width:.27em .17em 0;border-top-color:var(--acc);transform:translateX(-50%)}
