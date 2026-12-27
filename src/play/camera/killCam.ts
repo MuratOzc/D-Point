@@ -13,7 +13,7 @@ const LEAVE_S = 0.35, CAUGHT_S = 1.7;
 const TOUCH_S = 0.4, THROWN = 1.28, FALL_S = 1.6, SHORT_M = 14;
 const ARRIVE = 3, STEPS = 160;
 const LOOKS = 72, LOOKS_AT_ONCE = 9, ROUND = 9, MARGIN_M = 0.6, OVER_M = 0.5, EASE_M = 5;
-const LIFTS = [0, 1.6, 4, 7, 11, 16, 23], BACK = 1.2;
+const LIFTS = [0, 1.6, 4, 7, 11, 16, 23], BACK = 2.2, FARTHER = 2.4, GAZE_M = 12;
 
 const soft = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
 const V = (p: V3) => new Vector3(...p);
@@ -238,10 +238,10 @@ export class KillCam {
       this.ride(t, eye, high);
       eye.y += high;
       this.above(eye, OVER_M);
-      const s = this.flown(t), ahead = this.kind === 'shot' ? lerp(this.gaze, 9, soft(this.fireAt + LEAVE_S, this.fireAt + CAUGHT_S, t)) : 12;
-      this.point(Math.min(s + ahead, this.length), look);
-      if (high > 0) look.lerp(this.point(s, a), high / (high + 6));
-      if (s + ahead > this.length) look.lerp(heart, clamp((s + ahead - this.length) / ahead, 0, 1) * 0.6);
+      const s = this.flown(t), ahead = (this.kind === 'shot' ? lerp(this.gaze, 9, soft(this.fireAt + LEAVE_S, this.fireAt + CAUGHT_S, t)) : 12) + high * FARTHER;
+      const left = this.length - s - ahead, near = clamp(-left / ahead, 0, 1);
+      this.point(left >= GAZE_M ? s + ahead : left <= -GAZE_M ? this.length : this.length - (left + GAZE_M) ** 2 / (4 * GAZE_M), look);
+      look.lerp(heart, near * near * (3 - 2 * near) * 0.6);
       if (this.film.shooter && t < this.fireAt) look.addScaledVector(b.set(...this.film.shooter.vel), this.clock(t));
       if (w > 0) {
         const d = a.copy(eye).sub(heart), dist = d.length(), az0 = Math.atan2(d.x, d.z), el0 = Math.asin(clamp(d.y / dist, -1, 1));
