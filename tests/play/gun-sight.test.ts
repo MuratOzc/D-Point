@@ -161,7 +161,7 @@ test('from the sight a look outside comes back to the same point, and not to a s
     const before = c.seen()!;
     let seat = c.view.peek(true, 'sight', c.v, def);
     assert.equal(seat, 'chase');
-    for (let i = 0; i < 40; i++) { seat = c.view.peek(true, seat, c.v, def); c.view.turn(seat, 0.05, 0, 1, c.v, def, DT, true); c.view.command(seat, true, c.v, def); }
+    for (let i = 0; i < 40; i++) { seat = c.view.peek(true, seat, c.v, def); c.view.turn(seat, 0.05, 0, 1, c.v, def, DT); c.view.command(seat, true, c.v, def); }
     seat = c.view.peek(false, seat, c.v, def);
     assert.equal(seat, 'sight');
     near(c.view.focus('sight', c.v, def, new Vector3()) < 0 ? null : c.seen(), before, 1.5, def.id);

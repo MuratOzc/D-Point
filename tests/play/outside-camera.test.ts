@@ -3,14 +3,16 @@ import { test } from 'node:test';
 import { Quaternion, Vector3 } from 'three';
 import { DEG } from '../../src/core/math.ts';
 import type { GroundDef } from '../../src/core/types/vehicles.ts';
-import { GroundView, gunPose, type Rays } from '../../src/play/camera/groundView.ts';
-import { makeVehicle } from '../helpers/dynamics.ts';
-import { DT, GROUND, arena, at, near } from '../helpers/gunner.ts';
+import { GroundView, type Rays } from '../../src/play/camera/groundView.ts';
+import { stepGround } from '../../src/battle/ground/index.ts';
+import { neutralInput } from '../../src/battle/match/index.ts';
+import { FIT, makeVehicle, testMap } from '../helpers/dynamics.ts';
+import { DT, GROUND, NONE, arena, at, crew } from '../helpers/gunner.ts';
 
 const outside = (def: GroundDef, rays: Rays = arena) => {
   const v = makeVehicle(def), view = new GroundView(new Vector3(0, 0, 1), new Vector3(0, 0, 1), rays), pos = new Vector3(), quat = new Quaternion(), out = new Vector3();
   view.reset(v, def);
-  const after = (s: number, free = false) => { for (let t = 0; t < s; t += DT) { view.turn('chase', 0, 0, 1, v, def, DT, free); view.command('chase', free, v, def); } view.place('chase', v, def, 1, pos, quat); return pos; };
+  const after = (s: number) => { for (let t = 0; t < s; t += DT) { view.turn('chase', 0, 0, 1, v, def, DT); view.command('chase', false, v, def); } view.place('chase', v, def, 1, pos, quat); return pos; };
   return { v, view, pos, quat, out, after };
 };
 
@@ -63,22 +65,30 @@ test('the wheel goes from just over the turret roof to well under 32 m, and the 
   }
 });
 
-test('looking around leaves the aim on its point, also from a moving vehicle, and swings back to it', () => {
+test('looking around locks the gun to a turning hull, moves the camera only with the mouse, and lets the gun follow after', () => {
   for (const def of GROUND) {
-    const c = outside(def), target = at(6);
-    for (let i = 0; i < 8; i++) { c.view.place('chase', c.v, def, 1, c.pos, c.quat); c.view.look.copy(target).sub(c.pos).normalize(); }
-    c.after(1);
-    near(c.view.focus('chase', c.v, def, c.out) < 0 ? null : c.out, target, 1.5, def.id);
-    for (let i = 0; i < 60; i++) {
-      c.view.turn('chase', 0.03, 0.004, 1, c.v, def, DT, true);
-      c.view.command('chase', true, c.v, def);
-      c.v.pos.x += 0.2;
-      const off = c.view.aim.angleTo(target.clone().sub(gunPose(c.v, def).pos)) / DEG;
-      assert.ok(off < 0.35, `${def.id}: aim ${off.toFixed(2)} deg off after ${i} frames`);
-    }
-    assert.ok(c.view.gaze.angleTo(c.view.look) / DEG > 80, `${def.id}: the camera turned ${(c.view.gaze.angleTo(c.view.look) / DEG).toFixed(0)} deg`);
-    c.after(2);
-    assert.equal(c.view.astray, false);
-    near(c.view.focus('chase', c.v, def, c.out) < 0 ? null : c.out, target, 1.5, `${def.id} after letting go`);
+    const c = crew(def), { v, view } = c, input = neutralInput(), map = testMap(), side = def.turret.yawLimit ? 4 : 50;
+    c.lookAt(at(side));
+    c.run(2);
+    const step = (free: boolean, dx = 0) => {
+      view.turn('chase', dx, 0, 1, v, def, DT);
+      input.freeLook = free;
+      input.aim.copy(view.command('chase', free, v, def));
+      stepGround(v, def, input, FIT, map, NONE, [], 0, DT);
+    };
+    for (let i = 0; i < 60; i++) step(true, 0.03);
+    const yaw = v.turretYaw, pitch = v.gunPitch, look = view.look.clone(), nose = new Vector3(0, 0, 1).applyQuaternion(v.quat);
+    input.throttle = 0.6;
+    input.steer = 1;
+    for (let i = 0; i < 240; i++) step(true);
+    const turned = nose.angleTo(new Vector3(0, 0, 1).applyQuaternion(v.quat)) / DEG;
+    assert.ok(turned > 8, `${def.id}: the hull only turned ${turned.toFixed(1)} deg`);
+    assert.ok(Math.abs(v.turretYaw - yaw) < 0.1 * DEG && Math.abs(v.gunPitch - pitch) < 0.1 * DEG, `${def.id}: the gun moved ${((v.turretYaw - yaw) / DEG).toFixed(2)}, ${((v.gunPitch - pitch) / DEG).toFixed(2)} deg`);
+    assert.ok(view.look.angleTo(look) < 1e-6, `${def.id}: the camera turned by itself`);
+    input.throttle = input.steer = 0;
+    for (let t = 0; t < 200 / def.turret.traverseDegS + 3; t += DT) step(false);
+    assert.ok(view.look.angleTo(look) < 1e-6, `${def.id}: the camera turned after letting go`);
+    const off = view.aim.angleTo(view.sightDir(v, def, new Vector3())) / DEG;
+    if (!def.turret.yawLimit) assert.ok(off < 1, `${def.id}: the gun is ${off.toFixed(1)} deg from where the camera looks`);
   }
 });

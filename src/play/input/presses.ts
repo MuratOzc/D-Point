@@ -94,7 +94,7 @@ export class Presses {
   }
   private ping(s: GameSession, v: VehicleState, def: VehicleDef) {
     const { station, camera } = this.parts, { seat, sitting, lookDir } = station, p = new Vector3();
-    if (def.kind === 'ground' && sitting) { if (seat.focus(sitting, v, def, p, PING_M, sitting === 'chase' ? seat.gaze : undefined) < 0) return; } else {
+    if (def.kind === 'ground' && sitting) { if (seat.focus(sitting, v, def, p, PING_M) < 0) return; } else {
       const d = rayHit(s, camera.position, lookDir, PING_M, v.id).dist;
       if (d < 0) return;
       p.copy(camera.position).addScaledVector(lookDir, d);

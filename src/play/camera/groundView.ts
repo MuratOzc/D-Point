@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from 'three';
-import { DEG, clamp, damp, groupPose, smooth, wrapPi, type GroupPose } from '../../core/math.ts';
+import { DEG, clamp, damp, groupPose, smooth, type GroupPose } from '../../core/math.ts';
 import type { GroundDef } from '../../core/types/vehicles.ts';
 import type { VehicleState } from '../../core/types/state.ts';
 import { dropAngle } from '../../battle/ballistics.ts';
@@ -15,7 +15,7 @@ const UP = new Vector3(0, 1, 0), RIGHT = new Vector3(1, 0, 0);
 const HALF_TURN = new Quaternion().setFromAxisAngle(UP, Math.PI);
 const OPTIC = new Vector3(0, 0, 0.55);
 const FAR_M = 4000, LOB_M = 600, NEAR_M = 6, STALL_S = 0.7, WALL_M = 0.7;
-const NEAREST_M = 1.9, OVER_M = 0.6, SKIM_M = 0.34, HOME = 6.5, TOUCH_M = 0.3;
+const NEAREST_M = 1.9, OVER_M = 0.6, SKIM_M = 0.34, TOUCH_M = 0.3;
 const FEELERS = [0, -0.14, 0.14];
 const eye = new Vector3(), line = new Vector3(), goal = new Vector3(), q = new Quaternion();
 const pose: GroupPose = { pos: new Vector3(), quat: new Quaternion() };
@@ -46,13 +46,6 @@ export class GroundView {
   get laidM(): number { return this.lobM || this.zeroM; }
   readonly look: Vector3;
   readonly aim: Vector3;
-  get gaze(): Vector3 {
-    const { look, away } = this;
-    return this.astray ? direct(this.wander, Math.atan2(look.x, look.z) + away.yaw, clamp(pitchOf(look) + away.pitch, -0.9, 1.2)) : look;
-  }
-  private readonly wander = new Vector3();
-  private readonly away = { yaw: 0, pitch: 0 };
-  get astray(): boolean { return this.away.yaw !== 0 || this.away.pitch !== 0; }
   private peeking = false;
   private peeked = false;
   private readonly rays: Rays;
@@ -70,14 +63,9 @@ export class GroundView {
     if (laid) this.sightDir(v, def, this.look); else this.look.set(0, 0, 1).applyQuaternion(v.quat);
     this.aim.copy(this.look);
     this.dist = this.wish = this.camDist = reachOf(def).usual;
-    this.away.yaw = this.away.pitch = 0;
     this.peeking = this.walled = false;
   }
-  stepOut() {
-    this.look.copy(this.gaze);
-    this.away.yaw = this.away.pitch = 0;
-    this.glasses = this.held = null;
-  }
+  stepOut() { this.glasses = this.held = null; }
   slide(steps: number, def: GroundDef) { const { near, far } = reachOf(def); this.camDist = clamp(this.camDist * 1.14 ** steps, near, far); }
 
   private elevation(v: VehicleState, def: GroundDef) {
@@ -95,10 +83,10 @@ export class GroundView {
     out.y += (screw ? screw.top + OVER_SCREW_M : def.dims[1] + OVER_M) * (1 - k);
     return out;
   }
-  private eyeOf(seat: Seat, v: VehicleState, def: GroundDef, out: Vector3, dir = this.look) {
+  private eyeOf(seat: Seat, v: VehicleState, def: GroundDef, out: Vector3) {
     if (seat === 'sight') return this.opticOf(v, def, out);
     if (seat === 'binocular') { out.copy(v.pos).y += def.dims[1] + 0.45; return out; }
-    this.hub(v, def, out).addScaledVector(dir, -this.dist);
+    this.hub(v, def, out).addScaledVector(this.look, -this.dist);
     this.lift(v, def, out);
     out.y = Math.max(out.y, this.rays.height(out.x, out.z, v.pos.y) + 0.7);
     return out;
@@ -114,9 +102,9 @@ export class GroundView {
     if (screw) out.y = Math.max(out.y, (screw.top + SKIM_M) * (1 - smooth(SCREW_M - 0.2, SCREW_M + 0.5, Math.hypot(Math.max(0, Math.abs(out.x) - screw.r), out.z - screw.z))));
     out.applyQuaternion(v.quat).add(v.pos);
   }
-  focus(seat: Seat, v: VehicleState, def: GroundDef, out: Vector3, max = FAR_M, dir = this.look) {
-    if (seat === 'sight') this.sightDir(v, def, line); else line.copy(dir);
-    this.eyeOf(seat, v, def, out, dir);
+  focus(seat: Seat, v: VehicleState, def: GroundDef, out: Vector3, max = FAR_M) {
+    if (seat === 'sight') this.sightDir(v, def, line); else line.copy(this.look);
+    this.eyeOf(seat, v, def, out);
     if (seat === 'chase') out.addScaledVector(line, this.dist);
     const d = this.rays.cast(out, line, max);
     out.addScaledVector(line, d < 0 ? max : d);
@@ -183,28 +171,17 @@ export class GroundView {
     if (this.peeking && seat !== 'chase') this.peeking = false;
     if (down && seat === 'sight' && !this.peeked) {
       this.face('chase', v, def, goal.copy(this.hold(v, def)));
-      this.away.yaw = this.away.pitch = 0;
       this.peeking = this.peeked = true;
       return 'chase';
     }
     if (down || !this.peeking) return seat;
     this.peeking = false;
-    this.look.copy(this.hold(v, def)).sub(gunPose(v, def).pos).normalize();
+    this.sightDir(v, def, this.look);
     this.settle(v, def);
     return 'sight';
   }
-  turn(seat: Seat, dx: number, dy: number, zoom: number, v: VehicleState, def: GroundDef, dt: number, free = false) {
-    const { look, away } = this;
-    if (seat !== 'chase') away.yaw = away.pitch = 0;
-    else if (free) {
-      this.face('chase', v, def, goal.copy(this.hold(v, def)));
-      away.yaw = wrapPi(away.yaw + dx);
-      away.pitch = clamp(away.pitch + dy, -0.9 - pitchOf(look), 1.2 - pitchOf(look));
-      dx = dy = 0;
-    } else {
-      away.yaw = Math.abs(away.yaw) < 1e-3 ? 0 : damp(away.yaw, 0, HOME, dt);
-      away.pitch = Math.abs(away.pitch) < 1e-3 ? 0 : damp(away.pitch, 0, HOME, dt);
-    }
+  turn(seat: Seat, dx: number, dy: number, zoom: number, v: VehicleState, def: GroundDef, dt: number) {
+    const { look } = this;
     const yaw = Math.atan2(look.x, look.z) + dx, pitch = clamp(pitchOf(look) + dy, -0.9, 1.2);
     const sight = seat === 'sight', lim = sightFov(zoom) * DEG * 0.42;
     if (sight) {
@@ -215,12 +192,12 @@ export class GroundView {
     }
     direct(look, yaw, pitch);
     if (seat === 'chase') {
-      const { near } = reachOf(def), back = this.gaze;
+      const { near } = reachOf(def);
       this.hub(v, def, eye);
       this.wish = damp(this.wish, this.camDist, 11, dt);
       let free = this.wish + WALL_M, hard = free;
       for (const side of FEELERS) {
-        const room = this.rays.wall(eye, line.copy(back).negate().applyAxisAngle(UP, side), free);
+        const room = this.rays.wall(eye, line.copy(look).negate().applyAxisAngle(UP, side), free);
         if (side === 0) hard = room;
         free = Math.min(free, room);
       }
@@ -248,7 +225,8 @@ export class GroundView {
     return this.held;
   }
   command(seat: Seat, free: boolean, v: VehicleState, def: GroundDef) {
-    if (free || seat === 'binocular') return this.aim.copy(this.hold(v, def)).sub(gunPose(v, def).pos).normalize();
+    if (free) { this.held = null; return this.sightDir(v, def, this.aim); }
+    if (seat === 'binocular') return this.aim.copy(this.hold(v, def)).sub(gunPose(v, def).pos).normalize();
     this.held = null;
     this.lobM = 0;
     if (seat === 'chase' && this.focus('chase', v, def, goal, 3000) >= 0) {
@@ -259,12 +237,12 @@ export class GroundView {
     return this.aim;
   }
   place(seat: Seat, v: VehicleState, def: GroundDef, zoom: number, pos: Vector3, quat: Quaternion) {
-    this.eyeOf(seat, v, def, pos, seat === 'chase' ? this.gaze : this.look);
+    this.eyeOf(seat, v, def, pos);
     if (seat === 'sight') {
       quat.copy(gunPose(v, def).quat).multiply(HALF_TURN).multiply(q.setFromAxisAngle(RIGHT, -this.elevation(v, def)));
       return sightFov(zoom);
     }
-    const dir = seat === 'chase' ? this.gaze : this.look;
+    const dir = this.look;
     quat.setFromAxisAngle(UP, Math.atan2(-dir.x, -dir.z)).multiply(q.setFromAxisAngle(RIGHT, pitchOf(dir)));
     return seat === 'binocular' ? sightFov(GLASSES_ZOOM) : 0;
   }

@@ -48,7 +48,7 @@ export class Looking {
       if (station.sitting && graspOf('sight') === 'hold') station.view = station.peer(input.down('sight'), station.sitting, v, def);
       if (station.sitting) station.view = seat.raise(input.on('binoculars'), station.sitting, v, def);
       if (station.sitting) station.view = seat.peek(around, station.sitting, v, def);
-      if (station.sitting) seat.turn(station.sitting, dx, dy, zoom, v, def, dt, around);
+      if (station.sitting) seat.turn(station.sitting, dx, dy, zoom, v, def, dt);
       if (steps) this.reach(steps, def);
     } else {
       if (station.followBomb(input.on('follow'), v)) return;

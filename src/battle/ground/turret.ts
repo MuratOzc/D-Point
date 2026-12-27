@@ -22,14 +22,14 @@ export function gunFloor(def: GroundDef, turretYaw: number): number {
 }
 
 export function aimTurret(v: VehicleState, def: GroundDef, input: ControlInput, fit: Fitness, elevation: number, dt: number): void {
-  const m = groundMem(v, groundSpec(def)), stab = def.gun.stabilizer, modern = def.era === 'modern';
+  const m = groundMem(v, groundSpec(def)), stab = def.gun.stabilizer, modern = def.era === 'modern', locked = input.freeLook;
   const speed = Math.abs(v.trackL + v.trackR) / 2;
   m.aim.slerp(v.quat, 1 - Math.exp(-dt / 0.28));
 
-  const holdPitch = stab === 'full' ? 1 - 0.12 * smooth(13, 20, speed) : stab === 'vertical' ? 1 - 0.75 * smooth(4, 10, speed) : def.gun.byHand ? 0.8 : 0;
-  const holdYaw = stab === 'full' ? 1 - 0.1 * smooth(13, 20, speed) : def.gun.byHand ? 0.8 : 0;
-  let yaw = v.turretYaw, pitch = v.gunPitch;
-  if (input.aim.lengthSq() > 1e-6) {
+  const holdPitch = locked ? 0 : stab === 'full' ? 1 - 0.12 * smooth(13, 20, speed) : stab === 'vertical' ? 1 - 0.75 * smooth(4, 10, speed) : def.gun.byHand ? 0.8 : 0;
+  const holdYaw = locked ? 0 : stab === 'full' ? 1 - 0.1 * smooth(13, 20, speed) : def.gun.byHand ? 0.8 : 0;
+  let yaw = v.turretYaw, pitch = v.gunPitch - elevation;
+  if (!locked && input.aim.lengthSq() > 1e-6) {
     a.copy(input.aim).normalize();
     b.copy(a).applyQuaternion(q.copy(v.quat).invert());
     a.applyQuaternion(q.copy(m.aim).invert());

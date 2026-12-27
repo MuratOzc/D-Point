@@ -76,8 +76,7 @@ export class Display {
       out.hovered = rayHit(s, camera.position, camera.getWorldDirection(way), AIM_M, v.id).vehicle;
     } else {
       out.bore = onScreen(at.copy(from).addScaledVector(dir, r.dist < 0 ? 2000 : r.dist), camera);
-      out.hovered = rayHit(s, camera.position, seat.gaze, AIM_M, v.id).vehicle;
-      if (seat.astray) { seat.focus('chase', v, def, at, 3000); out.aim = onScreen(at, camera); }
+      out.hovered = rayHit(s, camera.position, seat.look, AIM_M, v.id).vehicle;
     }
     if (v.lock) out.lead = this.leadOn(s, v.lock.targetId, def, from);
   }

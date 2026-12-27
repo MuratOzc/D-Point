@@ -42,7 +42,7 @@ export const GROUND: readonly Tip[] = [
   'The Vehicles page shows which shell goes through which plate. Look up what killed you.',
   () => `Look at an enemy and press ${keyLabel('scout')} to mark them for your team. You earn points when a friend hits them.`,
   () => `Raise the binoculars with ${keyLabel('binoculars', 'ground')} and ${either('click', `press ${keyLabel('fire', 'ground')}`)} to turn the gun to where you look.`,
-  () => `${keyLabel('freeLook', 'ground')} lets you look around while the turret stays on its target.`,
+  () => `${keyLabel('freeLook', 'ground')} lets you look around while the turret stays still.`,
   () => `Stuck friend? ${keyLabel('tow', 'ground')} hooks you on, and you pull them out.`,
   () => `${keyLabel('artillery', 'ground')} calls artillery. It lands after ${ARTY.delayS} seconds, so aim where they will still be.`,
   () => `One call for artillery every ${ARTY.cooldownS} seconds is free. ${keyLabel('artillery', 'ground')} opens the map for it.`,
