@@ -17,8 +17,9 @@ const run = (args) => new Promise((ok, no) => {
 });
 /** Do two copies of src make the same files? */
 export function same(sources, other) {
-  const names = (src) => sources(src).map((f) => (relative(src, f).startsWith('..') ? f : relative(src, f))), a = names(SRC), b = names(other);
-  return a.join() === b.join() && a.every((f) => !existsSync(join(SRC, f)) || readFileSync(join(SRC, f)).equals(readFileSync(join(other, f))));
+  const names = (src) => sources(src).map((f) => (relative(src, f).startsWith('..') ? f : relative(src, f))), a = names(SRC), at = (f) => join(other, f);
+  if (a.some((f) => !existsSync(at(f)))) return a.every((f) => !existsSync(join(SRC, f)) || !existsSync(at(f)) || readFileSync(join(SRC, f)).equals(readFileSync(at(f))));
+  return a.join() === names(other).join() && a.every((f) => !existsSync(join(SRC, f)) || readFileSync(join(SRC, f)).equals(readFileSync(join(other, f))));
 }
 
 /** The made vehicles of one copy of src. While the whole set is out of date only those are made that somebody asks for. */
