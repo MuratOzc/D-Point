@@ -199,8 +199,9 @@ async function late() {
     await pic('taken', [b]);
   });
   await step('a plane on the phone', async () => {
-    await order(id, { player: b.name, into: 'p51d' });
-    await poll('the plane', async () => (await b.state()).vehicle?.def === 'p51d', 10_000);
+    const into = await b.eval(() => { const { world, localPlayerId } = window.game.session; return world.blocs?.[world.players.get(localPlayerId).team] === 'germany' ? 'bf109k' : 'p51d'; });
+    await order(id, { player: b.name, into });
+    await poll('the plane', async () => (await b.state()).vehicle?.def === into, 10_000);
     await sleep(1800);
     await pic('plane', [b]);
   });
