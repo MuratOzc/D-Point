@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { handheld } from '../../core/handheld.ts';
 import { grainMap } from './grain.ts';
+import { linked } from './linked.ts';
 import { breathe } from './pieces.ts';
 import { TIERS, type QualityTier, type Step } from './quality.ts';
 
@@ -34,7 +35,7 @@ async function probe(r: THREE.WebGLRenderer, live: () => boolean): Promise<numbe
   });
   const share = (side: number) => { rt.viewport.set(0, 0, side, side); rt.scissor.copy(rt.viewport); return (SIDE / side) ** 2; };
   try {
-    await into(() => r.compileAsync(scene, cam));
+    await linked(r, into(() => r.compile(scene, cam)));
     let whole = share(SIDE / 4);
     for (let i = 0; i < 2; i++) { if (!live()) return null; run(1); await breathe(); }
     const small = run(1) * whole;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { linked } from '../gpu/linked.ts';
 import { lookAt } from '../gpu/look.ts';
 
 let shared: THREE.WebGLRenderer | null = null;
@@ -85,20 +86,12 @@ export function blit(mat: THREE.ShaderMaterial, target: THREE.WebGLRenderTarget 
   if (!target) r.setViewport(0, 0, w, h);
   r.render(quadScene, quadCam);
 }
-async function linked(r: THREE.WebGLRenderer, left: Set<THREE.Material>) {
-  for (;;) {
-    for (const m of left) if ((r.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram?.isReady() !== false) left.delete(m);
-    if (!left.size) return;
-    await new Promise((f) => { setTimeout(f, 10); });
-  }
-}
 export function precompile(what: THREE.Object3D | THREE.Material[], target: THREE.WebGLRenderTarget | null, camera: THREE.Camera = quadCam, into: THREE.Scene | null = null): Promise<unknown> {
   const r = gpu();
   if (gpuOut()) return Promise.resolve();
   let o = what as THREE.Object3D;
   if (Array.isArray(what)) { o = new THREE.Scene(); for (const m of what) o.add(new THREE.Mesh(tri, m)); }
   r.setRenderTarget(target);
-  // `compileAsync` of three never answers once a lost card has taken its programs away.
   const left = r.compile(o, camera, into as THREE.Scene);
   r.setRenderTarget(null);
   return linked(r, left);
