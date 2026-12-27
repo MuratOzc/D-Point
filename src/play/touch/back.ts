@@ -42,7 +42,7 @@ export function watchBack(step: () => void): void {
   let leftFull = -Infinity;
   address = location.pathname + location.search;
   const way = new WayBack(history, {
-    home: () => root.querySelector('.boot, main.menu') !== null && !root.querySelector('.ask'),
+    home: () => root.querySelector('.boot, main.s-main') !== null && !root.querySelector('.name.edit'),
     step: () => { if (performance.now() - leftFull > SAME_PRESS_MS) step(); },
   });
   new MutationObserver(() => way.settle(navigator.userActivation?.isActive)).observe(root, { childList: true });

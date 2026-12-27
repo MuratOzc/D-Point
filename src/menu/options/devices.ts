@@ -19,7 +19,7 @@ const plain = (keys: KeyChoice, grasps: object) => Object.values(keys).every((r)
 
 export const keyboard = (game: Game, s: Settings): Device => ({
   noun: 'key', slots: 2, saved: s.keys, table: s.keys, untouched: plain(s.keys, s.grasps),
-  hint: (tab) => (tab === 'rotor' ? 'The mouse points the nose: down to fly ahead, up to brake. The keys are the same ones as in aircraft, so a change counts for both.' : 'Click a key to change it. Esc always opens and closes the menu.'),
+  hint: (tab) => (tab === 'rotor' ? 'The mouse points the nose: down to fly ahead, up to brake. The keys are the same ones as in aircraft, so a change counts for both.' : 'Choose a key to change it. Esc always opens and closes the menu.'),
   asks: 'Press a key or a mouse button, or turn the wheel. Shift, Alt and Ctrl count on their own. Esc keeps it as it was.',
   warn: (code) => (code.startsWith('Control') ? ' Careful: outside full screen the browser closes the page on Ctrl and W.' : ''),
   mine: isKey, label: codeLabel, words: codeLabel,

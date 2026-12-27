@@ -114,81 +114,13 @@ body:has(.esc) :is(.xray, #hud), body:has(.scoreboard) .xray { visibility: hidde
 .key-art.gone { opacity: 0; visibility: hidden; }
 html:not([data-teams]) #root:empty { background: url(/assets/key/sunset_advance.webp) center / cover; }
 .backdrop-hangar { left: 33.4rem; width: calc(100% - 33.4rem); height: calc(100% - 11.5rem); }
-.menu { position: absolute; inset: 0; background: linear-gradient(to top, #0e1310d9, #0e131000 42%); }
-#root > .menu { pointer-events: none; }
-.menu-row { pointer-events: auto; position: absolute; left: 6.25rem; right: 6.25rem; bottom: 5.4rem; display: flex; align-items: baseline; justify-content: space-between; gap: 3rem; }
-.logo { display: block; height: 5.8rem; overflow: visible; }
-.menu .logo { position: absolute; left: 6.25rem; bottom: 14rem; }
-.wordmark { font-family: var(--stencil); font-weight: 800; font-size: 284px; letter-spacing: 4px; fill: var(--paper); }
-.wordboard { fill: var(--signal); }
-.menu nav { display: flex; align-items: baseline; gap: 3.6rem; }
-.menu nav button { font-family: var(--head); font-weight: 700; font-size: 2rem; line-height: 1; white-space: nowrap; transition: color 0.12s; }
-.menu nav button:first-child { font-weight: 800; font-size: 5.4rem; color: var(--signal); }
-.menu nav button:hover, .menu nav button:focus-visible { color: var(--signal); }
-.menu nav button:first-child:hover { color: var(--paper); }
-.callsign { display: block; }
-.callsign span { display: block; font-weight: 600; color: var(--dim); }
-.callsign.bad span { color: var(--signal); }
-.callsign input { width: 26rem; padding: 0.15rem 0 0.35rem; font-family: var(--head); font-weight: 700; font-size: 1.9rem; line-height: 1.1; border-bottom: 1px solid var(--rule-2); user-select: text; }
-.callsign input:focus { outline: none; border-bottom: 2px solid var(--signal); padding-bottom: calc(0.35rem - 1px); }
-.callsign input::placeholder { font-weight: 500; font-size: 1.5rem; }
-.menu .callsign { position: relative; }
-.menu .callsign span { position: absolute; right: 0; bottom: 100%; white-space: nowrap; }
-.menu .callsign input { width: 17rem; text-align: right; border-color: transparent; }
-.menu .callsign:hover input, .menu .callsign.bad input, .menu .callsign input:placeholder-shown { border-color: var(--signal); }
-
 .head h1 { font-size: 3.9rem; margin-top: 0.7rem; }
 .back { display: inline-flex; align-items: center; gap: 0.6rem; color: var(--dim); font-weight: 600; }
 .back svg { width: 1.6rem; height: 0.8rem; }
 .back:hover { color: var(--signal); }
 
-.tally { display: block; }
-.tally-row { position: relative; display: flex; gap: 0.22rem; height: 1.15rem; margin-top: 0.7rem; }
-.tally-row i { flex: 1; border-radius: 0.6rem; box-shadow: inset 0 0 0 2px var(--rule-2); transition: background-color 0.1s; }
-.tally-row i.on { background: var(--paper); box-shadow: none; }
-.tally-row input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-.tally:hover .tally-row i.on { background: var(--signal); }
-.tally:has(:focus-visible) .tally-row { outline: 2px solid var(--signal); outline-offset: 5px; }
-
-
-.lobbies .btn-line { align-self: flex-start; margin-top: auto; font-size: 1.6rem; padding: 0.8rem 1.5rem 0.7rem; }
-.net { min-height: 4.2rem; margin-top: 1.4rem; color: var(--dim); font-size: 1.1rem; }
-.net b { color: var(--paper); font-weight: 650; }
-.net-lost, .net-slow { color: var(--red); }
-.lobby-list { margin-top: -1.4rem; }
-.lobby-list li { position: relative; display: grid; grid-template-columns: 1fr 9.6rem 9.6rem 5.5rem; gap: 0 1.6rem; height: 8.4rem; border-bottom: 1px solid var(--rule); }
-.lobby-list button { text-align: left; color: var(--dim); }
-.lob { grid-area: 1 / 1 / 2 / -1; display: grid; grid-template-columns: 9.6rem 1fr 27.7rem; align-items: center; gap: 0 1.6rem; transition: background-color 0.12s; }
-.lob:hover:not(:disabled) { background: var(--ink-2); }
-.lob .shot { height: 6rem; background: center / cover; }
-.lob b { display: block; margin-bottom: 0.25rem; font-family: var(--head); font-weight: 800; font-size: 1.75rem; line-height: 1; color: var(--paper); }
-.lob p i { font-style: normal; color: var(--paper); }
-.lob small { display: block; margin-top: 0.15rem; color: var(--dim); font-size: 0.95rem; line-height: 1.25; }
-.lob p { font-size: 1.1rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
-.lob em { font-style: normal; font-weight: 700; }
-.lob strong { justify-self: end; font-family: var(--head); font-weight: 800; font-size: 1.8rem; line-height: 1; color: var(--signal); }
-.lob-side { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr auto; align-content: start; gap: 0.2rem 0.5rem; padding: 1.3rem 0.7rem 0; transition: background-color 0.12s; }
-.lob-side.blue { grid-area: 1 / 2; }
-.lob-side.red { grid-area: 1 / 3; }
-.lob-side b { font-family: var(--head); font-weight: 800; font-size: 1.35rem; line-height: 1; }
-.lob-side.blue b { color: var(--blue); }
-.lob-side.red b { color: var(--red); }
-.lob-side i { font-style: normal; font-variant-numeric: tabular-nums; }
-.lob-side span { grid-column: 1 / -1; height: 2.5em; overflow: hidden; font-size: 0.95rem; line-height: 1.25; overflow-wrap: anywhere; }
-.lob-side:hover:not(:disabled) { background: var(--ink-3); color: var(--paper); }
-.full .shot { filter: grayscale(1) brightness(0.6); }
-.full :is(.lob b, .lob-side b) { color: var(--faint); }
-.lob:disabled strong { color: var(--faint); }
-.empty { max-width: 34rem; color: var(--dim); font-size: 1.25rem; }
-.empty .btn { margin-top: 1rem; color: var(--paper); }
-main.invite { background: linear-gradient(to right, var(--ink) 33.4rem, transparent 33.4rem), url(/assets/key/ruined_square_breach.webp) center / cover; }
-.invited { gap: 1.8rem; justify-content: flex-end; padding-right: 3rem; }
-.invited .logo { margin-bottom: auto; align-self: flex-start; }
-.invited h2 { font-size: 3.2rem; }
-.invited .callsign input { width: 100%; }
 .seats-two .note { padding: 0.5rem 0; }
 .seating > .note:last-child { margin-top: 1.4rem; }
-.invited p { display: flex; align-items: center; gap: 1.2rem; }
 .seating h2 { font-size: 2.4rem; }
 .link { display: flex; gap: 0.8rem; margin: 1.2rem 0 2rem; }
 .link input { flex: 1; min-width: 0; padding: 0.4rem 0.8rem; background: var(--ink-3); font-weight: 600; user-select: text; }
@@ -201,24 +133,6 @@ main.invite { background: linear-gradient(to right, var(--ink) 33.4rem, transpar
 .seating li button:hover { color: var(--paper); }
 .seating li button.sure { color: var(--red); }
 
-.loading { position: absolute; inset: 0; overflow: hidden; background: var(--ink-2); }
-.loading > i { position: absolute; inset: 0 0 22%; background: center / cover; animation: drift 24s ease-out both; }
-@keyframes drift { from { transform: scale(1.06); } }
-.loading svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.loading path, .loading .crawler { transition: transform 0.35s ease-out, stroke-dasharray 0.35s ease-out; }
-.loading-map { position: absolute; left: 6.25rem; bottom: 3.4rem; width: 48rem; }
-.loading-map h1 { font-family: var(--stencil); font-weight: 800; font-size: 7.4rem; line-height: 0.85; white-space: nowrap; }
-.loading-map p { margin-top: 1.7rem; max-width: 40rem; color: var(--dim); font-size: 1.15rem; }
-.loading-tip { position: absolute; right: 6.25rem; bottom: 6.4rem; width: 30rem; padding-left: 1.3rem; border-left: 0.35rem solid var(--signal); font-size: 1.35rem; line-height: 1.4; }
-.loading-eased { position: absolute; right: 6.25rem; top: 5rem; padding: 0.75rem 1.2rem; background: var(--ink); border-left: 0.35rem solid var(--signal); font-size: 1.35rem; }
-.loading-now { position: absolute; right: 6.25rem; bottom: 3.4rem; width: 30rem; display: flex; gap: 1rem; padding-left: 1.65rem; color: var(--dim); }
-.loading-now b { min-width: 3.4rem; color: var(--paper); font-variant-numeric: tabular-nums; }
-
-.pair { display: flex; gap: 0.5rem; margin: 0.8rem 0 0.35rem; }
-.pair i { position: relative; width: 1.9rem; font-style: normal; font-family: var(--head); font-weight: 800; font-size: 1.35rem; line-height: 1.9rem; text-align: center; padding-top: 0.08rem; background: var(--ink-3); box-shadow: inset 0 0 0 1.5px var(--paper); }
-.pair i.blue { background: var(--blue); color: var(--ink); box-shadow: none; }
-.pair i.red { background: var(--red); color: var(--ink); box-shadow: none; }
-.pair i.foe::after { content: ''; position: absolute; left: 0; right: 0; bottom: -0.5rem; height: 0.25rem; background: var(--red); }
 kbd { display: inline-block; min-width: 1.45rem; padding: 0.12rem 0.38rem 0.08rem; background: var(--paper); color: var(--ink); border-radius: 0.18rem; font-family: var(--text); font-weight: 700; font-size: 0.9rem; line-height: 1.2; text-align: center; white-space: nowrap; }
 
 #root > .vehicles { pointer-events: none; }
@@ -384,7 +298,5 @@ kbd { display: inline-block; min-width: 1.45rem; padding: 0.12rem 0.38rem 0.08re
 .grab b { display: block; font-family: var(--head); font-weight: 800; font-size: 1.7rem; line-height: 1; }
 .grab span { display: block; margin-top: 0.35rem; }
 @keyframes grab-in { from { opacity: 0; } }
-.toast { position: absolute; left: 50%; top: 2.4rem; transform: translateX(-50%); display: flex; align-items: center; gap: 1.6rem; padding: 0.85rem 1.4rem; background: var(--paper); color: var(--ink); font-weight: 600; z-index: 5; }
-.toast button { font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

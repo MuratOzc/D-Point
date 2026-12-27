@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="D Point: tanks and aircraft fight for three sites, in your browser. Real armour, real ballistics, ten against ten." />
-    <meta name="theme-color" content="#0e1310" />
+    <meta name="description" content="D Point: tanks and aircraft fight for three sites, in your browser. Real armour, real ballistics, up to 32 against 32." />
+    <meta name="theme-color" content="#0e1113" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/favicon-180.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -12,6 +12,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="D Point" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/stencil.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/sofia-extra.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/sofia-semi.woff2" as="font" type="font/woff2" crossorigin />
@@ -23,13 +24,16 @@
     <canvas id="hud"></canvas>
     <div id="root">
       <style>
-        .boot { position: fixed; inset: 0; background: #0e1310 url(/assets/key/sunset_advance.webp) center / cover; color: #ece6d7; font: 450 18px/1.4 'HD Text', 'Segoe UI', sans-serif; }
-        .boot div { position: absolute; left: 6vw; right: 6vw; bottom: 9vh; }
-        .boot b { display: block; font: 800 clamp(64px, 9vw, 150px)/.85 'HD Stencil', 'Arial Narrow', sans-serif; }
-        .boot i { display: block; height: 4px; margin: 28px 0 14px; background: #4b534c; }
+        @font-face { font-family: Archivo; src: url(/fonts/archivo.woff2) format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+        .boot { --u: min(100vw / 192, 100vh / 108); position: fixed; inset: 0; background: linear-gradient(0deg, #0e1113e0, #0e111380 24%, transparent 46%), #0e1113 url(/assets/key/sunset_advance.webp) center / cover; color: #f4f1ea; font: 600 calc(var(--u) * 3)/1.25 Archivo, 'Segoe UI', sans-serif; text-shadow: 0 0 2px #000d, 0 1px 10px #000b; }
+        .boot div { position: absolute; left: calc(var(--u) * 7.2); right: calc(var(--u) * 7.2); bottom: calc(var(--u) * 8); }
+        .boot b { display: flex; align-items: flex-start; gap: .18em; font-size: calc(var(--u) * 11); font-weight: 900; font-stretch: 122%; line-height: .94; }
+        .boot b u { width: .97em; height: 1.18em; background: #ead94e; color: #0e1113; clip-path: polygon(0 0, 100% 0, 100% 82%, 67% 82%, 50% 100%, 33% 82%, 0 82%); text-align: center; text-decoration: none; text-shadow: none; }
+        .boot i { display: block; height: calc(var(--u) * 1); margin: calc(var(--u) * 3.4) 0 calc(var(--u) * 1.6); background: #ffffff47; }
         .boot i::before { content: ''; display: block; height: 100%; width: calc(var(--f, 0) * 100%); background: #ead94e; transition: width .3s; }
+        @media (max-height: 560px) { .boot { --u: min(100vw / 91.5, 100vh / 41.2); font-size: calc(var(--u) * 1.6); } .boot div { left: calc(var(--u) * 4.4); right: calc(var(--u) * 4.4); bottom: calc(var(--u) * 2.4); } .boot b { font-size: calc(var(--u) * 5); } .boot i { height: calc(var(--u) * .5); margin: calc(var(--u) * 1.6) 0 calc(var(--u) * .8); } }
       </style>
-      <main class="boot"><div><b>D Point</b><i></i><span role="status">Loading the game</span></div></main>
+      <main class="boot"><div><b aria-label="D Point"><u>D</u>POINT</b><i></i><span role="status">Loading the game</span></div></main>
       <script>
         (() => {
           const box = document.querySelector('.boot'), say = box.querySelector('span'), born = performance.now();

@@ -35,7 +35,7 @@ export function Field({ k, g, on, off, press, still, bare, seq, grid, loose, lr,
     <button type="button" tabIndex={-1} className={`${className} ${on ? 'on' : ''}`} style={style} aria-label={label} title={title} aria-pressed={press ? undefined : !!on} aria-disabled={off || undefined}
       ref={(n) => { if (n) hands.acts.set(n, { lr, slide }); }}
       data-f="" data-k={k} data-g={g} data-off={flag(off)} data-press={flag(press)} data-live={still ? '0' : undefined} data-bare={flag(bare)} data-seq={flag(seq)} data-grid={flag(grid)} data-loose={flag(loose)} data-lr={flag(!!lr)}
-      onClick={(e) => pick(e.detail)}>{children}</button>
+      onClick={(e) => { if (!(e.target as Element).closest('[data-slide]')) pick(e.detail); }}>{children}</button>
   );
 }
 export const Opt = (p: FieldProps) => <Field {...p} className={`opt ${p.className ?? ''}`} />;
@@ -45,9 +45,9 @@ export function Board({ children, onGo, off, k = 'board', keys = 'Enter', pad = 
   const go = () => { if (off) return; if (!onGo) { hands.board(); return; } uiSound('click'); hands.dir = 1; onGo(); };
   return <button type="button" tabIndex={-1} className={`onward ${className}`} style={style} data-f="" data-board="" data-k={k} data-off={flag(off)} data-press={flag(!!onGo)} aria-disabled={off || undefined} onClick={go}><i /><span>{children}</span>{!off && <Key k={keys} p={pad} />}</button>;
 }
-export function Back({ children = 'Back' }: { children?: ReactNode }) {
+export function Back({ children = 'Back', aside }: { children?: ReactNode; aside?: boolean }) {
   const { hand } = useHand();
-  return <button type="button" tabIndex={-1} className="backward" data-f="" data-press="" data-bare="" data-k="back" onClick={() => hands.back()}>{hand === 'touch' ? <Icon name="back" /> : <Key k="Esc" p="B" />}<span>{children}</span></button>;
+  return <button type="button" tabIndex={-1} className="backward" data-f={flag(!aside)} data-press="" data-bare="" data-k="back" onClick={() => hands.back()}>{hand === 'touch' ? <Icon name="back" /> : <Key k="Esc" p="B" />}<span>{children}</span></button>;
 }
 export const Title = ({ children }: { children: ReactNode }) => <h1 className="title sh">{children}</h1>;
 export const Top = ({ title, back }: { title: string; back?: ReactNode }) => <><Back>{back}</Back><Title>{title}</Title></>;

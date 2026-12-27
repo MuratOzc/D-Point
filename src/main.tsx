@@ -1,4 +1,3 @@
-import './menu/look/look.css';
 import { createRoot } from 'react-dom/client';
 import { virtualPointer } from './dev/virtualPointer.ts';
 import { Game } from './play/Game.ts';

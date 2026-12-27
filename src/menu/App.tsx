@@ -1,3 +1,4 @@
+import './look/look.css';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { VehicleId } from '../core/types/ids.ts';
 import { GROUND_IDS, fielded, getDef } from '../content/index.ts';
@@ -13,8 +14,9 @@ import { Changing } from './Changing.tsx';
 import { Deploy } from './deploy/Deploy.tsx';
 import { Mending } from './Mending.tsx';
 import { Loading } from './start/Loading.tsx';
-import { Menu } from './start/Menu.tsx';
-import { Invited, Online, Solo } from './start/Play.tsx';
+import { Invited, Main } from './start/Main.tsx';
+import { Online } from './start/Online.tsx';
+import { Solo } from './start/Solo.tsx';
 import { MenuPad } from './pad.ts';
 import { bindSound, uiSound, useStore } from './parts.tsx';
 import { Vehicles } from './garage/Vehicles.tsx';
@@ -28,7 +30,7 @@ const lastSeen = (): VehicleId => {
 const HANGAR_SCREENS = new Set(['menu', 'solo', 'online', 'hangar']);
 const COVERED = new Set(['solo', 'online']);
 const FRAMING: Record<string, { yaw: number; pitch: number; zoom: number; x: number; y: number }> = {
-  menu: { yaw: -50, pitch: 12, zoom: 0.95, x: 0.2, y: 0 },
+  menu: { yaw: -50, pitch: 8, zoom: 0.95, x: 0.2, y: 0 },
   hangar: { yaw: -36, pitch: 6, zoom: 0.93, x: 0, y: 0 },
 };
 
@@ -61,14 +63,14 @@ function Toast() {
   const { toast, pictureLost, lobby } = useStore();
   useEffect(() => { if (!toast) return; const t = setTimeout(() => store.set({ toast: null }), 6000); return () => clearTimeout(t); }, [toast]);
   if (pictureLost) return (
-    <div className="toast" role="alert">
+    <div className="say toast" role="alert">
       <p>The graphics card has dropped the picture. {lobby ? 'Reload the page to come back into this battle.' : 'Reload the page to play on.'}</p>
       <button type="button" onClick={() => location.reload()}>Reload</button>
       <button type="button" onClick={() => store.set({ pictureLost: false })}>Close</button>
     </div>
   );
   if (!toast) return null;
-  return <div className="toast" role="alert"><p>{shown(toast)}</p><button type="button" onClick={() => store.set({ toast: null })}>Close</button></div>;
+  return <div className="say toast" role="alert"><p>{shown(toast)}</p><button type="button" onClick={() => store.set({ toast: null })}>Close</button></div>;
 }
 export function App({ game }: { game: Game }) {
   const s = useStore(), [shown, setShown] = useState<VehicleId>(lastSeen), [hangar, setHangar] = useState<Hangar | null>(null), [menuPad] = useState(() => new MenuPad(game));
@@ -91,11 +93,11 @@ export function App({ game }: { game: Game }) {
     <>
       {HANGAR_SCREENS.has(s.screen) && <Backdrop key={s.hangars} id={shown} page={s.screen} onReady={setHangar} />}
       {s.screen === 'menu' && invite && <Invited onGo={() => follow(invite)} onBack={() => { setInvite(null); setAddress('/'); }} />}
-      {s.screen === 'menu' && !invite && <Menu game={game} onPage={(screen) => store.set({ screen })} />}
+      {s.screen === 'menu' && !invite && <Main game={game} onPage={(screen) => store.set({ screen })} />}
       {s.screen === 'solo' && <Solo game={game} onEra={(e) => setShown(GROUND_IDS[e][3])} />}
       {s.screen === 'online' && <Online game={game} />}
       {s.screen === 'hangar' && <Vehicles hangar={hangar} id={shown} onPick={setShown} onBack={() => store.set({ screen: 'menu' })} />}
-      {s.screen === 'loading' && <Loading rider={shown} />}
+      {s.screen === 'loading' && <Loading game={game} rider={shown} />}
       {(s.screen === 'deploy' || s.rehearsal) && <Deploy key="deploy" game={game} />}
       {s.screen === 'deploy' && s.scoreboard && <Scoreboard game={game} />}
       {s.screen === 'deploy' && s.escOpen && <EscMenu game={game} onResume={() => store.set({ escOpen: false })} />}
@@ -103,7 +105,7 @@ export function App({ game }: { game: Game }) {
       {s.screen === 'battle' && <Battle game={game} />}
       {s.dusk && <i className="dusk" />}
       <Mending />
-      <Changing rider={shown} />
+      <Changing />
       <Toast />
     </>
   );

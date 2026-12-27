@@ -5,6 +5,7 @@ import { store } from '../play/store.ts';
 import { hands } from './look/hands.ts';
 import { nextBox } from './nextBox.ts';
 import { uiSound } from './parts.tsx';
+import { anyName } from './start/NameTag.tsx';
 
 const START = [
   '.extras input:checked', '.look-panel .on', '.esc-nav button', '.options .words .on', '.editor .on', '.menu nav button', '.setup-go .btn-go', '.invited .btn-go', '.lob', '.lobbies .btn', '.launch .go', '.takes .on', '.car.on', '.results-row button',
@@ -12,7 +13,6 @@ const START = [
 ];
 const SCROLLS = '.esc-page, .options .split-main, .editor-body, .facts-body, .lobbies .split-main', FIELDS = 'button, input, select, a[href]';
 const TURN_PX = 620, TURN_RAD = 2.1, SCROLL_PX = 1500, ZOOM_S = 0.07, REST_S = 0.12;
-const NAMES = ['Gunner', 'Driver', 'Pilot', 'Loader', 'Scout', 'Ranger'];
 
 const frameOf = (el: HTMLElement): HTMLElement => (el instanceof HTMLInputElement ? el.closest('label') ?? el : el);
 function reachable(el: HTMLElement): boolean {
@@ -31,9 +31,6 @@ function setValue(el: HTMLInputElement | HTMLSelectElement, value: string): void
   Object.getOwnPropertyDescriptor(kind.prototype, 'value')!.set!.call(el, value);
   el.dispatchEvent(new Event(el instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true }));
 }
-/** A name for a player who has no keyboard at hand. */
-export const anyName = (): string => `${NAMES[Math.floor(Math.random() * NAMES.length)]} ${100 + Math.floor(Math.random() * 900)}`;
-
 export class MenuPad implements PadMenu {
   hangar: Hangar | null = null;
   private idle = 0;

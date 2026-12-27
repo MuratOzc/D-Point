@@ -98,8 +98,10 @@ export class Launch {
     primeGround(picture.renderer, picture.quality, id, canSnow(mapInfo(id).climate)).catch(() => {});
     prime(picture.renderer, picture.quality, canSnow(mapInfo(id).climate));
     const seed = Math.floor(Math.random() * 1e6);
+    const { turn } = this;
     let map: GameMap;
-    try { map = await this.loadMap(id, solo.sleds ? 'ww2' : solo.era); } catch (e) { this.leave(); store.set({ toast: e instanceof Error ? e.message : 'The map could not be loaded' }); return; }
+    try { map = await this.loadMap(id, solo.sleds ? 'ww2' : solo.era); } catch (e) { if (this.turn !== turn) return; this.leave(); store.set({ toast: e instanceof Error ? e.message : 'The map could not be loaded' }); return; }
+    if (this.turn !== turn) return;
     const { autoplay } = this.parts.battle, size = sizeOf(solo.own, solo.foes), s = new SoloSession({ map, era: solo.sleds ? 'ww2' : solo.era, weather: weather ?? chosenWeather(solo.weather, solo.daytime, map.climate, seed), callsign: callsign || 'Commander', own: solo.own, foes: solo.foes, difficulty: solo.difficulty, seed, sleds: solo.sleds, countries: solo.countries, choose: !autoplay, ...(size && ROUND[size] && { groundOnly: ROUND[size].groundOnly, durationS: ROUND[size].lastsS }) });
     if (side) s.chooseSide(side);
     if (!autoplay) {
