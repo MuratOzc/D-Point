@@ -35,7 +35,7 @@ const CHAIN: readonly (readonly string[])[] = [
   ['Double kill', 'Two for two'], ['Triple kill', 'Hat trick'], ['Quad kill', 'Four on the floor'], ['High five', 'Full hand'], ['Scrapyard king', 'One-crew army'], ['Send reinforcements', 'They want to go home'], ['Leave some for us', 'Absolute carnage'],
 ];
 
-export interface Card { at: number; shownAt: number; level: number; line: string; vehicle: string; points: number; toNuke: number; }
+export interface Card { at: number; shownAt: number; level: number; line: string; vehicle: string; points: number; toNuke: number; strike: boolean; }
 
 export class Praise {
   card: Card | null = null;
@@ -83,7 +83,7 @@ export class Praise {
     const me = s.world.players.get(s.localPlayerId), theme = this.themeOf(e, s, first, strike, now);
     this.kills = Math.max(this.kills + 1, me?.kills ?? 0);
     const step = Math.min(this.chain, CHAIN.length + 1) - 2, line = step >= 0 && !strike ? this.draw(`x${step}`, CHAIN[step]) : this.draw(theme, LINES[theme]);
-    const card: Card = { at: now, shownAt: now, level: this.chain, line, vehicle: getDef(e.victimDef).short, points: 0, toNuke: me && s.world.phase === 'battle' && !me.nukeUsed && this.kills <= NUKE_KILLS ? this.kills : 0 };
+    const card: Card = { at: now, shownAt: now, level: this.chain, line, vehicle: getDef(e.victimDef).short, points: 0, strike, toNuke: me && s.world.phase === 'battle' && !me.nukeUsed && this.kills <= NUKE_KILLS ? this.kills : 0 };
     this.queue.push(card);
     this.latest = card;
   }

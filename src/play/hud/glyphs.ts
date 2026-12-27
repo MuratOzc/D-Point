@@ -63,7 +63,8 @@ const HARM: Record<Harm, string> = {
   turret: 'M4 13l3-6h9l3 6zM16 9h7M2 17h20', aim: 'M12 5a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM12 2v6M12 16v6M2 12h6M16 12h6', wing: 'M12 3v18M12 9L2 13v2l10-2 10 2v-2zM8 20l4-2 4 2',
   rotor: 'M2 5h20M12 5v4M5 15a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v2H8zM7 21h12', wire: 'M12 11v10M8 21h8M8.500 7.500a5 5 0 0 0 0 7M15.500 7.500a5 5 0 0 1 0 7M5.500 4.500a9 9 0 0 0 0 13M18.500 4.500a9 9 0 0 1 0 13',
 };
-export function drawHarm(p: Pen, id: Harm, x: number, y: number, size: number, color: string): void {
+export function drawHarm(p: Pen, id: Harm, x: number, y: number, size: number, color: string, rim = ''): void {
   const s = size / 24;
+  if (rim) p.path.fixed(`${id}${size.toFixed(2)}${rim}`, x - size / 2, y - size / 2, [-4 * s, -4 * s, size + 4 * s, size + 4 * s], layer(s, HARM[id], rim, id === 'man' ? 4 : 6));
   p.path.fixed(`${id}${size.toFixed(2)}${color}`, x - size / 2, y - size / 2, [0, 0, size, size], layer(s, HARM[id], color, id === 'man' ? 0 : 2));
 }

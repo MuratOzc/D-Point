@@ -27,6 +27,7 @@ interface Line { at: number; who: string; team: Team | null; text: string; all: 
 interface Reward { at: number; bornAt: number; label: string; sp: number; score: number; n: number; }
 interface Notice { at: number; text: string; tone: 'info' | 'good' | 'bad'; big: boolean; until?: number; site?: { id: ZoneId; owner: Team | null; control: number }; points?: number; }
 const TOO_MUCH: Partial<Record<Spam, string>> = { chat: 'Too many messages', radio: 'Too much radio', mark: 'Too many marks', scout: 'Too many reports', tow: 'Too many cables', bail: 'You left too many vehicles' };
+const SHOT_PAY = new Set(['Hit', 'Critical hit']);
 
 export class Feeds {
   readonly kills: Kill[] = [];
@@ -38,7 +39,9 @@ export class Feeds {
   nuke: { stage: 'inbound' | 'released' | 'detonated'; team: Team; by: string; vehicleId: number | null; at: number; killed: number } | null = null;
   ownDeath: OwnDeath | null = null;
   readonly praise = new Praise();
-  struck: { at: number; how: 'bounce' | 'hurt' | 'kill' } | null = null;
+  struck: { at: number; how: 'bounce' | 'hurt' | 'broke' | 'kill' } | null = null;
+  readonly paid = new Map<number, number>();
+  private shot: { id: number; at: number } | null = null;
   clock = 0;
 
   onEvent(e: SimEvent, s: GameSession) {
@@ -62,12 +65,14 @@ export class Feeds {
         const r = e.report;
         if (r.shooterId !== me?.vehicleId || r.victimId === r.shooterId) break;
         this.praise.hit(r, at);
-        if (r.outcome !== 'splash' || r.parts.length) this.struck = { at, how: r.outcome === 'kill' ? 'kill' : r.parts.some((x) => x.after < x.before) ? 'hurt' : 'bounce' };
+        this.shot = { id: r.id, at };
+        if (r.outcome !== 'splash' || r.parts.length) this.struck = { at, how: r.outcome === 'kill' ? 'kill' : r.parts.some((x) => x.killed) ? 'broke' : r.parts.some((x) => x.after < x.before) ? 'hurt' : 'bounce' };
         break;
       }
       case 'reward': {
         if (e.to !== s.localPlayerId) break;
         if (e.fall) { pushAssist(this.assists, { at, shownAt: null, y: null, label: e.label, points: e.sp || e.score, team: team === 'blue' ? 'red' : 'blue', fall: e.fall }); break; }
+        if (SHOT_PAY.has(e.label) && this.shot && at - this.shot.at < 0.3) { this.paid.set(this.shot.id, (this.paid.get(this.shot.id) ?? 0) + (e.sp || e.score)); break; }
         if (this.praise.earn(e.sp || e.score, at)) break;
         const old = this.rewards.find((r) => r.label === e.label && at - r.at < 1.2);
         if (old) { old.sp += e.sp; old.score += e.score; old.n++; old.at = at; } else this.rewards.unshift({ at, bornAt: at, label: e.label, sp: e.sp, score: e.score, n: 1 });
@@ -109,7 +114,7 @@ export class Feeds {
     if (this.notes.length > 40) this.notes.shift();
   }
   private line(l: Line) { this.chat.push(l); if (this.chat.length > 7) this.chat.shift(); }
-  reset() { this.kills.length = this.chat.length = this.rewards.length = this.assists.length = this.notices.length = this.notes.length = 0; this.nuke = this.ownDeath = this.struck = null; this.praise.reset(); }
+  reset() { this.kills.length = this.chat.length = this.rewards.length = this.assists.length = this.notices.length = this.notes.length = 0; this.nuke = this.ownDeath = this.struck = this.shot = null; this.paid.clear(); this.praise.reset(); }
   tick(dt: number) {
     this.clock += dt;
     for (let i = this.notes.length - 1; i >= 0; i--) { const n = this.notes[i]; n.age = this.clock - n.at; if (n.age > NOTE_S[n.kind]) this.notes.splice(i, 1); }
@@ -134,20 +139,6 @@ export function drawChat(p: Pen, fd: Feeds, open: boolean, room: Room['chat'] | 
     y -= high + 4 * k;
   }
 }
-export function drawRewards(p: Pen, fd: Feeds, aside = 290): void {
-  const { k, w, h, c } = p, x = w / 2 + aside * k;
-  let y = h * 0.6;
-  for (const r of fd.rewards) {
-    const a = fade(fd.clock - r.at, 3) * smooth(0, 0.12, fd.clock - r.bornAt);
-    if (a <= 0) continue;
-    c.globalAlpha = a;
-    const s = `+${Math.round(r.sp || r.score)}`;
-    p.text(s, x + 50 * k, y, T.t5, C.paper, 1, 'head');
-    p.text(r.n > 1 ? `${r.label} × ${r.n}` : r.label, x + 58 * k, y, T.t6, C.dim, -1, 'slim');
-    c.globalAlpha = 1;
-    y += 25 * k;
-  }
-}
 export function drawNuke(p: Pen, f: HudFrame, fd: Feeds, y: number): number {
   const n = fd.nuke, { r } = p;
   if (!n || n.stage === 'detonated') return y;
@@ -156,17 +147,18 @@ export function drawNuke(p: Pen, f: HudFrame, fd: Feeds, y: number): number {
   if (n.stage === 'released') return alarm(p, y, ours ? 'Our nuclear bomb is falling' : 'Enemy nuclear bomb is falling', bomb ? `${Math.ceil(nukeLeft(bomb))} s` : '', teamColor(n.team)) + 0.2 * r;
   return alarm(p, y, mine ? 'You carry the nuclear bomb' : ours ? 'Our nuclear bomber' : 'Enemy nuclear bomber', mine ? 'Drop it over the battle' : ours ? `Protect ${n.by}${away}` : `Shoot down ${n.by}${away}`, teamColor(n.team));
 }
-export function drawNotices(p: Pen, f: HudFrame, fd: Feeds, top: number, busy: boolean): number {
-  const { c } = p, v = f.vehicle;
-  let y = drawNuke(p, f, fd, top), n = 0;
-  if (v && f.def?.kind === 'ground' && fd.notes.some((q) => q.kind === 'artillery' && Math.hypot(q.x - v.pos.x, q.z - v.pos.z) <= q.r! + 126)) y = alarm(p, y, 'Artillery', 'Move');
-  for (let i = fd.notices.length - 1; i >= 0 && n < (busy ? 1 : 2); i--) {
-    const q = fd.notices[i], a = fade(fd.clock - q.at, q.big ? 7 : 4);
-    if (a <= 0 || fd.clock >= (q.until ?? Infinity)) continue;
-    c.globalAlpha = a;
-    y = note(p, y, q.until === undefined ? q.text : `${q.text} ${Math.ceil(q.until - fd.clock)} s`, q.site ?? null, q.points ? `+${q.points}` : '');
-    c.globalAlpha = 1;
-    n++;
+export function drawAlarms(p: Pen, f: HudFrame, fd: Feeds, top: number): number {
+  const v = f.vehicle, y = drawNuke(p, f, fd, top);
+  return v && f.def?.kind === 'ground' && fd.notes.some((q) => q.kind === 'artillery' && Math.hypot(q.x - v.pos.x, q.z - v.pos.z) <= q.r! + 126) ? alarm(p, y, 'Artillery', 'Move') : y;
+}
+export function drawNotices(p: Pen, fd: Feeds, top: number, busy: boolean): number {
+  const { c } = p;
+  let y = top, n = 0;
+  const line = (a: number, draw: () => number) => { if (a <= 0 || n >= (busy ? 1 : 2)) return; c.globalAlpha = a; y = draw(); c.globalAlpha = 1; n++; };
+  for (let i = fd.notices.length - 1; i >= 0; i--) {
+    const q = fd.notices[i];
+    if (fd.clock < (q.until ?? Infinity)) line(fade(fd.clock - q.at, q.big ? 7 : 4), () => note(p, y, q.until === undefined ? q.text : `${q.text} ${Math.ceil(q.until - fd.clock)} s`, q.site ?? null, q.points ? `+${q.points}` : '', q.big ? C.signal : C.paper));
   }
+  for (const r of fd.rewards) line(fade(fd.clock - r.at, 4) * smooth(0, 0.12, fd.clock - r.bornAt), () => note(p, y, r.n > 1 ? `${r.label} × ${r.n}` : r.label, null, `+${Math.round(r.sp || r.score)}`));
   return y;
 }

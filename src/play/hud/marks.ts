@@ -3,7 +3,7 @@ import type { Team } from '../../core/types/ids.ts';
 import type { ZoneState } from '../../core/types/state.ts';
 import { C, side, teamColor } from '../../view/colours.ts';
 import { drawBits, hintBits, lineWidth } from './hint.ts';
-import { T, type Pen } from './pen.ts';
+import { BARE, T, type Pen } from './pen.ts';
 
 const EDGE = 'rgba(14,17,19,.7)', STEPS = 24;
 type Paint = (c: CanvasRenderingContext2D) => void;
@@ -70,17 +70,16 @@ export function glow(p: Pen, x: number, y: number, w: number, h: number): void {
 
 /** A red board with what is wrong and what to press. Gives back where the next one may begin. */
 export function alarm(p: Pen, top: number, head: string, line = '', color: string = C.red): number {
-  const { r, k } = p, bits = hintBits(line), hw = p.width(head, T.t4, 'head'), lw = line ? lineWidth(p, bits) + 1.4 * r : 0, w = hw + lw + 4 * r, x = p.snap(p.w / 2 - w / 2), y = p.snap(top);
-  p.plate(x, y, w, 6 * r, color);
-  p.text(head, x + 2 * r, y + 4.1 * r, T.t4, C.ink, -1, 'head', 0);
-  if (line) drawBits(p, bits, x + 3.4 * r + hw, y + 3 * r + 7 * k, C.ink, C.paper);
-  return y + 6.8 * r;
+  const { r, k } = p, bits = hintBits(line), hw = p.width(head, T.t5 * 1.1, 'head'), lw = line ? lineWidth(p, bits) + 1.4 * r : 0, w = hw + lw + 3.2 * r, x = p.snap(p.w / 2 - w / 2), y = p.snap(top);
+  p.plate(x, y, w, 4.6 * r, color);
+  p.text(head, x + 1.6 * r, y + 3.2 * r, T.t5 * 1.1, C.ink, -1, 'head', 0);
+  if (line) drawBits(p, bits, x + 3 * r + hw, y + 2.3 * r + 7 * k, C.ink, C.paper);
+  return y + 6.4 * r;
 }
-export function note(p: Pen, top: number, text: string, z: Pick<ZoneState, 'id' | 'owner' | 'control'> | null = null, tail = ''): number {
-  const { r } = p, tw = p.width(text, T.t4, 'head'), sw = z ? 5.2 * r : 0, ew = tail ? p.width(tail, T.t4, 'head') + 1.4 * r : 0, w = tw + sw + ew + 4.4 * r, h = 5.4 * r, x = p.snap(p.w / 2 - w / 2), y = p.snap(top);
-  p.plate(x, y, w, h, C.plate);
-  if (z) pin(p, z, x + 3.9 * r, y + h / 2 - (foe(z.owner) ? 0 : 0.2 * r), 3.2 * r, true);
-  p.text(text, x + 2.2 * r + sw, y + 3.8 * r, T.t4, C.paper, -1, 'head', 0);
-  if (tail) p.text(tail, x + w - 2.2 * r, y + 3.8 * r, T.t4, C.signal, 1, 'head', 0);
-  return y + h + 0.6 * r;
+export function note(p: Pen, top: number, text: string, z: Pick<ZoneState, 'id' | 'owner' | 'control'> | null = null, tail = '', color: string = C.paper): number {
+  const { r } = p, tw = p.width(text, T.t5, 'head'), sw = z ? 3.7 * r : 0, ew = tail ? p.width(tail, T.t5, 'head') + 1.2 * r : 0, w = tw + sw + ew, h = 3 * r, x = p.snap(p.w / 2 - w / 2), y = p.snap(top);
+  if (z) pin(p, z, x + 1.3 * r, y + h / 2 - (foe(z.owner) ? 0 : 0.2 * r), 2.5 * r, true);
+  p.text(text, x + sw, y + 2.35 * r, T.t5, color, -1, 'head', BARE);
+  if (tail) p.text(tail, x + w, y + 2.35 * r, T.t5, C.signal, 1, 'head', BARE);
+  return y + h + r;
 }

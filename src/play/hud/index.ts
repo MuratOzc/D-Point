@@ -9,7 +9,7 @@ import { BombView } from './bombs.ts';
 import { ChaseSight } from './chase.ts';
 import { AssistStack, rehearseAssists } from './assists.ts';
 import { barOf, drawFilm, rehearseFilm } from './film.ts';
-import { Feeds, drawChat, drawNotices, drawRewards } from './feeds.ts';
+import { Feeds, drawAlarms, drawChat, drawNotices } from './feeds.ts';
 import type { HudFrame } from './frame.ts';
 import { glare } from './glare.ts';
 import { Guide } from './guide.ts';
@@ -137,13 +137,13 @@ export class HudOverlay {
       if (!store.get().scoreboard && !small) drawMinimap(p, f, fd);
       this.hint.draw(p, this.chatOpen || store.get().scoreboard || (ground && f.vehicle!.fire > 0) || (small && (this.stamp.busy || y > small.room.top || fd.notices.some((n) => fd.clock - n.at < FRESH_S) || lastStand(f.session.world))) ? null : hint, small ? 'middle' : 3 * p.r, room?.hint ?? f.height - 27 * p.r, f.dt);
     }
-    this.losses.draw(p, f, room?.loss);
+    this.losses.draw(p, f, fd.paid, room?.loss);
     drawStruck(p, f, fd);
     drawKills(p, fd.kills, fd.clock, room?.kills);
     if (!small || !this.stamp.busy) drawChat(p, fd, this.chatOpen, room?.chat);
-    drawRewards(p, fd, small ? 70 : undefined);
-    y = this.verdict.draw(p, f, drawNotices(p, f, fd, y, this.stamp.busy));
-    this.assists.draw(p, fd.assists, fd.clock, f.dt, this.stamp.draw(p, fd, Math.max(y, small ? 0 : 18.4 * p.r), !!small), this.stamp.busy);
+    y = this.stamp.draw(p, fd, Math.max(drawAlarms(p, f, fd, y), small ? 0 : 14 * p.r), !!small, f.dt);
+    y = this.verdict.draw(p, f, drawNotices(p, fd, y, this.stamp.busy));
+    this.assists.draw(p, fd.assists, fd.clock, f.dt, y, this.stamp.busy);
     if (f.film) drawFilm(p, f.film, room?.edge);
     if (store.get().settings.showFps) p.text(`${store.get().fps} fps`, room?.fps.x ?? 12 * p.k, room?.fps.y ?? 18 * p.k, 13, C.dim);
   }

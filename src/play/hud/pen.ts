@@ -13,14 +13,14 @@ export function setTeamPalette(id: TeamPalette): void {
   Object.assign(C, PALETTES[id]);
 }
 
-export type Face = 'text' | 'head' | 'slim' | 'wide' | 'dial';
+export type Face = 'text' | 'head' | 'slim' | 'wide' | 'dial' | 'stencil';
 const ARCHIVO = "px Archivo,'HD Signs',sans-serif";
 const FACES: Record<Face, [string, string]> = {
-  text: ['640 ', ARCHIVO], head: ['750 condensed ', ARCHIVO], slim: ['560 semi-condensed ', ARCHIVO], wide: ['900 expanded ', ARCHIVO], dial: ['400 ', "px 'HD Dial',monospace"],
+  text: ['640 ', ARCHIVO], head: ['750 condensed ', ARCHIVO], slim: ['560 semi-condensed ', ARCHIVO], wide: ['900 expanded ', ARCHIVO], dial: ['400 ', "px 'HD Dial',monospace"], stencil: ['800 ', "px 'HD Stencil',sans-serif"],
 };
 const ORDER = Object.keys(FACES) as Face[], SLOTS = 8;
 export const loadHudFonts = (): Promise<unknown> =>
-  Promise.all(["640 16px Archivo", "750 condensed 16px Archivo", "400 16px 'HD Dial'"].map((f) => document.fonts.load(f, 'A1ğ')));
+  Promise.all(["640 16px Archivo", "750 condensed 16px Archivo", "400 16px 'HD Dial'", "800 16px 'HD Stencil'"].map((f) => document.fonts.load(f, 'A1ğ')));
 
 const SWEEP = 90;
 export const REM = 25 / 3;
@@ -28,10 +28,13 @@ export const T = { t2: 50, t3: 38, t4: 26.5, t5: 20, t6: 16.6 } as const;
 const PLATE = 0.62;
 /** From this width on the rim of letters is a soft shadow, readable on cloud without a ground behind it. */
 export const SOFT = 11;
+/** The rim of letters that stand on the picture without a plate. */
+export const BARE = 4;
+export const EDGE = 'rgba(14,17,19,.94)';
 function rim(c: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, s: string, x: number, y: number, color: string, halo: number, k: number) {
   if (halo <= 0) return;
   if (halo >= SOFT) { c.strokeStyle = 'rgba(14,17,19,.13)'; for (const f of [1, 0.78, 0.58, 0.4]) { c.lineWidth = halo * f * k; c.strokeText(s, x, y); } }
-  c.strokeStyle = rimOf(color);
+  c.strokeStyle = halo === BARE ? EDGE : rimOf(color);
   c.lineWidth = (halo >= SOFT ? 2 : halo) * k;
   c.strokeText(s, x, y);
 }

@@ -44,7 +44,6 @@ export class HitCam {
   private callsFor = '';
   listener: Listener | null = null;
   private waiting: HitReport[] = [];
-  private readonly told = new Set<Story>();
   private folded = 0;
   private marks: Story[] = [];
   private worn: HitReport | null = null;
@@ -108,7 +107,6 @@ export class HitCam {
     this.subject = s;
     this.waiting = [];
     this.cutIn = this.playing;
-    this.told.clear();
     this.folded = 0;
     this.marks = [];
     this.worn = null;
@@ -122,6 +120,7 @@ export class HitCam {
     this.chooseSide();
     this.loadRound(this.stories[0]!);
     this.listener?.begin(r);
+    this.listener?.tell(r);
     this.cssW = this.canvas.clientWidth;
     this.cssH = this.canvas.clientHeight;
     if (era !== s.def.era) {
@@ -134,10 +133,9 @@ export class HitCam {
     s.pose(this.stories[0].report.turretYaw, this.stories[0].report.gunPitch);
     const next = tell(r, s, 'quick', start);
     this.stories.push(next);
+    this.listener?.tell(r);
     if (this.stories.length > MAX_BURST) {
       const best = strongest(this.stories), [old] = this.stories.splice(this.stories.findIndex((x, i) => i > 0 && x !== best), 1);
-      this.tell(old);
-      this.told.delete(old);
       this.folded++;
       this.marks = [...this.marks, old].slice(-MAX_MARKS);
       this.worn = old.report;
@@ -148,7 +146,6 @@ export class HitCam {
     this.loadRound(next);
   }
   private finish() { return this.use === 'hit' ? endOf(this.stories) : Math.max(...this.stories.map((s) => s.end)); }
-  private tell(s: Story) { if (!this.told.has(s)) { this.told.add(s); this.listener?.tell(s.report); } }
   get shade(): number { return this.playing ? (this.cutIn ? 1 : smooth(0, 0.16, this.t)) * (1 - smooth(this.finish() - OUT_S, this.finish(), this.t)) : 0; }
   get box(): { x: number; low: number; wide: number } { return { x: this.canvas.offsetLeft, low: this.canvas.offsetTop + this.cssH, wide: this.cssW }; }
 
@@ -167,7 +164,6 @@ export class HitCam {
       if (this.big) this.t -= end;
       else { this.stop(); return; }
     }
-    for (const s of this.stories) if (this.t >= s.verdict) this.tell(s);
     this.frame(dt);
     if (this.use === 'hit') this.canvas.style.opacity = String(this.shade);
     if (this.cssW > 8 && this.cssH > 8) this.draw();

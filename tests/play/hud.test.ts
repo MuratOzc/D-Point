@@ -134,3 +134,14 @@ test('a new battle starts with fresh panels, although its vehicles carry the old
   show('m1a2');
   assert.deepEqual(bar.full.map((x) => x.length), getDef('m1a2').weapons.map((w) => w.ammo.length));
 });
+
+test('the points of a shot go to that shot, points for anything else to the notes', () => {
+  const g = stage(), fd = new Feeds(), me = g.s.world.players.get('local')!, pay = (label: string): SimEvent => ({ t: 'reward', to: 'local', label, sp: 30, score: 40 });
+  fd.onEvent({ t: 'hit', report: { id: 5, shooterId: me.vehicleId, victimId: 99, outcome: 'pen', parts: [] } as unknown as HitReport }, g.s);
+  fd.onEvent(pay('Hit'), g.s);
+  fd.onEvent(pay('Target scouted'), g.s);
+  assert.deepEqual([[...fd.paid], fd.rewards.map((r) => r.label)], [[[5, 30]], ['Target scouted']]);
+  fd.tick(1);
+  fd.onEvent(pay('Hit'), g.s);
+  assert.deepEqual(fd.rewards.map((r) => r.label), ['Hit', 'Target scouted'], 'a hit of a vehicle already left is still told');
+});

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { HitReport } from '../../src/core/types/hits.ts';
 import type { VehicleId } from '../../src/core/types/ids.ts';
 import { getDef, roster } from '../../src/content/index.ts';
-import { LossPlate, PLATE_REM, drawLosses, lossesOf, whyOf, wordOf } from '../../src/play/hud/losses.ts';
+import { LossPlate, PLATE_REM, drawLosses, lossesOf, whyOf, wordOf, worstOf } from '../../src/play/hud/losses.ts';
 import { HitClock, MAX_BURST, worthShowing } from '../../src/view/xray/turn.ts';
 
 const DT = 1 / 60;
@@ -170,4 +170,18 @@ test('a shot that fails says why, one that works does not', () => {
   assert.equal(why({ outcome: 'external', spawnProtected: true }), 'Just deployed, cannot be hurt yet');
   assert.equal(why({ outcome: 'external' }), 'The armour was not touched');
   for (const outcome of ['pen', 'kill'] as const) assert.equal(why({ outcome, plates: plate('pen') }), '');
+});
+
+test('the result names the worst thing a burst broke, then damage, then why nothing happened', () => {
+  const plate = new LossPlate(), said = (...list: HitReport[]) => { plate.begin(list[0]); for (const r of list) plate.tell(r); return plate.say(plate.best!, true).word; };
+  assert.equal(said(report(1, 7, { track_l: 0, engine: 0, Gunner: 0 })), 'Engine destroyed');
+  assert.equal(said(report(2, 7, { track_l: 0, Gunner: 0 })), 'Gunner knocked out');
+  assert.equal(said(report(3, 7, { track_l: 0 }), report(4, 7, { engine: 0.5 })), 'Track destroyed');
+  assert.equal(said(report(5, 7, { engine: 0.5 })), 'Hit');
+  assert.equal(said(report(6, 7)), 'Ricochet');
+  assert.deepEqual(plate.say(report(7, 7, { ammo: 0 }, { outcome: 'kill', deathCause: 'ammo' }), false).why, 'Ammunition blew up');
+});
+
+test('every part of every vehicle has words for its loss', () => {
+  for (const era of ['ww2', 'modern'] as const) for (const def of roster(era)) def.modules.forEach((m, index) => { assert.ok(worstOf(def, [{ kind: 'module', index, name: m.name, before: 1, after: 0, killed: true }]), `${def.id} ${m.type}`); });
 });

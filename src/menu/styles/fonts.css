@@ -2,4 +2,5 @@
 @font-face { font-family: 'HD Head'; src: url('/fonts/sofia-extra-ext.woff2') format('woff2'); font-weight: 1 1000; font-display: swap; unicode-range: U+0100-0130, U+0132-02BA, U+1E00-1E9F; }
 @font-face { font-family: 'HD Dial'; src: url('/fonts/b612.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'HD Dial'; src: url('/fonts/b612-bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'HD Stencil'; src: url('/fonts/stencil.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: 'HD Signs'; src: url('/fonts/signs.woff') format('woff'); font-weight: 1 1000; unicode-range: U+E900-E91F; }
