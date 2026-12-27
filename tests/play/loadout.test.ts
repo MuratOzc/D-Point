@@ -59,6 +59,14 @@ test('the light load of a Tiger leaves the pannier racks empty', () => {
   racks.forEach((r, i) => { if (r.risk === 'exposed') assert.equal(fill[i], 0, r.def.name); });
 });
 
+test('a Leopard or Altay with no more rounds than the bustle holds leaves the hull rack empty', () => {
+  for (const [id, bustle] of [['leopard2a7', 15], ['altay', 16]] as const) {
+    const d = getDef(id) as GroundDef, light = lightMix(d);
+    assert.equal(total(light), bustle, id);
+    assert.deepEqual(racksOf(d).map((r, i) => [r.risk, rackFill(d, light)[i]]), [['vented', bustle], ['exposed', 0]], id);
+  }
+});
+
 test('a remembered load that no longer suits the vehicle is forgotten', () => {
   const d = getDef('tiger1'), n = d.weapons[mainGun(d)].ammo.length;
   for (const bad of [null, 'x', [], Array(n).fill(0), Array(n + 1).fill(1), Array(n).fill(1.5), Array(n).fill(-1), Array(n).fill(9999)]) assert.equal(cleanMix(d, bad), null, JSON.stringify(bad));
