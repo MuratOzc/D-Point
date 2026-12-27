@@ -107,6 +107,15 @@ test('the sight finds close points too: on any side, on a slope and with the sig
   }
 });
 
+test('the crosshair stands on the line of the gun, so that nothing in front of the gun is overlooked', () => {
+  for (const def of GROUND) {
+    const { v, view } = crew(def), eye = new Vector3(), quat = new Quaternion(), gun = gunPose(v, def), pos = gun.pos.clone(), line = new Vector3(0, 0, 1).applyQuaternion(gun.quat);
+    view.place('sight', v, def, 3, eye, quat);
+    const off = eye.sub(pos).cross(line).length(), turned = new Vector3(0, 0, -1).applyQuaternion(quat).angleTo(line);
+    assert.ok(off < 1e-6 && turned < 1e-6, `${def.id}: ${off.toFixed(3)} m beside the gun`);
+  }
+});
+
 test('from the outside view binoculars keep the point both ways, and so does leaving the sight', () => {
   const def = getGround('t34_85'), c = crew(def), p = at(8), q = at(-19);
   c.lookAt(p);

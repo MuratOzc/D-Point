@@ -13,7 +13,7 @@ export interface Rays {
 
 const UP = new Vector3(0, 1, 0), RIGHT = new Vector3(1, 0, 0);
 const HALF_TURN = new Quaternion().setFromAxisAngle(UP, Math.PI);
-const OPTIC = new Vector3(0, 0.3, 0.55);
+const OPTIC = new Vector3(0, 0, 0.55);
 const FAR_M = 4000, LOB_M = 600, NEAR_M = 6, STALL_S = 0.7, WALL_M = 0.7;
 const NEAREST_M = 1.9, OVER_M = 0.6, SKIM_M = 0.34, HOME = 6.5, TOUCH_M = 0.3;
 const FEELERS = [0, -0.14, 0.14];
