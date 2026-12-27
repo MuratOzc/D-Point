@@ -118,7 +118,7 @@ function rag(s: Sheaf, rng: Rng, p: V, n: V, len: number) {
 
 const LEAVES: Record<string, readonly number[]> = {
   USSR: [LEAF.birch, LEAF.birch, LEAF.spruce], USA: [LEAF.oak, LEAF.bush, LEAF.oak], Germany: [LEAF.oak, LEAF.spruce, LEAF.bush],
-  Russia: [LEAF.birch, LEAF.bush, LEAF.spruce], 'United Kingdom': [LEAF.oak, LEAF.bush, LEAF.birch], Italy: [LEAF.bush, LEAF.oak],
+  Russia: [LEAF.birch, LEAF.bush, LEAF.spruce], 'United Kingdom': [LEAF.oak, LEAF.bush, LEAF.birch], Italy: [LEAF.bush, LEAF.oak], Turkey: [LEAF.oak, LEAF.bush],
 };
 
 function sapling(def: GroundDef, low: Sheaf, top: Sheaf, hull: Face[], turret: Face[], rng: Rng, free: (g: 'hull' | 'turret', p: V, stem: boolean) => boolean) {

@@ -3,7 +3,7 @@ import type { Bloc, Blocs, Era, Team } from '../core/types/ids.ts';
 export const BLOC: Record<Bloc, { name: string; the: string; nations: readonly string[] }> = {
   germany: { name: 'Germany', the: 'Germany', nations: ['Germany'] },
   allies: { name: 'Allies', the: 'the Allies', nations: ['USA', 'USSR'] },
-  nato: { name: 'NATO', the: 'NATO', nations: ['USA', 'Germany', 'United Kingdom', 'Italy'] },
+  nato: { name: 'NATO', the: 'NATO', nations: ['USA', 'Germany', 'United Kingdom', 'Italy', 'Turkey'] },
   russia: { name: 'Russia', the: 'Russia', nations: ['Russia', 'USSR'] },
 };
 export const BLOCS: Record<Era, readonly [Bloc, Bloc]> = {
