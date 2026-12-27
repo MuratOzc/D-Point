@@ -14,6 +14,7 @@
     "test": "node tools/test.ts all",
     "test:quick": "node tools/test.ts quick",
     "test:long": "node tools/test.ts long",
+    "playthrough": "node tools/playthrough.mjs",
     "prepare": "git config core.hooksPath tools/hooks || exit 0",
     "shot": "node tools/shot.mjs"
   },

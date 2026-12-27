@@ -5,7 +5,6 @@ import type { Agenda } from './agenda.ts';
 
 export function obey(o: TestOrder, sim: MatchSim, agenda: Agenda, teleport: (playerId: string, x: number, z: number, yaw: number) => void) {
   const w = sim.world, p = [...w.players.values()].find((x) => x.name === o.player);
-  if (o.tickets) Object.assign(w.tickets, o.tickets);
   if (o.clock !== undefined) w.clock = o.clock;
   if (!p) return;
   if (o.sp !== undefined) p.sp = o.sp;

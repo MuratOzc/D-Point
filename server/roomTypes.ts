@@ -34,7 +34,7 @@ export interface RoomHost {
   drop(cid: number, reason: string): void;
   info(i: RoomInfo): void;
 }
-export interface TestOrder { player?: string; into?: VehicleId; at?: [x: number, z: number, yaw: number]; sp?: number; kills?: number; tickets?: Record<Team, number>; clock?: number; }
+export interface TestOrder { player?: string; into?: VehicleId; at?: [x: number, z: number, yaw: number]; sp?: number; kills?: number; clock?: number; }
 export type ToRoom =
   /** `who` identifies the person behind the connection as well as the server can, for bans. */
   | { k: 'join'; cid: number; name: string; token: string | null; ping: number; who: string; side?: Wish; by?: string | null }

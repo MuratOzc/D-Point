@@ -93,7 +93,6 @@ export function App({ game }: { game: Game }) {
   useEffect(() => { if (invite && store.get().callsign.trim().length >= 2) follow(invite); }, []);
   useEffect(() => bindSound(game), [game]);
   useEffect(() => { game.pad.menu = hands; }, [game]);
-  useLayoutEffect(() => { document.documentElement.toggleAttribute('data-rehearsal', s.rehearsal); }, [s.rehearsal]);
   const before = useRef(s.screen);
   useEffect(() => { if (before.current === 'loading' && s.screen === 'deploy') uiSound('start'); before.current = s.screen; }, [s.screen]);
   useLayoutEffect(() => { setTeamPalette(s.settings.teamColours); document.documentElement.dataset.teams = s.settings.teamColours; }, [s.settings.teamColours]);

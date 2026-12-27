@@ -125,6 +125,7 @@ Then open http://localhost:8788. Set `PORT` to use another port.
 | `npm run test:quick` | Runs all tests except the long ones; words after `--` choose files, for example `npm run test:quick -- tests/net` |
 | `npm run test:long` | Runs the long tests only |
 | `npm test` | Runs all tests |
+| `npm run playthrough` | Before a release, after `npm run build`: plays one online battle in a hidden browser, from the menu to the end, in about a minute |
 
 The maps and the vehicles are made ahead of time and sent as finished files. The build, the development server and the tests make these files in `built` by themselves when one is missing or out of date.
 

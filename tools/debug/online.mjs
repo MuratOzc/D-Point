@@ -27,7 +27,7 @@ export class Online {
     if (!(n >= 1 && n <= 4)) throw new Error('players=1 to 4');
     this.set(o);
     let words = '';
-    this.kid = fork(join(root, 'tools/e2e/server.mjs'), [], { cwd: root, windowsHide: true, env: { ...process.env, PORT: String(this.server), HOST: '127.0.0.1', HULLDOWN_TEST: '1', DIST: '', BOTS: '' }, stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
+    this.kid = fork(join(root, 'tools/game-server.mjs'), [], { cwd: root, windowsHide: true, env: { ...process.env, PORT: String(this.server), HOST: '127.0.0.1' }, stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
     this.kid.stderr.on('data', (d) => { words = `${words}${d}`.slice(-400); });
     process.once('exit', () => this.kid?.kill('SIGKILL'));
     this.pipe = await slowLine(this.gate, this.server, this.line);

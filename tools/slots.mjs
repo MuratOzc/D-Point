@@ -46,7 +46,7 @@ export async function slot(name, { who = `${basename(process.argv[1] ?? 'node')}
   process.once('exit', leave);
   const attempt = async () => {
     const held = await holders(root, name), before = await ahead(line, mine), shut = !first && existsSync(join(root, 'first')), player = existsSync(join(root, 'player'));
-    const n = player || name === 'e2e' ? 1 : name === 'browser' && (await holders(root, 'e2e')).length ? MOST - 1 : MOST, room = n - held.length - before;
+    const n = player ? 1 : MOST, room = n - held.length - before;
     if (!shut && room > 0) for (let i = 0; i < MOST; i++) {
       const dir = join(root, `${name}-${i}`);
       try { mkdirSync(dir); } catch { continue; }
