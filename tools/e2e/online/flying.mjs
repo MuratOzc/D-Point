@@ -5,7 +5,7 @@ export async function fly(match) {
   await step('aircraft', async () => {
     await order(match.lobbyId, { player: victim.name, sp: 3000 });
     await victim.backToVehicles();
-    await victim.deploy('p51d', 1);
+    await victim.deploy('p51d', 2);
     const s = await victim.state(), refused = s.corrections;
     check('the aircraft starts in the air at speed', s.vehicle.def === 'p51d' && s.vehicle.speed > 60, `${Math.round(s.vehicle.speed * 3.6)} km/h`);
     await sleep(1500);

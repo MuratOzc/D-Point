@@ -21,7 +21,8 @@ export async function hostLobby(match) {
     await a.eval(() => window.game.createLobby({ name: 'Fox Company', era: 'ww2', max: 10, map: 'valley', private: true, bots: 'off' }));
     await a.inDeploy();
     match.lobbyId = await a.eval(() => JSON.parse(sessionStorage.getItem('hulldown.seat')).lobby);
-    await Promise.all([b, c, d].map((p) => p.enter(match.lobbyId, p === c ? 'blue' : p === b ? 'red' : 'auto')));
+    const host = (await a.state()).team;
+    await Promise.all([b, c, d].map((p) => p.enter(match.lobbyId, p === c ? 'blue' : p === b || host === 'blue' ? 'red' : 'blue')));
     note('join to deploy screen', [b, c, d].map((p) => `${(p.joinMs / 1000).toFixed(1)} s`).join(', '));
     note('downloaded up to the first battle', mb(b.bytes));
     await poll('all four listed', async () => (await all((p) => p.state())).every((s) => s.players.length === 4));

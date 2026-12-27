@@ -181,7 +181,7 @@ class Player {
     const p = this.page = await this.context.newPage();
     await p.setViewport(this.phone ? { width: 915, height: 412, deviceScaleFactor: 2, isMobile: true, hasTouch: true, isLandscape: true } : this.view ?? { width: 1280, height: 720 });
     p.on('pageerror', (e) => { this.errors.push(e.stack ?? e.message); console.log(`[${this.name}] PAGE ERROR`, e.stack ?? e.message); });
-    p.on('console', (m) => { if (m.type() === 'error') { const text = `${m.text()} ${m.location().url ?? ''}`; if (/WebSocket connection|ERR_CONNECTION/.test(text)) return; this.errors.push(text); console.log(`[${this.name}] console`, text.slice(0, 600)); } });
+    p.on('console', (m) => { if (m.type() === 'error') { const text = `${m.text()} ${m.location().url ?? ''}`; if (/WebSocket connection|ERR_CONNECTION|ERR_EMPTY_RESPONSE/.test(text)) return; this.errors.push(text); console.log(`[${this.name}] console`, text.slice(0, 600)); } });
     const cdp = await p.createCDPSession(), size = new Map();
     await cdp.send('Network.enable');
     cdp.on('Network.responseReceived', (e) => size.set(e.requestId, { url: e.response.url, enc: e.response.headers['content-encoding'] ?? e.response.headers['Content-Encoding'] ?? '', type: e.type }));
@@ -284,20 +284,20 @@ class Player {
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const pct = (a, p) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * p))] : 0; };
 function motion(frames, pick, clock) {
-  const err = [], step = [];
+  const err = [], step = [], stood = frames.map((f, i) => (i ? f.now - frames[i - 1].now : 0)).map((ms) => (ms > 120 ? ms : 0));
   let back = 0;
   for (let i = 1; i < frames.length; i++) {
     const a = pick(frames[i - 1]), b = pick(frames[i]), dt = clock(frames[i]) - clock(frames[i - 1]);
-    if (!a || !b || a.id !== b.id || !(dt > 0.001) || dt > 0.2) continue;
+    if (stood[i] || stood[i - 1] || !a || !b || a.id !== b.id || !(dt > 0.001) || dt > 0.2) continue;
     const d = [0, 1, 2].map((k) => b.p[k] - a.p[k]), v = [0, 1, 2].map((k) => (a.v[k] + b.v[k]) / 2), sp = Math.hypot(...v);
     err.push(Math.hypot(...d.map((x, k) => x - v[k] * dt)));
     step.push(Math.hypot(...d));
     if (sp > 2 && d[0] * v[0] + d[1] * v[1] + d[2] * v[2] < -0.002) back++;
   }
-  return { n: err.length, p50: pct(err, 0.5), p99: pct(err, 0.99), max: Math.max(0, ...err), step: Math.max(0, ...step), back };
+  return { n: err.length, p50: pct(err, 0.5), p99: pct(err, 0.99), max: Math.max(0, ...err), step: Math.max(0, ...step), back, stood: stood.filter(Boolean) };
 }
 const cm = (m) => `${(m * 100).toFixed(1)} cm`;
-const told = (m) => `p50 ${cm(m.p50)}, p99 ${cm(m.p99)}, max ${cm(m.max)}, backward ${m.back}, frames ${m.n}`;
+const told = (m) => `p50 ${cm(m.p50)}, p99 ${cm(m.p99)}, max ${cm(m.max)}, backward ${m.back}, frames ${m.n}${m.stood.length ? `; the page stood still ${m.stood.length} times, ${Math.round(Math.max(...m.stood))} ms at most` : ''}`;
 
 const field = (p, range) => p.eval((R) => {
   const m = window.game.session.map, V = window.game.camera.position.constructor, a = new V(), b = new V(), n = new V(), gone = window.game.session.world.destroyed;

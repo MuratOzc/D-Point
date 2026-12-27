@@ -85,6 +85,7 @@ try {
     check('nothing jumps on the other screen', path.worst < 1.2 && path.n > 20, path.told);
     check('everybody sees the new name', (await a.state()).others.find((o) => o.id === pick.id)?.name === b.name);
     check('the bot has gone', !(await a.state()).players.some((p) => p.name === pick.by), `${n} vehicles before`);
+    if ((await b.state()).phase === 'warmup') { await order(lobby, { clock: 1 }); await poll('the battle', async () => (await b.state()).phase === 'battle', 10_000); }
     await b.hold('KeyW');
     await poll('it to drive', async () => dist((await b.state()).vehicle.pos, s.vehicle.pos) > 2, 8000);
     await b.hold();
