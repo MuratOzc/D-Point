@@ -37,7 +37,7 @@ function render(map: BattleMap, photo: ImageBitmap | null, px: number, canvas = 
   const c = canvas.getContext('2d')!;
   c.fillStyle = GROUND;
   c.fillRect(0, 0, px, px);
-  if (photo) { c.imageSmoothingQuality = 'high'; c.drawImage(photo, 0, 0, px, px); c.fillStyle = SHADE; c.fillRect(0, 0, px, px); }
+  if (photo) { c.imageSmoothingQuality = 'high'; const cut = H / (map.landHalf ?? H), w = photo.width * cut, h = photo.height * cut; c.drawImage(photo, (photo.width - w) / 2, (photo.height - h) / 2, w, h, 0, 0, px, px); c.fillStyle = SHADE; c.fillRect(0, 0, px, px); }
   const slab = (x: number, z: number, yaw: number, hx: number, hz: number, least: number) => {
     const s = Math.sin(yaw), q = Math.cos(yaw), a = Math.max(least / 2, hx * u), b = Math.max(least / 2, hz * u), X = at(x), Y = at(z);
     [[a, b], [-a, b], [-a, -b], [a, -b]].forEach(([i, j], n) => { const gx = X + i * q + j * s, gy = Y - i * s + j * q; if (n) c.lineTo(gx, gy); else c.moveTo(gx, gy); });

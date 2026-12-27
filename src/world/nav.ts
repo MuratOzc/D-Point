@@ -25,13 +25,18 @@ export interface NavInput {
 }
 
 const WALL: Partial<Record<SurfaceKind, number>> = { sand: 0.55 };
-export const WADE = 1.15;
+export const WADE = 1.15, PAST_M = 85;
 const WIDE = 4, AROUND = 70;
 const CLOSE = 2.3;
 const WING = 3.4, RAIL = 0.9;
 const LEGS = 150;
 const LIGHT_T = 17, FIRM = 250;
 const FRAIL = { climb: 0.13, wall: 0.3, clear: 1.75, near: 4.5, freeT: 1, pushT: 4.4 };
+export function fenced(cost: Uint8Array, { n, cell, half }: Grid, limit: number): Uint8Array {
+  const out = (i: number) => Math.abs(i * cell - half) > limit;
+  for (let j = 0, o = 0; j < n; j++) for (let i = 0; i < n; i++, o++) if (out(i) || out(j)) cost[o] = BLOCK;
+  return cost;
+}
 export class Nav {
   readonly cost: Uint8Array;
   private readonly q: NavInput;
@@ -100,7 +105,7 @@ export class Nav {
     this.link(Math.floor(i0 / this.sub) - 1, Math.floor(j0 / this.sub) - 1, Math.ceil(i1 / this.sub), Math.ceil(j1 / this.sub));
   }
   private paint(i0: number, j0: number, i1: number, j1: number, props: readonly MapProp[], houses: readonly Building[], dead: ReadonlySet<number>): void {
-    const { g, core: h, roadMap: road, size, water, wood, decks } = this.q, { n, cell, half } = g, c = this.cost, climb = CLIMB[this.q.base] ?? 1, wall = WALL[this.q.base] ?? 0.8, limit = Math.min(size.ground + 85, half - 2 * cell - 1), tame = (2 * cell * Math.min(climb, wall) * 0.999) ** 2, e = Math.max(2, 4 / cell), run = 2 * e * cell;
+    const { g, core: h, roadMap: road, size, water, wood, decks } = this.q, { n, cell, half } = g, c = this.cost, climb = CLIMB[this.q.base] ?? 1, wall = WALL[this.q.base] ?? 0.8, limit = Math.min(size.ground + PAST_M, half - 2 * cell - 1), tame = (2 * cell * Math.min(climb, wall) * 0.999) ** 2, e = Math.max(2, 4 / cell), run = 2 * e * cell;
     for (let j = j0; j <= j1; j++) {
       const z = j * cell - half;
       for (let i = i0; i <= i1; i++) {

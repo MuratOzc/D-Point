@@ -21,3 +21,8 @@ test('hints fit the era and the kind of vehicle', () => {
   assert.doesNotMatch(text('modern', 'ah64d'), /Turn your hull/);
   assert.doesNotMatch(text('modern', 'tiger1', 'ww2'), /Tiger/, 'a vehicle of the other era cannot be driven here');
 });
+test('the hints for six a side do not name the sites of the big map', () => {
+  const small = tipsFor('valley', 'ww2', roster('ww2')[0]!, () => 0.5, true).join('\n');
+  assert.match(small, /A and D lie on the main road/);
+  assert.doesNotMatch(small, /watermill|quarry/i);
+});

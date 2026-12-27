@@ -4,6 +4,7 @@ import type { Climate, MapId } from '../core/types/ids.ts';
 import type { Crater } from '../core/types/state.ts';
 import type { SurfaceKind } from '../core/types/events.ts';
 import { mapInfo } from './maps/list.ts';
+import { markOf, type Battlefield } from './maps/small.ts';
 import { FAR, bilinear, bspline, clamp, grid, type Grid, type MapSize, type Pt } from './terrain/grid.ts';
 import { CROP_STEP, FALLOW, WOOD_CELL, type Splat } from './terrain/ground.ts';
 import type { IceSheet } from './terrain/ice.ts';
@@ -22,6 +23,7 @@ import { floorCells, floorKey } from './structures/place.ts';
 import { DeckGrid } from './terrain/decks.ts';
 import { Craters } from './terrain/craters.ts';
 import { ShovedProps } from './props/shoved.ts';
+import { PAST_M, fenced } from './nav.ts';
 import { Routes } from './routes.ts';
 
 export interface TerrainSource {
@@ -68,6 +70,7 @@ export interface MapParts {
   ways: Ways;
   cost?: Uint8Array;
   print?: string;
+  field?: Battlefield;
 }
 
 const NONE: ReadonlySet<number> = new Set();
@@ -81,6 +84,7 @@ export class World implements BattleMap, TerrainSource {
   readonly print: string;
   readonly airHalf: number;
   readonly groundHalf: number;
+  readonly landHalf: number;
   readonly waterLevel: number;
   readonly zones: BattleMap['zones'];
   readonly spawns: BattleMap['spawns'];
@@ -125,13 +129,14 @@ export class World implements BattleMap, TerrainSource {
     const g = grid(m.size.core, m.size.cell);
     this.id = m.id;
     this.climate = mapInfo(m.id).climate;
-    this.print = m.print ?? '';
+    this.print = m.print && m.field ? `${m.print}-${markOf(m.field)}` : m.print ?? '';
     this.airHalf = m.size.air;
-    this.groundHalf = m.size.ground;
+    this.landHalf = m.size.ground;
+    this.groundHalf = m.field?.half ?? m.size.ground;
     this.waterLevel = m.water;
     this.base = m.base;
-    this.zones = m.zones;
-    this.spawns = m.spawns;
+    this.zones = m.field?.zones ?? m.zones;
+    this.spawns = m.field ? { blue: { ...m.spawns.blue, ground: m.field.starts.blue }, red: { ...m.spawns.red, ground: m.field.starts.red } } : m.spawns;
     this.props = m.props;
     this.buildings = m.buildings;
     this.ice = m.ice;
@@ -166,9 +171,9 @@ export class World implements BattleMap, TerrainSource {
     this.grid = new PropGrid(this.props);
     this.shoved = new ShovedProps(this.grid);
     this.routes = new Routes({
-      size: m.size, g, core: m.core, roadMap: m.roadMap, water: m.water, base: this.base, wood: (x, z) => bilinear(this.wood, this.woods, x, z),
+      size: { ...m.size, ground: m.field ? m.field.half - PAST_M : m.size.ground }, g, core: m.core, roadMap: m.roadMap, water: m.water, base: this.base, wood: (x, z) => bilinear(this.wood, this.woods, x, z),
       props: this.props, decks: this.decks, buildings: m.buildings, near: (x, z, r, out) => this.grid.query(x, z, r, out), height: (x, z, y) => this.height(x, z, y),
-    }, m.cost);
+    }, m.cost && m.field ? fenced(m.cost, g, this.groundHalf) : m.cost);
     this.holds = holdsOf(this);
   }
   get cost(): Uint8Array { return this.routes.cost; }

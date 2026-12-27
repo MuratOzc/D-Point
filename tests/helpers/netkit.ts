@@ -1,7 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import { groupPose, type GroupPose } from '../../src/core/math.ts';
 import type { Crater, VehicleState } from '../../src/core/types/state.ts';
-import type { MapId } from '../../src/core/types/ids.ts';
+import type { Era, MapId } from '../../src/core/types/ids.ts';
 import type { SimEvent } from '../../src/core/types/events.ts';
 import { getDef } from '../../src/content/index.ts';
 import { LobbyClient, type LobbyClientOptions, type SocketLike } from '../../src/net/client.ts';
@@ -10,6 +10,7 @@ import type { OnlineSession } from '../../src/net/session.ts';
 import { neutralInput } from '../../src/battle/match/index.ts';
 import './fixed-battle.ts';
 import { openMap } from '../../server/maps.ts';
+import type { Battlefield } from '../../src/world/maps/small.ts';
 import { finished, type GameMap } from './maps.ts';
 
 finished();
@@ -24,13 +25,14 @@ export async function until<T>(what: string, f: () => T | null | undefined | fal
     await sleep(15);
   }
 }
-const maps = new Map<MapId, Promise<GameMap>>();
+const maps = new Map<string, Promise<GameMap>>();
 let beat = performance.now(), stalledAt = 0;
 setInterval(() => { const n = performance.now(); if (n - beat > 70) stalledAt = n; beat = n; }, 10).unref();
 export const calm = (s = 1.5): Promise<unknown> => (performance.now() - stalledAt > s * 1000 ? Promise.resolve() : until('the machine to run smoothly', () => performance.now() - stalledAt > s * 1000, 40_000));
-export async function sharedMap(id: MapId): Promise<GameMap> {
-  if (!maps.has(id)) maps.set(id, openMap(id));
-  const real = await maps.get(id)!, seen = new Set<string>();
+export async function sharedMap(id: MapId, _era?: Era, field?: Battlefield): Promise<GameMap> {
+  const key = `${id}${field?.half ?? ''}`;
+  if (!maps.has(key)) maps.set(key, openMap(id, field));
+  const real = await maps.get(key)!, seen = new Set<string>();
   return Object.create(real, { applyCrater: { value: (c: Crater) => { const k = `${c.x},${c.z},${c.depth}`; if (!seen.has(k)) seen.add(k); } } }) as GameMap;
 }
 

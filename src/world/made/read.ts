@@ -7,6 +7,7 @@ import { raiseBuildings } from '../structures/place.ts';
 import type { BuildingShape, Placed } from '../structures/types.ts';
 import { IceSheet, type IceSpec } from '../terrain/ice.ts';
 import { Ledges, type Floor } from '../terrain/ledges.ts';
+import type { Battlefield } from '../maps/small.ts';
 import type { MapProp, PropKind } from '../types.ts';
 import type { Cells, Head } from './sheets.ts';
 import { formulasOf } from './ways.ts';
@@ -41,7 +42,7 @@ function propsFrom(d: Float64Array, kinds: readonly PropKind[]): MapProp[] {
   return out;
 }
 
-export function mapFrom({ head, sheets }: MadeFile): GameMap {
+export function mapFrom({ head, sheets }: MadeFile, field?: Battlefield): GameMap {
   const { id, base, splat, kinds, shapes, placed, decks, ledges, floors, ice, ...rest } = JSON.parse(new TextDecoder().decode(sheets.rest)) as Rest, f32 = (name: string) => sheets[name] as Float32Array, u8 = (name: string) => sheets[name] as Uint8Array;
   const props = propsFrom(sheets.props as Float64Array, kinds), banks = new Ledges(floors);
   for (const [prop, depth, cap, foot] of ledges) banks.add(props[prop], depth, cap, foot);
@@ -49,7 +50,7 @@ export function mapFrom({ head, sheets }: MadeFile): GameMap {
   const on = decks.map((d): Deck => ({ ...d, prop: props[d.prop] })), buildings = raiseBuildings(props, placed.map((b) => ({ ...b, shape: shapes[b.shape] })));
   const { ways, ice: inside } = formulasOf(id, rest.seed), floes = props.filter((p) => p.floe).values();
   return new World({
-    ...rest, id, base, props, buildings, decks: on, ledges: banks, ways, ice: ice && inside ? new IceSheet({ ...ice, inside }, rest.seed, () => floes.next().value!) : null, print: head.print,
+    ...rest, id, base, props, buildings, decks: on, ledges: banks, ways, ice: ice && inside ? new IceSheet({ ...ice, inside }, rest.seed, () => floes.next().value!) : null, print: head.print, field,
     core: f32('core'), coarse: f32('coarse'), roadMap: u8('roads'), splat: { ...splat, data: u8('splat') }, wood: f32('wood'), scenery: f32('scenery'), wide: { data: u8('wide'), houses: f32('houses'), farm: f32('farm') }, cost: u8('cost'),
   });
 }

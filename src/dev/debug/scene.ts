@@ -4,6 +4,7 @@ import { BLOCS, blocsFor } from '../../content/blocs.ts';
 import type { BotFill } from '../../core/types/lobby.ts';
 import { getDef, mayField, startsForward } from '../../content/index.ts';
 import { MAPS, isMapId, mapInfo } from '../../world/maps/list.ts';
+import { smallField } from '../../world/maps/small.ts';
 import { store } from '../../play/store.ts';
 import type { Game } from '../../play/Game.ts';
 import { prime } from '../../view/prepare/programs.ts';
@@ -43,7 +44,7 @@ export class Scene {
     const { game } = this.held, veh = o.veh as VehicleId | undefined, era = (o.era ?? (veh ? getDef(veh).era : 'ww2')) as Era, shared = window as { standMap?: GameMap | null }, was = (game.session?.map ?? shared.standMap) as GameMap | undefined;
     if (!isMapId(id)) throw new Error(`no map "${id}", only ${MAPS.map((m) => m.id).join(' ')}`);
     if (o.q) { game.picture.quality = need(QUALITY[o.q as Step], `no quality "${o.q}"`); phone.on = game.picture.quality.phone; this.camera.sharp(); }
-    const { climate } = mapInfo(id), difficulty = (o.level ?? 'regular') as Difficulty, own = Math.max(1, num(o.bots, 0)), foes = num(o.foes ?? o.bots, 0), t0 = this.held.clock.wall();
+    const { climate } = mapInfo(id), difficulty = (o.level ?? 'regular') as Difficulty, own = Math.max(1, num(o.bots, 0)), foes = num(o.foes ?? o.bots, 0), field = smallField(id, own, foes), t0 = this.held.clock.wall();
     const weather = sky(o.weather ?? 'fair@14', climate, SEED);
     this.held.dice = new Rng(this.held.seed = SEED);
     Math.random = () => this.held.dice.next();
@@ -67,8 +68,8 @@ export class Scene {
     this.held.clock.go();
     game.leave(false);
     prime(game.picture.renderer, game.picture.quality, canSnow(climate));
-    const kept = was?.id === id && !o.anew ? was : null;
-    const map = kept ?? await game.launch.loadMap(id as MapId, era), built = this.held.clock.wall();
+    const kept = was?.id === id && was.groundHalf === (field?.half ?? was.landHalf) && !o.anew ? was : null;
+    const map = kept ?? await game.launch.loadMap(id as MapId, era, field), built = this.held.clock.wall();
     const s = new SoloSession({ map, era, weather, callsign: 'Commander', own, foes, difficulty, seed: SEED, sleds: !!o.sleds });
     if (o.countries) this.sides(s, o.countries, veh);
     const update = s.update.bind(s), drain = s.drainEvents.bind(s);

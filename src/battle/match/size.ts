@@ -3,6 +3,7 @@ import type { MapId } from '../../core/types/ids.ts';
 import type { BattleSize } from '../../core/types/lobby.ts';
 import type { WorldState } from '../../core/types/state.ts';
 import { mapInfo } from '../../world/maps/list.ts';
+import { smallField } from '../../world/maps/small.ts';
 import { BATTLE_S, MUSTER_S, SP } from './consts.ts';
 
 export const SIDE_MAX = 32;
@@ -23,7 +24,7 @@ export interface Stakes {
 export const usualStakes = (map: MapId, tickets = mapInfo(map).tickets): Stakes => ({ tickets, bleed: 1, startSp: SP.start, trickle: SP.trickle, idleCap: SP.idleCap });
 export function stakesFor(map: MapId, own: number, foes: number): Stakes {
   if (!foes) return { tickets: 0, bleed: 0, startSp: SP.max, trickle: SP.max, idleCap: SP.max };
-  const usual = usualStakes(map), tickets = Math.max(DUEL_TICKETS, Math.round((usual.tickets * Math.sqrt(own * foes)) / USUAL / 50) * 50), share = tickets / usual.tickets, few = clamp(1 - share / FEW_SHARE, 0, 1);
+  const usual = usualStakes(map), tickets = smallField(map, own, foes)?.tickets ?? Math.max(DUEL_TICKETS, Math.round((usual.tickets * Math.sqrt(own * foes)) / USUAL / 50) * 50), share = tickets / usual.tickets, few = clamp(1 - share / FEW_SHARE, 0, 1);
   return { ...usual, tickets, bleed: Math.max(0.5, share), trickle: lerp(SP.trickle, 2, few), idleCap: few ? 800 : SP.idleCap };
 }
 export const freeRoam = (w: Pick<WorldState, 'stake'>): boolean => w.stake === 0;

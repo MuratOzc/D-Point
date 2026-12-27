@@ -75,7 +75,7 @@ export class BigMap {
     const { k } = p, { m } = this, r = (ARTY.spawnGuardM / (2 * m.half)) * m.size, foe = f.me.team === 'blue' ? 'red' : 'blue';
     const at = f.session.map.spawns[foe].ground.map((s) => [toMapX(m, s.x), toMapY(m, s.z)] as const), step = 9 * k;
     const xs = at.map(([x]) => x - m.x), ys = at.map(([, y]) => y - m.y), box = [Math.max(0, Math.min(...xs) - r), Math.max(0, Math.min(...ys) - r), Math.min(m.size, Math.max(...xs) + r), Math.min(m.size, Math.max(...ys) + r)] as const;
-    p.path.fixed(`closed${f.session.map.id}${foe}${m.size}`, m.x, m.y, box, (c) => { c.translate(-m.x, -m.y); this.hatch(c, k, at, r, step); });
+    p.path.fixed(`closed${f.session.map.print}${foe}${m.size}`, m.x, m.y, box, (c) => { c.translate(-m.x, -m.y); this.hatch(c, k, at, r, step); });
   }
   private hatch(c: CanvasRenderingContext2D, k: number, at: readonly (readonly [number, number])[], r: number, step: number) {
     c.beginPath();

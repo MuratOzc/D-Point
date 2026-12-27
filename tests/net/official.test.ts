@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
+import { SMALL } from '../../src/world/maps/small.ts';
 import type { LobbyInfo } from '../../src/core/types/lobby.ts';
 import { enlisted, getDef } from '../../src/content/index.ts';
 import { spawnError } from '../../src/battle/match/spawn.ts';
@@ -38,6 +39,7 @@ describe('the six official battles', () => {
     await a.join('official-5');
     assert.equal(a.session!.world.groundOnly, true);
     assert.equal(a.session!.world.places, 6);
+    assert.equal(a.session!.map.groundHalf, SMALL[a.session!.map.id]?.half ?? a.session!.map.landHalf);
     await until('the choice', () => a.session!.world.players.get(a.session!.localPlayerId)?.choosing);
     assert.equal(a.session!.chooseSide('red'), null);
     await until('the side', () => a.team === 'red' && !a.session!.world.players.get(a.session!.localPlayerId)!.choosing);
@@ -119,4 +121,15 @@ test('in the minute before the battle tanks wait at the start, and a change of s
   assert.ok(v.pos.distanceTo(at) < 1);
   r.message(1, { t: 'side', side: 'red' });
   assert.deepEqual([p.team, p.vehicleId, Math.round(p.sp)], ['red', null, sp]);
+});
+
+test('a page with the big valley is sent away from six a side, one with the small valley gets in', async () => {
+  const dropped: number[] = [], r = new Room({ ...ROOM, bots: 'mixed', size: 6, max: 12, map: 'valley' }, { send() {}, drop(cid) { dropped.push(cid); }, info() {} });
+  r.join(1, 'Old', null, 40, 'a', 'blue');
+  r.join(2, 'New', null, 40, 'b', 'red');
+  const { map } = await until('the battle', () => r.sim);
+  r.message(1, { t: 'ready', match: 1, map: map.print!.split('-')[0]! });
+  r.message(2, { t: 'ready', match: 1, map: map.print! });
+  assert.deepEqual(dropped, [1]);
+  assert.deepEqual(r.sim!.world.zones.map((z) => z.x), SMALL.valley!.zones.map((z) => z.x));
 });

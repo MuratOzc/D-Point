@@ -2,6 +2,7 @@ import type { BotFill, LobbyInfo } from '../core/types/lobby.ts';
 import type { Era, MapId, Team } from '../core/types/ids.ts';
 import type { Spam } from '../core/types/input.ts';
 import type { GameMap } from '../world/map.ts';
+import { SMALL, type Battlefield } from '../world/maps/small.ts';
 import { myId } from './person.ts';
 import { DATA_HASH, PROTOCOL, RESUME_S, inviteQuery, invitedTo, type Ballot, type ClientMsg, type InviteLink, type LobbySeat, type ServerMsg } from './protocol.ts';
 import type { Wish } from './sides.ts';
@@ -10,7 +11,7 @@ import { OnlineSession } from './session.ts';
 
 export { NetSession, inviteQuery, invitedTo, type InviteLink };
 export type NetStatus = 'offline' | 'connecting' | 'online' | 'lost';
-export type MapLoader = (id: MapId, era: Era) => Promise<GameMap>;
+export type MapLoader = (id: MapId, era: Era, field?: Battlefield) => Promise<GameMap>;
 
 export interface SocketLike {
   binaryType: string;
@@ -123,7 +124,7 @@ export class LobbyClient {
     for (;;) {
       const m = this.match;
       if (!m || !this.loadMap) throw new Error(this.lastError ?? 'Left the lobby');
-      const map = await this.loadMap(m.map, m.era);
+      const map = await this.loadMap(m.map, m.era, m.small ? SMALL[m.map] : undefined);
       if (this.match !== m) continue;
       const s = new OnlineSession(map, m, this.link);
       this.session = s;

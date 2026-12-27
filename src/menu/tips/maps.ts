@@ -1,5 +1,14 @@
 import type { MapId } from '../../core/types/ids.ts';
 
+export const SMALL_TIPS: Partial<Record<MapId, readonly string[]>> = {
+  valley: [
+    'The hedges hide a tank and stop nothing. Move after you fire.',
+    'A and D lie on the main road, just outside the town. From the edge of the town a gun covers either of them.',
+    'Saint-Orme lies at a crossroads. Long lanes of fire outside, close quarters inside.',
+    'Both teams start behind a rise. Look over the top before you drive over it.',
+    'Fog in the valley makes every fight a short one. Creep, stop, listen.',
+  ],
+};
 export const MAP_TIPS: Record<MapId, readonly string[]> = {
   valley: [
     'The hedges hide a tank and stop nothing. Move after you fire.',

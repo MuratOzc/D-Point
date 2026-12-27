@@ -12,7 +12,7 @@ import { Bot, sleep, until } from '../helpers/netkit.ts';
 test('online: a tank and shells break the ice alike for the driver, the server and whoever joins later', async () => {
   const srv = await startServer({ port: 0, bots: 'off', threads: false, warmupS: 0, quiet: true }), bots = await Promise.all(['Driver', 'Late'].map((n) => new Bot(srv.port, n, { ms: 40, jitter: 12 }).online())), [driver, late] = bots as [Bot, Bot];
   try {
-    await driver.enter(driver.lobby.create({ name: 'Ice', era: 'ww2', max: 4, map: 'snow', private: false, bots: 'off' }, openMap));
+    await driver.enter(driver.lobby.create({ name: 'Ice', era: 'ww2', max: 4, map: 'snow', private: false, bots: 'off' }, (id) => openMap(id)));
     const lobby = [...srv.manager.lobbies.values()].find((l) => l.engine?.runner?.room.sim?.map.id === 'snow')!, room = lobby.engine!.runner!.room, sim = room.sim!, map = sim.map as GameMap, t = THIN[1];
     assert.equal(driver.session!.spawn('tiger1', { point: 1 }), null);
     await until('the tank', () => driver.me);
@@ -23,7 +23,7 @@ test('online: a tank and shells break the ice alike for the driver, the server a
     const after = (performance.now() - from) / 1000;
     for (const [dx, dz, tntKg] of [[-14, -8, 2], [-11.5, -8, 2], [12, -14, 60]] as const) explode(core(sim), new Vector3(t.x + dx, ICE, t.z + dz), { tntKg, surface: map.surface(t.x + dx, t.z + dz, 1), by: { vehicleId: -1, playerId: 'x', team: 'red', name: 'x', weapon: 'x' } as never, shell: null, skip: -1, dist: 0 });
     await sleep(1500);
-    await late.enter(late.lobby.join(lobby.id, openMap));
+    await late.enter(late.lobby.join(lobby.id, (id) => openMap(id)));
     const list = (s: Iterable<number>) => [...s].sort((a, b) => a - b).join();
     for (const b of bots) await until(`the same floes for ${b.name}`, () => b.session!.world.craters.length === 3 && list(b.session!.world.destroyed) === list(sim.world.destroyed), 6000);
     let water = 0, n = 0;

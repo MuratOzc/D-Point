@@ -20,6 +20,8 @@ export interface BattleMap {
   readonly print?: string;
   readonly airHalf: number;
   readonly groundHalf: number;
+  /** Half the side of the land and of its picture from above; the battlefield may be smaller. */
+  readonly landHalf?: number;
   readonly waterLevel: number;
   readonly zones: { id: ZoneId; x: number; z: number; radius: number; label: string }[];
   readonly spawns: Record<Team, { ground: { x: number; z: number; yaw: number }[]; air: { x: number; z: number; alt: number; yaw: number }; airfield: { x: number; z: number; yaw: number; length: number } }>;

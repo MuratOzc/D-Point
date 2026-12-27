@@ -94,7 +94,7 @@ export type ServerMsg =
   | { t: 'lobbies'; list: LobbyInfo[] }
   | { t: 'lobby'; l: LobbySeat }
   | { t: 'ballot'; b: Ballot }
-  | { t: 'match'; match: number; lobby: string; me: string; token: string; map: MapId; era: Era; sleds?: boolean; groundOnly?: boolean; places?: number; blocs?: Blocs; weather: WeatherPlan; stake: number; lastsS: number; resumed: boolean }
+  | { t: 'match'; match: number; lobby: string; me: string; token: string; map: MapId; era: Era; sleds?: boolean; groundOnly?: boolean; places?: number; small?: boolean; blocs?: Blocs; weather: WeatherPlan; stake: number; lastsS: number; resumed: boolean }
   | {
     t: 'init'; at: number; match: number; world: WorldWire; players: PlayerWire[]; vehicles: VehicleWire[]; shells: ShellWire[];
     smokes: SmokeCloud[]; craters: Crater[]; destroyed: string; burning: [number, number][]; defs: [number, ShellDef][];

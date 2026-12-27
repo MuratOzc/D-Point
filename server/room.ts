@@ -10,6 +10,7 @@ import { traded } from '../src/content/blocs.ts';
 import { getDef } from '../src/content/index.ts';
 import { OUTDATED } from '../src/world/made/outdated.ts';
 import { mapInfo } from '../src/world/maps/list.ts';
+import { smallField } from '../src/world/maps/small.ts';
 import { planWeather } from '../src/world/weather.ts';
 import { RESUME_S, decodeInput, poseArray, type ClientMsg } from '../src/net/protocol.ts';
 import { MatchSim, TICK, neutralInput } from '../src/battle/match/index.ts';
@@ -77,6 +78,7 @@ export class Room {
   private get warmupS() { return this.o.warmupS ?? (this.o.size ? ROUND[this.o.size].musterS : WARMUP_S); }
   private get lastsS() { return this.o.durationS ?? (this.o.size ? ROUND[this.o.size].lastsS : BATTLE_S); }
   private get rules() { const { size, max } = this.o; return { ...(size && ROUND[size].groundOnly && { groundOnly: true }), ...(!this.o.private && { places: sideOf(max) }) }; }
+  private field(map: MapId) { const side = sideOf(this.o.max); return smallField(map, side, side); }
   private readonly log = new BattleLog();
   note(): BattleNote | null { return this.sim && this.log.note(this.match, this.sim.world, this.seats.values()); }
 
@@ -216,7 +218,7 @@ export class Room {
     for (const s of this.seats.values()) { forget(s); this.invite(s, false); }
     try {
       tidy();
-      const map = await openMap(id);
+      const map = await openMap(id, this.field(id));
       map.undress();
       tidy();
       const sim = new MatchSim({
@@ -242,7 +244,7 @@ export class Room {
   private sendBallot(s: Seat) { this.post.tell(s, { t: 'ballot', b: this.vote.paper(s.id) }); }
   private invite(s: Seat, resumed: boolean) {
     s.ready = false;
-    this.post.tell(s, { t: 'match', match: this.match, lobby: this.o.id, me: s.id, token: s.token, ...this.stage, era: this.o.era, sleds: this.o.sleds, ...this.rules, blocs: this.blocs, stake: stakesOf(this.o, this.stage.map).tickets, lastsS: this.lastsS, resumed });
+    this.post.tell(s, { t: 'match', match: this.match, lobby: this.o.id, me: s.id, token: s.token, ...this.stage, era: this.o.era, sleds: this.o.sleds, ...this.rules, ...(this.field(this.stage.map) && { small: true }), blocs: this.blocs, stake: stakesOf(this.o, this.stage.map).tickets, lastsS: this.lastsS, resumed });
   }
   private init(s: Seat, battle: Battle) {
     if (s.print !== (battle.sim.map.print ?? '')) {

@@ -29,6 +29,7 @@ import { loadModel } from '../../view/vehicles/index.ts';
 import type { NetSession } from '../../net/client.ts';
 import type { GameMap } from '../../world/map.ts';
 import { mapInfo } from '../../world/maps/list.ts';
+import { smallField, type Battlefield } from '../../world/maps/small.ts';
 import { canSnow, chosenWeather } from '../../world/weather.ts';
 import type { Display } from '../hud/display.ts';
 import { report } from '../guard.ts';
@@ -64,7 +65,7 @@ export class Launch {
 
   constructor(parts: LaunchParts) { this.parts = parts; this.change = new Change({ ...parts, site: this.site }); }
 
-  readonly loadMap = async (id: MapId, era: Era) => {
+  readonly loadMap = async (id: MapId, era: Era, field?: Battlefield) => {
     if (this.parts.battle.session) this.leave(false);
     this.settle();
     void fetchNeeds(id, era, this.parts.picture.quality);
@@ -72,7 +73,7 @@ export class Launch {
     store.set({ screen: 'loading', battlefield: id });
     this.loadRest(id, era).catch(() => {});
     void loadNoise();
-    const map = await openMap(id, (label, f) => this.progress.map(label, f));
+    const map = await openMap(id, (label, f) => this.progress.map(label, f), field);
     Promise.all([PropsView.ahead(map, this.parts.picture.quality), TerrainView.load(map)]).catch(() => {});
     await loadRoster(era, mapInfo(id).climate);
     this.progress.set('map', 1);
@@ -92,7 +93,7 @@ export class Launch {
     let done = 0;
     await Promise.all(work.map((w) => w.then(() => part(++done / work.length))));
   }
-  private async fetchMap(id: MapId, era: Era, drilling: VehicleId | null = null): Promise<GameMap | null> {
+  private async fetchMap(id: MapId, era: Era, { drilling = null, field }: { drilling?: VehicleId | null; field?: Battlefield } = {}): Promise<GameMap | null> {
     this.leave(false);
     store.set({ ballot: null, drilling });
     this.settle();
@@ -100,15 +101,15 @@ export class Launch {
     primeGround(picture.renderer, picture.quality, id, snow).catch(() => {});
     prime(picture.renderer, picture.quality, snow);
     let map: GameMap | null = null;
-    try { map = await this.loadMap(id, era); } catch (e) { if (this.turn === turn) { this.leave(); store.set({ toast: e instanceof Error ? e.message : 'The map could not be loaded' }); } }
+    try { map = await this.loadMap(id, era, field); } catch (e) { if (this.turn === turn) { this.leave(); store.set({ toast: e instanceof Error ? e.message : 'The map could not be loaded' }); } }
     return this.turn === turn ? map : null;
   }
   async startDrill(vehicle: VehicleId): Promise<void> {
-    const def = getDef(vehicle), { loads, callsign } = store.get(), { mix, stores } = loads[vehicle] ?? {}, map = await this.fetchMap('desert', def.era, vehicle);
+    const def = getDef(vehicle), { loads, callsign } = store.get(), { mix, stores } = loads[vehicle] ?? {}, map = await this.fetchMap('desert', def.era, { drilling: vehicle });
     if (map) await this.begin(new DrillSession({ map, vehicle, callsign: callsign || 'Commander', seed: Math.floor(Math.random() * 1e6), load: { look: lookOf(def), ...(mix && { ammo: mix }), ...(def.kind === 'air' && stores && { stores }) } }));
   }
   async startSolo(id: MapId = store.get().solo.map, weather?: WeatherPlan, side?: Team): Promise<void> {
-    const { solo, callsign } = store.get(), seed = Math.floor(Math.random() * 1e6), map = await this.fetchMap(id, solo.sleds ? 'ww2' : solo.era);
+    const { solo, callsign } = store.get(), seed = Math.floor(Math.random() * 1e6), map = await this.fetchMap(id, solo.sleds ? 'ww2' : solo.era, { field: smallField(id, solo.own, solo.foes) });
     if (!map) return;
     const { autoplay } = this.parts.battle, size = sizeOf(solo.own, solo.foes), s = new SoloSession({ map, era: solo.sleds ? 'ww2' : solo.era, weather: weather ?? chosenWeather(solo.weather, solo.daytime, map.climate, seed), callsign: callsign || 'Commander', own: solo.own, foes: solo.foes, difficulty: solo.difficulty, seed, sleds: solo.sleds, countries: solo.countries, choose: !autoplay, ...(size && ROUND[size] && { groundOnly: ROUND[size].groundOnly, durationS: ROUND[size].lastsS, sidesS: ROUND[size].musterS }) });
     if (side) s.chooseSide(side);
