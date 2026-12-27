@@ -48,6 +48,16 @@ test('more hits on the same vehicle are added, and the time starts anew', () => 
   assert.ok(!told.includes(99), `the kill stands although ${MAX_BURST} hits came after it`);
 });
 
+test('hits without damage on the same vehicle never start the picture anew, with pauses too', () => {
+  const { c, told, run } = clock();
+  let begun = 0;
+  c.listener = { begin: () => { begun++; }, tell: (r) => { told.push(r.id); } };
+  for (let i = 0; i < 40; i++) { c.play(report(i, 7)); run(i % 10 === 9 ? 2.5 : 0.1); }
+  assert.deepEqual([begun, told.length, c.on], [1, 40, true]);
+  run(0.6);
+  assert.equal(c.on, false);
+});
+
 test('another vehicle waits 2 s for a result with damage, 3 s for a kill, and not for a ricochet', () => {
   for (const [first, s] of [[report(1, 7, { engine: 0 }), 2], [report(1, 7, {}, { outcome: 'kill' }), 3], [report(1, 7), 0]] as const) {
     const { c, told, run } = clock();

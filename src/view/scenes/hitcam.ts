@@ -13,7 +13,7 @@ import { MAX_PARTS, Sketch } from '../xray/shapes.ts';
 import { roundAt, tell, type Story } from '../xray/story.ts';
 import { loadModel } from '../vehicles/index.ts';
 import { prepareSubject, subject, type Subject } from '../xray/subject.ts';
-import { MAX_BURST, OUT_S, endOf, queueUp, standsTill, turnOf, type Listener } from '../xray/turn.ts';
+import { MAX_BURST, MAX_MARKS, OUT_S, endOf, queueUp, standsTill, turnOf, type Listener } from '../xray/turn.ts';
 import { FOV, prepareDrawings, shared, type Board } from './drawingBoard.ts';
 
 export { prepareDrawings, type Board, type Picture } from './drawingBoard.ts';
@@ -46,6 +46,7 @@ export class HitCam {
   private waiting: HitReport[] = [];
   private readonly told = new Set<Story>();
   private folded = 0;
+  private marks: Story[] = [];
   private worn: HitReport | null = null;
   private cutIn = false;
   private ease = 1;
@@ -109,6 +110,7 @@ export class HitCam {
     this.cutIn = this.playing;
     this.told.clear();
     this.folded = 0;
+    this.marks = [];
     this.worn = null;
     s.pose(r.turretYaw, r.gunPitch);
     this.stories = [tell(r, s, PACE[this.use])];
@@ -135,12 +137,14 @@ export class HitCam {
     if (this.stories.length > MAX_BURST) {
       const best = strongest(this.stories), [old] = this.stories.splice(this.stories.findIndex((x, i) => i > 0 && x !== best), 1);
       this.tell(old);
+      this.told.delete(old);
       this.folded++;
+      this.marks = [...this.marks, old].slice(-MAX_MARKS);
       this.worn = old.report;
     }
     const end = this.finish();
     for (const x of this.stories) x.end = end;
-    this.overlay.load(this.stories, s);
+    this.overlay.load(this.stories, s, this.marks);
     this.loadRound(next);
   }
   private finish() { return this.use === 'hit' ? endOf(this.stories) : Math.max(...this.stories.map((s) => s.end)); }
@@ -182,6 +186,7 @@ export class HitCam {
     if (!this.playing) return;
     this.playing = false;
     this.stories = [];
+    this.marks = [];
     this.waiting = [];
     this.overlay.unload();
     this.canvas.classList.remove('on');
@@ -254,7 +259,7 @@ export class HitCam {
     const tight = Math.min(full * (plane ? 0.62 : 1), Math.max(dy * 0.46, 0.75, this.extent * (s.report.outcome === 'splash' ? 1 : 1.25) + (big ? 0.75 : 0.55)) / half / clamp(aspect * 0.75, 0.6, 1));
     const best = strongest(this.stories), verdict = s.verdict, hold = big ? 1.2 : 0.35, lift = smooth(best.verdict - 0.25, best.verdict + hold, t);
     const into = smooth(s.start, s.strike + (big ? 0.5 : 0.1), t), out = smooth(verdict - 0.25, verdict + hold, t), finale = best.finale;
-    const age = t - s.start, orbit = (big ? 7 * (age - (last.end - s.start) * 0.4) : 11 * (1.3 - 2 * Math.exp(-age / 1.6)) + 2.4 * age) * DEG;
+    const age = this.use === 'hit' ? Math.min(t - s.start, 12) : t - s.start, orbit = (big ? 7 * (age - (last.end - s.start) * 0.4) : 11 * (1.3 - 2 * Math.exp(-age / 1.6)) + 2.4 * age) * DEG;
     const off = lerp(lerp(big ? 34 : 44, 64, into), 58, out) * DEG;
     const az = base - this.side * off - this.side * orbit * 0.5, el = lerp(lerp(11, 19, into), 24, out) * DEG + (s.approach.y < -0.6 ? 6 * DEG : 0);
     const dist = lerp(lerp(full * 0.98, tight, into), Math.min(full, tight * 1.75) * (finale?.kind === 'ammo' ? 1 + 0.18 * (this.stories.length > 1 ? lift : 1) : 1), out);

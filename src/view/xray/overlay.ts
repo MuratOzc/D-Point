@@ -3,8 +3,9 @@ import type { ArmorPlate, PartGroup } from '../../core/types/armour.ts';
 import type { V3 } from '../../core/types/ids.ts';
 import { polyNormal } from '../../content/blueprint.ts';
 import { INK } from './palette.ts';
-import type { Story } from './story.ts';
+import type { PlateBeat, Story } from './story.ts';
 import type { Subject } from './subject.ts';
+import { MAX_MARKS } from './turn.ts';
 
 const rgb = (hex: number): [number, number, number] => [(hex >> 16) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
 const PREMUL = { transparent: true, depthTest: false, depthWrite: false, toneMapped: false, glslVersion: THREE.GLSL3, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor } as const;
@@ -81,7 +82,7 @@ void main(){
   }
 }
 
-const PUFFS = 14;
+const PUFFS = MAX_MARKS + 80;
 class Puffs {
   readonly mesh: THREE.InstancedMesh;
   private readonly a = new THREE.InstancedBufferAttribute(new Float32Array(PUFFS * 4), 4);
@@ -237,7 +238,7 @@ export class Overlay {
     this.ribbons.mesh.renderOrder = 2;
     this.scene.add(this.ribbons.mesh, this.puffs.mesh);
   }
-  load(stories: Story[], s: Subject) {
+  load(stories: Story[], s: Subject, marks: readonly Story[] = []) {
     this.unload();
     let ph = phantomCache.get(s);
     if (!ph) {
@@ -253,9 +254,19 @@ export class Overlay {
       this.phantom.push(line);
     }
     const span = Math.max(...s.def.dims);
+    for (const st of marks) if (st.key) this.mark(st, st.key, span);
     stories.forEach((st, k) => this.write(st, s, span, k === stories.length - 1 || stories.length < 4));
     this.ribbons.commit();
     this.puffs.commit();
+  }
+  private mark(st: Story, p: PlateBeat, span: number) {
+    const size = Math.max((st.shell?.caliberMm ?? 75) / 1000 * 1.5, span * 0.012), face = new THREE.Matrix4().lookAt(p.normal, new THREE.Vector3(), Math.abs(p.normal.y) > 0.95 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0));
+    if (p.hit.result === 'ricochet') {
+      const slide = st.dir.clone().addScaledVector(p.normal, -st.dir.dot(p.normal)).normalize();
+      if (slide.lengthSq() > 0.5) face.makeBasis(slide, p.normal.clone().cross(slide), p.normal);
+    }
+    face.scale(new THREE.Vector3(size, size, size)).setPosition(p.point.clone().addScaledVector(p.normal, 0.012));
+    this.puffs.add(p.hit.result === 'ricochet' ? 'gouge' : 'hole', p.point, size, p.t, 1, 0, face);
   }
   private write(st: Story, s: Subject, span: number, rich: boolean) {
     const { ribbons: R, puffs: P } = this, big = st.pace === 'big', cal = (st.shell?.caliberMm ?? 75) / 1000, w = big ? 1.35 : 1, heavy = w * (cal < 0.016 ? 0.45 : cal < 0.05 ? 0.62 : 1);
@@ -283,13 +294,7 @@ export class Overlay {
         const vs = p.plate.verts.map((v) => s.toHull(p.hit.group, v));
         vs.forEach((v, i) => { R.add(v, vs[(i + 1) % vs.length], p.t - 0.04, p.t + 0.06, tone, (p === st.key ? 2.2 : 1.2) * w, 'solid', 0.95); });
       }
-      const size = Math.max(cal * 1.5, span * 0.012), face = new THREE.Matrix4().lookAt(p.normal, new THREE.Vector3(), Math.abs(p.normal.y) > 0.95 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0));
-      if (p.hit.result === 'ricochet') {
-        const slide = st.dir.clone().addScaledVector(p.normal, -st.dir.dot(p.normal)).normalize();
-        if (slide.lengthSq() > 0.5) face.makeBasis(slide, p.normal.clone().cross(slide), p.normal);
-      }
-      face.scale(new THREE.Vector3(size, size, size)).setPosition(p.point.clone().addScaledVector(p.normal, 0.012));
-      P.add(p.hit.result === 'ricochet' ? 'gouge' : 'hole', p.point, size, p.t, 1, 0, face);
+      this.mark(st, p, span);
       if (!rich && p !== st.key) continue;
       const n = Math.round((big ? 22 : 12) * (cal < 0.05 ? 0.6 : 1));
       for (let i = 0; i < n; i++) {

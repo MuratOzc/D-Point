@@ -2,8 +2,7 @@ import type { HitReport } from '../../core/types/hits.ts';
 
 export const HOLD_S = { damage: 5, none: 3 } as const;
 export const STAND_S = { kill: 3, damage: 2 } as const;
-const BURST_S = 1.5;
-export const MAX_BURST = 14, OUT_S = 0.25;
+export const MAX_BURST = 14, MAX_MARKS = 120, OUT_S = 0.25;
 
 export interface Beat { report: HitReport; start: number; verdict: number; }
 export interface Listener { begin(r: HitReport): void; tell(r: HitReport): void; }
@@ -16,9 +15,8 @@ const sameVehicle = (a: HitReport, b: HitReport) => a.victimId === b.victimId &&
 export const endOf = (list: readonly Beat[]): number => Math.max(...list.map((b) => b.verdict)) + (list.some((b) => harmed(b.report)) ? HOLD_S.damage : HOLD_S.none);
 export const standsTill = (list: readonly Beat[]): number => Math.max(0, ...list.map((b) => (b.report.outcome === 'kill' ? b.verdict + STAND_S.kill : harmed(b.report) ? b.verdict + STAND_S.damage : 0)));
 export function turnOf(list: readonly Beat[], t: number, r: HitReport): 'add' | 'wait' | 'take' {
-  const last = list[list.length - 1], stands = t < standsTill(list);
-  if (sameVehicle(last.report, r)) return stands || t - last.start < BURST_S ? 'add' : 'take';
-  return stands ? 'wait' : 'take';
+  if (sameVehicle(list[list.length - 1].report, r)) return 'add';
+  return t < standsTill(list) ? 'wait' : 'take';
 }
 export function queueUp(waiting: readonly HitReport[], r: HitReport): HitReport[] {
   if (!waiting.length) return [r];
