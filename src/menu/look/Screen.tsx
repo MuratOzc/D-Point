@@ -55,15 +55,26 @@ export function Hints({ of }: { of: readonly Hint[] }) {
   return <div className="hints sh">{of.map(([k, word]) => <span key={word}><Glyph of={k} />{word}</span>)}</div>;
 }
 
+const WAIT_MS = 300;
+export function Wait({ on, children }: { on: boolean; children: ReactNode }) {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const t = setTimeout(() => setLate(true), WAIT_MS);
+    return () => { clearTimeout(t); setLate(false); };
+  }, [on]);
+  return on && late ? <p className="say await" role="status">{children}<i /></p> : null;
+}
+
 /** The picture behind a screen; a new one fades over the old one. */
-export function Picture({ src, pos, drift = true, style }: { src: string; pos?: string; drift?: boolean; style?: CSSProperties }) {
-  const [layers, setLayers] = useState([src]);
+export function Picture({ src, pos, drift = true, style, silent = false }: { src: string; pos?: string; drift?: boolean; style?: CSSProperties; silent?: boolean }) {
+  const [layers, setLayers] = useState([src]), [done, setDone] = useState('');
   useEffect(() => {
     let live = true;
-    const im = new Image(), show = () => { if (live) setLayers((l) => (l.at(-1) === src ? l : [...l.slice(-1), src])); };
+    const im = new Image(), show = () => { if (!live) return; setDone(src); setLayers((l) => (l.at(-1) === src ? l : [...l.slice(-1), src])); };
     im.src = src;
     im.decode().then(show, show);
     return () => { live = false; };
   }, [src]);
-  return <div className="pics" style={style}>{layers.map((s) => <i key={s} className={drift ? 'drift' : ''} style={{ backgroundImage: `url(${s})`, backgroundPosition: pos }} />)}</div>;
+  return <><div className="pics" style={style}>{layers.map((s) => <i key={s} className={drift ? 'drift' : ''} style={{ backgroundImage: `url(${s})`, backgroundPosition: pos }} />)}</div><Wait on={!silent && done !== src}>Loading the picture</Wait></>;
 }

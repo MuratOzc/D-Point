@@ -18,7 +18,7 @@ import { Invited, Main } from './start/Main.tsx';
 import { Online } from './start/Online.tsx';
 import { Solo } from './start/Solo.tsx';
 import { hands } from './look/hands.ts';
-import { Sure } from './look/parts.tsx';
+import { Sure, Wait } from './look/parts.tsx';
 import { bindSound, uiSound, useStore } from './parts.tsx';
 import { Vehicles } from './garage/Vehicles.tsx';
 import { End } from './war/End.tsx';
@@ -56,18 +56,18 @@ const FRAMING: Record<string, { yaw: number; pitch: number; zoom: number; x: num
 };
 
 function Backdrop({ id, page, onReady }: { id: VehicleId; page: string; onReady: (h: Hangar | null) => void }) {
-  const { look, paints, solo } = useStore(), [built, setBuilt] = useState(false), canvas = useRef<HTMLCanvasElement>(null), hangar = useRef<Hangar | null>(null), frame = useRef(FRAMING.menu), [stands, setStands] = useState(0);
+  const { look, paints, solo, hangarOut, pictureLost } = useStore(), wanted = fielded(id, mapInfo(solo.map).climate), [stood, setStood] = useState<VehicleId | null>(null), canvas = useRef<HTMLCanvasElement>(null), hangar = useRef<Hangar | null>(null), frame = useRef(FRAMING.menu), [stands, setStands] = useState(0);
   useEffect(() => {
     const h = new Hangar(canvas.current!);
     hangar.current = h;
     let first = true;
-    h.onReady = () => { h.view(frame.current.yaw, frame.current.pitch, frame.current.zoom); if (first) h.rest(); first = false; setBuilt(true); setStands((n) => n + 1); };
+    h.onReady = (now) => { h.view(frame.current.yaw, frame.current.pitch, frame.current.zoom); if (first) h.rest(); first = false; setStood(now); setStands((n) => n + 1); };
     h.start();
     onReady(h);
     return () => { h.stop(); h.dispose(); hangar.current = null; onReady(null); };
   }, [onReady]);
   useEffect(() => { hangar.current?.setLook(look, paints); }, [look, paints]);
-  useEffect(() => { hangar.current?.show(fielded(id, mapInfo(solo.map).climate)); }, [id, solo.map]);
+  useEffect(() => { hangar.current?.show(wanted); }, [wanted]);
   useEffect(() => {
     const h = hangar.current;
     if (!h) return;
@@ -84,7 +84,7 @@ function Backdrop({ id, page, onReady }: { id: VehicleId; page: string; onReady:
     const t = setTimeout(() => keepStill(canvas.current!), STILL_MS);
     return () => clearTimeout(t);
   }, [stands, page, look, paints]);
-  return <><canvas ref={canvas} className={`backdrop backdrop-${page}`} /><i className={`key-art ${built ? 'gone' : ''}`} /></>;
+  return <><canvas ref={canvas} className={`backdrop backdrop-${page}`} /><i className={`key-art ${stood ? 'gone' : ''}`} /><Wait on={stood !== wanted && !COVERED.has(page) && !hangarOut && !pictureLost}>Loading the vehicle</Wait></>;
 }
 function Toast() {
   const { toast, pictureLost } = useStore();

@@ -21,7 +21,7 @@ export function Loading({ game, rider }: { game: Game; rider: VehicleId }) {
   const size = drilling ? 'test drive' : lobby ? own?.size && `${own.size} v ${own.size}` : solo.foes ? `${solo.own} v ${solo.foes}` : 'Free roam', high = `max(100vh, 100vw / ${PICTURE})`;
   return (
     <>
-      <Picture src={loadPicture(map.id)} />
+      <Picture src={loadPicture(map.id)} silent />
       <Screen name="loading" shades="b t" back={() => { if (lobby) game.lobby.disconnect(); game.leave(); }}>
         {SITES[map.id].map(([letter, name, x, y]) => <div key={letter} className="site sh hold" style={{ left: `calc(50% + ${x} * ${high})`, top: `calc(50% - ${y} * ${high})` }}>{name}<Pin of={letter} /></div>)}
         <Back aside>Leave</Back>

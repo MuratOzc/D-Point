@@ -4,7 +4,7 @@ import { hands, type Acts } from './hands.ts';
 import { Icon } from './signs.tsx';
 import { Key, Screen, useHand } from './Screen.tsx';
 
-export { Glyph, Hints, Key, Picture, Screen, Shades, useHand, usePhone, type Hint, type HintKey } from './Screen.tsx';
+export { Glyph, Hints, Key, Picture, Screen, Shades, Wait, useHand, usePhone, type Hint, type HintKey } from './Screen.tsx';
 export { Icon, KindIcon, Man, KIND_GROUP, kindName, kindOf, type Kind, type Sign } from './signs.tsx';
 export { hands } from './hands.ts';
 
