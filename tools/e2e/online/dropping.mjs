@@ -68,11 +68,11 @@ export async function reloadPage(match) {
     await wing.page.reload({ waitUntil: 'load' });
     await wing.page.waitForFunction('window.ready === true');
     await wing.eval(probe);
-    await poll('the battle without a click', async () => (await wing.state())?.vehicle?.alive, 60_000);
+    await poll('the battle without a click', async () => (await wing.state())?.vehicle?.alive && wing.eval(() => !document.querySelector('.s-loading')), 60_000);
     await sleep(1000);
-    const s = await wing.state();
+    const s = await wing.state(), page = await wing.eval(() => document.querySelector('.scr')?.className ?? '');
     check('a reload keeps the seat', s.me === id, `${id} then ${s.me}`);
-    check('and puts the player straight back into the living vehicle', s.vehicle?.id === tank && s.vehicle.alive && await wing.eval(() => !document.querySelector('.scr')));
+    check('and puts the player straight back into the living vehicle', s.vehicle?.id === tank && s.vehicle.alive && !page, page);
   });
 }
 

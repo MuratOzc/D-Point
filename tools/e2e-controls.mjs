@@ -13,7 +13,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), up = () => fetch(ba
 let vite = null, server = null;
 const parts = opt('part', 'ground,tracks,wheel,air,page,online').split(',');
 if (parts.includes('online')) {
-  server = spawn(process.execPath, ['server/index.ts'], { stdio: 'ignore', windowsHide: true, env: { ...process.env, PORT: String(port + 40), HOST: '127.0.0.1', HULLDOWN_TEST: '1' } });
+  server = spawn(process.execPath, ['tools/e2e/server.mjs'], { stdio: 'ignore', windowsHide: true, env: { ...process.env, PORT: String(port + 40), HOST: '127.0.0.1', HULLDOWN_TEST: '1', DIST: '' } });
   process.once('exit', () => server.kill());
 }
 if (!(await up())) {

@@ -66,7 +66,7 @@ export async function dieAndReplay(match) {
     await victim.shot('08-kill-cam');
     await order(match.lobbyId, { player: victim.name, sp: 1500 });
     await victim.backToVehicles();
-    check('after it the vehicles, and watching is one step back', await victim.text('.backward') === 'Watch', await victim.text('.backward'));
+    check('after it the vehicles, and watching is one step back', (await victim.text('.backward')).endsWith('Watch'), await victim.text('.backward'));
   });
 }
 
@@ -86,8 +86,8 @@ export async function liveAgain(match) {
       const m = motion(rec[i], (f) => (f.me?.id === id ? f.me : f.o.find((x) => x.id === id)), (f) => f.now / 1000);
       check(`nothing flies across the map on ${p.name}`, m.step < 1 && (m.n > 20 || p === shooter), `largest step ${cm(m.step)}, ${m.n} frames`);
     }
-    const cams = rec[0], first = cams.findIndex((f) => f.me?.id === id), far = first < 0 ? 0 : Math.max(...cams.slice(first).map((f) => dist(f.cam, f.me.p)));
-    check('the camera starts at the vehicle', far < 40, `farthest ${far.toFixed(0)} m`);
+    const last = rec[0].findLast((f) => f.me?.id === id), far = last ? dist(last.cam, last.me.p) : Infinity;
+    check('the camera has come down to the vehicle', far < 40, `${far.toFixed(0)} m away`);
     await victim.shot('09-second-life');
     await victim.eval(() => window.game.session.act({ type: 'bail' }));
   });

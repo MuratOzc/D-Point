@@ -246,7 +246,7 @@ class Player {
     await this.page.waitForSelector('.s-vehicle', { timeout: 10_000 });
   }
   async deploy(vehicle, start = 2) {
-    if (await this.page.$('.s-teams')) await this.side(await this.eval(() => Number(document.querySelector('.half .join:not([data-off])').dataset.k.slice(4))));
+    if (await this.page.$('.s-teams')) await this.side(await this.eval(() => { const s = window.game.session, mine = s.world.players.get(s.localPlayerId).team === 'red' ? 1 : 0; return document.querySelector(`[data-k="join${mine}"]:not([data-off])`) ? mine : 1 - mine; }));
     if (await this.eval((v) => !document.querySelector(`[data-k="v-${v}"].on`), vehicle)) await this.pick(`v-${vehicle}`);
     await this.board('Select');
     await this.page.waitForSelector('.s-where');

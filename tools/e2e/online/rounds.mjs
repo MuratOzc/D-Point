@@ -26,6 +26,9 @@ export async function voteMap(match) {
   const { step, a, b } = match;
   await step('the players choose the next map', async () => {
     const before = await a.state();
+    await Promise.all([a, b].map((p) => p.side(p === a ? 0 : 1)));
+    await order('official-1', { clock: 1 });
+    await poll('the battle phase', async () => (await a.state()).phase === 'battle', 15_000);
     await order('official-1', { tickets: { blue: 0 } });
     await Promise.all([a, b].map((p) => p.page.waitForSelector('.s-end .nx', { timeout: 10_000 })));
     const mapOf = (p) => p.eval(() => window.game.session.world.mapId), was = await mapOf(a);

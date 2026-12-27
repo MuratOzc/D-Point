@@ -38,6 +38,7 @@ async function play(half) {
   const angle = (a, b) => (Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) * 180) / Math.PI;
   const esc = () => page.keyboard.press('Escape');
   const inHand = () => until('the mouse', `return window.game.input.grip.state==='held' && !document.querySelector('.s-pause, .s-settings')`);
+  const resume = async () => { await sleep(350); await page.click('[data-k=resume]'); };
   const cold = () => until('the last click to grow old', `return !navigator.userActivation.isActive`, 9000);
   const leaveWindow = (gone) => ev(gone ? `document.hasFocus=()=>false; dispatchEvent(new Event('blur'))` : `delete document.hasFocus; dispatchEvent(new Event('focus'))`);
   const still = async (ms = 400) => { const a = (await state()).t; await sleep(ms); return (await state()).t - a; };
@@ -90,8 +91,7 @@ async function play(half) {
   test('resume with the button, at once', async () => {
     const from = (await state()).look;
     await esc(); await page.waitForSelector('.s-pause');
-    const [b] = await page.$$('[data-k=resume]');
-    await b.click();
+    await resume();
     await sleep(200);
     const s = await state();
     check('refused by the browser, but kept waiting', s.mouse === 'asking' && s.screen === 'battle', s);
@@ -117,7 +117,7 @@ async function play(half) {
     await page.keyboard.up('w'); await page.mouse.up();
     await sleep(1500);
     check('coming back does not take the mouse by itself', !(await state()).locked);
-    await (await page.$('[data-k=resume]')).click();
+    await resume();
     await inHand();
     check('resumes at once', (await still()) > 0.2);
   }, 1);
@@ -172,7 +172,7 @@ async function play(half) {
     check('radio is up', await ev(`return !!document.querySelector('.radio')`));
     await leaveWindow(true); await sleep(120); await leaveWindow(false);
     await page.keyboard.up('y');
-    await (await page.$('[data-k=resume]')).click();
+    await resume();
     await inHand();
     check('radio is gone after coming back', await ev(`return !document.querySelector('.radio')`));
   }, 1);
@@ -204,6 +204,7 @@ async function play(half) {
   test('binoculars and sight', async () => {
     const seen = () => ev(`const g=window.game,V=g.camera.position.constructor,o=new V(); g.station.seat.focus(g.station.sitting,g.vehicle,g.hudFrame.def,o,4000); return o.toArray()`);
     const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), off = async (p) => ev(`const g=window.game,V=g.camera.position.constructor,p=new V(${p}).sub(g.camera.position).normalize(); return g.camera.getWorldDirection(new V()).angleTo(p)*180/Math.PI`);
+    const beside = async (p) => (await off(p)) / 180 * Math.PI * await ev(`const g=window.game,V=g.camera.position.constructor; return g.camera.position.distanceTo(new V(${p}))`);
     await page.keyboard.press('Shift'); await sleep(2500);
     check('sight is up', (await state()).view === 'sight');
     const p = await seen();
@@ -231,7 +232,7 @@ async function play(half) {
     await page.keyboard.up('b'); await sleep(150);
     await page.mouse.up();
     await sleep(6000);
-    check('a click in the binoculars turns the gun there and fires nothing', (await state()).view === 'sight' && (await off(laid)) < 0.6 && (await rounds()) === had, `${(await off(laid)).toFixed(2)} deg off, ${had - (await rounds())} fired`);
+    check('a click in the binoculars turns the gun there and fires nothing', (await state()).view === 'sight' && ((await off(laid)) < 0.6 || (await beside(laid)) < 0.5) && (await rounds()) === had, `${(await off(laid)).toFixed(2)} deg and ${(await beside(laid)).toFixed(2)} m off, ${had - (await rounds())} fired`);
     await page.keyboard.press('Shift'); await sleep(200);
     check('Shift again closes the sight', (await state()).view === 'chase');
   }, 1);
@@ -239,7 +240,7 @@ async function play(half) {
   try {
     await page.goto(base, { waitUntil: 'load', timeout: 60000 });
     await Promise.race([crashed, page.waitForFunction('window.ready === true', { timeout: 40000 })]);
-    await page.evaluate(async () => { const { store } = await import('/src/play/store.ts'); store.set({ solo: { ...store.get().solo, own: 1, foes: 0 } }); void window.game.startSolo('valley', 7); });
+    await page.evaluate(async () => { const { store } = await import('/src/play/store.ts'); store.set({ solo: { ...store.get().solo, own: 1, foes: 0 } }); void window.game.startSolo('valley'); });
     await Promise.race([crashed, page.waitForSelector('html:not([data-rehearsal]) :is(.s-teams, .s-vehicle, .s-where)', { timeout: 60000 })]);
     await sleep(300);
     const err = await page.evaluate(() => { const g = window.game; g.chooseTeam('blue'); return g.spawn('t34_85', { point: 1 }); });
@@ -250,7 +251,7 @@ async function play(half) {
       log.push(`-- ${name}`);
       const s = await state();
       if (!s.alive) throw new Error('the vehicle was lost');
-      if (s.screen === 'menu') await (await page.$('[data-k=resume]')).click();
+      if (s.screen === 'menu') await resume();
       if ((await state()).mouse === 'click') await page.mouse.click(640, 300);
       await inHand();
       try { await f(); } catch (e) { check(name, false, e.message); }

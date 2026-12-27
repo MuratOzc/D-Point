@@ -19,7 +19,7 @@ const link = async (p) => {
   return url;
 };
 const follow = async (p, url) => { await p.page.goto(`http://127.0.0.1:${WEB}/${new URL(url).search}`, { waitUntil: 'load' }); await p.page.waitForFunction('window.ready === true', { timeout: 60_000 }); await p.eval(probe); await p.inDeploy(); };
-const botCards = async (p) => { await p.inDeploy(180_000); await p.pick('source-bot'); await p.page.waitForSelector('.bots .car-card', { timeout: 60_000 }); };
+const botCards = async (p) => { await p.inDeploy(180_000); if (await p.page.$('.s-teams')) await p.side(side === 'red' ? 1 : 0); await p.pick('source-bot'); await p.page.waitForSelector('.bots .car-card', { timeout: 60_000 }); };
 let lobby = '', side = '';
 
 function stray(frames, id) {
@@ -86,9 +86,8 @@ try {
     check('everybody sees the new name', (await a.state()).others.find((o) => o.id === pick.id)?.name === b.name);
     check('the bot has gone', !(await a.state()).players.some((p) => p.name === pick.by), `${n} vehicles before`);
     await b.hold('KeyW');
-    await sleep(2500);
+    await poll('it to drive', async () => dist((await b.state()).vehicle.pos, s.vehicle.pos) > 2, 8000);
     await b.hold();
-    check('and it drives', dist((await b.state()).vehicle.pos, s.vehicle.pos) > 2);
   });
 
   await step('taking over an aircraft in flight', async () => {
@@ -178,7 +177,7 @@ try {
     await a.leave();
     await a.goOnline();
     await a.eval(() => window.game.createLobby({ name: 'Night shift', era: 'ww2', max: 10, map: 'valley', private: true, bots: 'off' }));
-    await a.inDeploy();
+    await a.side(1);
     const url = await link(a);
     await follow(c, url);
     await c.inDeploy();
