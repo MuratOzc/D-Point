@@ -16,7 +16,9 @@ export class Feel {
 
   /** The buttons the game draws for fingers, where it has them. */
   get buttons(): TouchButton[] { return (this.held.game.hudOverlay as Fingers).small?.fingers?.layout?.buttons ?? []; }
-  where(text: string): [number, number] {
+  where(text: string): Promise<[number, number]> { return this.menus.seek(() => this.place(text)); }
+  private place(text: string): [number, number] {
+    if (!this.buttons.length) this.held.redraw();
     const own = this.buttons.find((b) => b.id === text);
     if (own) return [own.x + own.w / 2, own.y + own.h / 2];
     let e: HTMLElement;

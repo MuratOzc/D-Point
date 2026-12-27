@@ -81,8 +81,9 @@ export class Measures {
   }
 
   readonly orders: Orders = {
-    run: { opts: '', run: async ([secs = '1'], _, rest) => {
-      const [, until] = /\suntil\s+(.+)$/s.exec(rest) ?? [], out = await this.held.run(num(secs, 1), until ? this.until(until) : null);
+    run: { opts: '', run: async ([given = '1'], _, rest) => {
+      const secs = given === 'until' ? '60' : given;
+      const [, until] = /(?:^|\s)until\s+(.+)$/s.exec(rest) ?? [], out = await this.held.run(num(secs, 1), until ? this.until(until) : null);
       const { me } = this.held;
       if (until && !out.met) throw new Error(`"${until}" did not come within ${secs} s of battle; your vehicle: ${!me ? 'none' : me.alive ? `${me.grounded ? 'on the ground' : 'in the air'}, ${n1(me.vel.length() * 3.6)} km/h` : `destroyed (${me.deathCause})`}`);
       return out;

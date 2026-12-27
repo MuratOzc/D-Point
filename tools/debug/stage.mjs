@@ -8,6 +8,7 @@ import { differ, grid, suffix } from './images.mjs';
 import { costs, joined, ms, ownersText, rank } from './numbers.mjs';
 import { withoutS3tc } from './pretend.mjs';
 import { PageServer } from './server.mjs';
+import { cut, diff, sheetOf } from './pictures.mjs';
 import { columns, cropOf, unroll } from './sheets.mjs';
 import { situation } from './situations.mjs';
 import { keep, kept } from './saved.mjs';
@@ -16,7 +17,7 @@ import { Watch, placeIn } from './watch.mjs';
 const PAGE_S = 120, RENEWALS = 12, CHROME = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome'];
 const ARGS = ['--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--force_high_performance_gpu', '--autoplay-policy=no-user-gesture-required', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling'];
 const CARDS = { full: { args: ['--use-angle=d3d11'], early: [] }, etc2: { args: ['--use-angle=d3d11'], early: [withoutS3tc] }, software: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'], early: [withoutS3tc] } };
-const LOOKS = new Set(['shot', 'strip', 'film', 'cost', 'live', 'events', 'state', 'near', 'hash', 'size', 'scale', 'reload', 'compare', 'screen', 'card', 'lab', 'read', 'names', 'check', 'flicker', 'popping', 'owners', 'sheet', 'scene', 'save', 'load', 'online', 'as', 'line', 'rule', 'offline']), TELLS = /^(read|names|check|flicker|popping|owners|sheet|shot|strip|film|state|events|near|hash|eval|cost|live|hit|compare)\b/;
+const LOOKS = new Set(['shot', 'strip', 'film', 'cost', 'live', 'events', 'state', 'near', 'hash', 'size', 'scale', 'reload', 'compare', 'screen', 'card', 'lab', 'read', 'names', 'check', 'flicker', 'popping', 'owners', 'sheet', 'scene', 'save', 'load', 'online', 'as', 'line', 'rule', 'offline', 'cut', 'diff']), TELLS = /^(cut|diff|read|names|check|flicker|popping|owners|sheet|shot|strip|film|state|events|near|hash|eval|cost|live|hit|compare)\b/;
 export const real = (p) => (process.platform === 'win32' ? p.replace(/^\/([a-z])\//i, '$1:/') : p);
 const up = (p) => fetch(`http://localhost:${p}`).then(() => true, () => false);
 const WxH = (t) => { const m = /^(\d+)x(\d+)$/.exec(t ?? ''); if (!m) throw new Error(`"${t}" is no size like 1920x1080`); return [Number(m[1]), Number(m[2])]; };
@@ -40,6 +41,7 @@ export class Stage {
     }
     WxH(text);
     this.size = text;
+    this.screenAs = [text, {}];
     this.own = !this.browser;
     if (this.own) { const { slot } = await import('../slots.mjs'); this.free = await slot('browser'); this.start(); }
     for (const s of this.sides) {
@@ -105,15 +107,16 @@ export class Stage {
     return { list, how: 'page loaded anew', again: true };
   }
   async fresh(line) {
-    if (/^(reload|size|compare|lab|screen|card|offline)\b/.test(line) || (this.net && !begins(line))) return;
+    if (/^(reload|size|compare|lab|screen|card|offline|cut|diff)\b|^sheet\s+\S+\s+[^\s=]+(\s|$)/.test(line) || (this.net && !begins(line))) return;
     if (this.net) { await this.net.close(); this.net = null; }
     const newer = (s) => s.server && (s.server.owed.length || s.server.news().length), late = this.sides.filter((s) => s.lame || newer(s));
-    if (this.inLab && /^shot\b/.test(line)) { if (this.sides.some(newer)) await this.lab(this.inLab); return; }
-    if (!late.length) return;
+    if (this.inLab && /^shot\b/.test(line)) { if (this.labStale || this.sides.some(newer)) await this.lab(this.inLab); return; }
+    if (!late.length) { await this.seats?.again(line, begins(line)); return; }
     const t = Date.now(), first = late.every((s) => !s.born), done = [];
     for (const s of late) { if (s.server && s.born) done.push(await this.renew(s)); else { await this.enter(s); done.push({ list: [], how: 'page loaded', again: s.born }); } s.born = true; }
-    const past = begins(line) || !done.some((d) => d.again) ? [] : this.past;
+    const past = begins(line) || this.seats?.owed || !done.some((d) => d.again) ? [] : this.past;
     await this.again(past);
+    await this.seats?.again(line, begins(line));
     const files = [...new Set(done.flatMap((d) => d.list))];
     if (first || (this.quiet && !files.length)) return;
     this.say(`${since(t)}  ${files.length ? `NEW CODE ${short(files)}` : 'NEW PAGE'}: ${[...new Set(done.map((d) => d.how))].join('; ')}${past.length ? `; again: ${past.map((l) => l.slice(0, 60)).join(' | ')}` : ''}`);
@@ -136,6 +139,7 @@ export class Stage {
   async screen(name, o) {
     const next = screenOf(name, o), turned = next.touch !== (this.screened?.touch ?? false), born = this.sides.some((s) => s.born);
     this.screened = next;
+    this.screenAs = [name, o];
     this.size = next.size.join('x');
     this.shape = `${name === this.size ? '' : `${name} `}${this.size}${next.dpr === 1 ? '' : ` at ${next.dpr}`}${next.touch ? ', touch' : ''}`;
     for (const s of this.sides) {
@@ -157,16 +161,17 @@ export class Stage {
     return card;
   }
   /** One of the small scenes of src/dev/lab instead of a whole map. */
-  async lab(line) {
+  async lab(line, [width, height] = WxH(this.size)) {
     const [bench = 'vehicle', ...w] = words(line).slice(1), s = this.sides[0], q = new URLSearchParams({ bench });
     for (const x of w) { const [k, v = '1'] = x.split(/=(.*)/s); q.set(k, v); }
     if (s.server?.news().length || s.server?.owed.length) { const { list } = s.server.renew(), fault = await s.server.fault(list); s.lame = true; if (fault) throw new Error(fault); }
-    const page = this.labPage ??= await this.browser.newPage(), [width, height] = WxH(this.size);
+    const page = this.labPage ??= await this.browser.newPage();
     this.labWatch = page === this.labWatch?.page ? this.labWatch : this.watch(s, page);
     await page.setViewport({ width, height });
     await page.bringToFront();
     await this.labWatch.during(async () => { await page.goto(`http://localhost:${s.port}/lab.html?${q}`, { waitUntil: 'domcontentloaded' }); await page.waitForFunction('window.ready === true', { timeout: PAGE_S * 1000, polling: 30 }); });
     this.inLab = line;
+    this.labStale = false;
     return `the small scene ${bench} is up; shot takes it, any order for the game goes back`;
   }
   file(name) { const path = resolve(this.out, real(name)); mkdirSync(dirname(path), { recursive: true }); return path; }
@@ -206,7 +211,7 @@ export class Stage {
       const { bytes, blank } = await this.take(s, hud, { ...clip, ...(!(pair && jpeg) && { ...(to && { path: to }), ...jpeg }) });
       if (pair && jpeg) await s.page.screenshot({ path: to, ...jpeg, ...clip });
       made.push(bytes);
-      this.tray.push({ bytes, label: `${this.against ? `${s.name}  ` : ''}${this.name ?? file ?? ''}` });
+      this.tray.push({ bytes, label: `${this.against ? `${s.name}  ` : ''}${this.name ?? file ?? this.tray.length + 1}` });
       if (blank) throw new Error(`${to || 'the picture'}: ${blank}`);
     }
     if (!o.strip) await this.look(hud);
@@ -245,7 +250,9 @@ export class Stage {
     }
     if (verb === 'as' || verb === 'line' || verb === 'rule') { if (!this.net) throw new Error(`${verb} belongs to an online battle: online players=2 first`); return verb === 'as' ? this.net.as(file) : verb === 'rule' ? this.net.rule(o) : this.net.set(o); }
     if (verb === 'offline') { await this.net?.close(); this.net = null; return 'back in the page of its own'; }
-    if (verb === 'sheet') return this.sheet(file, o);
+    if (verb === 'cut') return cut(this, plain, o);
+    if (verb === 'diff') return diff(this, plain);
+    if (verb === 'sheet') return plain.length > 1 ? sheetOf(this, file, plain.slice(1), o) : this.sheet(file, o);
     if (verb === 'scene') { this.past = []; await this.play(situation(file, o)); return this.past.join(' | '); }
     if (verb === 'save') { keep(file, this.past); return `${this.past.length} orders kept as ${file}`; }
     if (verb === 'load') { const list = kept(file); this.past = []; await this.play(list); return list.join(' | '); }
@@ -260,7 +267,7 @@ export class Stage {
     if (verb === 'map' && o.card) { await this.use(o.card); line = line.replace(/\s+card=\S+/, ''); for (const s of this.sides) if (s.lame) { await this.enter(s); s.born = true; } }
     if (verb === 'eval' && w[0]?.startsWith('@')) line = `eval ${readFileSync(resolve(root, real(w[0].slice(1))), 'utf8')}`;
     if (verb !== 'shot' && verb !== 'strip') return this.tell(line);
-    if (!file && (verb === 'strip' || !this.name)) throw new Error(`${verb} <file>`);
+    if (!file && (verb === 'strip' || !(this.name || this.sheeted))) throw new Error(`${verb} <file>${verb === 'shot' ? ', or shot alone with a sheet <file.jpg> after it' : ''}`);
     if (verb === 'shot') { if (o.wait) await this.tell(`run ${o.wait}`); return this.picture(file && this.name ? suffix(file, `-${this.name.replace(/[^\w.-]+/g, '-')}`) : file, o.hud, o); }
     const { tray, name } = this, every = Number(o.every ?? 0.25), list = [];
     this.tray = [];
@@ -312,6 +319,7 @@ export class Stage {
     for (const [i, l] of list.entries()) {
       if (l === 'close') { this.done = true; break; }
       this.name = steps[i].name;
+      this.sheeted = list.slice(i + 1).some((x) => /^sheet\b/.test(x));
       if (steps[i].first) this.tray = [];
       if (this.pair && !l.startsWith('compare')) { await this.pair.close(); this.pair = null; }
       const fail = (what, e) => {
@@ -320,7 +328,7 @@ export class Stage {
         this.say(`FAILED  ${what}  ->  ${String(e.message ?? e).split('\n')[0].slice(0, 600)}${where}${left.length ? `   (left out: ${left.map((x) => x.slice(0, 40)).join(' | ')})` : ''}`);
         if (/Target closed|Session closed|detached/.test(String(e))) this.done = true;
       };
-      try { await this.fresh(l); } catch (e) { fail('the new code does not run', e); break; }
+      try { await this.fresh(l); } catch (e) { fail(/^your last battle/.test(e.message) ? l : 'the new code does not run', e); break; }
       const t = Date.now();
       try {
         const r = await this.order(l), text = r === undefined ? 'ok' : typeof r === 'string' ? r : JSON.stringify(r);

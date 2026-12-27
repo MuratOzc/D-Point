@@ -6,7 +6,7 @@ const benches = import.meta.glob<{ default: (b: Bench) => void | Promise<void> }
 const params = new URLSearchParams(location.search);
 addEventListener('unhandledrejection', () => { (window as unknown as { ready: boolean }).ready = true; });
 const canvas = document.querySelector<HTMLCanvasElement>('#c')!;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: params.has('cut'), preserveDrawingBuffer: params.has('cut') });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;

@@ -54,6 +54,7 @@ export class PageServer {
       },
       transformIndexHtml: { order: 'pre', handler: (html, { path }) => (path.startsWith('/lab') ? html : swap(html, '/src/main.tsx', '/src/dev/stand.ts')) },
       configureServer(s) {
+        s.middlewares.use('/__use', (q, r) => { const at = self.address(decodeURIComponent((q.url ?? '').split('?')[1] ?? '')); r.statusCode = at ? 200 : 404; r.end(at ?? `use('src/play/store.ts') or use('three'): there is no such file`); });
         s.middlewares.use('/maps/', made((id) => self.map(id)));
         s.middlewares.use('/vehicles/', made((id) => self.garage.file(id)));
         if (self.over) s.middlewares.use((q, r, next) => { const p = decodeURIComponent((q.url ?? '').split('?')[0]), f = join(self.over, 'public', p); if (p === '/' || !isFile(f)) { next(); return; } r.setHeader('content-type', MIME[extname(f)] ?? 'application/octet-stream'); r.end(readFileSync(f)); });
@@ -62,6 +63,14 @@ export class PageServer {
     this.note();
     this.vite = await createServer({ root, configFile: false, logLevel: 'silent', clearScreen: false, plugins: [react(), plugin], cacheDir: join(root, 'node_modules', '.vite-debug'), server: { port: this.port, strictPort: true, hmr: false, watch: null, proxy: { '/ws': { target: `ws://127.0.0.1:${this.port + 6}`, ws: true } } } });
     await this.vite.listen();
+  }
+  /** Where the page got a module from. */
+  address(name) {
+    const { moduleGraph: graph } = this.vite.environments.client;
+    if (/^[\w@]/.test(name) && !name.startsWith('src/')) return [...graph.urlToModuleMap.keys()].find((u) => u.includes(`/deps/${name.replaceAll('/', '_')}.js`));
+    const path = name.replace(/^\//, ''), file = `${slash(root)}/${path}`, m = [...graph.getModulesByFile(file) ?? []].find((x) => !/\?(raw|url)/.test(x.url));
+    if (!isFile(file) || !file.startsWith(src)) return null;
+    return m?.lastHMRTimestamp ? `${m.url}${m.url.includes('?') ? '&' : '?'}t=${m.lastHMRTimestamp}` : `/${path}`;
   }
   look() { return new Map([...snapshot(), ...(this.over ? snapshot(this.over) : [])]); }
   note() { this.seen = this.look(); }

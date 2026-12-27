@@ -76,11 +76,13 @@ export class Read {
     const lines = [...battle, ...(page.length ? ['page:', ...page] : []), ...(display.length ? ['display:', ...new Set(display)] : [])];
     return `${head}\n${lines.slice(0, MOST).join('\n')}${lines.length > MOST ? `\n... and ${lines.length - MOST} more` : ''}`;
   }
+  private starts() { return (['blue', 'red'] as const).map((t) => { const s = this.held.map.spawns[t], at = (p: { x: number; z: number; yaw: number }) => `${Math.round(p.x)},${Math.round(p.z)}@${Math.round(p.yaw / DEG)}`; return `\nspawn:${t} ${s.ground.map((p, i) => `${i} at ${at(p)}`).join(', ')}; runway:${t} at ${at(s.airfield)}, ${Math.round(s.airfield.length)} m; planes come in at ${at(s.air)}`; }).join(''); }
   private names(kind = ''): unknown {
     const all: Record<string, () => unknown> = {
       vehicles: () => ['ww2', 'modern'].map((e) => `\n${e}: ${roster(e as 'ww2').map((d) => `${d.id} (${d.short})`).join(', ')}`).join(''), maps: () => MAPS.map((m) => `${m.id} (${m.name})`).join(', '), decals: () => DECALS.map((d) => d.id).join(' '), paints: () => PAINTS.map((p) => `${p.id} (${p.name})`).join(', '),
-      weather: () => MAPS.map((m) => `\n${m.id}: ${weatherKinds(m.climate).join(' ')} golden dawn changing`).join(''), props: () => [...new Set(this.held.map.props.map((p) => p.kind))].sort().join(' '), sites: () => this.held.solo.world.zones.map((z) => `site:${z.id} at ${Math.round(z.x)},${Math.round(z.z)}, ${Math.round(z.radius)} m`).join('; '),
+      weather: () => MAPS.map((m) => `\n${m.id}: ${weatherKinds(m.climate).join(' ')} golden dawn changing`).join(''), props: () => [...new Set(this.held.map.props.map((p) => p.kind))].sort().join(' '), sites: () => this.held.solo.world.zones.map((z) => `site:${z.id} at ${Math.round(z.x)},${Math.round(z.z)}, ${Math.round(z.radius)} m`).join('; '), spawns: () => this.starts(),
     };
+    if (!kind) return `${Object.keys(all).join(' ')}\nmaps: ${String(all['maps']!())}${this.held.game.session ? `\nsites: ${String(all['sites']!())}${this.starts()}` : ''}`;
     return need(all[kind], `names ${Object.keys(all).join('|')}`)();
   }
   private async begin(): Promise<object> {

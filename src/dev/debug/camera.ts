@@ -19,11 +19,14 @@ export class Camera {
     if (text === 'off') { this.held.film = null; return; }
     const v = this.places.vehicle(text), pitch = num(o.pitch, 0), fixed = (t: string) => { if (this.places.vehicle(t)) return () => this.places.spot(t); const p = this.places.spot(t); return () => p; };
     const orbit = v || o.dist !== undefined, centre = orbit ? fixed(text) : null, look = o.look === undefined ? null : fixed(o.look), stand = orbit ? null : this.places.place(text, {});
+    const sun = game.battle.stage?.sky.sunDir, way = () => (/^sun([+-]\d+)?$/.test(o.dir ?? '') && sun ? Math.atan2(sun.x, sun.z) / DEG + Number(o.dir!.slice(3)) : num(o.dir, 160) + (v ? yawOf(v) / DEG : 0));
+    if (orbit) way();
+    const pan = -num(o.pan, 0) * DEG, tilt = num(o.tilt, 0) * DEG, roll = num(o.roll, 0) * DEG;
     if (game.station.view !== 'spectate' && game.station.view !== 'orbit') game.station.view = 'chase';
     this.held.film = (cam) => {
       if (centre) {
         const at = centre(), d = num(o.dist, 14);
-        cam.position.copy(at).addScaledVector(ahead(num(o.dir, 160) + (v ? yawOf(v) / DEG : 0)), d);
+        cam.position.copy(at).addScaledVector(ahead(way()), d);
         cam.position.y = Math.max(at.y + num(o.up, d * 0.25), map.height(cam.position.x, cam.position.z, at.y) + 0.4);
         cam.lookAt(look?.() ?? at);
       } else {
@@ -31,6 +34,9 @@ export class Camera {
         cam.position.copy(at);
         cam.lookAt(look?.() ?? at.clone().add(ahead(deg)).setY(at.y + Math.tan(pitch * DEG)));
       }
+      if (pan) cam.rotateY(pan);
+      if (tilt) cam.rotateX(tilt);
+      if (roll) cam.rotateZ(roll);
       cam.fov = fov;
       cam.near = 0.25;
       cam.updateProjectionMatrix();
@@ -41,7 +47,7 @@ export class Camera {
 
   readonly orders: Orders = {
     view: { opts: '', run: ([name = 'chase']) => { this.view(name); } },
-    cam: { opts: 'look dist dir up fov pitch', run: (args, o) => { this.camera(args, o); } },
+    cam: { opts: 'look dist dir up fov pitch pan tilt roll', run: (args, o) => { this.camera(args, o); } },
     head: { opts: '', run: ([yaw = 'off', pitch]) => { this.held.head = yaw === 'off' ? null : { yaw: -num(yaw, 0) * DEG, pitch: num(pitch, 0) * DEG }; if (!this.held.head) this.held.game.station.pilot['free'] = false; } },
     scale: { opts: '', run: ([x = '1']) => { this.scale = num(x, 1); this.sharp(); } },
   };

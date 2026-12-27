@@ -26,10 +26,16 @@ export async function differ(page, made, drawn = true) {
   return { ...r, png: r.png && Buffer.from(r.png, 'base64') };
 }
 /** One JPEG of many pictures in rows, each with its name above it. */
-export async function grid(page, items, cols, type = 'image/jpeg') {
-  const text = await page.evaluate(async (items, cols, type) => {
-    const made = await Promise.all(items.map(async ({ bytes, label }) => ({ label, i: await createImageBitmap(await (await fetch(`data:image/*;base64,${bytes}`)).blob()) }))), LINE = 24, GAP = 4;
-    const W = Math.min(Math.max(...made.map((m) => m.i.width)), Math.floor(Math.max(1920, Math.min(2880, cols * 640)) / cols)), high = made.map((m) => Math.round((m.i.height * W) / m.i.width)), rows = Array.from({ length: Math.ceil(made.length / cols) }, (_, r) => Math.max(...high.slice(r * cols, r * cols + cols)) + LINE + GAP);
+export async function grid(page, items, cols, type = 'image/jpeg', { wide = 0, crop = null } = {}) {
+  const text = await page.evaluate(async (items, cols, type, wide, crop) => {
+    const made = await Promise.all(items.map(async ({ bytes, label }) => {
+      const i = await createImageBitmap(await (await fetch(`data:image/*;base64,${bytes}`)).blob());
+      if (!crop) return { label, i };
+      const [x, y, w, h] = crop.map(([n, percent], k) => Math.round(n * (percent ? (k % 2 ? i.height : i.width) / 100 : 1)));
+      if (w < 1 || h < 1 || x + w > i.width || y + h > i.height) throw new Error(`crop= leaves ${label}, which is ${i.width}x${i.height}`);
+      return { label, i: await createImageBitmap(i, x, y, w, h) };
+    })), LINE = 24, GAP = 4;
+    const W = wide || Math.min(Math.max(...made.map((m) => m.i.width)), Math.floor(Math.max(1920, Math.min(2880, cols * 640)) / cols)), high = made.map((m) => Math.round((m.i.height * W) / m.i.width)), rows = Array.from({ length: Math.ceil(made.length / cols) }, (_, r) => Math.max(...high.slice(r * cols, r * cols + cols)) + LINE + GAP);
     const cv = new OffscreenCanvas(cols * (W + GAP) - GAP, rows.reduce((a, b) => a + b, 0)), c = cv.getContext('2d');
     c.fillStyle = '#111';
     c.fillRect(0, 0, cv.width, cv.height);
@@ -44,8 +50,27 @@ export async function grid(page, items, cols, type = 'image/jpeg') {
     let text = '';
     for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768));
     return btoa(text);
-  }, items.map((x) => ({ label: x.label, bytes: base64(x.bytes) })), cols, type);
+  }, items.map((x) => ({ label: x.label, bytes: base64(x.bytes) })), cols, type, wide, crop);
   return Buffer.from(text, 'base64');
+}
+/** What stands on the clear canvas of a page, cut at its edges and at most `wide` pixels wide. */
+export async function trimmed(page, wide) {
+  const r = await page.evaluate(async (wide) => {
+    const from = document.querySelector('canvas'), w = from.width, h = from.height, all = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
+    all.drawImage(from, 0, 0);
+    const { data } = all.getImageData(0, 0, w, h);
+    let left = w, right = -1, top = h, bottom = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > 8) { left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y); }
+    if (right < 0) throw new Error('nothing stands there');
+    const cw = right - left + 1, ch = bottom - top + 1, W = Math.min(wide, cw), H = Math.max(1, Math.round((ch * W) / cw)), to = new OffscreenCanvas(W, H), c = to.getContext('2d');
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(all.canvas, left, top, cw, ch, 0, 0, W, H);
+    const bytes = new Uint8Array(await (await to.convertToBlob()).arrayBuffer());
+    let text = '';
+    for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768));
+    return { png: btoa(text), size: [W, H] };
+  }, wide);
+  return { ...r, png: Buffer.from(r.png, 'base64') };
 }
 /** One JPEG with a row per place, the old picture left and the new one right. */
 export async function sheet(page, rows) {

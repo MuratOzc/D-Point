@@ -8,6 +8,7 @@ import { fielded, getDef } from '../../content/index.ts';
 import type { Game } from '../../play/Game.ts';
 import { store } from '../../play/store.ts';
 import { getModel } from '../../view/vehicles/index.ts';
+import type { Hangar } from '../../view/scenes/hangar.ts';
 import { hush, whenIdle } from '../../view/xray/gpu.ts';
 import { TICK } from '../../battle/match/index.ts';
 import type { Core } from '../../battle/match/core.ts';
@@ -17,7 +18,7 @@ import { PageClock } from '../clock.ts';
 import { need } from './args.ts';
 
 type Test = (v: VehicleState | null) => unknown;
-const HUD_EVERY = 6, PROPS_EVERY = 4, CLOSE = 240, SETTLE = 45, TURNTABLE = 150, DRAWN = 4;
+const HUD_EVERY = 6, PROPS_EVERY = 4, CLOSE = 240, SETTLE = 45, TURNTABLE = 150, DRAWN = 4, HANGAR_MS = 10_000;
 
 export class Held {
   readonly clock = new PageClock();
@@ -152,7 +153,7 @@ export class Held {
     const st = this.game.battle.stage, { fresh } = this, { screen } = store.get();
     if (screen === 'loading' && !this.paged) throw new Error('only the loading screen is up: map or page first, or the last map failed');
     if (st && !this.clock.held) { for (let i = 0; i < DRAWN; i++) await this.clock.breathe(); return; }
-    if (!st) { if (!this.paged) throw new Error('no battle and no page: map or page first'); await this.settle(); return; }
+    if (!st) { if (!this.paged) throw new Error('no battle and no page: map or page first'); await this.hangar(); await this.settle(); return; }
     if (fresh) { this.dark = true; const n = screen === 'deploy' || screen === 'results' ? TURNTABLE : SETTLE; for (let i = 0; i < n; i++) this.step(); this.dark = false; this.level(); }
     for (let i = 0; i < 90; i++) {
       this.step(fresh ? undefined : 0);
@@ -187,6 +188,15 @@ export class Held {
     try { for (let i = 1; i <= ticks; i++) { this.dark = i < ticks; this.step(); } } finally { this.dark = false; this.still = true; }
     for (const a of document.getAnimations()) { a.pause(); a.currentTime = Number(a.currentTime ?? 0) + ticks * TICK * 1000; }
     await this.clock.breathe();
+  }
+  nap(ms: number) { return new Promise<void>((r) => { setTimeout(r, ms); }); }
+  redraw() { if (this.clock.held && this.game.battle.stage && store.get().screen === 'battle') this.step(0); }
+  private async hangar() {
+    const h = (this.game.pad.menu as { hangar?: Hangar | null } | null)?.hangar, t0 = this.clock.wall();
+    if (!h) return;
+    await this.nap(30);
+    const busy = () => { const { orbit: o, offset: f } = h['orbit'] as unknown as { orbit: Record<string, number>; offset: Record<string, number> }; return h['raf'] && h['goal'].id && (h['goal'].id !== h['def']?.id || h['goal'].mode !== h['mode'] || h['next'] || h['fade'] > 0 || h['reveal'] < 1 || Math.abs(o.vZoom! - o.zoom!) + Math.abs(o.vPitch! - o.pitch!) + Math.abs(f.vx! - f.x!) + Math.abs(f.vy! - f.y!) > 0.004); };
+    while (busy() && this.clock.wall() - t0 < HANGAR_MS) { for (let i = 0; i < 4; i++) h['frame'](0.05, 17); await this.clock.breathe(); }
   }
   stop() {
     this.game.picture['last'] = this.clock.hold();

@@ -1,5 +1,5 @@
 import type { VehicleId } from '../../core/types/ids.ts';
-import type { DeathCause } from '../../core/types/state.ts';
+import type { DeathCause, VehicleState } from '../../core/types/state.ts';
 import type { SimEvent } from '../../core/types/events.ts';
 import { getDef } from '../../content/index.ts';
 import { store } from '../../play/store.ts';
@@ -29,8 +29,10 @@ export class Blows {
     explode(c, at, { tntKg: num(o.kg, 5), surface: o.air ? 'air' : wet ? 'water' : this.held.map.surface(at.x, at.z, at.y), by: { playerId: '', vehicleId: -1, name: 'Debug', team: 'blue', defId: 't34_85', weapon: 'Charge' }, shell: null, skip: -1, dist: 0 });
     return { broke: c.world.destroyed.size - before };
   }
+  /** No round touches the vehicle it came from. */
+  private shooter(by: VehicleState, on: VehicleState): VehicleState { return by !== on ? by : { ...by, id: -1, playerId: '', name: 'Debug', team: by.team === 'blue' ? 'red' : 'blue' }; }
   private async hit(who: string, o: Opts): Promise<object> {
-    const c = this.held.core, on = need(this.places.vehicle(who), `no vehicle "${who}"`), given = o.by === undefined ? this.held.mine : this.places.names.has(o.by) || o.by === 'me' ? need(this.places.vehicle(o.by), `no vehicle "${o.by}"`) : null, by = given ?? this.held.mine, from = this.held.log.length, deg = (t: string | undefined) => (t === undefined ? undefined : num(t, 0));
+    const c = this.held.core, on = need(this.places.vehicle(who), `no vehicle "${who}"`), given = o.by === undefined ? this.held.mine : this.places.names.has(o.by) || o.by === 'me' ? need(this.places.vehicle(o.by), `no vehicle "${o.by}"`) : null, by = this.shooter(given ?? this.held.mine, on), from = this.held.log.length, deg = (t: string | undefined) => (t === undefined ? undefined : num(t, 0));
     if (!on.alive) throw new Error(`${who} is a wreck already`);
     on.invulnerableUntil = 0;
     if (o.kill) for (const p of on.crew) p.hp = Math.min(p.hp, p.max * 0.02);

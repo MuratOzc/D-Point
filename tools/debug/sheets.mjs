@@ -20,11 +20,14 @@ export function unroll(list) {
   }
   return out;
 }
-/** x,y,width,height in pixels or percent of a picture. */
-export function cropOf(text, width, height) {
+export function partsOf(text) {
   const p = text.split(',').map((x) => /^(\d+(?:\.\d+)?)(%?)$/.exec(x));
   if (p.length !== 4 || p.some((m) => !m)) throw new Error(`crop=${text}: it is x,y,width,height in pixels or percent`);
-  const [x, y, w, h] = p.map((m, i) => Math.round(Number(m[1]) * (m[2] ? (i % 2 ? height : width) / 100 : 1)));
+  return p.map((m) => [Number(m[1]), !!m[2]]);
+}
+/** x,y,width,height in pixels or percent of a picture. */
+export function cropOf(text, width, height) {
+  const [x, y, w, h] = partsOf(text).map(([n, percent], i) => Math.round(n * (percent ? (i % 2 ? height : width) / 100 : 1)));
   if (w < 1 || h < 1 || x + w > width || y + h > height) throw new Error(`crop=${text} leaves the picture of ${width}x${height}`);
   return { x, y, width: w, height: h };
 }

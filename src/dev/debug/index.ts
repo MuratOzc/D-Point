@@ -15,8 +15,10 @@ import { Measures } from './measures.ts';
 import { Feel } from './feel.ts';
 import { Faults } from './faults.ts';
 import { Read } from './read.ts';
+import { Hide } from './hide.ts';
+import { extras, script } from './script.ts';
+import { orderLike } from './nearest.ts';
 
-const Script = Object.getPrototypeOf(async () => {}).constructor as unknown as new (...a: string[]) => (...a: unknown[]) => Promise<unknown>;
 const nearest = (id: string): string => {
   const plain = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, ''), all = [...roster('ww2'), ...roster('modern')], want = plain(id), start = want.slice(0, 4), near = all.filter((d) => plain(d.id).includes(start) || plain(`${d.short}${d.name}`).includes(start));
   return near.length ? `nearest are ${near.map((d) => `${d.id} (${d.name})`).join(', ')}` : `only ${all.map((d) => d.id).join(' ')}`;
@@ -36,14 +38,14 @@ export class Debug {
 
   constructor(game: Game) {
     this.game = game;
-    const held = this.held = new Held(game, this), places = this.places = new Places(held), camera = new Camera(held, places), units = new Units(held, places, camera), hands = new Hands(held, places), blows = this.blows = new Blows(held, places), bots = new Bots(held, places, units, blows), scene = new Scene(held, places, camera, units, bots), measures = this.measures = new Measures(held), menus = new Menus(held);
+    const held = this.held = new Held(game, this), places = this.places = new Places(held), camera = new Camera(held, places), units = new Units(held, places, camera), hands = new Hands(held, places), blows = this.blows = new Blows(held, places), bots = new Bots(held, places, units, blows), hide = new Hide(held), scene = new Scene(held, places, camera, units, bots, hide), measures = this.measures = new Measures(held), menus = new Menus(held, hide);
     this.scene = scene;
     this.feel = new Feel(held, menus);
     const read = new Read(held, places, bots);
     this.faulty = new Faults(held, read, places);
     this.orders = {
-      ...scene.orders, ...units.orders, ...camera.orders, ...hands.orders, ...bots.orders, ...blows.orders, ...menus.orders, ...measures.orders, ...read.orders, ...this.faulty.orders,
-      eval: { opts: '', run: (_, __, rest) => new Script('d', 'g', 's', 'w', 'v', `{${rest}\n}`)(this, game, game.session, game.session?.world, this.me) },
+      ...scene.orders, ...units.orders, ...camera.orders, ...hands.orders, ...bots.orders, ...blows.orders, ...menus.orders, ...measures.orders, ...read.orders, ...this.faulty.orders, ...hide.orders,
+      eval: { opts: '', run: (_, __, rest) => script(rest)(this, game, game.session, game.session?.world, this.me, ...extras) },
     };
   }
 
@@ -53,6 +55,7 @@ export class Debug {
   get me() { return this.held.me; }
   get log() { return this.held.log; }
   get names() { return this.places.names; }
+  sit(who: string, was: string) { this.scene.sit(who, was); }
   picture() { return this.held.picture(); }
   blank() { return this.held.blank(); }
   beat(ticks: number) { return this.held.beat(ticks); }
@@ -69,14 +72,14 @@ export class Debug {
 
   async order(line: string) {
     const { held } = this, [verb = '', ...list] = words(line), order = this.orders[verb], o: Opts = {}, args: string[] = [], raw = verb === 'eval' || verb === 'state';
-    if (!order) throw new Error(`no order "${verb}"; there are ${Object.keys(this.orders).join(' ')} shot strip reload`);
+    if (!order) throw new Error(`no order "${verb}"${orderLike(verb, Object.keys(this.orders))}; all of them: --help`);
     if (!raw) for (const w of list) {
       const [, k, v] = /^([a-z]+)=(.*)$/s.exec(w) ?? [];
       if (!k) { args.push(w); continue; }
       if (!order.opts.split(' ').includes(k)) throw new Error(`${verb} knows no "${k}="${order.opts ? `, only ${order.opts}` : ''}`);
       o[k] = v!;
     }
-    if (!['map', 'eval', 'page', 'click', 'scale', 'read', 'names', 'check'].includes(verb)) held.solo['smoother']?.restore();
+    if (!['map', 'eval', 'page', 'click', 'scale', 'read', 'names', 'check', 'hide', 'wait'].includes(verb)) held.solo['smoother']?.restore();
     held.turn++;
     held.roll();
     if (!raw) held.fresh = true;

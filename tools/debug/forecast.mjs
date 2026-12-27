@@ -16,6 +16,8 @@ export function kindOf(line) {
   if (verb === 'run') return { key: 'run second', n: Number(first) || 1, guess: 0.15 };
   if (verb === 'cost') return / s=/.test(line) ? { key: 'cost second', n: word(line, 's', 1), guess: 2 } : { key: 'cost', n: 1, guess: 2 };
   if (verb === 'scene' || verb === 'load') return { key: `${verb} ${first}`, n: 1, guess: 9 };
+  if (verb === 'eval') return { key: 'eval', n: 0, guess: 0 };
+  if (verb === 'wait') return { key: 'wait', n: Number(first) || 1, guess: 1 };
   if (verb === 'online') return { key: 'online player', n: word(line, 'players', 2), guess: 10 };
   return { key: verb, n: 1, guess: verb === 'page' ? 3 : 0.6 };
 }
