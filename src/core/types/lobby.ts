@@ -1,6 +1,7 @@
 import type { Team, Era, Blocs, MapId } from './ids.ts';
 import type { MatchPhase } from './state.ts';
 
+export interface Ballot { maps: MapId[]; votes: number[]; mine: MapId | null; }
 export type BattleSize = 6 | 12 | 32;
 export interface LobbyInfo {
   id: string;

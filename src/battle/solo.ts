@@ -4,7 +4,7 @@ import type { Era, MapId, Team, VehicleId } from '../core/types/ids.ts';
 import type { GameSession } from './session.ts';
 import type { WeatherPlan } from '../core/types/weather.ts';
 import type { WorldState } from '../core/types/state.ts';
-import type { Ballot } from '../net/protocol.ts';
+import type { Ballot } from '../core/types/lobby.ts';
 import { MAPS } from '../world/maps/list.ts';
 import { blocsFor } from '../content/blocs.ts';
 import type { GameMap } from '../world/map.ts';

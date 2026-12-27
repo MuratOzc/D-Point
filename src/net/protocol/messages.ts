@@ -1,6 +1,6 @@
 import type { PlayerAction, SpawnOptions, Spam } from '../../core/types/input.ts';
 import type { Blocs, Era, MapId, Team, VehicleId, V3 } from '../../core/types/ids.ts';
-import type { BattleSize, BotFill, LobbyInfo } from '../../core/types/lobby.ts';
+import type { Ballot, BattleSize, BotFill, LobbyInfo } from '../../core/types/lobby.ts';
 import type { FlapSetting, MatchPhase, PlayerState, VehicleState, Crater, SmokeCloud } from '../../core/types/state.ts';
 import type { ShellDef } from '../../core/types/weapons.ts';
 import type { WeatherPlan } from '../../core/types/weather.ts';
@@ -8,6 +8,7 @@ import type { BotTask } from '../../battle/bots/index.ts';
 import type { Wish } from '../sides.ts';
 import type { PoseArray } from './pose.ts';
 
+export type { Ballot };
 export const PROTOCOL = 18;
 export const SNAP_HZ = 30;
 export const INPUT_HZ = 30;
@@ -39,7 +40,6 @@ export type ClientMsg =
 
 export interface LobbySeat { id: string; name: string; host: boolean; private: boolean; origin: string | null; me: string; max: number; size?: BattleSize; bots: BotFill; side: Team; choosing: boolean; note?: string; }
 export interface OfferWire { id: number; rounds: number; fuel?: number; task: BotTask; site?: string; }
-export interface Ballot { maps: MapId[]; votes: number[]; mine: MapId | null; }
 export type PlayerWire = Partial<PlayerState> & { id: string };
 export type Changes<T> = { [K in keyof T]?: T[K] | null };
 export type StatChange = Changes<Omit<StatWire, 'own'>> & { id: number; own?: Changes<NonNullable<StatWire['own']>> };
