@@ -215,6 +215,13 @@ Recordings by Joseph Sardin from BigSoundBank, CC0 1.0 (public domain dedication
 | Trickling rubble in ruins | Wheelbarrow of limestone, filling (https://bigsoundbank.com/s1635.html) |
 | Airfield crew | Electric pump and water (https://bigsoundbank.com/s0710.html), Large ratchet (https://bigsoundbank.com/s0795.html), Impact wrench 1 (https://bigsoundbank.com/s0964.html), Impact wrench 2 (https://bigsoundbank.com/s0965.html), Manual chain hoist (https://bigsoundbank.com/s1133.html) |
 
+Orchestra recordings from Versilian Studios, CC0 1.0 (public domain dedication):
+
+| Used for | Source |
+| --- | --- |
+| Kill: cellos, violins, trombone | VSCO 2 Community Edition (https://github.com/sgossner/VSCO-2-CE) |
+| Kill: piano | Versilian Community Sample Library (https://github.com/sgossner/VCSL) |
+
 ## Radio voices (`audio/voice/`)
 
 Shouted for this game by a speech model, no recording of a person went in: Qwen3-TTS 1.7B VoiceDesign and Base by the Qwen team, Apache License 2.0, https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign and https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base. The men are invented, described in `tools/voice/cast.py`; how the lines are made is in `tools/voice/README.md`.

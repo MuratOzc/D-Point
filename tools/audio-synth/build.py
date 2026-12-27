@@ -19,7 +19,7 @@ import guns, hits, engines, world, score, weather, breaking, machines, sled, rot
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'public', 'assets', 'audio')
-MANIFEST = os.path.join(ROOT, 'src', 'audio', 'manifest.ts')
+MANIFEST = os.path.join(ROOT, 'src', 'content', 'sounds', 'manifest.ts')
 PRE, POST = 0.12, 0.2
 
 

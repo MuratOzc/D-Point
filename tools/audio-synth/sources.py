@@ -37,8 +37,27 @@ BSB = {
     '3114': 'Thunder 3', '3115': 'Thunder 4', '3116': 'Thunder 5', '3179': 'Thunder 6', '3180': 'Thunder 7', '3181': 'Thunder 8',
     '3184': 'Thunder 11',
 }
+NOTES = {
+    'cello': ('VSCO-2-CE', 'Strings/Cello Section/spic/spic_{}_v2_RR1.wav', {50: 'D2', 57: 'A2', 53: 'F2', 60: 'C3', 64: 'E3', 71: 'B3', 67: 'G3'}),
+    'violins': ('VSCO-2-CE', 'Strings/Violin Section/Spic/VlnEns_Spic_{}_v2_rr1.wav', {72: 'C4', 76: 'E4'}),
+    'trombone': ('VSCO-2-CE', 'Brass/Tenor Trombone/stac/tenortbn_stac_{}_v4_rr1.wav', {46: 'A#1'}),
+    'piano': ('VCSL', 'Chordophones/Zithers/Grand Piano, Steinway B/NoSus/JHPiano_NoSus_Close_{}_vl3_rr1.wav', {38: 'D2', 40: 'E2', 42: 'F#2', 46: 'A#2', 44: 'G#2'}),
+}
 DIR = os.environ.get('HD_AUDIO_SRC', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art', '_work', 'audio'))
 UA = {'User-Agent': 'asset-fetch/1.0 (generic client)'}
+
+
+def fetch_note(instrument, name):
+    repo, path, _ = NOTES[instrument]
+    path = path.format(name)
+    out = os.path.join(DIR, os.path.basename(path))
+    if not os.path.exists(out):
+        os.makedirs(DIR, exist_ok=True)
+        url = f'https://raw.githubusercontent.com/sgossner/{repo}/master/{urllib.parse.quote(path)}'
+        data = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120).read()
+        with open(out, 'wb') as f:
+            f.write(data)
+    return out
 
 
 def fetch_commons(i):
