@@ -31,6 +31,16 @@ const lastSeen = (): VehicleId => {
   try { const id = localStorage.getItem('hulldown.vehicle') as VehicleId | null; if (id) { getDef(id); return id; } } catch { }
   return GROUND_IDS[store.get().solo.era][3];
 };
+const STILL_MS = 1200, STILL_WIDTH = 1600;
+/** index.html shows this picture until the live hangar stands. */
+function keepStill(from: HTMLCanvasElement) {
+  const k = Math.min(1, STILL_WIDTH / from.width), c = Object.assign(document.createElement('canvas'), { width: Math.round(from.width * k), height: Math.round(from.height * k) });
+  c.getContext('2d')!.drawImage(from, 0, 0, c.width, c.height);
+  const url = c.toDataURL('image/webp', 0.82);
+  document.documentElement.style.setProperty('--still', `url(${url})`);
+  document.documentElement.style.setProperty('--wide', String(c.width / c.height));
+  try { localStorage.setItem('hulldown.still', JSON.stringify({ url, wide: c.width / c.height })); } catch { }
+}
 const HANGAR_SCREENS = new Set(['menu', 'solo', 'online', 'hangar']);
 const COVERED = new Set(['solo', 'online']);
 const FRAMING: Record<string, { yaw: number; pitch: number; zoom: number; x: number; y: number }> = {
@@ -39,11 +49,12 @@ const FRAMING: Record<string, { yaw: number; pitch: number; zoom: number; x: num
 };
 
 function Backdrop({ id, page, onReady }: { id: VehicleId; page: string; onReady: (h: Hangar | null) => void }) {
-  const { look, paints, solo } = useStore(), [built, setBuilt] = useState(false), canvas = useRef<HTMLCanvasElement>(null), hangar = useRef<Hangar | null>(null), frame = useRef(FRAMING.menu);
+  const { look, paints, solo } = useStore(), [built, setBuilt] = useState(false), canvas = useRef<HTMLCanvasElement>(null), hangar = useRef<Hangar | null>(null), frame = useRef(FRAMING.menu), [stands, setStands] = useState(0);
   useEffect(() => {
     const h = new Hangar(canvas.current!);
     hangar.current = h;
-    h.onReady = () => { h.view(frame.current.yaw, frame.current.pitch, frame.current.zoom); setBuilt(true); };
+    let first = true;
+    h.onReady = () => { h.view(frame.current.yaw, frame.current.pitch, frame.current.zoom); if (first) h.rest(); first = false; setBuilt(true); setStands((n) => n + 1); };
     h.start();
     onReady(h);
     return () => { h.stop(); h.dispose(); hangar.current = null; onReady(null); };
@@ -61,6 +72,11 @@ function Backdrop({ id, page, onReady }: { id: VehicleId; page: string; onReady:
     const t = setTimeout(() => h.view(f.yaw, f.pitch, f.zoom), 60);
     return () => clearTimeout(t);
   }, [page]);
+  useEffect(() => {
+    if (!stands || page !== 'menu') return;
+    const t = setTimeout(() => keepStill(canvas.current!), STILL_MS);
+    return () => clearTimeout(t);
+  }, [stands, page, look, paints]);
   return <><canvas ref={canvas} className={`backdrop backdrop-${page}`} /><i className={`key-art ${built ? 'gone' : ''}`} /></>;
 }
 function Toast() {

@@ -14,7 +14,19 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/sofia-extra.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/assets/key/sunset_advance.webp" as="image" type="image/webp" />
+    <script>
+      (() => {
+        const root = document.documentElement.style;
+        let still = null;
+        try { still = JSON.parse(localStorage.getItem('hulldown.still')); } catch { }
+        if (!/^data:image\/[a-z]+;base64,[\w+/=]+$/.test(still?.url)) {
+          still = { url: '/assets/menu/hangar.webp', wide: 2.4 };
+          document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', type: 'image/webp', href: still.url }));
+        }
+        root.setProperty('--still', `url(${still.url})`);
+        root.setProperty('--wide', String(+still.wide || 2.4));
+      })();
+    </script>
     <title>D Point</title>
   </head>
   <body>
@@ -23,7 +35,7 @@
     <div id="root">
       <style>
         @font-face { font-family: Archivo; src: url(/fonts/archivo.woff2) format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
-        .boot { --u: min(100vw / 192, 100vh / 108); position: fixed; inset: 0; background: linear-gradient(0deg, #0e1113e0, #0e111380 24%, transparent 46%), #0e1113 url(/assets/key/sunset_advance.webp) center / cover; color: #f4f1ea; font: 600 calc(var(--u) * 3)/1.25 Archivo, 'Segoe UI', sans-serif; text-shadow: 0 0 2px #000d, 0 1px 10px #000b; }
+        .boot { --u: min(100vw / 192, 100vh / 108); position: fixed; inset: 0; background: linear-gradient(0deg, #0e1113e0, #0e111380 24%, transparent 46%), #0e1113 var(--still) 70% 0 / max(100vw, var(--wide) * 100vh) auto; color: #f4f1ea; font: 600 calc(var(--u) * 3)/1.25 Archivo, 'Segoe UI', sans-serif; text-shadow: 0 0 2px #000d, 0 1px 10px #000b; }
         .boot div { position: absolute; left: calc(var(--u) * 7.2); right: calc(var(--u) * 7.2); bottom: calc(var(--u) * 8); }
         .boot b { display: flex; align-items: flex-start; gap: .18em; font-size: calc(var(--u) * 11); font-weight: 900; font-stretch: 122%; line-height: .94; }
         .boot b u { width: .97em; height: 1.18em; background: #ead94e; color: #0e1113; clip-path: polygon(0 0, 100% 0, 100% 82%, 67% 82%, 50% 100%, 33% 82%, 0 82%); text-align: center; text-decoration: none; text-shadow: none; }

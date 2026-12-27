@@ -182,6 +182,7 @@ export class Hangar {
   zoom(px: number) { this.orbit.wheel(px); }
   zoomTo(k: number) { this.orbit.zoomTo(k); }
   view(yawDeg: number, pitchDeg: number, zoom = 1) { this.orbit.face(yawDeg, pitchDeg, zoom); }
+  rest() { this.orbit.rest(); }
 
   getLegend(): HangarLegend | null {
     const { mode, id } = this.goal;

@@ -37,6 +37,8 @@ export class HangarOrbit {
     else if (flat) o.pitch = Math.max(o.pitch, 0.26);
     if (fresh) { if (this.show) o.zoom = 1; o.vZoom = o.zoom * 1.1; }
   }
+  /** Ends every move of the camera at once. */
+  rest() { const { orbit: o, offset: f } = this; Object.assign(o, { vYaw: o.yaw, vPitch: o.pitch, vZoom: o.zoom }); Object.assign(f, { vx: f.x, vy: f.y, vroom: f.room }); }
   settle() { this.orbit.yaw = this.orbit.yaw + this.drift(); this.idle = 0; }
   private drift() { return this.show ? Math.sin(Math.max(0, this.idle - IDLE_S) * 0.085) * 0.3 : 0; }
 

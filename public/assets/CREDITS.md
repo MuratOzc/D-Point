@@ -219,6 +219,6 @@ Recordings by Joseph Sardin from BigSoundBank, CC0 1.0 (public domain dedication
 
 Shouted for this game by a speech model, no recording of a person went in: Qwen3-TTS 1.7B VoiceDesign and Base by the Qwen team, Apache License 2.0, https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign and https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base. The men are invented, described in `tools/voice/cast.py`; how the lines are made is in `tools/voice/README.md`.
 
-## Crew, badges and key art (`crew/`, `key/`)
+## Crew and badges (`crew/`)
 
 Painted for this game with an image generator; the originals are in `art/images/`, converted by `tools/crew.py`.

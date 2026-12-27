@@ -1,12 +1,11 @@
-"""Turns painted crew art, badges and key art into what the game loads.
+"""Turns painted crew art and badges into what the game loads.
 
-  python tools/crew.py            every picture in art/images/crew, art/images/badges and art/images/key
+  python tools/crew.py            every picture in art/images/crew and art/images/badges
   python tools/crew.py mika ...   only these
 
 art/images/crew/<id>_decal.png     full figure, transparent  -> public/assets/crew/<id>.webp (hips up, square, outline closed; a picture wider than tall is a finished half-figure and stays whole)
 art/images/crew/<id>_portrait.png  head and shoulders        -> public/assets/crew/<id>_portrait.webp (made from the sticker when it is missing)
 art/images/badges/<id>.png         transparent badge         -> public/assets/crew/<id>.webp
-art/images/key/<id>.png            wide painting             -> public/assets/key/<id>.webp
 Then add the character or badge as one line in src/content/looks.ts.
 """
 import sys
@@ -17,7 +16,7 @@ from PIL import Image
 from scipy import ndimage as nd
 
 ROOT = Path(__file__).resolve().parent.parent
-CREW, BADGES, KEY, OUT = ROOT / 'art/images/crew', ROOT / 'art/images/badges', ROOT / 'art/images/key', ROOT / 'public/assets/crew'
+CREW, BADGES, OUT = ROOT / 'art/images/crew', ROOT / 'art/images/badges', ROOT / 'public/assets/crew'
 SIDE, BADGE, FACE, CREAM, INK = 1024, 768, 640, np.array([246, 238, 226]), np.array([28, 24, 22])
 CUT = {'captain_rei': 0.545}
 FACE_FROM_STICKER = {'juno_9'}
@@ -103,13 +102,9 @@ def badge(f: Path, who: str) -> None:
     save(square(Image.open(f).convert('RGBA'), BADGE), who, 88)
 
 
-def key(f: Path, who: str) -> None:
-    save(Image.open(f).convert('RGB').resize((1920, 1080), Image.LANCZOS), who, 78, OUT.parent / 'key')
-
-
 only = set(sys.argv[1:])
 with ThreadPoolExecutor(4) as pool:
-    jobs = [pool.submit(make, f, f.stem.removesuffix(end)) for make, folder, end in ((sticker, CREW, '_decal'), (portrait, CREW, '_portrait'), (badge, BADGES, ''), (key, KEY, ''))
+    jobs = [pool.submit(make, f, f.stem.removesuffix(end)) for make, folder, end in ((sticker, CREW, '_decal'), (portrait, CREW, '_portrait'), (badge, BADGES, ''))
             for f in sorted(folder.glob(f'*{end}.png')) if not only or f.stem.removesuffix(end) in only]
     for job in jobs:
         job.result()
