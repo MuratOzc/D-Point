@@ -180,7 +180,7 @@ export class Room {
     s.team = want;
     s.friend = null;
     s.choosing = false;
-    if (sim?.world.phase === 'warmup') s.seated = true;
+    if (sim && sim.world.time < sim.world.sidesUntil) s.seated = true;
     this.agenda.players = this.agenda.stats = this.agenda.offers = true;
     this.describe(s);
     this.publish();

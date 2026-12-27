@@ -65,7 +65,7 @@ describe('lobbies and abuse', () => {
     pest.lobby.onLobbies = (l) => { seen.push(...l.map((x) => x.id)); };
     await host.enter(host.lobby.create({ name: 'Secret', era: 'ww2', max: 4, map: 'valley', private: true, bots: 'off' }, sharedMap));
     const id = host.seat!.id;
-    assert.deepEqual(host.seat, { id, name: 'Secret', host: true, private: true, origin: null, me: 'p1', max: 4, bots: 'off', side: host.team });
+    assert.deepEqual(host.seat, { id, name: 'Secret', host: true, private: true, origin: null, me: 'p1', max: 4, bots: 'off', side: host.team, choosing: true });
     assert.deepEqual(invitedTo(`?join=${id}`), { lobby: id, by: null });
     assert.deepEqual(invitedTo(inviteQuery({ lobby: id, by: 'p1' }).slice(1)), { lobby: id, by: 'p1' });
     assert.deepEqual(invitedTo(`?join=${id}&by=<b>`), { lobby: id, by: null });

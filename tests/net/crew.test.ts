@@ -11,8 +11,13 @@ import { fixedBattle } from '../helpers/fixed-battle.ts';
 
 let duo: Duo | null = null;
 afterEach(() => { duo?.close(); duo = null; });
-const open = async (pingMs: number, names: string[], era: 'ww2' | 'modern' = 'ww2', max = 10): Promise<Duo> => (duo = await Duo.open(pingMs, names, era, { bots: 'mixed', max }));
-const count = (d: Duo, team: Team) => { const all = [...d.sim.world.players.values()].filter((p) => p.team === team); return { people: all.filter((p) => !p.bot).length, bots: all.filter((p) => p.bot).length }; };
+const open = async (pingMs: number, names: string[], era: 'ww2' | 'modern' = 'ww2', max = 10): Promise<Duo> => {
+  const d = duo = await Duo.open(pingMs, names, era, { bots: 'mixed', max });
+  for (const s of d.seats) d.runner.receive({ k: 'msg', cid: s.cid, m: { t: 'side', side: side(d, s) } });
+  d.run(400);
+  return d;
+};
+const count = (d: Duo, team: Team) => { const all = [...d.sim.world.players.values()].filter((p) => p.team === team && !p.choosing); return { people: all.filter((p) => !p.bot).length, bots: all.filter((p) => p.bot).length }; };
 const side = (d: Duo, s: Seat) => d.sim.world.players.get(s.id)!.team;
 const alive = (d: Duo, s: Seat) => { const id = d.sim.world.players.get(s.id)?.vehicleId, v = id == null ? undefined : d.sim.world.vehicles.get(id); return v?.alive ? v : undefined; };
 const said = (s: Seat) => s.events.flatMap((e) => (e.t === 'notice' ? [e.text] : []));

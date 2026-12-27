@@ -91,7 +91,7 @@ describe('choosing a side', () => {
     assert.ok(t.told.get(1)!.some((m) => m.t === 'spawnFail' && m.req === 2));
   });
   test('after the first minute the sides are locked, except for whoever has not chosen yet', async () => {
-    const t = await table({ bots: 'mixed', durationS: 600 }, [['Ann', 'blue'], ['Ben', 'red'], ['Cid', 'blue']]), w = t.room.sim!.world, me = w.players.get('p1')!;
+    const t = await table({ bots: 'mixed', durationS: 600 }, [['Ann', 'blue'], ['Ben', 'red'], ['Cid']]), w = t.room.sim!.world, me = w.players.get('p1')!;
     const change = (cid: number, side: Team) => { t.room.message(cid, { t: 'side', side }); return t.seat(cid).note; };
     t.room.message(1, { t: 'spawn', req: 1, def: 'm18', opts: { point: 1 } });
     t.room.sim!.destroy(me.vehicleId!, 'crew');
@@ -104,7 +104,8 @@ describe('choosing a side', () => {
     assert.equal(change(1, 'blue'), 'Sides are locked after the first minute');
     assert.equal(t.team('Ann'), 'red');
     assert.equal(change(3, 'red'), undefined);
-    assert.equal(t.team('Cid'), 'red', 'the first choice of somebody without a vehicle so far');
+    assert.equal(t.team('Cid'), 'red', 'the first choice of somebody who came late');
+    assert.match(change(3, 'blue')!, /locked/, 'and only one');
     w.phase = 'ended';
     w.clock = 9;
     assert.equal(change(1, 'blue'), undefined);
@@ -147,7 +148,7 @@ describe('choosing a side', () => {
     for (let i = 0; i < 400 && t.room.sim === first; i++) t.tick(0.25);
     await until('the next battle', () => t.room.sim && t.room.sim !== first);
     assert.deepEqual(['Ann', 'Ben', 'Cid', 'Dee'].map(t.team), ['red', 'red', 'red', 'red']);
-    const all = [...t.room.sim!.world.players.values()];
+    const all = [...t.room.sim!.world.players.values()].filter((p) => !p.choosing);
     assert.deepEqual([all.filter((p) => p.team === 'blue').length, all.filter((p) => p.team === 'red').length], [4, 4], 'bots level it');
   });
 });

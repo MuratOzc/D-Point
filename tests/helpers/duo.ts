@@ -102,7 +102,10 @@ export class Duo {
 
   get sim(): MatchSim { return this.runner.room.sim!; }
   truth(s: Seat) { return this.sim.world.vehicles.get(this.sim.world.players.get(s.id)!.vehicleId!)!; }
-  team(s: Seat, team: 'blue' | 'red') { this.sim.world.players.get(s.id)!.team = team; }
+  team(s: Seat, team: 'blue' | 'red') {
+    for (const x of this.runner.room['seats'].values()) if (x.id === s.id) Object.assign(x, { team, choosing: false });
+    Object.assign(this.sim.world.players.get(s.id)!, { team, choosing: false });
+  }
   spawn(s: Seat, def: VehicleId, x: number, z: number, yaw: number) {
     this.sim.world.players.get(s.id)!.sp = 1e6;
     this.sim.world.players.get(s.id)!.respawnAt = 0;

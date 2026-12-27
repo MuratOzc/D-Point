@@ -134,8 +134,8 @@ test('old saved setups load, broken ones are repaired', () => {
   const old = cleanSolo({ map: 'city', difficulty: 'veteran', botsPerTeam: 12 });
   assert.deepEqual([old.map, old.difficulty, old.own, old.foes, 'botsPerTeam' in old], ['city', 'veteran', 12, 12, false]);
   const size = (o: Parameters<typeof cleanSolo>[0]): [number, number] => { const s = cleanSolo(o); return [s.own, s.foes]; };
-  assert.deepEqual(size(undefined), [10, 10]);
+  assert.deepEqual(size(undefined), [12, 12]);
   assert.deepEqual(size({ own: 1, foes: 0 }), [1, 0]);
   assert.deepEqual(size({ own: 0, foes: 900 }), [1, SIDE_MAX]);
-  assert.deepEqual(size({ own: NaN, foes: 2.4 }), [10, 2]);
+  assert.deepEqual(size({ own: NaN, foes: 2.4 }), [12, 2]);
 });

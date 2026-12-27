@@ -24,6 +24,6 @@ export function place(o: Limits, seats: Seats, w: WorldState | undefined, wish: 
 }
 
 export function sideWanted(o: Limits, seats: Seats, s: Seat, wish: Wish): { want: Team; full: string | null } {
-  const n = people(seats.values(), (x) => x !== s && !x.choosing), want = wish !== 'auto' ? wish : n.blue === n.red ? s.team : n.blue < n.red ? 'blue' : 'red';
+  const n = people(seats.values(), (x) => x !== s && (!x.choosing || o.bots === 'off')), want = wish !== 'auto' ? wish : n.blue === n.red ? s.team : n.blue < n.red ? 'blue' : 'red';
   return { want, full: sideFull(o, n, want) };
 }
