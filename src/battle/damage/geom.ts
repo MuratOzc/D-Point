@@ -33,6 +33,7 @@ export interface CPart {
   shape: NonNullable<PartVolume['shape']>;
   external: boolean;
   hardMm: number;
+  empty?: true;
 }
 interface CGroup { plates: CPlate[]; parts: CPart[]; c: V3; r: number; }
 export interface Compiled {
@@ -82,6 +83,13 @@ const compilePart = (def: VehicleDef, p: PartVolume, kind: 'crew' | 'module', in
 function halves(def: VehicleDef, p: CPart): CPart[] {
   const gap = p.kind === 'module' ? def.modules[p.index].gap ?? 0 : 0, h = (p.h[2] - gap / 2) / 2;
   return gap ? [1, -1].map((k) => ({ ...p, c: [p.c[0], p.c[1], p.c[2] + k * (p.h[2] - h)], h: [p.h[0], p.h[1], h] })) : [p];
+}
+
+function split(p: CPart, levels: ReadonlyMap<number, number>): CPart[] {
+  const share = p.kind === 'module' ? levels.get(p.index) ?? 1 : 1, h = p.h[1] * share, rest = p.h[1] - h;
+  if (share >= 1) return [p];
+  const top: CPart = { ...p, c: [p.c[0], p.c[1] + h, p.c[2]], h: [p.h[0], rest, p.h[2]], empty: true };
+  return share <= 0 ? [top] : [{ ...p, c: [p.c[0], p.c[1] - rest, p.c[2]], h: [p.h[0], h, p.h[2]] }, top];
 }
 
 const cache = new WeakMap<VehicleDef, Compiled>();
@@ -147,6 +155,7 @@ export class Scene {
   yaw = NaN;
   pitch = NaN;
   spent: ReadonlySet<number> | null = null;
+  private packed: CPart[][] | null = null;
   private readonly rot = [new Float64Array(9), new Float64Array(9), new Float64Array(9)];
   private readonly off: [Vec, Vec, Vec] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
 
@@ -166,6 +175,11 @@ export class Scene {
       t[0] = pose.pos.x; t[1] = pose.pos.y; t[2] = pose.pos.z;
     }
     return this;
+  }
+  pack(levels: ReadonlyMap<number, number> | null): readonly CPart[] {
+    const { groups, parts } = this.c;
+    this.packed = levels && groups.map((g) => g.parts.flatMap((p) => split(p, levels)));
+    return levels ? parts.flatMap((p) => split(p, levels)).filter((p) => !p.empty) : parts;
   }
   pointTo(gi: GroupIx, p: V3, out: Vec) {
     const m = this.rot[gi], t = this.off[gi], x = p[0] - t[0], y = p[1] - t[1], z = p[2] - t[2];
@@ -215,9 +229,9 @@ export class Scene {
       const lx = group.c[0] - o[0], ly = group.c[1] - o[1], lz = group.c[2] - o[2];
       const s = lx * d[0] + ly * d[1] + lz * d[2], q = lx * lx + ly * ly + lz * lz;
       if (q - s * s > group.r * group.r || s < -group.r || s > max + group.r) continue;
-      const plates = group.plates;
+      const plates = group.plates, parts = this.packed?.[g] ?? group.parts;
       for (let i = 0; i < plates.length; i++) this.plate(plates[i], max, out);
-      if (withParts) for (let i = 0; i < group.parts.length; i++) part(group.parts[i], max, out);
+      if (withParts) for (let i = 0; i < parts.length; i++) part(parts[i], max, out);
     }
     return out;
   }

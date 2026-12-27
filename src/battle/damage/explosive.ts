@@ -90,7 +90,7 @@ function shielded(job: Job, p: V3, part: CPart, tntKg: number): boolean {
 }
 export function airBurst(job: Job, p: V3, dir: V3, tntKg: number, outside = false): void {
   const r = 0.35 + 1.1 * Math.cbrt(tntKg), dmg = structural(job.shell.caliberMm, tntKg);
-  for (const part of job.c.parts) {
+  for (const part of job.solid) {
     const d = job.scene.partDist(part, p);
     if (d >= r || (outside && part.kind === 'crew' && shielded(job, p, part, tntKg))) continue;
     const f = 1 - d / r;
@@ -129,7 +129,7 @@ export function resolveBlast(v: VehicleState, def: VehicleDef, shell: ShellDef, 
   const to: Vec = [0, 0, 0];
   let struck = false;
 
-  for (const part of job.c.parts) {
+  for (const part of job.solid) {
     job.scene.pointFrom(part.gi, part.c, to);
     const dx = to[0] - c[0], dy = to[1] - c[1], dz = to[2] - c[2], far = Math.max(Math.hypot(dx, dy, dz), 0.05), dir: V3 = [dx / far, dy / far, dz / far];
     const gap = job.scene.partDist(part, c);

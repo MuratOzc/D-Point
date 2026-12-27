@@ -4,7 +4,7 @@ import { Rng } from '../../../src/core/math.ts';
 import type { VehicleDef } from '../../../src/core/types/vehicles.ts';
 import type { VehicleState } from '../../../src/core/types/state.ts';
 import { fitness, rackRounds, tickDamage } from '../../../src/battle/damage/index.ts';
-import { AP75, ROD120, make, mbt, medium, shoot, volley, ix, crewIx } from '../../helpers/damage-range.ts';
+import { AP75, ROD120, make, mbt, medium, shoot, volley, ix, crewIx, share } from '../../helpers/damage-range.ts';
 
 const run = (v: VehicleState, def: VehicleDef, seconds: number, rng = new Rng(4)): string | null => {
   for (let t = 0; t < seconds; t += 0.05) {
@@ -20,16 +20,23 @@ test('racks empty in order, and an empty rack cannot detonate', () => {
   assert.equal(rackRounds(v, medium, ix(medium, 'ammo_l')), 0);
   assert.ok(rackRounds(v, medium, ix(medium, 'ammo_r')) > 20);
   const left = ix(medium, 'ammo_l'), right = ix(medium, 'ammo_r'), rng = new Rng(3);
-  let blown = 0, holed = 0;
+  let blown = 0;
   for (let i = 0; i < 300; i++) {
     const t = make(medium, 0.4), r = shoot(t, medium, AP75, [20, 1.25, rng.range(-0.3, 0.9)], [0, 1.25, 0.3], rng)!;
-    if (t.modules[left].hp <= 0) holed++;
+    assert.equal(t.modules[left].hp, t.modules[left].max, 'nothing in an empty rack to break');
     if (r.deathCause !== 'ammo') continue;
     blown++;
     assert.equal(t.modules[right].hp, 0);
   }
-  assert.ok(holed > 200 && blown > 100, `${holed} ${blown}`);
+  assert.ok(blown > 100, `${blown}`);
   assert.equal(volley(medium, AP75, 90, { x: [-1, 0.4], y: [1.1, 1.45] }, 300, 3, 0).causes.ammo, undefined);
+});
+
+test('a shell through the empty top of a half-full rack rarely finds a round', () => {
+  const lone: typeof medium = { ...medium, modules: medium.modules.filter((m) => m.type !== 'ammo' || m.id === 'ammo_r') };
+  const blown = (y: number, load: number) => share(400, (rng) => shoot(make(lone, load), lone, AP75, [-20, y, 0.3], [0, y, 0.3], rng)!.deathCause === 'ammo');
+  const low = blown(1.1, 0.5), high = blown(1.4, 0.5), full = blown(1.4, 1);
+  assert.ok(low > 0.3 && full > 0.3 && high < low / 3, `low ${low}, high ${high}, high in a full rack ${full}`);
 });
 
 test('blow-out bustle ammunition vents: the tank lives but the rounds are gone', () => {

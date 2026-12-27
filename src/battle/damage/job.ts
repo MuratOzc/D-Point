@@ -7,7 +7,7 @@ import type { V3 } from '../../core/types/ids.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
 import { effectiveMm, ricochetChance, type Family } from './armor.ts';
 import { EventList, Scene, compile, type CPart, type CPlate, type Compiled, type Vec } from './geom.ts';
-import { airframeLost, crewLost, loseRounds, rackRounds, runtime } from './state.ts';
+import { airframeLost, crewLost, loseRounds, rackLevels, rackRounds, runtime } from './state.ts';
 
 export interface HitContext { reportId: number; time: number; shooter: VehicleState | null; dist: number; rng: Rng; }
 export type Source = 'core' | 'jet' | 'frag' | 'blast';
@@ -41,6 +41,7 @@ export class Job {
   readonly v: VehicleState;
   readonly def: VehicleDef;
   readonly c: Compiled;
+  readonly solid: readonly CPart[];
   readonly scene = scene;
   readonly shell: ShellDef;
   readonly rng: Rng;
@@ -69,6 +70,7 @@ export class Job {
     this.mute = !v.alive || ctx.time < v.invulnerableUntil;
     this.spent = runtime(v).era;
     scene.set(this.c, v.turretYaw, v.gunPitch).spent = this.spent;
+    this.solid = scene.pack(rackLevels(v, def));
   }
   toHull(world: Vector3, dir: boolean): V3 {
     vec.copy(world);
@@ -97,6 +99,7 @@ export class Job {
     if (dmg <= 0 || st.hp <= 0) return false;
     if (this.mute) return true;
     if (!p.external) this.inner = true;
+    if (p.empty) return false;
     const before = st.hp, key = p.kind === 'crew' ? p.index : p.index + 1000;
     let hp = Math.max(0, before - dmg);
     if (hp < st.max * (p.kind === 'crew' ? 0.12 : 0.03)) hp = 0;

@@ -59,7 +59,7 @@ export function burst(job: Job, p: V3, dir: V3, tntKg: number): void {
 export function overpressure(job: Job, p: V3, tntKg: number, k: number): void {
   const reach = 1.65 * Math.cbrt(tntKg) * k;
   if (reach < 0.12) return;
-  for (const part of job.c.parts) {
+  for (const part of job.solid) {
     const d = job.scene.partDist(part, p);
     if (d > reach * 1.8) continue;
     const load = clamp((1.8 * reach - d) / (0.9 * reach), 0, 1);

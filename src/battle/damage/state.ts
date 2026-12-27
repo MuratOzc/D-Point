@@ -45,6 +45,18 @@ export function rackRounds(v: VehicleState, def: VehicleDef, index: number): num
   }
   return Math.max(0, Math.min(mine.rounds!, (now / full) * capacity - before));
 }
+export function rackLevels(v: VehicleState, def: VehicleDef): ReadonlyMap<number, number> | null {
+  if (def.kind !== 'ground') return null;
+  const gun = def.weapons.find((_, i) => stowed(def, i));
+  let out: Map<number, number> | null = null;
+  for (let i = 0; i < def.modules.length; i++) {
+    if (!storesAmmo(def, i)) continue;
+    const m = def.modules[i], rounds = rackRounds(v, def, i);
+    if (rounds > m.rounds! - 0.5) continue;
+    (out ??= new Map()).set(i, rounds < 0.5 ? 0 : Math.min(1, Math.max(rounds / m.rounds!, (gun?.ammo[0]?.shell.caliberMm ?? 0) / 1000 / m.size[1])));
+  }
+  return out;
+}
 export function loseRounds(v: VehicleState, def: VehicleDef, index: number): void {
   const rounds = rackRounds(v, def, index);
   if (rounds <= 0) return;
