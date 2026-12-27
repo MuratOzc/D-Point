@@ -4,7 +4,7 @@ import type { HitReport } from '../../src/core/types/hits.ts';
 import type { VehicleId } from '../../src/core/types/ids.ts';
 import { getDef, roster } from '../../src/content/index.ts';
 import { LossPlate, PLATE_REM, drawLosses, lossesOf, whyOf, wordOf } from '../../src/play/hud/losses.ts';
-import { HitClock, MAX_BURST } from '../../src/view/xray/turn.ts';
+import { HitClock, MAX_BURST, worthShowing } from '../../src/view/xray/turn.ts';
 
 const DT = 1 / 60;
 type Hurt = Partial<Record<string, number>>;
@@ -66,6 +66,15 @@ test('a shot of the main gun between machine gun fire joins the same picture', (
     for (let i = 0; i < 41; i++) { c.play(i === 20 ? shell : report(i, 7)); run(0.1); }
     assert.deepEqual([begun, told.length], [1, 41]);
   }
+});
+
+test('a machine gun bullet is shown only if it damages something, a shell always', () => {
+  const shown = (down: Hurt, o: Partial<HitReport>) => worthShowing(report(1, 7, down, o));
+  assert.equal(shown({}, { shellType: 'MG' }), false);
+  assert.equal(shown({}, { shellType: 'MG', outcome: 'pen' }), false);
+  assert.equal(shown({ radiator: 0.5 }, { shellType: 'MG' }), true);
+  assert.equal(shown({}, { shellType: 'MG', outcome: 'kill' }), true);
+  assert.equal(shown({}, { shellType: 'APHE' }), true);
 });
 
 test('another vehicle waits 2 s for a result with damage, 3 s for a kill, and not for a ricochet', () => {

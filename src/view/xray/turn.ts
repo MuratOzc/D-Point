@@ -9,6 +9,7 @@ export interface Listener { begin(r: HitReport): void; tell(r: HitReport): void;
 
 export const RANK: Record<HitReport['outcome'], number> = { kill: 5, pen: 4, external: 2, splash: 2, nopen: 1, ricochet: 1 };
 export const harmed = (r: HitReport): boolean => r.outcome === 'kill' || r.parts.some((p) => p.killed || p.after < p.before);
+export const worthShowing = (r: HitReport): boolean => r.shellType !== 'MG' || harmed(r);
 const weight = (list: readonly HitReport[]) => Math.max(...list.map((r) => (r.outcome === 'kill' ? 2 : harmed(r) ? 1 : 0)));
 const sameVehicle = (a: HitReport, b: HitReport) => a.victimId === b.victimId && a.victimDef === b.victimDef;
 

@@ -1,7 +1,7 @@
 import type { AudioEngine } from '../../sound/index.ts';
 import type { SimEvent } from '../../core/types/events.ts';
 import type { HitCam } from '../../view/scenes/hitcam.ts';
-import type { HitClock } from '../../view/xray/turn.ts';
+import { type HitClock, worthShowing } from '../../view/xray/turn.ts';
 import type { Cameraman } from '../camera/cameraman.ts';
 import { guard } from '../guard.ts';
 import type { HudOverlay } from '../hud/index.ts';
@@ -42,7 +42,7 @@ export class News {
   }
   private showHit({ report }: Extract<SimEvent, { t: 'hit' }>) {
     const { life, hits, blindHits } = this.parts;
-    if (!life.inBattle) return;
+    if (!life.inBattle || !worthShowing(report)) return;
     const [on, off] = store.get().settings.hitcam ? [hits, blindHits] : [blindHits, hits];
     off.stop();
     on.play(report);
