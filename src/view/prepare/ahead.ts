@@ -1,13 +1,16 @@
 import type * as THREE from 'three';
-import type { Climate, Era, VehicleId } from '../../core/types/ids.ts';
+import type { Climate, Era, MapId, VehicleId } from '../../core/types/ids.ts';
 import { fielded, roster } from '../../content/index.ts';
 import { DECALS } from '../../content/looks.ts';
 import { loadPropAssets, propAssetUploads } from '../env/props/assets.ts';
 import { FxSystem } from '../fx/index.ts';
 import { inPieces } from '../gpu/pieces.ts';
-import { loadNoise, soilFor } from '../env/terrain/textures.ts';
+import { loadNoise, soilFor, soilsOf } from '../env/terrain/textures.ts';
+import { loadLook, readLook } from '../env/maps/index.ts';
+import { MAPS, mapInfo } from '../../world/maps/list.ts';
+import { canSnow } from '../../world/weather.ts';
 import { fetchNeeds } from './needs.ts';
-import { prime, ready } from './programs.ts';
+import { prime, primeGround, ready } from './programs.ts';
 import type { Quality } from '../gpu/quality.ts';
 import { CABINS, loadCabin } from '../vehicles/air/interior.ts';
 import { loadAirSkin, paintAtHalf, withoutPaint } from '../vehicles/air/skins.ts';
@@ -47,10 +50,16 @@ export async function buildRoster(era: Era, q: Quality, climate: Climate, part: 
   part(1);
   await Promise.all(paint);
 }
-export function ahead(r: THREE.WebGLRenderer, q: Quality, era: Era): void {
-  const quiet = (p: Promise<unknown>) => { p.catch(() => {}); };
-  whenIdle(() => { prime(r, q, false); });
-  whenIdle(() => { quiet(soilFor(q)); });
+const quiet = (p: Promise<unknown>) => { p.catch(() => {}); };
+export function aheadOf(r: THREE.WebGLRenderer, q: Quality, id: MapId): void {
+  const snow = canSnow(mapInfo(id).climate);
+  quiet(primeGround(r, q, id, snow));
+  prime(r, q, snow);
+}
+export function ahead(r: THREE.WebGLRenderer, q: Quality, era: Era, id: MapId): void {
+  whenIdle(() => { aheadOf(r, q, id); });
+  whenIdle(() => { for (const m of MAPS) quiet(readLook(m.id)); });
+  whenIdle(() => { quiet(loadLook(id).then((look) => soilFor(q, soilsOf(look)))); });
   whenIdle(() => { quiet(ready(r).then(() => FxSystem.load(r, q))); });
   whenIdle(() => { quiet(loadPropAssets(q).then(() => ready(r)).then(() => inPieces(propAssetUploads(r), () => true))); quiet(loadLeaves()); quiet(loadSkin()); quiet(loadMen(q.levels.textures === 'low')); });
   whenIdle(() => { void fetchNeeds(undefined, era, q); });

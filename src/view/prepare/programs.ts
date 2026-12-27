@@ -1,7 +1,13 @@
 import * as THREE from 'three';
 import { getDef } from '../../content/index.ts';
 import { DECALS } from '../../content/looks.ts';
+import type { MapId } from '../../core/types/ids.ts';
 import type { GameMap } from '../../world/map.ts';
+import { knownLook, readLook } from '../env/maps/index.ts';
+import { iceGround, iceWater } from '../env/terrain/ice.ts';
+import { bakeGroundMaterial } from '../env/terrain/bakedGround.ts';
+import { bakes } from '../env/terrain/index.ts';
+import { layoutOf } from '../env/terrain/layout.ts';
 import { adoptMaterial } from '../env/sky/chunks.ts';
 import { boltPasses } from '../env/sky/bolt.ts';
 import { cloudPasses } from '../env/sky/clouds.ts';
@@ -49,7 +55,7 @@ const camera = new THREE.PerspectiveCamera(), target = new THREE.WebGLRenderTarg
 geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
 geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 4));
 const FINISH = 'finish', FLAT = { height: () => 0, waterLevel: -1, size: 1, zones: [] } as unknown as GameMap;
-let stock: Stock | null = null, coming: Stock | null = null;
+let stock: Stock | null = null, coming: Stock | null = null, earth: { key: string; mats: THREE.Material[] } | null = null;
 const programs = (r: THREE.WebGLRenderer) => r.info.programs as unknown as Program[];
 
 /** A scene three cannot tell from the battle: programs are keyed by light counts, fog and the size of the environment map. */
@@ -96,7 +102,7 @@ function drop(s: Stock) {
 }
 
 /** For a card that has lost all programs: there is nothing left to give back. */
-export function forgetPrograms(): void { stock = coming = null; }
+export function forgetPrograms(): void { stock = coming = earth = null; }
 export function prime(r: THREE.WebGLRenderer, q: Quality, snow: boolean): void { atOnce(priming(r, q, snow)); }
 export function* priming(r: THREE.WebGLRenderer, q: Quality, snow: boolean): Pieces<void> {
   const work = primed(r, q, snow);
@@ -124,7 +130,7 @@ function* primed(r: THREE.WebGLRenderer, q: Quality, snow: boolean): Pieces<void
     const sheet = { texture: null as unknown as THREE.Texture }, atlas = { color: sheet, normal: sheet };
     const ground = makeMaterials({ base: 0, camo: [0, 0] }), plane = getDef('p51d'), air = airMaterials(plane, false), burnt = paintMaterial({ base: 0, camo: [0, 0] }), art = DECALS[0].id;
     Object.assign(burnt, { side: THREE.DoubleSide, shadowSide: THREE.BackSide });
-    for (const m of [domeMaterial({}), ...fallPasses(), ...boltPasses(), new THREE.MeshBasicMaterial(), groundMaterial({}), bakedGroundMaterial({}), ground.paint, burnt, decalMaterial(getDef('tiger1'), ground.paint, art), decalMaterial(plane, air.paint, art), ground.glass, ground.light, ...Object.values(air), airMaterials(plane, true).paint, cabinMaterial('fw190a8'), instrumentMaterial('fw190a8'), leafMaterial(leafUniforms()), waterMaterial({}), makeImpostorMaterial(atlas), wireMaterial({ value: 1 }), back(groundDepth({})), leafShadow(leafUniforms()), makeImpostorDepthMaterial(atlas), shadow(THREE.BackSide), shadow(THREE.DoubleSide)]) put(m);
+    for (const m of [domeMaterial({}), ...fallPasses(), ...boltPasses(), new THREE.MeshBasicMaterial(), ground.paint, burnt, decalMaterial(getDef('tiger1'), ground.paint, art), decalMaterial(plane, air.paint, art), ground.glass, ground.light, ...Object.values(air), airMaterials(plane, true).paint, cabinMaterial('fw190a8'), instrumentMaterial('fw190a8'), leafMaterial(leafUniforms()), makeImpostorMaterial(atlas), wireMaterial({ value: 1 }), leafShadow(leafUniforms()), makeImpostorDepthMaterial(atlas), shadow(THREE.BackSide), shadow(THREE.DoubleSide)]) put(m);
     yield;
     for (const m of [paintMaterial({ base: 0, camo: [0, 0] }), makeTreeMaterial(), makeTreeDepthMaterial(), makeHouseMaterial(houseUniforms()), back(makeHouseDepthMaterial(houseUniforms())), makeChunkMaterial(houseUniforms()), back(makeChunkDepthMaterial()), shadow(THREE.BackSide)]) put(m, 'many');
     yield;
@@ -136,8 +142,9 @@ function* primed(r: THREE.WebGLRenderer, q: Quality, snow: boolean): Pieces<void
     if (q.grass > 0) for (const m of [bladeMaterial({}), herbMaterial({})]) put(m);
     yield;
     const scene = new THREE.Scene();
-    for (const m of [...cloudPasses(q.levels.clouds, q.clouds), ...skyPasses(), ...lightMapPasses(q.levels.shadows), ...(q.levels.shadows === 'low' ? [] : coverPasses()), ...envPasses(), ...atlasPasses(), bakeMaterial(), squeezeMaterial(), casterMaterial()]) bare.add(m);
-    yield;
+    for (const m of [...cloudPasses(q.levels.clouds, q.clouds), ...skyPasses(), ...lightMapPasses(q.levels.shadows), ...(q.levels.shadows === 'low' ? [] : coverPasses()), ...envPasses(r), ...atlasPasses(), bakeMaterial(), squeezeMaterial(), casterMaterial()]) bare.add(m);
+    const sky = [...bare];
+    yield* barePieces(r, sky);
     const fx = new FxSystem(FLAT, q), lights: THREE.Object3D[] = [];
     yield;
     scene.userData.sky = { look: blankLook(), clouds: { live: q.clouds, setSize: () => {} } };
@@ -153,8 +160,22 @@ function* primed(r: THREE.WebGLRenderer, q: Quality, snow: boolean): Pieces<void
     for (const o of lit.children) { compile(r, o, day, main); yield; }
     if (q.shadowCascades > 0) for (const o of dark.children) { compile(r, o, night); yield; }
     reach([post.passes, fx.nested], new Set<unknown>([scene]), bare);
-    yield* barePieces(r, bare);
+    yield* barePieces(r, [...bare].filter((m) => !sky.includes(m)));
   }
+}
+
+export async function primeGround(r: THREE.WebGLRenderer, q: Quality, id: MapId, snow: boolean): Promise<void> {
+  const key = `${q.key}|${id}`, was = earth;
+  if (was?.key === key) return;
+  const own = earth = { key, mats: [] as THREE.Material[] };
+  const look = knownLook(id) ?? await readLook(id);
+  if (earth !== own) { was?.mats.forEach((m) => m.dispose()); return; }
+  const at = layoutOf(id), baked = bakes(q, at), day = stand(q), lit = [groundMaterial({}, at, look), ...(baked ? [bakedGroundMaterial({}, at, look)] : []), waterMaterial({}, at), ...(at.ledges ? [groundMaterial({}, at, look, true)] : []), ...(at.iceFields ? [iceGround(groundMaterial({}, at, look, true), at.iceFields, {}), iceWater(waterMaterial({}, at), at.iceFields, {})] : [])];
+  for (const m of lit) { adoptMaterial(m, sunTaps(q.levels.shadows), snow, isLite(q)); compile(r, new THREE.Mesh(geometry, m), day, main); }
+  own.mats.push(...lit);
+  if (baked) { const m = bakeGroundMaterial({}, at, look); compileBare(r, [m]); own.mats.push(m); }
+  if (q.shadowCascades > 0) { const m = Object.assign(groundDepth({}, at), { side: THREE.BackSide }); compile(r, new THREE.Mesh(geometry, m), stand(q, false)); own.mats.push(m); }
+  was?.mats.forEach((m) => m.dispose());
 }
 
 function reach(from: unknown, seen: Set<unknown>, out: Set<THREE.Material>, depth = 0) {
@@ -173,9 +194,11 @@ function twin(m: THREE.ShaderMaterial): THREE.ShaderMaterial {
   return Object.assign(t, { depthPacking: (m as unknown as { depthPacking?: number }).depthPacking, vertexShader: m.vertexShader, fragmentShader: m.fragmentShader, defines: { ...m.defines }, glslVersion: m.glslVersion, lights: m.lights, fog: m.fog, uniforms: {} });
 }
 
+/** Chrome answers for the last 128 programs at once; asked about an older one, the page stands still until the graphics process is free. */
+const ASKED = 100;
 /** Resolves when no program is still being linked; drawing with one that is would stop the frame. */
 export async function ready(r: THREE.WebGLRenderer, part?: (f: number) => void): Promise<void> {
-  const late = performance.now() + 20000, open = () => programs(r).filter((p) => !p.isReady()).length, all = open();
+  const late = performance.now() + 20000, count = (l: Program[]) => l.filter((p) => !p.isReady()).length, open = () => count(programs(r).slice(-ASKED)) || count(programs(r)), all = open();
   for (let n = all; n > 0 && performance.now() < late; n = open()) { part?.(1 - n / Math.max(n, all)); await new Promise((f) => { setTimeout(f, 8); }); }
   part?.(1);
 }

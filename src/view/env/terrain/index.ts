@@ -61,6 +61,8 @@ function byteTexture(data: Uint8Array, n: number, aniso: number) {
   return t;
 }
 
+export const bakes = (q: Quality, map: Pick<GameMap, 'bores'>): boolean => (q.levels.textures === 'low' || q.levels.textures === 'medium') && map.bores.length === 0;
+
 export class TerrainView {
   static load(map: GameMap): Promise<unknown> { return Promise.all([loadNoise(), loadLight(map)]); }
   readonly group = new THREE.Group();
@@ -156,7 +158,7 @@ export class TerrainView {
     this.farm = new THREE.DataTexture(map.wide.farm.length ? map.wide.farm : new Float32Array(FARM_SIDE * FARM_SIDE * 4), FARM_SIDE, FARM_SIDE, THREE.RGBAFormat, THREE.FloatType);
     this.farm.needsUpdate = true;
     this.uniforms.tFarm = { value: this.farm };
-    this.useBake = (q.levels.textures === 'low' || q.levels.textures === 'medium') && map.bores.length === 0;
+    this.useBake = bakes(q, map);
     this.isLow = q.levels.textures === 'low';
     if (this.useBake) {
       const mkRT = (n: number, a = 4) => {

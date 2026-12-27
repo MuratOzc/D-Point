@@ -1,14 +1,14 @@
 import { CROPS, CROP_STEP } from '../../../world/terrain/ground.ts';
 import type { V3 } from '../../../core/types/ids.ts';
 import type { MapLook } from '../maps/index.ts';
-import type { GameMap } from '../../../world/map.ts';
+import type { Layout } from './layout.ts';
 
-export function gridDefines(map: Pick<GameMap, 'core' | 'splat'> | null): Record<string, string> {
+export function gridDefines(map: Pick<Layout, 'core' | 'splat'> | null): Record<string, string> {
   const { half, n, cell } = map?.core ?? { half: 2176, n: 2177, cell: 2 }, s = map?.splat ?? { n: 1089, cell: 4 };
   const f = (v: number) => v.toFixed(1);
   return { CORE_HALF: f(half), CORE_N: f(n), CORE_CELL: f(cell), SPLAT_N: f(s.n), SPLAT_CELL: f(s.cell), CROP_STEP: f(CROP_STEP), LAVENDER: String(CROPS.indexOf('lavender')) };
 }
-export function boreDefines(map: Pick<GameMap, 'bores'> | null): Record<string, string> {
+export function boreDefines(map: Pick<Layout, 'bores'> | null): Record<string, string> {
   const b = map?.bores[0], v = (...n: number[]) => `vec4( ${n.map((q) => q.toFixed(4)).join(', ')} )`;
   return b ? { BORE_AT: v(b.x, b.z, Math.cos(b.yaw), Math.sin(b.yaw)), BORE: v(b.length, b.half, b.y, b.high) } : {};
 }

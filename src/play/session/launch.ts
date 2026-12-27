@@ -11,13 +11,13 @@ import { loadLook } from '../../view/env/maps/index.ts';
 import { loadPropAssets } from '../../view/env/props/assets.ts';
 import { PropsView } from '../../view/env/props/index.ts';
 import { TerrainView } from '../../view/env/terrain/index.ts';
-import { loadNoise } from '../../view/env/terrain/textures.ts';
+import { loadNoise, soilFor, soilsOf } from '../../view/env/terrain/textures.ts';
 import { FxSystem } from '../../view/fx/index.ts';
 import { presetFor, type Quality } from '../../view/gpu/quality.ts';
 import { loadMen } from '../../view/men/stock.ts';
 import { buildRoster, loadRoster } from '../../view/prepare/ahead.ts';
 import { fetchNeeds } from '../../view/prepare/needs.ts';
-import { early, prime, priming, ready, sharedPictures } from '../../view/prepare/programs.ts';
+import { early, prime, primeGround, priming, ready, sharedPictures } from '../../view/prepare/programs.ts';
 import { prepareDrawings } from '../../view/scenes/hitcam.ts';
 import type { Muster } from '../../view/scenes/muster.ts';
 import { artTexture } from '../../view/vehicles/look/decal.ts';
@@ -78,6 +78,8 @@ export class Launch {
   /** What a battle needs apart from its map. A second call shares the work of the first. */
   private loadRest(id: MapId, era: Era) {
     const { renderer, quality: q } = this.parts.picture;
+    primeGround(renderer, q, id, canSnow(mapInfo(id).climate)).catch(() => {});
+    loadLook(id).then((look) => soilFor(q, soilsOf(look))).catch(() => {});
     return Promise.all([loadLook(id), loadPropAssets(q), ready(renderer).then(() => FxSystem.load(renderer, q)), loadLeaves(), loadSkin(), loadMen(q.levels.textures === 'low'), buildRoster(era, q, mapInfo(id).climate, (f) => this.progress.set('vehicles', f)), renewed()]);
   }
   private loadField(map: GameMap) { return Promise.all([PropsView.load(map, this.parts.picture.quality), TerrainView.load(map)]); }
@@ -91,6 +93,7 @@ export class Launch {
     this.leave(false);
     this.settle();
     const { picture } = this.parts, { solo, callsign } = store.get();
+    primeGround(picture.renderer, picture.quality, id, canSnow(mapInfo(id).climate)).catch(() => {});
     prime(picture.renderer, picture.quality, canSnow(mapInfo(id).climate));
     const seed = Math.floor(Math.random() * 1e6);
     let map: GameMap;
@@ -210,7 +213,7 @@ export class Launch {
     prepare: async (q, live, part) => {
       const { picture: { renderer }, battle } = this.parts, snow = battle.session ? canSnow(battle.session.map.climate) : false;
       let read = 0, linked = 0;
-      const tell = () => part(0.5 * read + 0.5 * linked), programs = inPieces(priming(renderer, q, snow), live, 12).then(() => (live() ? ready(renderer, (f) => { linked = f; tell(); }) : undefined));
+      const tell = () => part(0.5 * read + 0.5 * linked), programs = Promise.all([inPieces(priming(renderer, q, snow), live, 12), battle.session && primeGround(renderer, q, battle.session.map.id, snow)]).then(() => (live() ? ready(renderer, (f) => { linked = f; tell(); }) : undefined));
       await Promise.all([programs, battle.session && this.fetch(battle.session.map as GameMap, q, programs, (f) => { read = f; tell(); })]);
       this.fetched = q;
     },

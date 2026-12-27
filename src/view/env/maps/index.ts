@@ -32,14 +32,23 @@ const LOOKS: Partial<Record<MapId, () => Promise<{ look: MapLook }>>> = {
   desert: () => import('./desert.ts'),
   coast: () => import('./coast.ts'),
 };
-const loaded = new Map<MapId, MapLook>([['valley', valley]]);
+const loaded = new Map<MapId, MapLook>([['valley', valley]]), read = new Map<MapId, MapLook>();
 export function useLook(id: MapId, look: MapLook): void {
   loaded.set(id, look);
   Object.assign(PROP_ART, look.props);
 }
 
+/** Without `useLook`: the art of one map must not reach the props of another. */
+export async function readLook(id: MapId): Promise<MapLook> {
+  const known = knownLook(id);
+  if (known) return known;
+  const { look } = await LOOKS[id]!();
+  read.set(id, look);
+  return look;
+}
+export const knownLook = (id: MapId): MapLook | undefined => loaded.get(id) ?? read.get(id);
 export async function loadLook(id: MapId): Promise<MapLook> {
-  if (!loaded.has(id) && LOOKS[id]) useLook(id, (await LOOKS[id]()).look);
+  if (!loaded.has(id) && LOOKS[id]) useLook(id, await readLook(id));
   return lookOf(id);
 }
 export const lookOf = (id: MapId): MapLook => loaded.get(id) ?? valley;

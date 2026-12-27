@@ -86,7 +86,7 @@ export class Rescue {
     if (spent) return;
     store.set({ mending: true, pictureLost: false });
     if (battle.session || launch.opening) await launch.resume();
-    else ahead(picture.renderer, picture.quality, store.get().solo.era);
+    else ahead(picture.renderer, picture.quality, store.get().solo.era, store.get().solo.map);
     if (mine()) store.set({ mending: false, ...(toast && { toast }) });
   }
   private ease(): string | null {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { GameMap } from '../../../world/map.ts';
+import type { Layout as Whole } from './layout.ts';
 import { lookOf, type MapLook } from '../maps/index.ts';
 import { BAKED_GROUND_MAIN, BAKED_GROUND_PARS } from './bakedGround.ts';
 import { LEDGE_PARS, LEDGE_POINT, VERTEX_PARS, boreDefines, gridDefines, wideDefines } from './grid.ts';
@@ -9,7 +9,8 @@ import { soilDefines } from './soilGlsl.ts';
 import { soilsOf } from './textures.ts';
 
 export type Uniforms = Record<string, THREE.IUniform>;
-export function groundMaterial(u: Uniforms, map: GameMap | null = null, look: MapLook = lookOf(map?.id ?? 'valley'), ledge = false): THREE.MeshStandardMaterial {
+type Layout = Omit<Whole, 'ledges' | 'iceFields'>;
+export function groundMaterial(u: Uniforms, map: Layout | null = null, look: MapLook = lookOf(map?.id ?? 'valley'), ledge = false): THREE.MeshStandardMaterial {
   // The ground is drawn after the vehicles, and at 2.5 km the depth buffer is 1.5 m coarse: with "less or equal" it would cover far tanks.
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, depthFunc: THREE.LessDepth });
   const code = groundShader(look);
@@ -29,7 +30,7 @@ export function groundMaterial(u: Uniforms, map: GameMap | null = null, look: Ma
   m.customProgramCacheKey = () => `terrain-ground${ledge ? '-ledge' : ''}${code.pars.length}:${code.main.length}:${look.glsl?.before ?? ''}${look.glsl?.after ?? ''}${look.glsl?.cover ?? ''}`;
   return m;
 }
-export function bakedGroundMaterial(u: Uniforms, map: GameMap | null = null, look: MapLook = lookOf(map?.id ?? 'valley')): THREE.MeshStandardMaterial {
+export function bakedGroundMaterial(u: Uniforms, map: Layout | null = null, look: MapLook = lookOf(map?.id ?? 'valley')): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, depthFunc: THREE.LessDepth });
   m.userData.dry = true;
   Object.assign((m.defines ??= {}), gridDefines(map), { WIDE_BAKE: WIDE_BAKE.toFixed(1) }, wideDefines(look));
@@ -47,7 +48,7 @@ export function bakedGroundMaterial(u: Uniforms, map: GameMap | null = null, loo
   m.customProgramCacheKey = () => `terrain-ground-baked${look.wide?.dunes ? '-dunes' : ''}`;
   return m;
 }
-export function groundDepth(u: Uniforms, map: GameMap | null = null): THREE.MeshDepthMaterial {
+export function groundDepth(u: Uniforms, map: Layout | null = null): THREE.MeshDepthMaterial {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   Object.assign((m.defines ??= {}), gridDefines(map));
   m.onBeforeCompile = (sh) => {

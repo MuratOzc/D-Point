@@ -8,9 +8,18 @@ interface Filter {
   _textureToCubeUV(t: THREE.Texture, out: THREE.WebGLRenderTarget): void;
   _blur(t: THREE.WebGLRenderTarget, from: number, to: number, sigma: number, pole: THREE.Vector3): void;
   _lodPlanes: unknown[]; _sigmas: number[];
+  _setSize(side: number): void;
+  readonly _blurMaterial: THREE.ShaderMaterial; readonly _equirectMaterial: THREE.ShaderMaterial;
 }
 const COPY = /* glsl */ `varying vec2 vUv;uniform sampler2D src;void main(){gl_FragColor=texture2D(src,vUv);}`;
-export const envPasses = (): THREE.ShaderMaterial[] => [pass(COPY, {})];
+const WIDE = 1024;
+export function envPasses(r: THREE.WebGLRenderer): THREE.ShaderMaterial[] {
+  const gen = new THREE.PMREMGenerator(r), f = gen as unknown as Filter;
+  gen.compileEquirectangularShader();
+  f._setSize(WIDE / 4);
+  f._allocateTargets();
+  return [pass(COPY, {}), f._equirectMaterial, f._blurMaterial];
+}
 const PHI = (1 + Math.sqrt(5)) / 2, INV = 1 / PHI;
 const POLES = [[-PHI, INV, 0], [PHI, INV, 0], [-INV, 0, PHI], [INV, 0, PHI], [0, PHI, -INV], [0, PHI, INV], [-1, 1, -1], [1, 1, -1], [-1, 1, 1], [1, 1, 1]].map((v) => new THREE.Vector3(...v));
 
@@ -20,7 +29,7 @@ export class EnvMap {
   private readonly gen: THREE.PMREMGenerator;
   private readonly front: THREE.WebGLRenderTarget;
   private readonly back: THREE.WebGLRenderTarget;
-  private readonly flat = target(1024, 512, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+  private readonly flat = target(WIDE, WIDE / 2, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
   private readonly copy = pass(COPY, { src: { value: null } });
   private readonly seldom: boolean;
   private step = 0;

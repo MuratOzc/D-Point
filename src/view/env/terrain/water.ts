@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ORDER } from '../order.ts';
 import type { V3 } from '../../../core/types/ids.ts';
 import type { GameMap } from '../../../world/map.ts';
+import type { Layout } from './layout.ts';
 import { air } from '../air.ts';
 import type { MapLook } from '../maps/index.ts';
 import { HEIGHT_GLSL, gridDefines } from './grid.ts';
@@ -175,7 +176,7 @@ diffuseColor.a = mix( diffuseColor.a, 1.0, smoothstep( 700.0, 1500.0, wDist ) ) 
 if ( diffuseColor.a < 0.004 ) discard;
 `;
 
-export function waterMaterial(u: Record<string, THREE.IUniform>, map: GameMap | null = null): THREE.MeshStandardMaterial {
+export function waterMaterial(u: Record<string, THREE.IUniform>, map: Pick<Layout, 'core' | 'splat'> | null = null): THREE.MeshStandardMaterial {
   // Not `transparent`: clouds are composited ahead of transparent objects, so water drawn there would cover them.
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, metalness: 0, blending: THREE.CustomBlending, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 });
   m.userData.dry = true;

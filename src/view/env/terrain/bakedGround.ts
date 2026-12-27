@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { GameMap } from '../../../world/map.ts';
+import type { Layout } from './layout.ts';
 import type { MapLook } from '../maps/index.ts';
 import { HEIGHT_GLSL, gridDefines, wideDefines } from './grid.ts';
 import { groundShader } from './shader.ts';
@@ -81,7 +81,7 @@ if ( airWet > 0.0 ) {
 diffuseColor.rgb = gc;
 `;
 
-export function bakeGroundMaterial(u: Record<string, THREE.IUniform>, map: GameMap, look: MapLook): THREE.ShaderMaterial {
+export function bakeGroundMaterial(u: Record<string, THREE.IUniform>, map: Pick<Layout, 'core' | 'splat'>, look: MapLook): THREE.ShaderMaterial {
   const code = groundShader(look);
   return new THREE.ShaderMaterial({
     uniforms: { ...u, uBakeCenter: { value: new THREE.Vector2() }, uBakeHalf: { value: map.core.half }, uBakeTexel: { value: (2 * map.core.half) / 2048 }, uBakeDist: { value: 120.0 } },

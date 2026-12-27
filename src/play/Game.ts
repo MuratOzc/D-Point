@@ -31,6 +31,7 @@ import { Pad } from './input/pad/Pad.ts';
 import { Presses } from './input/presses.ts';
 import { Life } from './life.ts';
 import { autoplay } from './session/autoplay.ts';
+import { foresee } from './session/foresee.ts';
 import { Battle } from './session/battle.ts';
 import { watchForClosing } from './session/closed.ts';
 import { Launch } from './session/launch.ts';
@@ -109,7 +110,7 @@ export class Game {
     picture.resize();
     requestAnimationFrame((t) => this.frame(t));
     if (p.get('auto') === 'solo') await autoplay(p, this);
-    else whenIdle(() => { void tuning.start().then(() => { ahead(picture.renderer, picture.quality, store.get().solo.era); }); });
+    else whenIdle(() => { void tuning.start().then(() => { const { era, map } = store.get().solo; ahead(picture.renderer, picture.quality, era, map); foresee(picture, this.battle); }); });
     (window as unknown as { ready: boolean }).ready = true;
   }
 

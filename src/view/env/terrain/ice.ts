@@ -110,6 +110,19 @@ function extend(m: THREE.MeshStandardMaterial, name: string, u: Uniforms, edit: 
   return m;
 }
 
+export function iceGround(m: THREE.MeshStandardMaterial, fields: number, u: Uniforms): THREE.MeshStandardMaterial {
+  Object.assign((m.defines ??= {}), { SHEET: '' });
+  return extend(m, 'ice-sheet', u, (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aIce;\nvarying vec3 vIce;\nuniform highp sampler2D tPose;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${TURN}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\nvarying vec3 vIce;\n${PARS(fields)}`).replace('#include <map_fragment>', `${HEAD}\n#include <map_fragment>\n${TAIL}`);
+  });
+}
+export function iceWater(m: THREE.MeshStandardMaterial, fields: number, u: Uniforms): THREE.MeshStandardMaterial {
+  return extend(m, 'ice-water', u, (s) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\nuniform sampler2D tNoise;\n${PARS(fields)}`).replace('#include <map_fragment>', `#include <map_fragment>\n${WATER}`);
+  });
+}
+
 const AT_ONCE = 3;
 
 interface Run { x: number; z: number; a: number; left: number; long: number; speed: number; wait: number; k: number; twigs: number; rng: Rng; }
@@ -137,15 +150,9 @@ export class IceView {
     this.map = map;
     this.ice = ice;
     this.art = new IceMap(map, ice);
-    const pose = { value: null as THREE.Texture | null }, u: Uniforms = { tIce: { value: this.art.edges }, tWet: { value: this.art.wet }, uIceAt: { value: this.art.centres }, tPose: pose }, pars = PARS(this.art.centres.length);
-    Object.assign((ground.defines ??= {}), { SHEET: '' });
-    extend(ground, 'ice-sheet', u, (s) => {
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aIce;\nvarying vec3 vIce;\nuniform highp sampler2D tPose;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${TURN}`);
-      s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\nvarying vec3 vIce;\n${pars}`).replace('#include <map_fragment>', `${HEAD}\n#include <map_fragment>\n${TAIL}`);
-    });
-    extend(water, 'ice-water', { ...u, tNoise: { value: noiseTexture() } }, (s) => {
-      s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\nuniform sampler2D tNoise;\n${pars}`).replace('#include <map_fragment>', `#include <map_fragment>\n${WATER}`);
-    });
+    const pose = { value: null as THREE.Texture | null }, u: Uniforms = { tIce: { value: this.art.edges }, tWet: { value: this.art.wet }, uIceAt: { value: this.art.centres }, tPose: pose };
+    iceGround(ground, this.art.centres.length, u);
+    iceWater(water, this.art.centres.length, { ...u, tNoise: { value: noiseTexture() } });
     this.plates = new Plates(this.art, ground, pose, ice.y, ice.y - BOARD);
     const sheet = new THREE.Mesh(this.sheet(), ground), pool = new THREE.Mesh(this.pool(), water);
     sheet.name = 'ice';
