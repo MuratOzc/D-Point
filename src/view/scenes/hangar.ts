@@ -34,7 +34,7 @@ export interface HangarPick {
   kind?: 'plate' | 'crew' | 'module';
 }
 
-const MAX_PIXELS = handheld() ? 2.4e6 : 3.7e6, LEAST = handheld() ? 0.75 : 0.55, FADE_S = 0.55, RAY_START = 60;
+const MAX_PIXELS = handheld() ? 2.4e6 : 8.3e6, LEAST = handheld() ? 0.75 : 0.55, FADE_S = 0.55, RAY_START = 60;
 
 interface Stage { def: VehicleDef; mode: HangarMode; hall: Hall | null; piece: Showpiece | null; sub: Subject | null; map: ArmourMap | null; }
 function rival(def: VehicleDef) {
