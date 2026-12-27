@@ -15,7 +15,7 @@ import type { Ballot } from '../net/protocol.ts';
 import { cleanGraphics, preset, type Graphics } from '../view/gpu/quality.ts';
 import type { Difficulty } from '../battle/bots/index.ts';
 import { SIDE_MAX } from '../battle/match/size.ts';
-import { cleanMix } from '../battle/ammo.ts';
+import { cleanMix, lightMix } from '../battle/ammo.ts';
 import type { MouseState } from './input/Grip.ts';
 import { applyKeys, cleanGrasps, cleanKeys, noChoice, type GraspChoice, type KeyChoice } from './input/keys.ts';
 import { applyPad, cleanPad, type PadKind } from './input/pad/layout.ts';
@@ -116,10 +116,16 @@ export function cleanLoads(raw: unknown): Loads {
   }
   return out;
 }
+export function dropLightLoads(loads: Loads): Loads {
+  return Object.fromEntries(Object.entries(loads).map(([id, { mix, ...rest }]) => {
+    const def = getDef(id as VehicleId), light = def.kind === 'ground' && mix?.join() === lightMix(def).join();
+    return [id, { ...rest, ...(mix && !light && { mix }) }];
+  }));
+}
 function load(): ClientState {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<ClientState>;
-    return { ...defaults, callsign: typeof s.callsign === 'string' ? s.callsign : '', settings: cleanSettings(s.settings), solo: cleanSolo(s.solo), look: cleanDress(s.look, 'ground'), paints: cleanPaints(s.paints, [...roster('ww2'), ...roster('modern')].map((d) => d.id)), loads: cleanLoads(s.loads) };
+    const s = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<ClientState> & { fullLoads?: boolean }, loads = cleanLoads(s.loads);
+    return { ...defaults, callsign: typeof s.callsign === 'string' ? s.callsign : '', settings: cleanSettings(s.settings), solo: cleanSolo(s.solo), look: cleanDress(s.look, 'ground'), paints: cleanPaints(s.paints, [...roster('ww2'), ...roster('modern')].map((d) => d.id)), loads: s.fullLoads ? loads : dropLightLoads(loads) };
   } catch { return { ...defaults }; }
 }
 let state = load();
@@ -132,7 +138,7 @@ export const store = {
     state = { ...state, ...patch };
     if (patch.settings) applyHands(patch.settings);
     if ('callsign' in patch || 'settings' in patch || 'solo' in patch || 'look' in patch || 'paints' in patch || 'loads' in patch) {
-      try { localStorage.setItem(KEY, JSON.stringify({ callsign: state.callsign, settings: state.settings, solo: state.solo, look: state.look, paints: state.paints, loads: state.loads })); } catch { }
+      try { localStorage.setItem(KEY, JSON.stringify({ callsign: state.callsign, settings: state.settings, solo: state.solo, look: state.look, paints: state.paints, loads: state.loads, fullLoads: true })); } catch { }
     }
     for (const f of subs) f();
   },

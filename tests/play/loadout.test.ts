@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import type { GroundDef } from '../../src/core/types/vehicles.ts';
 import { getDef, roster } from '../../src/content/index.ts';
 import { cleanMix, fullMix, lightMix, put, rackFill, racksOf, stepOf, total } from '../../src/battle/ammo.ts';
-import { cleanLoads } from '../../src/play/store.ts';
+import { cleanLoads, dropLightLoads } from '../../src/play/store.ts';
+import { mixOf } from '../../src/menu/deploy/load.ts';
 import { mainGun, maxOf, mixError, roomFor, spawnError } from '../../src/battle/match/index.ts';
 import { GROUND, duel } from '../helpers/match-range.ts';
 
@@ -20,6 +21,14 @@ test('the presets are loads the match accepts', () => each((d) => {
   assert.ok(light >= 0.2 && light <= 0.72, `${d.id} light load is ${light.toFixed(2)} of the room`);
   assert.ok(lightMix(d).every((n, i) => n > 0 || fullMix(d)[i] === 0), `${d.id} leaves a round type at home`);
 }));
+
+test('a tank nobody has loaded yet carries all it can', () => each((d) => assert.deepEqual(mixOf(d), fullMix(d), d.id)));
+
+test('an old light load becomes full and a load chosen by hand stays', () => {
+  const d = getDef('tiger1') as GroundDef, light = lightMix(d), own = put(d, light, 1, 0);
+  assert.deepEqual(dropLightLoads({ tiger1: { mix: light, last: light }, p51d: { stores: 'guns' } }), { tiger1: { last: light }, p51d: { stores: 'guns' } });
+  assert.deepEqual(dropLightLoads({ tiger1: { mix: own } }), { tiger1: { mix: own } });
+});
 
 test('no button, drag or typed number gets past the limits', () => each((d) => {
   for (let type = 0; type < fullMix(d).length; type++) for (const wish of [-5, 0, 3.4, 1e9, NaN, Infinity]) {
