@@ -9,7 +9,7 @@
 .art{display:block;object-fit:contain}
 .join .to{width:3.4rem;fill:currentColor;margin-left:auto}
 .s-teams .cut{-webkit-mask:linear-gradient(transparent 15rem,#000 19rem);left:50%;top:-2rem;bottom:-2rem;width:.6rem;margin-left:-.3rem;background:var(--bone);transform:rotate(5deg) scaleY(1.05);box-shadow:0 0 2rem rgba(0,0,0,.6);animation:fade .3s!important}
-.sd{inset:0 -100vw;background:rgba(10,13,16,.62);opacity:0;transition:opacity .16s;pointer-events:none;animation:none!important}.sd0{clip-path:polygon(0 0,calc(50% + 4.9rem) 0,calc(50% - 4.9rem) 100%,0 100%)}.sd1{clip-path:polygon(calc(50% + 4.9rem) 0,100% 0,100% 100%,calc(50% - 4.9rem) 100%)}
+.sd{inset:0 -100vw;background:rgba(10,13,16,.34);opacity:0;transition:opacity .16s;pointer-events:none;animation:none!important}.sd0{clip-path:polygon(0 0,calc(50% + 4.9rem) 0,calc(50% - 4.9rem) 100%,0 100%)}.sd1{clip-path:polygon(calc(50% + 4.9rem) 0,100% 0,100% 100%,calc(50% - 4.9rem) 100%)}
 .sd.dark{opacity:1}
 .half{top:0;bottom:0;width:78rem;pointer-events:none}.half.h0{left:var(--mx)}.half.h1{right:var(--mx)}.half>*{position:absolute;pointer-events:auto}
 .half .join{left:0;top:63.6rem;width:64rem;height:13rem;font-size:var(--t2);padding-left:3.4rem}.half.h1 .join{left:6rem;width:64rem}

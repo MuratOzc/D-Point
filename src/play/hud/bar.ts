@@ -92,9 +92,9 @@ export function airSlots(v: VehicleState, def: AirDef, taken: readonly boolean[]
   return out;
 }
 
-const LONE = new Set(['repair', 'tow', 'service']), FUEL_LOW = /^[12]?\d %$/;
+const LONE = new Set(['repair', 'tow', 'service']);
 /** What cannot be used now and needs no watching stays out of the bar. */
-export const needed = (s: Slot): boolean => (s.id === 'flaps' ? s.amount !== 'Auto' : !LONE.has(s.id) || s.lit || s.on === true || s.progress !== undefined || (s.id === 'service' && FUEL_LOW.test(s.amount)));
+export const needed = (s: Slot): boolean => (s.id === 'flaps' ? s.amount !== 'Auto' : !LONE.has(s.id) || s.lit || s.on === true || s.progress !== undefined);
 
 interface Caption { text: string; share: number | null; }
 const REPAIR = { none: '', repair: 'Repairing', extinguish: 'Putting out the fire', crew: 'Crew changing seats' };

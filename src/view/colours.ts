@@ -6,7 +6,5 @@ export const C = {
   etch: '#11150f', rim: 'rgba(244,240,228,.62)',
   signal: '#ead94e', blue: '#5cadff', red: '#ff6a5c', phosphor: '#b9f2a6', amber: '#ffa347',
 };
-export const TEAM_INK: Record<Team, string> = { blue: '#1f5fa8', red: '#b0261c' };
 export const side: { us: Team } = { us: 'blue' };
 export const teamColor = (t: Team | null): string => (t === null ? C.paper : t === side.us ? C.blue : C.red);
-export const teamInk = (t: Team): string => TEAM_INK[t === side.us ? 'blue' : 'red'];

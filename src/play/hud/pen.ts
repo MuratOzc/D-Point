@@ -1,18 +1,16 @@
 import type { Team } from '../../core/types/ids.ts';
-import { C, TEAM_INK } from '../../view/colours.ts';
+import { C } from '../../view/colours.ts';
 import { clipTo } from '../../view/gpu/clip.ts';
 import { Outline } from './outline.ts';
 import { shown, type TeamPalette } from '../store.ts';
 
 const rimOf = (color: string) => (color === C.etch ? C.rim : C.halo);
-const PALETTES: Record<TeamPalette, { air: Record<Team, string>; ink: Record<Team, string> }> = {
-  standard: { air: { blue: C.blue, red: C.red }, ink: { ...TEAM_INK } },
-  wide: { air: { blue: '#8cc8ff', red: '#ff5040' }, ink: { blue: '#2a78d6', red: '#8c1408' } },
+const PALETTES: Record<TeamPalette, Record<Team, string>> = {
+  standard: { blue: C.blue, red: C.red },
+  wide: { blue: '#8cc8ff', red: '#ff5040' },
 };
 export function setTeamPalette(id: TeamPalette): void {
-  const p = PALETTES[id];
-  Object.assign(C, p.air);
-  Object.assign(TEAM_INK, p.ink);
+  Object.assign(C, PALETTES[id]);
 }
 
 export type Face = 'text' | 'head' | 'slim' | 'wide' | 'dial';
@@ -88,6 +86,11 @@ export class Pen {
   private use(key: number) { if (key !== this.font) { this.font = key; this.c.font = this.css(key); } }
   resetAlign() { this.align = 9; }
   width(s: string, size: number, face: Face = 'text') { return this.measure(shown(s), this.key(size, face)); }
+  rows(text: string, wide: number, size: number, face: Face = 'text'): string[] {
+    const rows = [''];
+    for (const word of text.split(' ')) { const last = rows.length - 1, next = `${rows[last]} ${word}`.trim(); if (rows[last] && this.width(next, size, face) > wide) rows.push(word); else rows[last] = next; }
+    return rows;
+  }
   private measure(s: string, key: number) {
     const id = key + s;
     let w = this.widths.get(id);

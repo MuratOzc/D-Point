@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { HitReport } from '../../src/core/types/hits.ts';
 import type { VehicleId } from '../../src/core/types/ids.ts';
 import { getDef, roster } from '../../src/content/index.ts';
-import { LossPlate, PLATE_REM, drawLosses, lossesOf, wordOf } from '../../src/play/hud/losses.ts';
+import { LossPlate, PLATE_REM, drawLosses, lossesOf, whyOf, wordOf } from '../../src/play/hud/losses.ts';
 import { HitClock, MAX_BURST } from '../../src/view/xray/turn.ts';
 
 const DT = 1 / 60;
@@ -130,4 +130,15 @@ test('one word says what a hit came to', () => {
   assert.equal(say({ outcome: 'nopen', plates: plate('nopen') }), 'Not penetrated');
   for (const o of [{ outcome: 'nopen', plates: plate('pen') }, { outcome: 'external', spawnProtected: true }] as const) assert.equal(say(o), 'No effect');
   assert.equal(say({ outcome: 'nopen', plates: plate('nopen'), spawnProtected: true }), 'Not penetrated');
+});
+
+test('a shot that fails says why, one that works does not', () => {
+  const plate = (result: 'pen' | 'nopen' | 'ricochet') => [{ name: 'Glacis', thicknessMm: 80, angleDeg: 30, effectiveMm: 110, penMm: 90, result }] as HitReport['plates'], why = (more: Partial<HitReport>, alive = true, broke = false) => whyOf(report(1, 7, {}, more), alive, broke);
+  assert.equal(why({ outcome: 'nopen', plates: plate('nopen') }), '80 mm at 30°: needs 110 mm, you had 90');
+  assert.equal(why({ outcome: 'ricochet', plates: plate('ricochet') }), 'Too steep: needs 110 mm, you had 90');
+  assert.equal(why({ outcome: 'nopen', plates: plate('pen') }), 'Nothing vital in the path');
+  assert.equal(why({ outcome: 'nopen', plates: plate('pen') }, false), 'It was already destroyed');
+  assert.equal(why({ outcome: 'external', spawnProtected: true }), 'Just deployed, cannot be hurt yet');
+  assert.equal(why({ outcome: 'external' }), 'The armour was not touched');
+  for (const outcome of ['pen', 'kill'] as const) assert.equal(why({ outcome, plates: plate('pen') }), '');
 });

@@ -23,14 +23,18 @@ const RIGHT: Partial<Record<Place, readonly [x: number, y: number, r: number]>> 
   fire: [0, 0, 42], sight: [-98, 24, 28], drop: [-98, 24, 31], mg: [-86, -62, 26], lock: [-86, -62, 26], smoke: [6, -100, 26], store: [-164, -20, TILE], salvo: [-150, -72, TILE],
 };
 
+const VALUES = 394;
 export const unitOf = (a: Area): number => Math.min(1.25, Math.max(1, Math.min(a.h / 390, a.w / 844)));
 const lift = (a: Area) => Math.max(0, a.h - 500) * 0.28;
 
 export const mapBox = (a: Area): Box => { const s = Math.round(114 * unitOf(a)); return { x: a.left + 8, y: a.top + 8, w: s, h: s }; };
 
+/** How many stores fit beside the values of an aircraft. */
+export const tilesOf = (a: Area): number => { const u = unitOf(a); return Math.min(4, Math.floor((a.w - a.right - a.left - (58 + 138 + VALUES) * u) / (ROUND_STEP * u))); };
+
 export function layoutOf(a: Area, hand: Hand, wishes: readonly Wish[]): Layout {
   const u = unitOf(a), L = a.left, R = a.w - a.right, B = a.h - a.bottom - lift(a), low = a.h - a.bottom, fx = R - 58 * u, fy = B - 58 * u, map = mapBox(a), mid = a.w / 2, set = Math.max(a.top + 112 * u, fy - 170 * u), rounds = wishes.filter((w) => w.place === 'round').length;
-  const row = Math.min(Math.max(mid - (rounds * ROUND_STEP * u) / 2, R - REACH * u - TILE * u), fx - 138 * u - rounds * ROUND_STEP * u);
+  const last = fx - 138 * u - rounds * ROUND_STEP * u, row = hand !== 'tank' ? last : Math.min(Math.max(mid - (rounds * ROUND_STEP * u) / 2, R - REACH * u - TILE * u), last);
   let round = 0, needs = 0;
   const at = (place: Place): readonly [number, number, number, number?] => {
     const near = RIGHT[place];

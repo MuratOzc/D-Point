@@ -12,7 +12,7 @@ import type { ActionId } from '../input/keys.ts';
 import type { Deed, Hand, Place, Wish } from './layout.ts';
 
 const LEAVE = new Set(['burn', 'over', 'nuke', 'jump']);
-const SLOW = 1.7, TILES = 4;
+const SLOW = 1.7;
 
 export function handOf(f: HudFrame, mode: 'off' | 'map' | 'artillery'): Hand {
   if (f.vehicle && f.def) return mode === 'map' ? 'map' : mode === 'artillery' ? 'strike' : f.def.kind === 'ground' ? 'tank' : f.def.rotor ? 'heli' : 'plane';
@@ -21,7 +21,7 @@ export function handOf(f: HudFrame, mode: 'off' | 'map' | 'artillery'): Hand {
 
 const left = (v: VehicleState, i: number) => v.weapons[i]?.ammo.reduce((a, b) => a + b, 0) ?? 0;
 
-export function wishesOf(f: HudFrame, hand: Hand, slots: readonly Slot[], home: Guidance | null, hint: Hint | null): Wish[] {
+export function wishesOf(f: HudFrame, hand: Hand, slots: readonly Slot[], home: Guidance | null, hint: Hint | null, tiles: number): Wish[] {
   const out: Wish[] = [], add = (place: Place, act: Deed, id: string = place) => { out.push({ id, place, act }); }, { vehicle: v, def } = f;
   if (hand === 'watch' || hand === 'ride') return out;
   if (!v || !def) return out;
@@ -35,7 +35,7 @@ export function wishesOf(f: HudFrame, hand: Hand, slots: readonly Slot[], home: 
   add('talk', 'talk');
   add('scores', 'scores');
   if (f.view === 'bombcam') return out;
-  if (def.kind === 'ground') tank(add, f, v, def, slots); else flyer(add, f, v, def, slots, home);
+  if (def.kind === 'ground') tank(add, f, v, def, slots); else flyer(add, f, v, def, slots, home, tiles);
   if (hint && LEAVE.has(hint.id)) add('need', 'bail', 'leave');
   return out;
 }
@@ -62,12 +62,13 @@ function tank(add: Add, f: HudFrame, v: VehicleState, def: GroundDef, slots: rea
   if (sight && def.optics.thermal) add('need', 'thermal', 'thermal');
 }
 
-function flyer(add: Add, f: HudFrame, v: VehicleState, def: AirDef, slots: readonly Slot[], home: Guidance | null) {
+function flyer(add: Add, f: HudFrame, v: VehicleState, def: AirDef, slots: readonly Slot[], home: Guidance | null, tiles: number) {
   const stores = slots.filter((s) => s.id.startsWith('store')), held = def.weapons[v.activeWeapon], armed = left(v, v.activeWeapon) > 0, down = f.view === 'bombsight', agl = v.pos.y - f.session.map.height(v.pos.x, v.pos.z);
-  if (!down && def.weapons.some((w, i) => w.mount === 'fixed' && left(v, i) > 0)) { add('fire', 'fire'); add('fire2', 'fire'); }
-  if (stores.some((s) => s.id === `store${v.activeWeapon}`) && armed) add('drop', 'drop');
+  const guns = !down && def.weapons.some((w, i) => w.mount === 'fixed' && left(v, i) > 0), load = stores.some((s) => s.id === `store${v.activeWeapon}`) && armed, swap = load && def.cls === 'bomber';
+  if (guns || swap) { add('fire', swap ? 'drop' : 'fire'); add('fire2', swap ? 'drop' : 'fire'); }
+  if (swap ? guns : load) add('drop', swap ? 'fire' : 'drop');
   const ready = stores.filter((s) => s.lit);
-  if (ready.length > 1 && ready.length <= TILES) { for (const s of ready) if (s.key) add('round', s.key, s.id); } else if (ready.length > (armed ? 1 : 0)) add('store', 'switchWeapon');
+  if (ready.length > 1 && ready.length <= tiles) { for (const s of ready) if (s.key) add('round', s.key, s.id); } else if (ready.length > (armed ? 1 : 0)) add('store', 'switchWeapon');
   if (armed && (held?.salvos?.length ?? 0) > 1) add('salvo', 'salvo');
   if (held?.kind === 'aam' && armed) add('lock', 'lock');
   if (def.cls === 'bomber' && !def.rotor && !v.grounded && agl > BOMBSIGHT_MIN_M && (down || def.weapons.some((w, i) => (w.kind === 'bombs' || w.kind === 'nuke') && left(v, i) > 0))) add('lock', 'sight', 'sight');

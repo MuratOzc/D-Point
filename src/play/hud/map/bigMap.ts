@@ -20,7 +20,7 @@ const PANEL = 262, SIZE_REM = 86, TOP_REM = 11.1, PHONE_TOP = 62;
 const ARROW = [[0, 16.5], [3.9, 13.1], [6.4, 19], [9, 17.9], [6.6, 12.1], [11.8, 12.1]] as const;
 
 export class BigMap {
-  private readonly m: MapView = { x: 0, y: 0, size: 0, cx: 0, cz: 0, half: 0, style: 'night' };
+  private readonly m: MapView = { x: 0, y: 0, size: 0, cx: 0, cz: 0, half: 0 };
   private readonly sky = new Sky();
   private open = 0;
   private refused = 9;
@@ -58,7 +58,7 @@ export class BigMap {
     if (!touching.on) this.pointer(p, px, py);
   }
   private fit(p: Pen) { return p.snap(touching.on ? p.h - PHONE_TOP - 8 : Math.min(SIZE_REM * p.r, p.w - 2 * (PANEL * p.k + 2.8 * p.r))); }
-  unroll(p: Pen, s: GameSession) { drawMapBase(p, s, { x: 0, y: 0, size: this.fit(p), cx: 0, cz: 0, half: s.map.groundHalf, style: 'night' }); }
+  unroll(p: Pen, s: GameSession) { drawMapBase(p, s, { x: 0, y: 0, size: this.fit(p), cx: 0, cz: 0, half: s.map.groundHalf }); }
   shut() { this.open = 0; this.refused = 9; }
 
   private pick(f: HudFrame, x: number, z: number, button: number) {

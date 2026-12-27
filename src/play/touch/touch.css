@@ -5,7 +5,7 @@
 }
 .touch-pad[hidden] { display: none; }
 html[data-touch], html[data-touch] body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
-html[data-touch] .xray.hit { left: calc(env(safe-area-inset-left, 0px) + 8px + 8px + 114px * var(--touch-unit, 1)); top: calc(env(safe-area-inset-top, 0px) + 6px); width: 150px; height: 84px; }
+html[data-touch] .xray.hit { left: calc(env(safe-area-inset-left, 0px) + 8px + 8px + 114px * var(--touch-unit, 1)); top: calc(env(safe-area-inset-top, 0px) + 6px); --hit: clamp(110px, calc(50vw - 124px - env(safe-area-inset-left, 0px) - 16px - 114px * var(--touch-unit, 1)), 150px); width: var(--hit); height: calc(var(--hit) * .56); }
 html[data-touch] .grab { display: none; }
 html[data-touch] { font-size: clamp(11px, min(1vw, 1.7778vh), 48px); touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; }
 html[data-touch]:not([data-pad]) :focus-visible { outline: none; }

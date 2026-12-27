@@ -21,6 +21,7 @@ export function drawScore(p: Pen, f: HudFrame, top = 0, small = false): void {
     const q = team === f.me.team ? -1 : 1;
     p.text(String(Math.max(0, Math.ceil(wd.tickets[team]))), cx + q * (small ? 5.8 : 8.2) * u, y + (small ? 0.9 : 2.1) * u, px(small ? 2.5 : 6), teamColor(team), -q, 'head', SOFT);
   }
+  p.text(`You: ${f.me.team.toUpperCase()}`, cx - (small ? 5.8 : 8.2) * u, y + (small ? 2.6 : 5.6) * u, px(small ? 1.3 : 2.2), C.paper, 1, 'text', SOFT);
 }
 
 export function siteWord(f: HudFrame): { zone: ZoneState; text: string; news: string } | null {
@@ -43,7 +44,7 @@ export function decisive(r: HitReport): PlateHit | null {
   const through = r.outcome === 'pen' || r.outcome === 'kill', stopped = through ? undefined : r.plates.find((x) => x.result !== 'pen');
   return stopped ?? r.plates.reduce<PlateHit | null>((m, x) => ((!through || x.result === 'pen') && (!m || x.effectiveMm > m.effectiveMm) ? x : m), null);
 }
-const mini: MapView = { x: 0, y: 0, size: 0, cx: 0, cz: 0, half: 0, style: 'night' };
+const mini: MapView = { x: 0, y: 0, size: 0, cx: 0, cz: 0, half: 0 };
 export function drawMinimap(p: Pen, f: HudFrame, fd: Feeds, at0: { x: number; y: number; w: number } | null = null): void {
   const { k, r, w, h, c } = p, s = f.session, v = f.vehicle, at = v?.pos ?? f.camera.position, H = s.map.groundHalf, size = p.snap(at0?.w ?? 27 * r), air = f.def?.kind === 'air', rim = at0 ? 2 : 0.2 * r;
   const x0 = Math.min(-H, at.x - 500), x1 = Math.max(H, at.x + 500), z0 = Math.min(-H, at.z - 500), z1 = Math.max(H, at.z + 500);

@@ -1,17 +1,18 @@
 import { artilleryOffer } from '../../battle/match/actions.ts';
 import type { GroundDef } from '../../core/types/vehicles.ts';
 import { salvoOf } from '../../battle/match/fire.ts';
-import { heliReadout } from '../../battle/air/heli.ts';
 import { C } from '../../view/colours.ts';
 import type { HudFrame } from '../hud/frame.ts';
+import { drawFlight } from '../hud/flight.ts';
 import { drawMinimap, drawScore } from '../hud/panels.ts';
 import type { Pen } from '../hud/pen.ts';
 import { gunArt } from '../hud/pictures.ts';
 import { PlanView } from '../hud/plan.ts';
+import { gearWord } from '../hud/status.ts';
 import type { Room, SmallScreen, Told } from '../hud/small.ts';
 import { store } from '../store.ts';
 import type { Fingers } from './fingers.ts';
-import { layoutOf, mapBox, unitOf, type Area, type Button, type Layout } from './layout.ts';
+import { layoutOf, mapBox, tilesOf, unitOf, type Area, type Button, type Layout } from './layout.ts';
 import { handOf, wishesOf } from './needs.ts';
 import { drawSlider, drawStick, drawTile, drawTrigger, faceOf, type Face, type Shot } from './paint.ts';
 
@@ -32,14 +33,14 @@ export class TouchScreen implements SmallScreen {
   private roomIn(a: Area): Room {
     const u = unitOf(a), map = mapBox(a), beside = map.x + map.w + 8, low = a.h - a.bottom, sideTop = a.top + 150 * u;
     return {
-      kills: a.w - a.right - 66, chat: { x: beside, y: a.top + 190 * u }, loss: { x: beside, top: a.top + 6, wide: 150 },
+      kills: a.w - a.right - 66, chat: { x: beside, y: a.top + 190 * u }, loss: { x: beside, top: a.top + 6, wide: Math.min(150, Math.max(110, a.w / 2 - 124 - beside)) },
       sites: { left: a.left + 30, right: a.w - a.right - 84, top: a.top + 86, bottom: low - 90 * u, sideTop, sideBottom: Math.max(sideTop, low - 170 * u), lowLeft: a.w * 0.38, lowRight: a.w * 0.62 },
       floor: a.top + 142, top: a.top + 64, hint: a.top + 100, edge: { left: a.left, right: a.right }, fps: { x: beside, y: a.top + 20 },
     };
   }
 
   draw(p: Pen, f: HudFrame, told: Told) {
-    const area = this.controls.area(), hand = handOf(f, store.get().mapMode), layout = layoutOf(area, hand, wishesOf(f, hand, told.slots, told.home, told.hint));
+    const area = this.controls.area(), hand = handOf(f, store.get().mapMode), layout = layoutOf(area, hand, wishesOf(f, hand, told.slots, told.home, told.hint, tilesOf(area)));
     this.fingers.layout = layout;
     this.room = this.roomIn(area);
     drawScore(p, f, area.top, true);
@@ -55,8 +56,12 @@ export class TouchScreen implements SmallScreen {
   private button(p: Pen, f: HudFrame, told: Told, l: Layout, b: Button) {
     const pressed = this.fingers.pressed.has(b.id);
     if (b.place === 'map') return;
-    if (b.round) { drawTrigger(p, told.pictures, b, this.shot(f, told), l.unit, pressed); return; }
+    if (b.round) { drawTrigger(p, told.pictures, b, b.act === 'drop' ? this.bomb(f, told) : this.shot(f, told), l.unit, pressed); return; }
     drawTile(p, told.pictures, b, this.face(f, told, b), l.unit, pressed);
+  }
+  private bomb(f: HudFrame, told: Told): Shot {
+    const v = f.vehicle!, s = v.weapons[v.activeWeapon], art = told.slots.find((q) => q.id === `store${v.activeWeapon}`)?.picture ?? gunArt(f.def!.weapons[v.activeWeapon]), waits = s.reload >= 0.05 && s.reloadTotal >= 0.8;
+    return { art, ready: !waits, share: waits ? 1 - s.reload / s.reloadTotal : null, clock: waits ? seconds(s.reload) : '', amount: String(s.ammo.reduce((a, b) => a + b, 0)) };
   }
   private shot(f: HudFrame, told: Told): Shot {
     const v = f.vehicle!, def = f.def!, at = def.kind === 'ground' ? v.activeWeapon : def.weapons.findIndex((w) => w.mount === 'fixed'), s = v.weapons[at], any = (s?.ammo.reduce((a, b) => a + b, 0) ?? 0) > 0;
@@ -75,6 +80,7 @@ export class TouchScreen implements SmallScreen {
     if (b.id === 'range') return { text: (def as GroundDef).optics.lrf ? 'Laser' : 'Range' };
     if (b.id === 'magnify') return { text: `${f.zoom}×` };
     if (b.id === 'salvo') return { text: `${salvoOf(def!.weapons[v!.activeWeapon], v!.weapons[v!.activeWeapon])}×` };
+    if (b.id === 'drop' && b.act === 'fire') return { art: this.shot(f, told).art };
     if (b.id === 'drop') return held ? { ...faceOf(held), amount: held.amount, on: true } : {};
     if (b.id === 'store') { const all = told.slots.filter((s) => s.id.startsWith('store') && s.lit), i = all.findIndex((s) => s.on), s = all[(i + 1) % all.length]; return s ? { ...faceOf(s), on: false } : {}; }
     return { sign: SIGNS[b.id], on: b.id === 'sight' && (f.view === 'sight' || f.view === 'bombsight') };
@@ -82,14 +88,16 @@ export class TouchScreen implements SmallScreen {
 
   private state(p: Pen, f: HudFrame, told: Told, l: Layout) {
     if (store.get().scoreboard) return;
-    const v = f.vehicle!, def = f.def!, u = l.unit, area = this.controls.area(), x = area.left + 178 * u, reach = 34 * u, low = area.h - area.bottom - 12 * u, big = (26 * u) / p.k, less = (14 * u) / p.k;
+    const v = f.vehicle!, def = f.def!, u = l.unit, area = this.controls.area(), air = def.kind === 'air', x = area.left + (air ? 172 : 178) * u, reach = (air ? 30 : 34) * u, low = area.h - area.bottom - 12 * u, big = (26 * u) / p.k, less = (14 * u) / p.k;
     drawMinimap(p, f, told.feeds, l.map);
     this.plan.draw(p.c, def, v.crew, v.modules, v.turretYaw, x, low - reach + 4 * u, reach, p.k, p.dpr);
     if (def.kind === 'ground') {
       const kmh = String(Math.round((Math.abs(v.trackL + v.trackR) / 2) * 3.6));
       p.text(kmh, x + 32 * u, low, big, C.paper, -1, 'head');
-      p.text('km/h', x + 32 * u + p.width(kmh, big, 'head') + 4, low, less, C.paper);
-    } else if (def.rotor) p.text(`Power ${Math.round(heliReadout(v).torque * 100)} %`, x + 36 * u, low, less, C.paper);
+      const beside = x + 32 * u + p.width(kmh, big, 'head') + 4;
+      p.text('km/h', beside, low, less, C.paper);
+      p.text(gearWord(v, def), beside, low - 15 * u, less, C.paper);
+    } else drawFlight(p, f, v, def, { x: x + 53 * u, low, round: 19 * u, first: x + 76 * u, second: x + 152 * u, row: 16 * u, big: 20 * u, small: 11.5 * u, short: true });
   }
   private distance(p: Pen, f: HudFrame, l: Layout) {
     const a = l.buttons.find((b) => b.place === 'zeroDown'), b = l.buttons.find((q) => q.place === 'zeroUp'), v = f.vehicle!;
@@ -103,11 +111,6 @@ export class TouchScreen implements SmallScreen {
     const offer = artilleryOffer(f.session.world, f.me), x = a.left + 14, wide = told.cursor.left - 34 - x, y = a.top + 40, { why } = told.cursor;
     p.text('Artillery', x, y, 25 / p.k, C.signal, -1, 'head', 3);
     p.text(offer.cost ? `${offer.cost} SP` : 'Free', x, y + 32, 26 / p.k, offer.can ? C.paper : C.red, -1, 'head', 3);
-    for (const [i, row] of wrap(p, why ?? 'Drag the ring to the target', wide, 15 / p.k).entries()) p.text(row, x, y + 60 + i * 19, 15 / p.k, why ? C.red : C.paper);
+    for (const [i, row] of p.rows(why ?? 'Drag the ring to the target', wide, 15 / p.k).entries()) p.text(row, x, y + 60 + i * 19, 15 / p.k, why ? C.red : C.paper);
   }
-}
-function wrap(p: Pen, text: string, wide: number, size: number): string[] {
-  const rows = [''];
-  for (const word of text.split(' ')) { const last = rows.length - 1, next = `${rows[last]} ${word}`.trim(); if (rows[last] && p.width(next, size) > wide) rows.push(word); else rows[last] = next; }
-  return rows;
 }

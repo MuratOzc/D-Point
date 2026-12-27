@@ -97,7 +97,7 @@ test('the mark of an enemy stays where it was set, one for each enemy, until it 
   fd.tick(5);
   assert.equal(fd.notes[0].x, 300);
   const drawn: number[] = [], c = new Proxy({}, { get: (_, k) => (k === 'moveTo' ? (x: number) => drawn.push(x) : k === 'fillRect' ? (x: number, _y: number, w: number) => drawn.push(x + w / 2) : k === 'drawImage' ? (_i: unknown, ...a: number[]) => drawn.push(a[4] + a[6] / 2) : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: () => true }) as unknown as CanvasRenderingContext2D;
-  const view = { x: 0, y: 0, size: 1000, cx: 0, cz: 0, half: 500, style: 'sheet' as const }, near = (x: number): boolean => drawn.some((q) => Math.abs(q - toMapX(view, x)) < 12);
+  const view = { x: 0, y: 0, size: 1000, cx: 0, cz: 0, half: 500 }, near = (x: number): boolean => drawn.some((q) => Math.abs(q - toMapX(view, x)) < 12);
   drawMapUnits(new Pen(c), s, view, null, 'blue', fd, 19);
   assert.ok(near(mate.pos.x) && near(300) && near(50) && !near(420), 'the map shows the place, never the enemy itself');
   const words = (x: number): string[] => { const out: string[] = [], t = new Proxy({}, { get: (_, k) => (k === 'fillText' ? (w: string) => out.push(w) : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: () => true }) as unknown as CanvasRenderingContext2D, p = new Pen(t); drawMapUnits(p, s, view, null, 'blue', fd, 13); drawMapName(p, s, view, null, 'blue', fd.notes, toMapX(view, x), 500); return out; };

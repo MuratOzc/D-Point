@@ -37,6 +37,19 @@ export function wordOf(r: HitReport): string {
   return WORD[r.outcome];
 }
 
+const mm = (v: number) => String(Math.round(v));
+/** Why a shot failed, in one line; empty for one that did not. */
+export function whyOf(r: HitReport, alive: boolean, broke: boolean): string {
+  const plate = decisive(r);
+  if (r.outcome === 'kill') return '';
+  if (r.spawnProtected && (r.outcome === 'external' || plate?.result === 'pen')) return 'Just deployed, cannot be hurt yet';
+  if (r.outcome === 'nopen' && plate?.result === 'pen') return alive ? 'Nothing vital in the path' : 'It was already destroyed';
+  if (r.outcome === 'ricochet' && plate) return `Too steep: needs ${mm(plate.effectiveMm)} mm, you had ${mm(plate.penMm)}`;
+  if (r.outcome === 'nopen' && plate) return `${mm(plate.thicknessMm)} mm at ${mm(plate.angleDeg)}°: needs ${mm(plate.effectiveMm)} mm, you had ${mm(plate.penMm)}`;
+  return r.outcome === 'external' && !broke ? 'The armour was not touched' : '';
+}
+
+const LINE_REM = 2.8;
 export const PLATE_REM = 11.6;
 const TILE = 4.6, STEP = 5.3;
 export function drawLosses(p: Pen, list: readonly Loss[], x: number, y: number, wide: number, unit: number): void {
@@ -53,6 +66,7 @@ export class LossPlate implements Listener {
   now: Loss[] | null = null;
   best: HitReport | null = null;
   low = 0;
+  private why: string | null = null;
   private last: HitReport | null = null;
   private broke = false;
   private anew = false;
@@ -67,6 +81,7 @@ export class LossPlate implements Listener {
     if (!this.last || r.time >= this.last.time) this.last = r;
     if (!this.best || WEIGHT[r.outcome] >= WEIGHT[this.best.outcome]) this.best = r;
     this.now = this.broke ? lossesOf(getDef(r.victimDef), this.last) : null;
+    this.why = null;
   }
   clear() { this.last = this.now = this.best = null; this.broke = false; }
 
@@ -76,19 +91,21 @@ export class LossPlate implements Listener {
     if (!losses) { this.clear(); return; }
     if (scoreboard || escOpen || !best) return;
     const { r, c } = p, { under } = losses, unit = room ? room.wide / 26 : r, x = p.snap(under?.x ?? room?.x ?? 3 * r), top = p.snap(under?.low ?? room?.top ?? 3 * r), wide = p.snap(under?.wide ?? room?.wide ?? 38 * r);
+    this.why ??= whyOf(best, !!f.session.world.vehicles.get(best.victimId)?.alive, !!this.now?.length);
     c.globalAlpha = losses.shade;
-    this.low = this.paint(p, wordOf(best), this.now ?? [], x, top, wide, unit);
+    this.low = this.paint(p, wordOf(best), this.why, this.now ?? [], x, top, wide, unit);
     c.globalAlpha = 1;
   }
-  private paint(p: Pen, word: string, list: readonly Loss[], x: number, top: number, wide: number, unit: number) {
-    const high = (list.length ? PLATE_REM : 5.4) * unit;
+  private paint(p: Pen, word: string, why: string, list: readonly Loss[], x: number, top: number, wide: number, unit: number) {
+    const size = Math.max(11, 2 * unit) / p.k, rows = why ? p.rows(why, wide - 3.2 * unit, size, 'slim') : [], down = rows.length * LINE_REM, high = ((list.length ? PLATE_REM : 5.4) + down) * unit;
     p.plate(x, top, wide, high, '#0b0f12');
     p.text(word, x + 1.6 * unit, top + 3.7 * unit, (3.2 * unit) / p.k, C.paper, -1, 'head', 0);
-    if (list.length) drawLosses(p, list, x + 1.6 * unit, top + 5.4 * unit, wide - 3.2 * unit, unit);
+    rows.forEach((row, i) => { p.text(row, x + 1.6 * unit, top + (6.6 + i * LINE_REM) * unit, size, C.dim, -1, 'slim', 0); });
+    if (list.length) drawLosses(p, list, x + 1.6 * unit, top + (5.4 + down) * unit, wide - 3.2 * unit, unit);
     return top + high;
   }
   rehearse(p: Pen) {
     p.ready = true;
-    for (let i = 0; i < 10; i++) { p.c.clearRect(0, 0, 256, 256); p.c.globalAlpha = i ? 1 : 0.5; this.paint(p, 'Word', [{ sign: 'man', out: true }, { sign: 'track', out: false }], 0, 0, 240, p.r); }
+    for (let i = 0; i < 10; i++) { p.c.clearRect(0, 0, 256, 256); p.c.globalAlpha = i ? 1 : 0.5; this.paint(p, 'Word', 'Line', [{ sign: 'man', out: true }, { sign: 'track', out: false }], 0, 0, 240, p.r); }
   }
 }

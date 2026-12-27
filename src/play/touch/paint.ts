@@ -55,7 +55,7 @@ export function drawTile(p: Pen, pictures: Pictures, b: Button, f: Face, unit: n
   p.text(text, mx, y + h - (square ? 4 : 6) * unit, px(p, (small ? 11.5 : square ? 16 : 14) * unit), bright ? C.ink : f.tone === 'none' ? C.red : f.tone === 'low' ? C.amber : ink, 0, small ? 'slim' : 'text', 0);
 }
 
-export interface Shot { art: ArtId; ready: boolean; share: number | null; clock: string; }
+export interface Shot { art: ArtId; ready: boolean; share: number | null; clock: string; amount?: string; }
 export function drawTrigger(p: Pen, pictures: Pictures, b: Button, s: Shot, unit: number, pressed: boolean): void {
   const r = b.w / 2, x = b.x + r, y = b.y + r, { path } = p, wide = r * 0.12;
   path.start();
@@ -66,7 +66,8 @@ export function drawTrigger(p: Pen, pictures: Pictures, b: Button, s: Shot, unit
   path.bow(x, y, r - wide, 0, 7);
   path.stroke(C.ink, wide);
   if (s.share !== null) { path.start(); path.bow(x, y, r - wide, -Math.PI / 2, -Math.PI / 2 + clamp(s.share, 0, 1) * Math.PI * 2); path.stroke(C.signal, wide); }
-  if (s.clock) p.text(s.clock, x, y + r * 0.22, px(p, r * 0.62), C.paper, 0, 'head', 0); else drawArt(p, pictures, s.art, x, y, unit, r * 1.35, !s.ready);
+  if (s.clock) p.text(s.clock, x, y + r * 0.22, px(p, r * 0.62), C.paper, 0, 'head', 0); else drawArt(p, pictures, s.art, x, y - (s.amount ? r * 0.12 : 0), unit, r * (s.amount ? 1.1 : 1.35), !s.ready);
+  if (s.amount && !s.clock) p.text(s.amount, x, y + r * 0.68, px(p, r * 0.44), s.ready && !pressed ? C.ink : C.paper, 0, 'head', 0);
 }
 
 export function drawStick(p: Pen, l: Layout, held: { x: number; y: number; dx: number; dy: number } | null, words: readonly [up: string, down: string] | null): void {
