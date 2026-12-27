@@ -4,7 +4,7 @@ import { basename } from 'node:path';
 
 const TITLE_MAX = 72, LINE_MAX = 100, FILE_MAX_MB = 20;
 const TYPES = 'feat fix perf refactor test build ci docs style chore revert'.split(' ');
-const SCOPES = 'core world content battle net view sound play menu dev server host tools art tests deps'.split(' ');
+const SCOPES = 'core world content battle net view sound play menu dev server tools art tests deps'.split(' ');
 const NAMES = new Set('Tiger Panther Sherman Abrams Apache Mustang Saint Qasr Hvitdal Varnburg Porto Linux Windows Cloudflare Blender Python Node Vite React Turkish English German Russian American'.split(' '));
 const EMPTY = new Set(('fix fixes fixed fixing update updates updated updating change changes changed changing wip misc stuff final test tests testing '
   + 'a an the some more minor small several various and or of for to in it this that all things bug bugs code files work').split(' '));

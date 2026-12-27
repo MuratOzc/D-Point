@@ -32,7 +32,7 @@ interface Battle { id: number; note: BattleNote; who: Map<string, Person>; done:
 interface Solo { who: string; name: string; map: MapId; vehicle: VehicleId; since: number; }
 
 const pages = new Map<string, Buffer>();
-/** Relative to server/: host/pack.ps1 bundles all of it into files that lie directly there. */
+/** Relative to server/: a packed server is bundled into files that lie directly there. */
 const page = (name: string) => { let b = pages.get(name); if (!b) pages.set(name, b = readFileSync(new URL(`./stats/page/${name}`, import.meta.url))); return b; };
 /** The random id itself stays out of the files, so that nobody who reads them can pass for somebody else. */
 const personOf = (id: string) => createHash('sha256').update(id).digest('base64url').slice(0, 12);
