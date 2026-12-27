@@ -16,7 +16,7 @@ export async function deliver(match) {
     try {
       await p.open(`https://${PUBLIC_HOST}`, ['--ignore-certificate-errors', `--host-resolver-rules=MAP ${PUBLIC_HOST}:443 127.0.0.1:${TLS}`]);
       await p.goOnline();
-      await p.join('Combined Arms');
+      await p.join('Modern, 32 v 32');
       check('wss through a tunnel with a foreign Host header', (await p.state()).players.length === 1 && p.errors.length === 0, await p.eval(() => location.href));
       await p.deploy('Leo 2A7');
       const kinds = {};

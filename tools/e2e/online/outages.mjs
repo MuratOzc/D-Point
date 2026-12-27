@@ -13,7 +13,7 @@ export async function restartServer(match) {
     const t0 = Date.now();
     await all((p) => p.page.waitForSelector('.lobby-list li', { timeout: 30_000 }));
     check('the lobby list returns without a click', true, `${((Date.now() - t0) / 1000).toFixed(1)} s`);
-    await Promise.all([a, b].map((p) => p.join('Steel Front')));
+    await Promise.all([a, b].map((p) => p.join('Second World War, 32 v 32')));
     check('playing on after the restart', (await a.state()).players.length === 2);
   });
 }

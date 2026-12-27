@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import { after, before, describe, test } from 'node:test';
+import type { LobbyInfo } from '../../src/core/types/lobby.ts';
+import { enlisted, getDef } from '../../src/content/index.ts';
+import { spawnError } from '../../src/battle/match/spawn.ts';
+import { held } from '../../src/battle/match/consts.ts';
+import { sideShut } from '../../src/battle/match/seats.ts';
+import { leftS, quickest } from '../../src/net/battles.ts';
+import { TICK } from '../../src/battle/match/index.ts';
+import { Room } from '../../server/room.ts';
+import { startServer, type RunningServer } from '../../server/index.ts';
+import type { RoomInfo } from '../../server/roomTypes.ts';
+import { Bot, until } from '../helpers/netkit.ts';
+import { ROOM } from '../helpers/rooms.ts';
+
+const run = (r: Room, s: number) => { for (let i = 0; i < s / TICK; i++) r.tick(); };
+async function room(o: Partial<typeof ROOM>) {
+  const infos: RoomInfo[] = [], r = new Room({ ...ROOM, warmupS: undefined, bots: 'mixed', ...o }, { send() {}, drop() {}, info(i) { infos.push(i); } });
+  await until('the battle', () => r.sim);
+  return { r, infos };
+}
+
+describe('the six official battles', () => {
+  let srv: RunningServer;
+  before(async () => { srv = await startServer({ port: 0, threads: false, quiet: true }); });
+  after(() => srv.close());
+  test('the list has both eras in three sizes, with places and time', async () => {
+    const a = await new Bot(srv.port, 'Alpha').online();
+    let list: LobbyInfo[] = [];
+    a.lobby.onLobbies = (l) => { list = l; };
+    a.lobby.refresh();
+    await until('the list', () => list.length);
+    assert.deepEqual(list.map((l) => `${l.era} ${l.size} ${l.max}`).sort(), ['modern 12 24', 'modern 32 64', 'modern 6 12', 'ww2 12 24', 'ww2 32 64', 'ww2 6 12']);
+    assert.ok(list.every((l) => l.official && l.bots === 'mixed' && leftS(l) > 0 && leftS(l) <= 60));
+    await a.join('official-5');
+    assert.equal(a.session!.world.groundOnly, true);
+    assert.equal(a.session!.world.places, 6);
+    await until('the choice', () => a.session!.world.players.get(a.session!.localPlayerId)?.choosing);
+    assert.equal(a.session!.chooseSide('red'), null);
+    await until('the side', () => a.team === 'red' && !a.session!.world.players.get(a.session!.localPlayerId)!.choosing);
+    await a.stop();
+  });
+  test('quick join takes the fullest battle with room, sooner one that is about to start', () => {
+    const b = (id: string, players: number, max: number, o: Partial<LobbyInfo> = {}) => ({ id, players, max, size: max / 2, official: true, phase: 'battle', ...o }) as LobbyInfo;
+    assert.equal(quickest([b('a', 64, 64), b('b', 40, 64), b('c', 5, 24)])?.id, 'b');
+    assert.equal(quickest([b('a', 40, 64), b('c', 0, 24, { phase: 'warmup' })])?.id, 'c');
+    assert.equal(quickest([b('a', 64, 64), b('mine', 1, 8, { official: false })]), null);
+  });
+});
+
+test('a battle runs without anybody in it, and goes on to another map', async () => {
+  const { r, infos } = await room({ always: true, size: 6, max: 12, map: null, durationS: 5, warmupS: 1 }), first = r.sim!;
+  assert.equal(r.empty, false);
+  assert.equal(first.world.players.size, 12);
+  run(r, 8);
+  assert.equal(first.world.phase, 'ended');
+  for (let i = 0; i < 40 && r.sim === first; i++) run(r, 1);
+  await until('the next battle', () => r.sim && r.sim !== first);
+  assert.notEqual(infos.at(-1)!.map, 'valley');
+});
+
+test('six a side fly nothing, not even with ten kills', async () => {
+  const { r } = await room({ always: true, size: 6, max: 12, era: 'modern' }), w = r.sim!.world, p = [...w.players.values()][0]!;
+  assert.ok(enlisted(w, 'blue').length > 3 && enlisted(w, 'blue').every((d) => d.kind === 'ground'));
+  p.sp = 3000;
+  assert.equal(spawnError(w, r.sim!.map, p.id, 'ka52', { point: 0 }), 'No aircraft in this battle');
+  p.nukeReady = true;
+  assert.equal(spawnError(w, r.sim!.map, p.id, 'tu160', { point: 'air', nuke: true }), 'No aircraft in this battle');
+  run(r, 90);
+  assert.ok([...w.vehicles.values()].every((v) => getDef(v.defId).kind === 'ground'));
+});
+
+test('whoever comes late chooses once, and only a side with room', async () => {
+  const { r } = await room({ always: true, size: 6, max: 12 }), w = r.sim!.world;
+  for (let i = 0; i < 6; i++) r.join(i + 1, `P${i}`, null, 40, `ip${i}`, 'red');
+  r.join(9, 'Late', null, 40, 'ip9');
+  const late = [...w.players.values()].find((p) => p.name === 'Late')!;
+  assert.equal(late.choosing, true);
+  w.sidesUntil = 0;
+  w.phase = 'battle';
+  assert.match(sideShut(w, late, 'red')!, /full/);
+  r.message(9, { t: 'side', side: 'red' });
+  assert.equal(late.choosing, true);
+  r.message(9, { t: 'side', side: 'blue' });
+  assert.deepEqual([late.choosing, late.team], [false, 'blue']);
+  assert.match(sideShut(w, late, 'red')!, /locked/);
+});
+
+test('in the minute before the battle tanks wait at the start, and a change of side gives the points back', async () => {
+  const { r } = await room({ always: true, size: 12, max: 24 }), w = r.sim!.world;
+  r.join(1, 'Ann', null, 40, 'ip', 'blue');
+  const p = [...w.players.values()].find((x) => x.name === 'Ann')!, sp = p.sp;
+  assert.ok(held(w));
+  assert.equal(r.sim!.spawn(p.id, enlisted(w, 'blue').filter((d) => d.kind === 'ground').sort((a, b) => a.cost - b.cost)[0]!.id, { point: 1 }), null);
+  const v = w.vehicles.get(p.vehicleId!)!, at = v.pos.clone(), input = r.sim!.inputOf(p.id)!;
+  r.sim!.setInput(p.id, { ...input, throttle: 1, brake: false });
+  run(r, 5);
+  assert.ok(v.pos.distanceTo(at) < 1);
+  r.message(1, { t: 'side', side: 'red' });
+  assert.deepEqual([p.team, p.vehicleId, Math.round(p.sp)], ['red', null, sp]);
+});

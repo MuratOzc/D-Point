@@ -58,3 +58,28 @@ test('a one-frame trigger pull is not lost between ticks', async () => {
   s.update(TICK);
   assert.equal(of(s.drainEvents(), 'shot').length, 1);
 });
+
+test('alone the battle waits for the side, whole teams trade places, and the vote picks the next map', async () => {
+  const s = new SoloSession({ map: await createMap('valley'), era: 'ww2', weather: fixedWeather('fair', 17), callsign: 'Me', own: 2, foes: 3, difficulty: 'regular', seed: 9, choose: true }), w = s.world, me = w.players.get('local')!;
+  const on = (t: string) => [...w.players.values()].filter((p) => p.team === t).length, other = me.team === 'blue' ? 'red' : 'blue', next: string[] = [];
+  s.onNext = (map, side) => { next.push(map, side); };
+  s.update(0.1);
+  assert.equal(w.time, 0);
+  assert.equal(s.chooseSide(other), null);
+  assert.deepEqual([me.team, on(other), !!me.choosing], [other, 2, false]);
+  s.update(0.1);
+  assert.ok(w.time > 0);
+  assert.equal(s.chooseSide(other === 'blue' ? 'red' : 'blue'), null);
+  assert.notEqual(me.team, other);
+  assert.equal(w.players.size, 5);
+  w.phase = 'ended';
+  w.clock = 1;
+  s.update(0.1);
+  s.vote('valley');
+  s.vote('snow');
+  const { ballot } = s as unknown as { ballot: { maps: string[]; mine: string | null } };
+  assert.ok(ballot.maps.length === 3 && !ballot.maps.includes('valley'));
+  for (let i = 0; i < 30; i++) s.update(0.1);
+  assert.equal(next.length, 2);
+  assert.ok(ballot.maps.includes(next[0]!));
+});
