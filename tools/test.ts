@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 type Times = Record<string, number>;
@@ -28,6 +28,21 @@ export function learn(log: string, known: readonly string[]): Times {
   const seen = new Map<string, number[]>();
   for (const [, s, f] of log.matchAll(/took +([\d.]+) s (tests\/\S+\.test\.ts)/g)) if (known.includes(f)) seen.set(f, [...(seen.get(f) ?? []), Number(s)]);
   return Object.fromEntries([...seen].map(([f, all]) => [f, Math.round((10 * all.reduce((a, b) => a + b)) / all.length) / 10]));
+}
+
+export function reaches(file: string, helper: string, seen = new Set<string>()): boolean {
+  if (seen.has(file)) return false;
+  seen.add(file);
+  return [...readFileSync(join(ROOT, file), 'utf8').matchAll(/^(?:import|export)\s+(?!type\s)[^;'"]*'(\.[^']+\.ts)'/gm)].some(([, to]) => {
+    const next = join(dirname(file), to).replaceAll('\\', '/');
+    return next === helper || (next.startsWith('tests/') && reaches(next, helper, seen));
+  });
+}
+
+async function buildOnce(files: readonly string[]) {
+  const users = (helper: string) => files.filter((f) => reaches(f, `tests/helpers/${helper}.ts`)).length;
+  if (users('maps') > 1) (await import('./made-maps.ts')).madeMaps();
+  if (users('made-vehicles')) (await import('./made-vehicles.ts')).madeVehicles();
 }
 
 function run(file: string): Promise<Result> {
@@ -69,6 +84,7 @@ if (process.argv[1] === SELF) {
     process.exitCode = 2;
   } else {
     const files = share(testFiles(set as 'quick').filter((f) => only.every((w) => f.includes(w))), times, parts, set === 'quick' && parts > 1 ? [build] : []);
+    await buildOnce(files[part - 1]);
     if (!await runAll(files[part - 1], width)) process.exitCode = 1;
   }
 }

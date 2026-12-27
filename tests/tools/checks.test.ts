@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { MAPS } from '../../src/world/maps/list.ts';
 import { sourcesOf as mapSources } from '../../tools/made-maps.ts';
 import { sourcesOf as vehicleSources } from '../../tools/made-vehicles.ts';
-import { learn, share, testFiles } from '../../tools/test.ts';
+import { learn, reaches, share, testFiles } from '../../tools/test.ts';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -22,6 +22,13 @@ test('the machines share every test file, each runs once, and the load is even',
 test('the times are read from the log of a run', () => {
   const log = 'tests (1)\t2026-12-26T12:51:23Z passed   7, took  19.3 s tests/a.test.ts\ntests (1)\t2026-12-26T12:51:24Z passed   7, took   9.0 s tests/gone.test.ts\n';
   assert.deepEqual(learn(log + log.replace('19.3', '20.3'), ['tests/a.test.ts']), { 'tests/a.test.ts': 19.8 });
+});
+
+test('the tests that need the maps are known, also through a helper', () => {
+  const maps = (f: string) => reaches(f, 'tests/helpers/maps.ts');
+  assert.ok(maps('tests/battle/ground.test.ts') && maps('tests/net/ice-online.test.ts'));
+  assert.ok(!maps('tests/tools/checks.test.ts') && !maps('tests/tools/places.test.ts'));
+  assert.ok(reaches('tests/view/made-vehicles.test.ts', 'tests/helpers/made-vehicles.ts'));
 });
 
 test('a change to anything maps or vehicles are made from renews the files kept for the checks', () => {
