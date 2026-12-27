@@ -34,10 +34,11 @@ export class Hands<J, R> {
   }
 }
 
-export function serve<J, R>(work: (job: J) => { made: R; give: ArrayBufferLike[] }): void {
-  self.onmessage = ({ data }: MessageEvent<J>) => {
-    let reply: Reply<R>, give: ArrayBufferLike[] = [];
-    try { const { made, give: g } = work(data); reply = { made }; give = g; } catch (e) { reply = { fault: String(e) }; }
-    (self as unknown as Worker).postMessage(reply, give as ArrayBuffer[]);
+interface Given<R> { made: R; give: Transferable[]; }
+export function serve<J, R>(work: (job: J) => Given<R> | Promise<Given<R>>): void {
+  self.onmessage = async ({ data }: MessageEvent<J>) => {
+    let reply: Reply<R>, give: Transferable[] = [];
+    try { const { made, give: g } = await work(data); reply = { made }; give = g; } catch (e) { reply = { fault: String(e) }; }
+    (self as unknown as Worker).postMessage(reply, give);
   };
 }
