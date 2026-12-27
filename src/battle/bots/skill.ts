@@ -69,11 +69,11 @@ const turned = (x: number, y: number, t: number) => { const v = lerp(rate(x), ra
 const rate = (x: number) => (x === 0 || x === Infinity ? 0 : 1 / x);
 
 export type BotGrade = Exclude<BotFill, 'off'>;
-const GRADES: Record<BotGrade, readonly [number, number, number]> = { easy: [0.45, 0.95, 1.5], mixed: [0.6, 1.7, 2.75], hard: [2, 2.5, 3] };
+const GRADES: Record<BotGrade, readonly [number, number, number]> = { easy: [0.45, 0.95, 1.5], mixed: [0, 1.5, 3], hard: [2, 2.5, 3] };
 export function ladder(grade: BotGrade, seats: number): number[] {
-  const [low, mid, high] = GRADES[grade];
+  const [low, mid, high] = GRADES[grade], bend = grade === 'mixed' ? 1 : 1.4;
   return Array.from({ length: seats }, (_, i) => {
-    const x = seats > 1 ? (i / (seats - 1)) * 2 - 1 : 0, k = Math.abs(x) ** 1.4;
+    const x = seats > 1 ? (i / (seats - 1)) * 2 - 1 : 0, k = Math.abs(x) ** bend;
     return lerp(mid, x < 0 ? low : high, k);
   });
 }
