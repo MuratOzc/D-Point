@@ -20,8 +20,9 @@ import { Vehicle, type Source } from './Vehicle.tsx';
 import { Where, type Point } from './Where.tsx';
 
 type Step = 'teams' | 'vehicle' | 'where';
-const usual = { vehicle: {} as Partial<Record<Era | Bloc, VehicleId>>, ground: 1 as number, air: 'air' as 'air' | 'runway' };
+const usual = { vehicle: {} as Partial<Record<Era | Bloc, VehicleId>>, ground: 1 as number, air: 'air' as 'air' | 'runway', source: 'new' as Source };
 const short = (why: string | null) => why?.replace(/^Not enough spawn points: (\d+) needed, (\d+) available$/, (_, need: string, have: string) => `${Number(need) - Number(have)} points short`) ?? null;
+const refusal = (s: GameSession) => (s as Partial<NetSession>).refused ?? null;
 const offersOf = (s: GameSession) => (s as Partial<NetSession>).offers ?? null;
 const firstPick = (list: readonly VehicleDef[], sp: number, last: VehicleId | undefined): VehicleId => {
   const can = list.filter((d) => spawnCost(d) <= sp);
@@ -50,7 +51,7 @@ function Desk({ game, session, me }: { game: Game; session: GameSession; me: Pla
   useTick(5);
   useStore();
   const w = session.world, { team } = me, group = w.blocs?.[team] ?? w.era, list = byPrice(enlisted(w, team)), offers = offersOf(session), strike = me.nukeReady && !me.nukeUsed;
-  const [wanted, setStep] = useState<Step>(me.choosing ? 'teams' : 'vehicle'), [picked, setPicked] = useState<VehicleId | null>(null), [asked, setAsked] = useState<Team | null>(null), [source, setSource] = useState<Source>('new'), [bot, setBot] = useState<number | null>(null), [ground, setGround] = useState(usual.ground), [air, setAir] = useState(usual.air), [error, setError] = useState<string | null>(null), [leaving, setLeaving] = useState(false);
+  const [wanted, setStep] = useState<Step>(me.choosing ? 'teams' : 'vehicle'), [picked, setPicked] = useState<VehicleId | null>(null), [asked, setAsked] = useState<Team | null>(null), [source, setSource] = useState<Source>(refusal(session) ? usual.source : 'new'), [bot, setBot] = useState<number | null>(null), [ground, setGround] = useState(usual.ground), [air, setAir] = useState(usual.air), [error, setError] = useState<string | null>(null), [leaving, setLeaving] = useState(false);
   const step = me.choosing ? 'teams' : wanted, sources: Source[] = ['new', ...(offers ? ['bot' as const] : []), ...(strike ? ['nuke' as const] : [])], from = sources.includes(source) ? source : 'new', nuke = from === 'nuke';
   const offered = useRef<VehicleId | null>(null), known = list.find((d) => d.id === offered.current);
   if (!known || spawnCost(known) > me.sp) offered.current = firstPick(list, me.sp, usual.vehicle[group]);
@@ -62,13 +63,14 @@ function Desk({ game, session, me }: { game: Game; session: GameSession; me: Pla
   const mix = mixOf(def), stores = storesOf(def), opts: SpawnOptions = { point, look: lookOf(def), ...(mix && { ammo: mix }), ...(def.kind === 'air' && !nuke && { stores }), ...(nuke && { nuke: true }) };
   const wait = w.phase === 'ended' ? 0 : Math.max(0, me.respawnAt - w.time), cost = spawnCost(def, nuke), poor = cost > me.sp ? `${Math.ceil(cost - me.sp)} points short` : null;
   const deploy = () => {
+    usual.source = from;
     const e = game.spawn(def.id, opts);
     if (e) { setError(e); uiSound('error'); return; }
     if (mix) setLoad(def.id, { mix, last: mix });
     game.hudOverlay.feeds.ownDeath = null;
     store.set({ lastDeath: null });
   };
-  const take = () => { if (chosen === null) return; const e = game.takeOver(chosen); if (e) { setError(e); uiSound('error'); } };
+  const take = () => { if (chosen === null) return; usual.source = 'bot'; const e = game.takeOver(chosen); if (e) { setError(e); uiSound('error'); } };
   const pickSide = (side: Team) => { const e = me.choosing || side !== team ? game.chooseTeam(side) : null; if (e) { uiSound('error'); store.set({ toast: e }); return; } setAsked(side); };
   const back = life.canRide ? 'Watch' : free ? 'Teams' : 'Pause';
   if (step === 'teams') return (
@@ -79,7 +81,7 @@ function Desk({ game, session, me }: { game: Game; session: GameSession; me: Pla
   );
   if (step === 'where') return <Where game={game} session={session} air={aloft} point={point} wait={wait} why={wait > 0 ? null : short(error ?? spawnError(w, session.map, me.id, def.id, opts))} onPoint={(p) => { if (typeof p === 'number') setGround(usual.ground = p); else setAir(usual.air = p); }} onDeploy={deploy} onBack={() => setStep('vehicle')} />;
   return (
-    <Vehicle game={game} session={session} me={me} list={list} def={def} source={from} sources={sources} offers={offers ?? []} bot={chosen} back={back} why={from === 'new' ? poor : from === 'bot' ? error ?? (session as Partial<NetSession>).refused ?? null : null}
+    <Vehicle game={game} session={session} me={me} list={list} def={def} source={from} sources={sources} offers={offers ?? []} bot={chosen} back={back} why={from === 'new' ? poor : null} told={error ?? (from === usual.source ? refusal(session) : null)}
       onPick={(v) => { usual.vehicle[group] = v; setPicked(v); }} onSource={setSource} onBot={setBot} onGo={() => { if (from === 'bot') take(); else setStep('where'); }}
       onBack={() => { if (life.canRide) life.rideAlong(); else if (free) setStep('teams'); else openPause(); }} />
   );

@@ -22,10 +22,10 @@ const NAME: Record<Source, string> = { new: 'New vehicle', bot: 'From a bot', nu
 const FRAME = { left: 0.55, right: 1, top: 0.1, bottom: 0.6 }, PHONE_FRAME = { left: 0.54, right: 0.99, top: 0.14, bottom: 0.7 };
 
 export interface VehicleProps {
-  game: Game; session: GameSession; me: PlayerState; list: readonly VehicleDef[]; def: VehicleDef; source: Source; sources: readonly Source[]; offers: readonly OfferWire[]; bot: number | null; why: string | null; back: string;
+  game: Game; session: GameSession; me: PlayerState; list: readonly VehicleDef[]; def: VehicleDef; source: Source; sources: readonly Source[]; offers: readonly OfferWire[]; bot: number | null; why: string | null; told: string | null; back: string;
   onPick: (id: VehicleId) => void; onSource: (s: Source) => void; onBot: (vehicleId: number) => void; onGo: () => void; onBack: () => void;
 }
-export function Vehicle({ game, session, me, list, def, source, sources, offers, bot, why, back, onPick, onSource, onBot, onGo, onBack }: VehicleProps) {
+export function Vehicle({ game, session, me, list, def, source, sources, offers, bot, why, told, back, onPick, onSource, onBot, onGo, onBack }: VehicleProps) {
   useStore();
   const phone = usePhone(), [open, setOpen] = useState(false), { muster } = game, w = session.world, team = ownTeam(session), sp = Math.floor(me.sp);
   const known = offers.flatMap((o) => { const v = w.vehicles.get(o.id); return v?.alive ? [{ o, v, def: getDef(v.defId) }] : []; }), taken = known.find((k) => k.v.id === bot), seen = source === 'bot' ? taken?.def : def, look = lookOf(def), mix = source === 'nuke' ? null : mixOf(def), stores = storesOf(def);
@@ -66,7 +66,7 @@ export function Vehicle({ game, session, me, list, def, source, sources, offers,
       {source === 'nuke' && <div className="load nk in3"><p className="sh">One bomb. It ends the battle where it falls.</p></div>}
       {phone && source === 'new' && <Opt k="open" press on={open} className="more" label="Ammunition" onPick={() => setOpen(!open)}><Icon name="rows" /></Opt>}
       <Board className="go" off={!!why || (source === 'bot' && !taken)}>{source === 'bot' ? 'Take over' : 'Select'}</Board>
-      {why && <p className="why sh" role="status">{why}</p>}
+      {(why ?? told) && <p className="why sh" role="status">{why ?? told}</p>}
     </Screen>
   );
 }
