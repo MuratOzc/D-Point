@@ -31,19 +31,19 @@ export interface Skill {
 const drilled = { slew: Infinity, stray: 0, careless: false };
 export const SKILLS: Record<Difficulty, Skill> = {
   cook: {
-    reaction: [2.5, 5], rangeErr: 0.45, rangeLearn: 0.95, aimStart: 80, aimFloor: 45, settleS: 2, leadErr: 0.8, flakErr: 70, airErr: 60,
+    reaction: [2.5, 5], rangeErr: 0.45, rangeLearn: 0.95, aimStart: 30, aimFloor: 6.4, settleS: 2, leadErr: 0.8, flakErr: 70, airErr: 60,
     detect: 0.25, weakpoint: 0, focusHuman: 1, focusBot: 2, craft: 0, flareDelay: 8, slew: 0.4, stray: 35, careless: true,
   },
   recruit: {
-    reaction: [1.3, 2.4], rangeErr: 0.23, rangeLearn: 0.72, aimStart: 7, aimFloor: 1.4, settleS: 1.7, leadErr: 0.3, flakErr: 11, airErr: 9,
+    reaction: [1.3, 2.4], rangeErr: 0.23, rangeLearn: 0.72, aimStart: 13, aimFloor: 3.9, settleS: 1.7, leadErr: 0.3, flakErr: 11, airErr: 9,
     detect: 0.6, weakpoint: 0.15, focusHuman: 2, focusBot: 3, craft: 0.3, flareDelay: 2.4, ...drilled,
   },
   regular: {
-    reaction: [0.7, 1.4], rangeErr: 0.15, rangeLearn: 0.5, aimStart: 5, aimFloor: 0.75, settleS: 1.2, leadErr: 0.15, flakErr: 7.5, airErr: 5,
+    reaction: [0.7, 1.4], rangeErr: 0.15, rangeLearn: 0.5, aimStart: 7, aimFloor: 2.5, settleS: 1.2, leadErr: 0.15, flakErr: 7.5, airErr: 5,
     detect: 1, weakpoint: 0.55, focusHuman: 2, focusBot: 3, craft: 0.65, flareDelay: 1.3, ...drilled,
   },
   veteran: {
-    reaction: [0.35, 0.75], rangeErr: 0.07, rangeLearn: 0.35, aimStart: 3.2, aimFloor: 0.28, settleS: 0.7, leadErr: 0.06, flakErr: 3.8, airErr: 2.6,
+    reaction: [0.35, 0.75], rangeErr: 0.07, rangeLearn: 0.35, aimStart: 5, aimFloor: 1.4, settleS: 0.7, leadErr: 0.06, flakErr: 3.8, airErr: 2.6,
     detect: 1.5, weakpoint: 0.95, focusHuman: 3, focusBot: 4, craft: 1, flareDelay: 0.6, ...drilled,
   },
 };

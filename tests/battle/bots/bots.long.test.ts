@@ -73,6 +73,7 @@ async function gunnery(level: Difficulty, era: Era, shooter: VehicleId, target: 
     pin(b, mark.x, mark.z, az + Math.PI * 0.75);
     sim.setInput('mark', { ...neutralInput(), brake: true });
     for (let n = 0; n < end && a.alive && b.alive; n++) {
+      b.invulnerableUntil = brain.debug.target === b.id ? Infinity : 0;
       if (n % THINK === 0) { const r = brain.think(sim, THINK * TICK); sim.setInput('gunner', { ...r.input, ...parked, fire: r.input.fire && fired < 5 }); for (const q of r.actions) if (q.type !== 'artillery') sim.act('gunner', q); }
       sim.step(TICK);
       for (const e of sim.drainEvents()) {
@@ -83,23 +84,24 @@ async function gunnery(level: Difficulty, era: Era, shooter: VehicleId, target: 
     shots += fired;
     if (fired) opened++;
   }
-  return { first: first / Math.max(1, opened), all: hits / Math.max(1, shots), shots };
+  return { first: first / Math.max(1, opened), later: (hits - first) / Math.max(1, shots - opened), shots };
 }
 
-test('difficulty levels order in accuracy', async (t) => {
-  const score = { cook: 0, recruit: 0, regular: 0, veteran: 0 }, opening = { ...score };
-  for (const level of ['cook', 'recruit', 'regular', 'veteran'] as const) {
-    for (const [era, shooter, target, range] of [['ww2', 't34_85', 'tiger1', 850], ['modern', 'centauro', 't90m', 1200]] as const) {
-      const r = await gunnery(level, era, shooter, target, range, 40);
-      t.diagnostic(`${level} ${shooter} at ${range} m: first round ${(100 * r.first).toFixed(0)} %, all ${(100 * r.all).toFixed(0)} % of ${r.shots}`);
-      assert.ok(r.shots > (level === 'cook' ? 5 : 25), `${level} ${shooter} only fired ${r.shots} rounds`);
-      score[level] += r.all / 2;
-      opening[level] += r.first / 2;
+const AGREED = { cook: [0.1, 0.15], recruit: [0.25, 0.4], regular: [0.45, 0.6], veteran: [0.65, 0.8] } as const;
+for (const level of ['cook', 'recruit', 'regular', 'veteran'] as const) {
+  test(`a ${level} hits a standing tank at 800 m as often as agreed`, async (t) => {
+    let first = 0, later = 0;
+    for (const [era, shooter, target] of [['ww2', 't34_85', 'tiger1'], ['modern', 'centauro', 't90m']] as const) {
+      const r = await gunnery(level, era, shooter, target, 800, 60);
+      t.diagnostic(`${shooter}: first round ${(100 * r.first).toFixed(0)} %, later ${(100 * r.later).toFixed(0)} %, ${r.shots} rounds`);
+      assert.ok(r.shots > 60, `${shooter} only fired ${r.shots} rounds`);
+      first += r.first / 2;
+      later += r.later / 2;
     }
-  }
-  assert.ok(score.cook < score.recruit / 4 && score.recruit < score.regular && score.regular < score.veteran, JSON.stringify(score));
-  assert.ok(opening.regular < 0.75, `regular bots land ${(100 * opening.regular).toFixed(0)} % of opening rounds`);
-});
+    assert.ok(Math.abs(first - AGREED[level][0]) < 0.12, `first ${first.toFixed(2)}`);
+    assert.ok(Math.abs(later - AGREED[level][1]) < 0.1, `later ${later.toFixed(2)}`);
+  });
+}
 
 test('snow hides a tank from bots, less so from thermal sights', async (t) => {
   const shots = async (era: Era, shooter: VehicleId, target: VehicleId, weather: WeatherKind) => (await gunnery('veteran', era, shooter, target, 600, 8, weather)).shots;
