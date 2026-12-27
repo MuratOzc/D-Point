@@ -23,7 +23,7 @@
   .vh.on:after{transform:none}
   .vh>*{position:relative}
   .vh{scroll-margin:6rem 0}
-  .vh em{position:absolute;right:.8rem;top:.3rem;font-size:var(--t6);color:var(--acc);line-height:1}
+  .vh em{position:absolute;left:.4rem;bottom:.3rem;font-size:var(--t6);color:var(--acc);line-height:1;text-shadow:0 0 .4rem #000,0 0 .4rem #000}
   .vi{right:var(--mx);top:var(--my);width:34rem}
   .vi .cl{margin-top:.8rem;font-weight:650;display:flex;gap:1rem;align-items:center}
   .vi .pts{font-weight:700;margin-top:.5rem}
@@ -114,7 +114,7 @@
   .duo{grid-column:1/3;column-gap:.4rem}
   .vh{height:4.8rem;font-size:var(--t5);padding-left:.8rem;background:rgba(255,255,255,.07);margin-bottom:.3rem}
   .vh img{display:none}
-  .vh em{top:auto;bottom:.5rem}
+  .vh em{left:auto;right:.8rem;bottom:.5rem}
   .vi{top:1.4rem;width:24rem;text-align:right}
   .vi .cl{justify-content:flex-end;margin-top:.3rem;font-size:var(--t6)}
   .vi .pts{margin-top:0;font-size:var(--t6)}
@@ -154,6 +154,8 @@
   .ver{left:34rem;top:1.2rem;width:27rem;min-height:4.6rem;padding:.4rem 1rem;border-left-width:.5rem}
   .ver b{font-size:2.2rem}
   .ver p{font-size:var(--t6);margin-top:.2rem}
+  .strip-hit{width:28rem}
+  .aim svg{left:-3rem;top:-3rem;width:6rem;height:6rem}
   .tip{left:36rem;top:7.4rem;padding:.5rem 1rem;font-size:var(--t6)}
   .onward{width:17.6rem;height:5.4rem;bottom:.9rem;font-size:2.2rem;padding:0 2.4rem 0 1.4rem}
   .onward>i{clip-path:polygon(0 0,calc(100% - 2.2rem) 0,100% 50%,calc(100% - 2.2rem) 100%,0 100%)}

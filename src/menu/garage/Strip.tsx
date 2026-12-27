@@ -17,7 +17,7 @@ const wear = (patch: Partial<Dress>): void => store.set({ look: { ...store.get()
 function Turning({ hit }: { hit: boolean }) {
   const { hand } = useHand();
   if (hand === 'touch') return null;
-  return <div className="trn sh">{hit ? <><Key k="W A S D" p="L" />Aim</> : hand === 'keys' && <Key k="A D" />}<Glyph of="turn" />Turn{hand === 'pad' && <><Key k="" p="Y" />Closer</>}</div>;
+  return <div className="trn sh">{hit ? <>{hand === 'pad' ? <span className="key round">L</span> : <Key k="W A S D" />}Aim</> : hand === 'keys' && <Key k="A D" />}<Glyph of="turn" />Turn{hand === 'pad' && <><Key k="" p="Y" />Closer</>}</div>;
 }
 const Swatches = ({ className = '', of }: { className?: string; of: { k: string; on: boolean; name: string; show: ReactNode; pick: () => void }[] }) => (
   <div className={`sw scroll ${className}`}>{of.map((o) => <Opt key={o.k} k={`sw-${o.k}`} g="sw" on={o.on} label={o.name} title={o.name} onPick={o.pick}>{o.show}</Opt>)}</div>

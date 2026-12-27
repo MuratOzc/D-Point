@@ -31,7 +31,7 @@ type Plate = 'target' | 'by';
 
 function Tip({ pick, along }: { pick: HangarPick; along: boolean }) {
   const mm = Math.round(pick.thicknessMm);
-  return <div className="tip hold">{pick.plate}{mm > 0 && <>, {mm} mm<small>{along ? `${Math.round(pick.effectiveMm)} mm from here, ` : ''}{Math.round(pick.angleDeg)}° slope</small></>}</div>;
+  return <div className="tip hold">{pick.plate}{mm > 0 && <>, {mm} mm<small>From here {along && `${Math.round(pick.effectiveMm)} mm, `}at {Math.round(pick.angleDeg)}°</small></>}</div>;
 }
 export function Vehicles({ game, hangar, id, onPick, onBack }: { game: Game; hangar: Hangar | null; id: VehicleId; onPick: (id: VehicleId) => void; onBack: () => void }) {
   const { solo } = useStore(), ph = usePhone(), def = getDef(fielded(id, mapInfo(solo.map).climate)), { era } = def, own = picked(id);

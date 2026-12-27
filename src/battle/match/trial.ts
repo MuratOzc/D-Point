@@ -7,6 +7,9 @@ import type { ShellDef } from '../../core/types/weapons.ts';
 import { freshParts, resolveHit } from '../damage/index.ts';
 import { loadout } from './loadout.ts';
 
+/** Metres in front of the plate a trial shot starts. `resolveHit` looks no further than 50 m and the size of the vehicle. */
+export const TRIAL_M = 40;
+
 export interface TrialPart { name: string; kind: 'crew' | 'module'; share: number; }
 export interface TrialResult { shots: number; through: number; lost: number; plate: string; thicknessMm: number; angleDeg: number; effectiveMm: number; penMm: number; parts: TrialPart[]; }
 

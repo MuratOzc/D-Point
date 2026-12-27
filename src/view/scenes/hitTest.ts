@@ -1,11 +1,11 @@
 import type { Vector3 } from 'three';
-import { Trial, type TrialResult } from '../../battle/match/trial.ts';
+import { TRIAL_M, Trial, type TrialResult } from '../../battle/match/trial.ts';
 import type { V3 } from '../../core/types/ids.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
 import type { ArmourMap, FaceHit } from '../xray/heat.ts';
 import type { Threat } from './hangarLegend.ts';
 
-const BUDGET_MS = 5, FIRST_WORD = 10, BACK_OFF_M = 60;
+const BUDGET_MS = 5, FIRST_WORD = 10;
 const LEFT = 0.02, RIGHT = 0.98;
 
 /** Where the aim stands on the picture, from 0 to 1, and what the chosen round does there. */
@@ -26,7 +26,7 @@ export class HitTest {
   forget(): void { this.key = ''; this.trial = null; }
 
   work(def: VehicleDef, map: ArmourMap, eye: { o: Vector3; d: Vector3 }, dir: Vector3, { shell, dist }: Threat): FaceHit | null {
-    const hit = map.cast(eye.o, eye.d), at = hit?.point.clone().addScaledVector(dir, -BACK_OFF_M);
+    const hit = map.cast(eye.o, eye.d), at = hit?.point.clone().addScaledVector(dir, -TRIAL_M);
     const key = `${def.id}|${shell.id}|${dist}|${at ? [...at.toArray(), ...dir.toArray()].map((v) => v.toFixed(3)).join() : ''}`;
     if (key !== this.key) {
       this.key = key;

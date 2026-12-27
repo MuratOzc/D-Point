@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Vector3 } from 'three';
 import type { V3, VehicleId } from '../../../src/core/types/ids.ts';
-import { getDef } from '../../../src/content/index.ts';
+import { getDef, roster } from '../../../src/content/index.ts';
 import { launch } from '../../../src/battle/match/shells.ts';
 import { blameOf } from '../../../src/battle/match/core.ts';
-import { Trial } from '../../../src/battle/match/trial.ts';
+import { probeArmor } from '../../../src/battle/damage/index.ts';
+import { polyNormal } from '../../../src/content/blueprint.ts';
+import { TRIAL_M, Trial } from '../../../src/battle/match/trial.ts';
 import { core, duel, field, of, run } from '../../helpers/match-range.ts';
 
 const shellOf = (id: VehicleId, k = 0) => getDef(id).weapons[0].ammo[k].shell;
@@ -36,4 +38,12 @@ test('the hit test says what the same shell does in a battle', () => {
 test('a shot past the vehicle has no result', () => {
   const t = new Trial(getDef('tiger1'), shellOf('t34_85'), 500, [0, 30, 40], [0, 0, -1]).run();
   assert.ok(t.done && t.result === null);
+});
+
+test('every hull plate that can be pointed at gets an answer', () => {
+  for (const def of [...roster('ww2'), ...roster('modern')]) for (const p of def.plates) {
+    if (p.group !== 'hull') continue;
+    const n = polyNormal(p.verts), mid = p.verts.reduce((s, v) => s.add(new Vector3(...v)), new Vector3()).divideScalar(p.verts.length), from = mid.addScaledVector(new Vector3(...n), TRIAL_M).toArray() as V3, dir = n.map((x) => -x) as unknown as V3;
+    if (probeArmor(def, 0, 0, from, dir, shellOf('tiger1'), 500)) assert.ok(new Trial(def, shellOf('tiger1'), 500, from, dir, 1).run().result, `${def.id} ${p.name}`);
+  }
 });

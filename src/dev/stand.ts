@@ -1,4 +1,3 @@
-import '../menu/look/look.css';
 import { createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { WebGLRenderer } from 'three';

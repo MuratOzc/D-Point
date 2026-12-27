@@ -9,7 +9,7 @@ import { Field, Notch, Opt } from '../look/parts.tsx';
 
 const STEEP_MM = 1500, LEAST_M = 100, STEP_M = 100, OFTEN = 0.2, MOSTLY = 0.6;
 export const farthest = (era: Era): number => (era === 'ww2' ? 2000 : 3000);
-const share = (f: number) => (f >= 0.995 ? 'always' : `${Math.max(1, Math.min(9, Math.round(f * 10)))} times in 10`);
+const share = (f: number): string => { const n = Math.round(f * 10); return n >= 10 ? 'every time' : n <= 1 ? 'once in 10' : `${n} times in 10`; };
 
 export function Verdict({ hangar }: { hangar: Hangar }) {
   const [r, setR] = useState<TrialResult | null>(null), aim = useRef<HTMLDivElement>(null);

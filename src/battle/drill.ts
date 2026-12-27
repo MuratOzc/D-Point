@@ -45,10 +45,10 @@ export class DrillSession extends SoloSession {
     if (err) throw new Error(err);
     this.muster();
   }
-  private get me() { return this.world.players.get(this.localPlayerId)!; }
+  private get rider() { return this.world.players.get(this.localPlayerId)!; }
 
   private start(): string | null {
-    const { me, own, map, world } = this;
+    const { rider: me, own, map, world } = this;
     me.sp = SP.max;
     me.respawnAt = 0;
     const err = this.sim.spawn(me.id, own.id, { ...this.load, point: startsForward(own) ? GROUND_POINT : 'air' });
@@ -68,7 +68,7 @@ export class DrillSession extends SoloSession {
     return null;
   }
   private muster() {
-    const { own, sim, me } = this, foe = me.team === 'blue' ? 'red' : 'blue', all = roster(own.era);
+    const { own, sim, rider: me } = this, foe = me.team === 'blue' ? 'red' : 'blue', all = roster(own.era);
     const tanks = all.filter((d) => d.kind === 'ground' && !isSled(d) && d.id !== own.id).sort((a, b) => a.cost - b.cost);
     const planes = all.filter((d) => d.cls === 'fighter' || d.cls === 'attacker');
     RANGES.forEach((far, i) => this.enrol({ id: `target${i}`, def: tanks[Math.round((i * (tanks.length - 1)) / (RANGES.length - 1))], far, turn: TURNS[i], brain: null, backAt: 0 }, foe));
@@ -114,7 +114,7 @@ export class DrillSession extends SoloSession {
 
   override update(dt: number) {
     super.update(dt);
-    const { me, world } = this, own = this.alive(me.vehicleId);
+    const { rider: me, world } = this, own = this.alive(me.vehicleId);
     me.score = me.kills = me.airKills = me.deaths = me.captures = 0;
     if (own) this.lostAt = null;
     else if (this.lostAt === null) this.lostAt = world.time;
