@@ -2,6 +2,7 @@ import type { Hangar } from '../view/scenes/hangar.ts';
 import type { Game } from '../play/Game.ts';
 import { sayWheel, tapKey, type MenuStep, type PadMenu, type Way } from '../play/input/pad/Pad.ts';
 import { store } from '../play/store.ts';
+import { hands } from './look/hands.ts';
 import { nextBox } from './nextBox.ts';
 import { uiSound } from './parts.tsx';
 
@@ -51,7 +52,10 @@ export class MenuPad implements PadMenu {
     if (all[0]) focus(all[0]);
     return all[0] ?? null;
   }
+  get open(): boolean { return hands.open; }
+  aim(x: number, y: number): boolean { return hands.open && hands.aim(x, y); }
   rest(dt: number): void {
+    if (hands.open) return;
     this.idle += dt;
     if (this.idle < REST_S) return;
     this.idle = 0;
@@ -59,6 +63,8 @@ export class MenuPad implements PadMenu {
   }
 
   step(s: MenuStep, again: boolean): void {
+    if (hands.open) { hands.pad(s, again); return; }
+    if (s === 'lt' || s === 'rt') return;
     const { screen, escOpen, scoreboard } = store.get(), deploy = screen === 'deploy' && !escOpen;
     if (s === 'press') this.press(again);
     else if (s === 'back') { if (deploy && scoreboard) store.set({ scoreboard: false }); else if (!deploy || document.querySelector('.editor:not(.take-map)')) tapKey('Escape'); }
@@ -100,6 +106,7 @@ export class MenuPad implements PadMenu {
   }
 
   turn(x: number, y: number, closer: number): void {
+    if (hands.open) { hands.turn(x, y, closer); return; }
     const { screen, escOpen } = store.get(), page = [...document.querySelectorAll<HTMLElement>(SCROLLS)].reverse().find((e) => e.scrollHeight > e.clientHeight + 2), stage = screen === 'hangar' ? '.backdrop' : screen === 'deploy' && !escOpen ? '#stage' : null;
     const scrolls = page && Math.abs(y) > Math.abs(x) && (!stage || page.matches('.editor-body, .facts-body'));
     if (scrolls) page.scrollBy(0, y * SCROLL_PX);

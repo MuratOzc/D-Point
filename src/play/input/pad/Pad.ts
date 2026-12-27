@@ -11,13 +11,13 @@ import { loadSigns } from './signs.ts';
 import { aimCurve, crossed } from './sticks.ts';
 
 export type Way = 'up' | 'down' | 'left' | 'right';
-export type MenuStep = Way | 'press' | 'back' | 'before' | 'after' | 'menu' | 'view' | 'x' | 'y';
-export interface PadMenu { step(s: MenuStep, again: boolean): void; turn(x: number, y: number, closer: number): void; rest(dt: number): void; }
+export type MenuStep = Way | 'press' | 'back' | 'before' | 'after' | 'menu' | 'view' | 'x' | 'y' | 'lt' | 'rt';
+export interface PadMenu { step(s: MenuStep, again: boolean): void; turn(x: number, y: number, closer: number): void; rest(dt: number): void; aim(x: number, y: number): boolean; readonly open: boolean; }
 export interface PadParts extends AimParts { overlays: Overlays; audio: AudioEngine; isMine: (vehicleId: number) => boolean; }
 
 const PRESS = 0.45, LET_GO = 0.3, STICK_PRESS = 0.5, STICK_LET_GO = 0.38, WAKE = 0.55, ASLEEP = 0.35;
 const NUDGE_PX = 24, NUDGE_MS = 400, REPEAT_S = 0.38, AGAIN_S = 0.085, CURSOR = 0.75, WHEEL_PX = 200, LOOK_S = 0.5;
-const STEPS: Partial<Record<number, MenuStep>> = { 0: 'press', 1: 'back', 2: 'x', 3: 'y', 4: 'before', 5: 'after', 8: 'view', 9: 'menu', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+const STEPS: Partial<Record<number, MenuStep>> = { 0: 'press', 1: 'back', 2: 'x', 3: 'y', 4: 'before', 5: 'after', 6: 'lt', 7: 'rt', 8: 'view', 9: 'menu', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
 const WAYS: readonly Way[] = ['up', 'down', 'left', 'right'], REPEATS = new Set<MenuStep>([...WAYS, 'press']);
 
 const kindOf = (gp: Gamepad): PadKind => (/054c|playstation|dualshock|dualsense|wireless controller/i.test(gp.id) && !/xbox/i.test(gp.id) ? 'ps' : 'xbox');
@@ -83,7 +83,7 @@ export class Pad {
     this.notice(gp);
     if (!document.hasFocus()) { this.letGo(); return; }
     if (!hand.on) return;
-    const { screen, escOpen } = store.get(), battle = screen === 'battle' && !escOpen;
+    const battle = this.fighting;
     if (battle !== this.inBattle) { this.letGo(); this.inBattle = battle; }
     if (choosing.on) this.choose();
     else if (battle) this.fight(gp, dt);
@@ -91,6 +91,7 @@ export class Pad {
     for (const list of [this.pressed, this.pushed]) list.forEach((on, i) => { if (!on) this.said.delete(this.nameOf(list, i)); });
   }
 
+  private get fighting(): boolean { const { screen, escOpen } = store.get(); return screen === 'battle' && !escOpen && !this.menu?.open; }
   private nameOf(list: readonly boolean[], i: number) { return list === this.pressed ? BUTTONS[i] : STICK[i]; }
   private seek(): boolean {
     this.look = LOOK_S;
@@ -129,8 +130,7 @@ export class Pad {
 
   private take(gp: Gamepad): void {
     const { input, overlays } = this.parts, stop = this.using = new AbortController(), o = { signal: stop.signal, capture: true, passive: true };
-    const { screen, escOpen } = store.get();
-    this.inBattle = screen === 'battle' && !escOpen;
+    this.inBattle = this.fighting;
     touching.leave();
     hand.on = true;
     hand.kind = kindOf(gp);
@@ -232,8 +232,8 @@ export class Pad {
       if (s) this.once(name, () => { menu.step(s, false); if (REPEATS.has(s)) this.repeat = { step: s, from: name, left: REPEAT_S }; });
     };
     this.pressed.forEach((on, i) => { step(BUTTONS[i], on, STEPS[i]); });
-    const [x = 0, y = 0, u = 0, v = 0] = gp.axes, upright = Math.abs(y) >= Math.abs(x);
-    this.pushed.forEach((on, i) => { step(STICK[i], on && upright === i < 2, WAYS[i]); });
+    const [x = 0, y = 0, u = 0, v = 0] = gp.axes, upright = Math.abs(y) >= Math.abs(x), aims = menu.aim(...(aimCurve(x, y).map((a) => a * dt) as [number, number]));
+    this.pushed.forEach((on, i) => { step(STICK[i], on && !aims && upright === i < 2, WAYS[i]); });
     const { repeat } = this;
     if (repeat && (repeat.left -= dt) <= 0) { repeat.left = AGAIN_S; menu.step(repeat.step, true); }
     const [ax, ay] = aimCurve(u, v), closer = (gp.buttons[7]?.value ?? 0) - (gp.buttons[6]?.value ?? 0);

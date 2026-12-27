@@ -26,7 +26,7 @@ function rig(mode = 'solo', id = 'Pad (STANDARD GAMEPAD Vendor: 045e)', told = t
   input.onPress = (code) => { done.codes.push(code); };
   const overlays = { openMenu: () => { done.menu++; store.set({ escOpen: true }); } }, station = { view: 'chase', scoped: false, cruise: { stop: () => { done.stopped++; } } }, battle = { session: { mode }, vehicle: null };
   const pad = new Pad({ input, overlays, station, battle, camera: new PerspectiveCamera(), audio: { resume() {} }, isMine: () => false } as unknown as ConstructorParameters<typeof Pad>[0]);
-  pad.menu = { step: (s) => { done.steps.push(s); }, turn() {}, rest() {} };
+  pad.menu = { step: (s) => { done.steps.push(s); }, turn() {}, rest() {}, aim: () => false, open: false };
   const gp = { id, index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: BUTTONS.map(() => ({ pressed: false, value: 0 })) };
   plug.pads = [gp as unknown as Gamepad];
   if (down !== undefined) gp.buttons[down] = { pressed: true, value: 1 };
