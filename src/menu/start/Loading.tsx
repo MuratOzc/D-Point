@@ -15,10 +15,10 @@ export function Progress({ f }: { f: number }) {
   return <><div className="pg"><i style={{ transform: `scaleX(${f})` }} /></div><div className="pc sh" role="status">{Math.round(f * 100)} %</div></>;
 }
 export function Loading({ game, rider }: { game: Game; rider: VehicleId }) {
-  const { loading, battlefield, eased, lobby, lobbies, solo } = useStore(), map = mapInfo(battlefield), own = lobbies.find((l) => l.id === lobby?.id), era = own?.era ?? (solo.sleds ? 'ww2' : solo.era);
+  const { loading, battlefield, eased, lobby, lobbies, solo, drilling } = useStore(), map = mapInfo(battlefield), own = lobbies.find((l) => l.id === lobby?.id), era = own?.era ?? (drilling ? getDef(rider).era : solo.sleds ? 'ww2' : solo.era);
   const [tips] = useState(() => tipsFor(battlefield, era, getDef(rider))), [n, setN] = useState(0);
   useEffect(() => { const t = setInterval(() => setN((x) => x + 1), TIP_MS); return () => clearInterval(t); }, []);
-  const size = lobby ? own?.size && `${own.size} v ${own.size}` : solo.foes ? `${solo.own} v ${solo.foes}` : 'Free roam', high = `max(100vh, 100vw / ${PICTURE})`;
+  const size = drilling ? 'test drive' : lobby ? own?.size && `${own.size} v ${own.size}` : solo.foes ? `${solo.own} v ${solo.foes}` : 'Free roam', high = `max(100vh, 100vw / ${PICTURE})`;
   return (
     <>
       <Picture src={loadPicture(map.id)} />

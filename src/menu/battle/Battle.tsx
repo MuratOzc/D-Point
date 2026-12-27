@@ -132,7 +132,7 @@ function LobbyPage({ game }: { game: Game }) {
   );
 }
 export function EscMenu({ game, onResume }: { game: Game; onResume: () => void }) {
-  const [tab, setTab] = useState<'lobby' | 'settings' | null>(null), v = game.hudFrame?.vehicle, solo = game.session?.mode === 'solo';
+  const [tab, setTab] = useState<'lobby' | 'settings' | null>(null), v = game.hudFrame?.vehicle, solo = game.session?.mode === 'solo', drill = game.session?.drill;
   const nav = useRef<HTMLElement>(null), leave = useRef(() => {});
   useEffect(() => nav.current?.querySelector('button')?.focus(), []);
   useEffect(() => {
@@ -154,8 +154,8 @@ export function EscMenu({ game, onResume }: { game: Game; onResume: () => void }
         {item('Resume', onResume)}
         {!solo && item('Lobby', () => setTab(tab === 'lobby' ? null : 'lobby'), tab === 'lobby')}
         {item('Settings', () => setTab('settings'))}
-        {v && item('Leave vehicle', () => game.bail())}
-        {item('Leave battle', () => game.leave())}
+        {v && !drill && item('Leave vehicle', () => game.bail())}
+        {item(drill ? 'End test drive' : 'Leave battle', () => game.leave())}
       </nav>
       {!tab && <Slow game={game} />}
       {tab === 'lobby' && <div className="esc-page" tabIndex={-1}><LobbyPage game={game} /></div>}

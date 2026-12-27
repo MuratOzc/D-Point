@@ -9,6 +9,7 @@ export interface GameSession {
   readonly world: WorldState;
   readonly map: BattleMap;
   readonly localPlayerId: string;
+  readonly drill?: boolean;
   update(dt: number): void;
   drainEvents(): SimEvent[];
   setInput(input: ControlInput): void;

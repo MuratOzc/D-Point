@@ -1,12 +1,13 @@
 import type { AudioEngine } from '../../sound/index.ts';
 import { renewed, settle } from '../../view/gpu/lent.ts';
 import { breathe, inPieces } from '../../view/gpu/pieces.ts';
-import type { Era, MapId, Team } from '../../core/types/ids.ts';
+import type { Era, MapId, Team, VehicleId } from '../../core/types/ids.ts';
 import type { WeatherPlan } from '../../core/types/weather.ts';
-import { fielded, roster } from '../../content/index.ts';
+import { fielded, getDef, roster } from '../../content/index.ts';
 import { DECALS } from '../../content/looks.ts';
 import type { GameSession } from '../../battle/session.ts';
 import { ROUND, sizeOf } from '../../battle/match/size.ts';
+import { DrillSession } from '../../battle/drill.ts';
 import { SoloSession } from '../../battle/solo.ts';
 import { loadLook } from '../../view/env/maps/index.ts';
 import { loadPropAssets } from '../../view/env/props/assets.ts';
@@ -36,7 +37,7 @@ import type { Life } from '../life.ts';
 import type { Picture } from '../stage/picture.ts';
 import { Stage } from '../stage/stage.ts';
 import type { Station } from '../station.ts';
-import { store } from '../store.ts';
+import { lookOf, store } from '../store.ts';
 import type { Battle } from './battle.ts';
 import { Change, type Site } from './change.ts';
 import { openMap } from './maps.ts';
@@ -90,18 +91,24 @@ export class Launch {
     let done = 0;
     await Promise.all(work.map((w) => w.then(() => part(++done / work.length))));
   }
-  async startSolo(id: MapId = store.get().solo.map, weather?: WeatherPlan, side?: Team): Promise<void> {
+  private async fetchMap(id: MapId, era: Era, drilling = false): Promise<GameMap | null> {
     this.leave(false);
-    store.set({ ballot: null });
+    store.set({ ballot: null, drilling });
     this.settle();
-    const { picture } = this.parts, { solo, callsign } = store.get();
-    primeGround(picture.renderer, picture.quality, id, canSnow(mapInfo(id).climate)).catch(() => {});
-    prime(picture.renderer, picture.quality, canSnow(mapInfo(id).climate));
-    const seed = Math.floor(Math.random() * 1e6);
-    const { turn } = this;
-    let map: GameMap;
-    try { map = await this.loadMap(id, solo.sleds ? 'ww2' : solo.era); } catch (e) { if (this.turn !== turn) return; this.leave(); store.set({ toast: e instanceof Error ? e.message : 'The map could not be loaded' }); return; }
-    if (this.turn !== turn) return;
+    const { picture } = this.parts, { turn } = this, snow = canSnow(mapInfo(id).climate);
+    primeGround(picture.renderer, picture.quality, id, snow).catch(() => {});
+    prime(picture.renderer, picture.quality, snow);
+    let map: GameMap | null = null;
+    try { map = await this.loadMap(id, era); } catch (e) { if (this.turn === turn) { this.leave(); store.set({ toast: e instanceof Error ? e.message : 'The map could not be loaded' }); } }
+    return this.turn === turn ? map : null;
+  }
+  async startDrill(vehicle: VehicleId): Promise<void> {
+    const def = getDef(vehicle), { loads, callsign } = store.get(), { mix, stores } = loads[vehicle] ?? {}, map = await this.fetchMap('desert', def.era, true);
+    if (map) await this.begin(new DrillSession({ map, vehicle, callsign: callsign || 'Commander', seed: Math.floor(Math.random() * 1e6), load: { look: lookOf(def), ...(mix && { ammo: mix }), ...(def.kind === 'air' && stores && { stores }) } }));
+  }
+  async startSolo(id: MapId = store.get().solo.map, weather?: WeatherPlan, side?: Team): Promise<void> {
+    const { solo, callsign } = store.get(), seed = Math.floor(Math.random() * 1e6), map = await this.fetchMap(id, solo.sleds ? 'ww2' : solo.era);
+    if (!map) return;
     const { autoplay } = this.parts.battle, size = sizeOf(solo.own, solo.foes), s = new SoloSession({ map, era: solo.sleds ? 'ww2' : solo.era, weather: weather ?? chosenWeather(solo.weather, solo.daytime, map.climate, seed), callsign: callsign || 'Commander', own: solo.own, foes: solo.foes, difficulty: solo.difficulty, seed, sleds: solo.sleds, countries: solo.countries, choose: !autoplay, ...(size && ROUND[size] && { groundOnly: ROUND[size].groundOnly, durationS: ROUND[size].lastsS }) });
     if (side) s.chooseSide(side);
     if (!autoplay) {
@@ -134,7 +141,7 @@ export class Launch {
     station.view = 'orbit';
     store.set({ lastDeath: null, filmed: false, escOpen: false, rehearsal: !battle.vehicle });
     for (let i = 0; i < 6 && !battle.vehicle && !document.hidden; i++) await new Promise((r) => { requestAnimationFrame(r); setTimeout(r, 600); });
-    if (live()) { this.progress.end(); store.set({ screen: 'deploy', loading: null, eased: null, rehearsal: false }); }
+    if (live()) { this.progress.end(); store.set({ screen: session.drill ? 'battle' : 'deploy', loading: null, eased: null, rehearsal: false }); }
     else store.set({ rehearsal: false });
   }
   private async raise(session: GameSession, live: () => boolean): Promise<boolean> {
@@ -244,19 +251,19 @@ export class Launch {
     leave: () => { this.leave(); },
   };
   leave(toMenu = true) {
-    const { battle, input, audio, display } = this.parts;
+    const { battle, input, audio, display } = this.parts, screen = store.get().drilling ? 'hangar' : 'menu';
     this.turn++;
     this.opening = null;
     input.grip.drop();
     battle.session?.dispose();
     battle.session = null;
-    store.set({ dusk: false });
+    store.set({ dusk: false, drilling: false });
     audio.setMap(null);
     this.still();
     this.dropStage();
     display.clear();
     this.progress.end();
-    if (toMenu) store.set({ screen: 'menu', escOpen: false, loading: null, eased: null });
+    if (toMenu) store.set({ screen, escOpen: false, loading: null, eased: null });
   }
 
   private setStage(s: GameSession, st: Stage) {
