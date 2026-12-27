@@ -25,6 +25,7 @@ import { prepareSubject, returnHulls, subject, type Subject } from '../xray/subj
 import { HangarLabels } from './hangarLabels.ts';
 import { legendOf, type HangarLegend, type HangarMode, type Measure, type Threat } from './hangarLegend.ts';
 import { HangarOrbit } from './hangarOrbit.ts';
+import { HitTest } from './hitTest.ts';
 import { findPart, type PartHit } from './partPick.ts';
 
 export type { HangarLegend, HangarMode } from './hangarLegend.ts';
@@ -70,6 +71,7 @@ export class Hangar {
   onPick: ((p: HangarPick | null) => void) | null = null;
   onReady: ((id: VehicleId) => void) | null = null;
   private readonly ctx: CanvasRenderingContext2D;
+  readonly hits = new HitTest();
   private readonly orbit = new HangarOrbit();
   private readonly camera = this.orbit.camera;
   private readonly labels: HangarLabels;
@@ -124,12 +126,13 @@ export class Hangar {
       canvas.addEventListener(t, f as EventListener, o);
       this.undo.push(() => { canvas.removeEventListener(t, f as EventListener, o); });
     };
-    on('pointerdown', (e) => { if (e.button > 1) return; Object.assign(this.pointer, { id: e.pointerId, atX: e.clientX, atY: e.clientY }); this.orbit.settle(); try { canvas.setPointerCapture(e.pointerId); } catch { } });
+    on('pointerdown', (e) => { if (e.button > 1) return; if (e.pointerType === 'touch' && this.mode === 'protection') { const r = canvas.getBoundingClientRect(); this.hits.move((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); } Object.assign(this.pointer, { id: e.pointerId, atX: e.clientX, atY: e.clientY }); this.orbit.settle(); try { canvas.setPointerCapture(e.pointerId); } catch { } });
     on('pointermove', (e) => {
       const r = canvas.getBoundingClientRect(), p = this.pointer;
       if (p.id === e.pointerId) { this.orbit.drag(e.clientX - p.atX, e.clientY - p.atY, r.height); p.atX = e.clientX; p.atY = e.clientY; }
       p.x = (e.clientX - r.left) / r.width; p.y = (e.clientY - r.top) / r.height;
       p.moved = p.inside = true;
+      if (p.id === null && this.mode === 'protection') this.hits.move(p.x, p.y);
     });
     const drop = (e: PointerEvent) => { if (this.pointer.id === e.pointerId) this.pointer.id = null; };
     on('pointerup', drop);
@@ -171,7 +174,7 @@ export class Hangar {
   turn(dx: number, dy: number) {
     this.orbit.settle();
     this.orbit.drag(dx, dy, this.canvas.clientHeight);
-    if (this.mode === 'showcase') return;
+    if (this.mode === 'showcase' || this.mode === 'protection') return;
     const r = this.canvas.getBoundingClientRect(), [x, y] = this.orbit.middle;
     this.canvas.dispatchEvent(new PointerEvent('pointermove', { pointerId: -1, clientX: r.left + r.width * x, clientY: r.top + r.height * y, bubbles: true }));
   }
@@ -318,6 +321,8 @@ export class Hangar {
       if (t) this.map?.setThreat(t.shell, t.dist);
     }
     this.orbit.enter(st.mode, flat, fresh);
+    this.hits.forget();
+    if (st.mode === 'protection') this.hits.move(this.hits.x, this.hits.y);
   }
 
   private photograph() {
@@ -332,8 +337,8 @@ export class Hangar {
     const { sub, map, camera, mode } = this;
     if (!sub) return;
     const px = this.w / this.css[0], air = sub.def.kind === 'air', plates = mode !== 'xray';
-    this.hover();
-    if (mode === 'protection') map?.work(this.threatDir(), 6);
+    const t = mode === 'protection' && map ? this.getThreat() : null;
+    if (t) { const dir = this.threatDir(); this.hot = this.hits.work(sub.def, map!, this.ray(this.hits), dir, t); map!.work(dir, 6); } else this.hover();
     if (plates) map?.prepare(mode === 'protection' ? 'chance' : this.measure, camera, px, this.hot?.face ?? null);
     const o: DraftOptions = {
       ...DRAFT_DEFAULTS, sheet: 1, veil: 0, ground: air ? 0 : 1, line: 1.25 * px, cell: air ? 2 : 1, blob: sub.blob, reveal: this.reveal,
@@ -342,8 +347,8 @@ export class Hangar {
     this.draft.render(plates && map ? { shell: sub.shell, inner: map.scene, parts: sub.parts } : sub, camera, o);
   }
 
-  private ray() {
-    const p = this.pointer, o = this.camera.position.clone();
+  private ray(p: { x: number; y: number }) {
+    const o = this.camera.position.clone();
     return { o, d: new THREE.Vector3(p.x * 2 - 1, 1 - p.y * 2, 0.5).applyMatrix4(this.camera.projectionMatrixInverse).applyMatrix4(this.camera.matrixWorld).sub(o).normalize() };
   }
   private hover() {
@@ -352,7 +357,7 @@ export class Hangar {
     this.pickKey = key;
     p.moved = false;
     if (!p.inside || p.id !== null) { this.hot = this.part = null; this.light(); this.emit(null, ''); return; }
-    const { o, d } = this.ray();
+    const { o, d } = this.ray(p);
     if (this.mode === 'xray') {
       this.part = findPart(this.sub!, o, d);
       this.light();
@@ -362,13 +367,7 @@ export class Hangar {
     }
     const hit = this.hot = this.map?.cast(o, d) ?? null;
     if (!hit) { this.emit(null, ''); return; }
-    const def = this.def!, t = this.getThreat(), along = this.mode === 'protection' ? this.threatDir() : d, from = hit.point.clone().addScaledVector(along, -RAY_START), { plate } = hit.face;
-    const probe = t ? probeArmor(def, 0, 0, from.toArray() as unknown as V3, along.toArray() as unknown as V3, t.shell, t.dist) : null;
-    if (this.mode === 'protection' && probe) {
-      const wall = def.plates.find((q) => q.name === probe.plate) ?? plate;
-      this.emit({ plate: probe.plate || plate.name, thicknessMm: wall.thicknessMm, angleDeg: probe.angleDeg, effectiveMm: probe.effectiveMm, penMm: probe.penMm, chance: probe.chance, behind: [...new Set(probe.behind)], kind: 'plate' }, `${hit.face.centre.x}|${probe.effectiveMm.toFixed(0)}|${probe.chance.toFixed(2)}`);
-      return;
-    }
+    const def = this.def!, t = this.getThreat(), { plate } = hit.face, probe = t ? probeArmor(def, 0, 0, hit.point.clone().addScaledVector(d, -RAY_START).toArray() as V3, d.toArray() as V3, t.shell, t.dist) : null;
     const eff = (plate.thicknessMm * (plate.ke ?? 1)) / Math.max(0.13, hit.cos);
     this.emit({ plate: plate.name, thicknessMm: plate.thicknessMm, angleDeg: Math.acos(Math.min(1, hit.cos)) / DEG, effectiveMm: eff, penMm: probe?.penMm ?? 0, chance: probe?.chance ?? 0, behind: [...new Set(probe?.behind ?? [])], kind: 'plate' }, `${plate.id}|${eff.toFixed(0)}`);
   }
