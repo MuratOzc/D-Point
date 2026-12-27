@@ -7,7 +7,7 @@ import type { Game } from '../../play/Game.ts';
 import { store, type SoloSetup } from '../../play/store.ts';
 import { MAPS, mapInfo } from '../../world/maps/list.ts';
 import { weatherKinds, type WeatherChoice } from '../../world/weather.ts';
-import { Board, Field, Icon, Opt, Picture, Screen, Seg, Top, hands, usePhone, type Sign } from '../look/parts.tsx';
+import { Board, Field, Icon, Key, Opt, Picture, Screen, Seg, Top, hands, usePhone, type Sign } from '../look/parts.tsx';
 import { RowSlide, RowSwitch } from '../look/rows.tsx';
 import { useStore } from '../parts.tsx';
 import { DAYTIME, DIFFICULTY, WEATHER } from '../words.ts';
@@ -50,12 +50,12 @@ export function Solo({ game, onEra }: { game: Game; onEra: (e: Era) => void }) {
         <div className="maps">{MAPS.map((m) => <Field key={m.id} k={`map-${m.id}`} g="map" className="mp" on={m.id === solo.map} onPick={() => set({ map: m.id })} style={{ backgroundImage: `url(${skyPicture(m.id, 'clear', THUMB[m.id])})` }}><b className="sh">{m.name}</b></Field>)}</div>
         <div className="side in2">
           <section><h2 className="sh">Era</h2><Seg<Era> g="era" value={solo.era} of={[{ id: 'ww2', name: ph ? 'World War II' : 'Second World War', wide: 1.7 }, { id: 'modern', name: 'Modern' }]} onPick={(era) => { set({ era }); onEra(era); }} /></section>
-          <section><h2 className="sh">Team size{!size && <em>{solo.own} v {solo.foes}</em>}</h2><Seg<BattleSize> g="size" value={size} of={SIZES.map((n) => ({ id: n, name: `${n} v ${n}` }))} onPick={(n) => set({ own: n, foes: n })} /><div className="marks"><Side n={solo.own} side="us" /><Side n={solo.foes} side="them" /></div></section>
+          <section><h2 className="sh">Team size{!size && <em>{solo.foes ? `${solo.own} v ${solo.foes}` : 'Free roam'}</em>}</h2><Seg<BattleSize> g="size" value={size} of={SIZES.map((n) => ({ id: n, name: `${n} v ${n}` }))} onPick={(n) => set({ own: n, foes: n })} /><div className="marks"><Side n={solo.own} side="us" /><Side n={solo.foes} side="them" /></div></section>
           <section><h2 className="sh">Bots</h2><Seg g="bots" className="four" value={solo.difficulty} of={DIFFICULTY.map(({ id, name }) => ({ id, name }))} onPick={(difficulty) => set({ difficulty })} /></section>
           <section className="day"><h2 className="sh">Time of day<em>{moves ? 'Moves on' : day}</em></h2><Seg g="time" value={moves ? null : solo.daytime} of={DAYTIME.map((d, i) => ({ id: d.id, name: <Sun at={i} />, label: d.name, off: moves }))} onPick={(daytime) => set({ daytime })} /></section>
         </div>
         <div className="wx in2"><h2 className="sh">Weather<em>{sky}</em></h2><Seg g="wx" value={weather} of={kinds.map((id) => ({ id, label: WEATHER.find((w) => w.id === id)!.name, name: <><Icon name={id as Sign} /><span>{WEATHER.find((w) => w.id === id)!.name}</span></> }))} onPick={(w) => set({ weather: w })} /></div>
-        <Opt k="more" press className="more" onPick={() => setMore(true)}>{solo.sleds ? 'More: sleds only' : 'More'}</Opt>
+        <Opt k="more" press className="more" onPick={() => setMore(true)}>{solo.sleds ? 'More: sleds only' : 'More'}<Key k="" p="Y" /></Opt>
         <Board className="start">Start</Board>
       </Screen>
       {more && <More solo={solo} set={set} onDone={() => setMore(false)} />}
