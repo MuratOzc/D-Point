@@ -91,7 +91,7 @@ export class Launch {
     let done = 0;
     await Promise.all(work.map((w) => w.then(() => part(++done / work.length))));
   }
-  private async fetchMap(id: MapId, era: Era, drilling = false): Promise<GameMap | null> {
+  private async fetchMap(id: MapId, era: Era, drilling: VehicleId | null = null): Promise<GameMap | null> {
     this.leave(false);
     store.set({ ballot: null, drilling });
     this.settle();
@@ -103,13 +103,13 @@ export class Launch {
     return this.turn === turn ? map : null;
   }
   async startDrill(vehicle: VehicleId): Promise<void> {
-    const def = getDef(vehicle), { loads, callsign } = store.get(), { mix, stores } = loads[vehicle] ?? {}, map = await this.fetchMap('desert', def.era, true);
+    const def = getDef(vehicle), { loads, callsign } = store.get(), { mix, stores } = loads[vehicle] ?? {}, map = await this.fetchMap('desert', def.era, vehicle);
     if (map) await this.begin(new DrillSession({ map, vehicle, callsign: callsign || 'Commander', seed: Math.floor(Math.random() * 1e6), load: { look: lookOf(def), ...(mix && { ammo: mix }), ...(def.kind === 'air' && stores && { stores }) } }));
   }
   async startSolo(id: MapId = store.get().solo.map, weather?: WeatherPlan, side?: Team): Promise<void> {
     const { solo, callsign } = store.get(), seed = Math.floor(Math.random() * 1e6), map = await this.fetchMap(id, solo.sleds ? 'ww2' : solo.era);
     if (!map) return;
-    const { autoplay } = this.parts.battle, size = sizeOf(solo.own, solo.foes), s = new SoloSession({ map, era: solo.sleds ? 'ww2' : solo.era, weather: weather ?? chosenWeather(solo.weather, solo.daytime, map.climate, seed), callsign: callsign || 'Commander', own: solo.own, foes: solo.foes, difficulty: solo.difficulty, seed, sleds: solo.sleds, countries: solo.countries, choose: !autoplay, ...(size && ROUND[size] && { groundOnly: ROUND[size].groundOnly, durationS: ROUND[size].lastsS }) });
+    const { autoplay } = this.parts.battle, size = sizeOf(solo.own, solo.foes), s = new SoloSession({ map, era: solo.sleds ? 'ww2' : solo.era, weather: weather ?? chosenWeather(solo.weather, solo.daytime, map.climate, seed), callsign: callsign || 'Commander', own: solo.own, foes: solo.foes, difficulty: solo.difficulty, seed, sleds: solo.sleds, countries: solo.countries, choose: !autoplay, ...(size && ROUND[size] && { groundOnly: ROUND[size].groundOnly, durationS: ROUND[size].lastsS, sidesS: ROUND[size].musterS }) });
     if (side) s.chooseSide(side);
     if (!autoplay) {
       s.onBallot = (ballot) => store.set({ ballot });
@@ -257,7 +257,7 @@ export class Launch {
     input.grip.drop();
     battle.session?.dispose();
     battle.session = null;
-    store.set({ dusk: false, drilling: false });
+    store.set({ dusk: false, drilling: null });
     audio.setMap(null);
     this.still();
     this.dropStage();

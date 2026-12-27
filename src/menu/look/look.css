@@ -14,11 +14,8 @@ html[data-pad] .scr,html[data-pad] .scr *{cursor:none}
 .dim{color:var(--dim)}.us{color:var(--us)}.them{color:var(--them)}.pts{color:var(--pts)}.amber{color:var(--amber)}
 .ic{width:2.6rem;height:2.6rem;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.ic .f{fill:currentColor}
 .ph .ic{width:2rem;height:2rem}
-.man{width:.92em;height:.92em;fill:currentColor;flex-shrink:0}.rnd{width:9.6rem;flex-shrink:0}.ph .rnd{width:6.4rem}
-
-.pic.drift{animation:drift 24s ease-in-out infinite alternate}
+.man{width:.92em;height:.92em;fill:currentColor;flex-shrink:0}
 @keyframes drift{from{transform:none}to{transform:scale(1.03)}}
-
 
 .scr>*{position:absolute}
 @keyframes in{from{opacity:0;transform:translateX(calc(var(--d)*4rem))}}
@@ -58,7 +55,7 @@ html[data-pad] .scr,html[data-pad] .scr *{cursor:none}
 .backward:before{content:'';position:absolute;inset:0;z-index:-1;background:rgba(56,62,64,.9);clip-path:polygon(2.4rem 0,100% 0,100% 100%,2.4rem 100%,0 50%)}
 .ph .backward:before{clip-path:polygon(1.8rem 0,100% 0,100% 100%,1.8rem 100%,0 50%)}
 .backward[data-fo]:before{background:var(--acc)}.backward[data-fo]{color:var(--ink)}
-.ph .backward{height:4.8rem;padding:0 1.6rem 0 2rem;gap:.4rem}.backward .ar{width:2rem;fill:none;stroke:currentColor;stroke-width:3}
+.ph .backward{height:4.8rem;padding:0 1.6rem 0 2rem;gap:.4rem}
 .title{left:calc(var(--mx) + 21.8rem);top:calc(var(--my) + .2rem);line-height:5.8rem;white-space:nowrap}
 .ph .title{left:calc(var(--mx) + 11.6rem);line-height:4.8rem;top:var(--my)}
 
@@ -91,7 +88,6 @@ html[data-pad] .scr,html[data-pad] .scr *{cursor:none}
 #frame.on{opacity:1;transition:transform .11s var(--out),width .11s var(--out),height .11s var(--out)}#frame.jump{transition:none}
 .ph #frame:before{inset:-.4rem;border-width:.3rem}
 .grab,.grab *{cursor:grabbing!important}
-
 
 .ph .notch{height:4.8rem}.ph .tools,.ph .sw{touch-action:pan-x}
 

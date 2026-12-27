@@ -17,7 +17,7 @@ import { Loading } from './start/Loading.tsx';
 import { Invited, Main } from './start/Main.tsx';
 import { Online } from './start/Online.tsx';
 import { Solo } from './start/Solo.tsx';
-import { MenuPad } from './pad.ts';
+import { hands } from './look/hands.ts';
 import { bindSound, uiSound, useStore } from './parts.tsx';
 import { Vehicles } from './garage/Vehicles.tsx';
 import { End } from './war/End.tsx';
@@ -25,7 +25,6 @@ import { Pause } from './war/Pause.tsx';
 import { Scores } from './war/Scores.tsx';
 import './war/war.css';
 import '../play/touch/touch.css';
-import '../play/touch/menus.css';
 
 const lastSeen = (): VehicleId => {
   try { const id = localStorage.getItem('hulldown.vehicle') as VehicleId | null; if (id) { getDef(id); return id; } } catch { }
@@ -77,12 +76,12 @@ function Toast() {
   return <div className="say toast" role="alert"><p>{shown(toast)}</p><button type="button" onClick={() => store.set({ toast: null })}>Close</button></div>;
 }
 export function App({ game }: { game: Game }) {
-  const s = useStore(), [shown, setShown] = useState<VehicleId>(lastSeen), [hangar, setHangar] = useState<Hangar | null>(null), [menuPad] = useState(() => new MenuPad(game));
+  const s = useStore(), [shown, setShown] = useState<VehicleId>(lastSeen), [hangar, setHangar] = useState<Hangar | null>(null);
   const [invite, setInvite] = useState(() => invitedTo(location.search));
   const follow = (link: InviteLink) => { setInvite(null); void game.joinInvite(link); };
   useEffect(() => { if (invite && store.get().callsign.trim().length >= 2) follow(invite); }, []);
   useEffect(() => bindSound(game), [game]);
-  useEffect(() => { game.pad.menu = menuPad; menuPad.hangar = hangar; }, [game, menuPad, hangar]);
+  useEffect(() => { game.pad.menu = hands; }, [game]);
   useLayoutEffect(() => { document.documentElement.toggleAttribute('data-rehearsal', s.rehearsal); }, [s.rehearsal]);
   const before = useRef(s.screen);
   useEffect(() => { if (before.current === 'loading' && s.screen === 'deploy') uiSound('start'); before.current = s.screen; }, [s.screen]);

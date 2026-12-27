@@ -124,7 +124,7 @@ export class HudOverlay {
     if (v && away) this.air.drawAway(p, f);
     else if (v && f.def?.kind === 'air') this.air.draw(p, f, home?.leg === 'final' || home?.leg === 'flare');
     if (v && !ground) y = this.air.top;
-    drawThreats(p, this.threats.list, fd.clock, lookDial(p, f));
+    if (v) drawThreats(p, this.threats.list, fd.clock, lookDial(p, f));
     if (small) small.draw(p, f, told()); else drawScore(p, f);
     if (v) y = this.trouble(p, f, y, home !== null);
     if (!film) y = drawInside(p, f, y);

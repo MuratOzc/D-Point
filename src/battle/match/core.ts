@@ -131,6 +131,5 @@ export const blameOf = (v: VehicleState, weapon: string): Blame => ({ playerId: 
 export const mountOf = (def: VehicleDef): { turret: GroundDef['turret']['pivot']; gun: GroundDef['gun']['pivot'] } | null =>
   def.kind === 'ground' ? { turret: def.turret.pivot, gun: def.gun.pivot } : null;
 export const isAir = (def: VehicleDef): def is AirDef => def.kind === 'air';
-export const foeOf = (t: Team): Team => (t === 'blue' ? 'red' : 'blue');
 export const kmh = (v: VehicleState): number => v.vel.length() * 3.6;
 export type { GroupPose, Quaternion, ShellDef };

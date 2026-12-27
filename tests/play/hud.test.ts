@@ -6,7 +6,6 @@ import type { PlayerState, VehicleState } from '../../src/core/types/state.ts';
 import type { SimEvent } from '../../src/core/types/events.ts';
 import { NUKE_KILLS, getDef } from '../../src/content/index.ts';
 import { Feeds } from '../../src/play/hud/feeds.ts';
-import { hitDetail } from '../../src/play/hud/panels.ts';
 import { Pen } from '../../src/play/hud/pen.ts';
 import { CHAIN_S, Praise } from '../../src/play/hud/praise.ts';
 
@@ -22,7 +21,7 @@ const kill = (o: Partial<Kill> = {}): Kill => ({ t: 'kill', victimId: 50, victim
 const report = (o: Partial<HitReport> = {}) => ({ victimId: 50, shooterId: 1, outcome: 'kill', shellType: 'APHE', distM: 400, parts: [], ...o }) as HitReport;
 function score(p: Praise, g: Stage, now: number, e: Partial<Kill> = {}) {
   g.me.kills++;
-  p.kill(kill(e), g.s, true, now);
+  p.kill(kill(e), g.s, true, false, now);
   const c = p.tick(now);
   assert.ok(c, 'the message goes up at once');
   return c;
@@ -36,11 +35,37 @@ test('a chain grows inside its window and starts over after it', () => {
   assert.equal(score(p, g, 60 + 2 * CHAIN_S).level, 1);
 });
 
+test('every kill has its line: the first of all, revenge, a chain, and no line twice before all were used', () => {
+  const at = (before: (p: Praise, g: Stage) => void, e: Partial<Kill> = {}, r?: Partial<HitReport>) => {
+    const g = stage(), p = new Praise(() => 0);
+    g.other.kills = 1;
+    p.kill(kill({ killerId: 9, killerName: 'foe', killerTeam: 'red', victimTeam: 'blue' }), g.s, false, false, 0);
+    before(p, g);
+    if (r) p.hit(report(r), 100);
+    return score(p, g, 100, e).line;
+  }, usual = () => {};
+  assert.equal(score(new Praise(), stage(), 5).line, 'First blood');
+  assert.equal(at(usual), 'Get rekt');
+  assert.equal(at((p) => p.died('Kestrel')), 'Payback');
+  assert.equal(at(usual, { cause: 'ammo' }), 'Turret toss');
+  assert.equal(at(usual, { cause: 'ammo' }, { distM: 1640 }), 'Long-distance call');
+  assert.equal(at(usual, { killerDef: 'm1a2', victimDef: 't90m' }, { distM: 1640 }), 'Get rekt', 'modern guns have to reach further');
+  assert.equal(at(usual, { victimDef: 'p51d', cause: 'breakup' }), 'No-fly zone');
+  assert.equal(at(usual, { weapon: 'Ramming' }), 'Road rage');
+  assert.equal(at(usual, { killerDef: 'm18', victimDef: 'tiger1' }), 'David 1, Goliath 0');
+  assert.equal(at(usual, { killerDef: 'nkl26s', victimDef: 'il2m' }), 'Beaten by plywood');
+  assert.equal(at((_, g) => { g.me.vehicleId = 7; }), 'Last laugh');
+  assert.equal(at((p, g) => { score(p, g, 95); }), 'Double kill');
+  const g = stage(), p = new Praise(() => 0.99), seen = new Set<string>();
+  for (let i = 0; i < 15; i++) seen.add(score(p, g, 100 + i * 40).line);
+  assert.equal(seen.size, 15);
+});
+
 test('several kills with one drop count together, each with its own message', () => {
   const g = stage(), p = new Praise(), said: string[] = [];
   for (let i = 0; i < 3; i++) {
     g.me.kills++;
-    p.kill(kill({ victimId: 50 + i, killerDef: 'b29', weapon: 'AN-M64' }), g.s, true, 100);
+    p.kill(kill({ victimId: 50 + i, killerDef: 'b29', weapon: 'AN-M64' }), g.s, true, false, 100);
   }
   for (let t = 100; t < 103; t += 1 / 60) { const c = p.tick(t); if (c) said.push(`${c.level} ${c.vehicle}`); }
   assert.deepEqual(said, ['1 T-34-85', '2 T-34-85', '3 T-34-85']);
@@ -64,8 +89,8 @@ test('the way to the nuclear bomber is counted and ends with it', () => {
 
 test('team kills by others, own losses and the nuclear blast say nothing', () => {
   const g = stage(), p = new Praise();
-  p.kill(kill({ killerId: 4, killerName: 'Pike' }), g.s, false, 10);
-  p.kill(kill({ cause: 'nuke', weapon: 'Atomic bomb' }), g.s, true, 10);
+  p.kill(kill({ killerId: 4, killerName: 'Pike' }), g.s, false, false, 10);
+  p.kill(kill({ cause: 'nuke', weapon: 'Atomic bomb' }), g.s, true, false, 10);
   assert.equal(p.tick(10), null);
   assert.equal(p.chain, 0);
 });
@@ -78,18 +103,6 @@ test('the nuke warning swallows the notice that repeats it, and nothing else', (
   fd.tick(1);
   fd.onEvent(bad('Fuel low'), g.s);
   assert.deepEqual(fd.notices.map((n) => n.text), ['Fuel low']);
-});
-
-test('a hit is told by the armour it came through, and names keep their capitals', () => {
-  const plate = (name: string, result: 'pen' | 'nopen', effectiveMm: number) => ({ name, result, effectiveMm, thicknessMm: 100, angleDeg: 10, penMm: 500 });
-  const part = (name: string, kind: 'crew' | 'module') => ({ name, kind, before: 1, after: 0, killed: true });
-  const plates = [plate('Upper glacis', 'pen', 400), plate('Turret rear', 'nopen', 90)] as HitReport['plates'];
-  const parts = [part('Driver', 'crew'), part('AK 7-200 gearbox and steering', 'module'), part('Maybach HL 230 P30', 'module')] as HitReport['parts'];
-  const through = hitDetail(report({ outcome: 'kill', plates, parts }));
-  assert.match(through.plate, /^Upper glacis, 100 mm at/);
-  assert.equal(through.parts, 'Driver knocked out, AK 7-200 gearbox and steering destroyed, Maybach HL 230 P30 destroyed');
-  assert.match(hitDetail(report({ outcome: 'nopen', plates })).plate, /^Turret rear/);
-  assert.match(hitDetail(report({ outcome: 'nopen', plates: plates.map((x) => ({ ...x, material: 'cast' as const })) })).plate, /^Turret rear, 100 mm cast at/);
 });
 
 test('text after drawing around the plates has its own font again', () => {

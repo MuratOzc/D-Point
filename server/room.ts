@@ -13,7 +13,7 @@ import { mapInfo } from '../src/world/maps/list.ts';
 import { planWeather } from '../src/world/weather.ts';
 import { RESUME_S, decodeInput, poseArray, type ClientMsg } from '../src/net/protocol.ts';
 import { MatchSim, TICK, neutralInput } from '../src/battle/match/index.ts';
-import { BATTLE_S, MUSTER_S, WARMUP_S } from '../src/battle/match/consts.ts';
+import { BATTLE_S, WARMUP_S } from '../src/battle/match/consts.ts';
 import { ROUND } from '../src/battle/match/size.ts';
 import { levelFlight } from './crew.ts';
 import { evenOut } from './friends.ts';
@@ -67,12 +67,11 @@ export class Room {
     this.vote = new MapVote(o.map, o.first);
     this.blocs = o.blocs;
     this.stage = this.plan(o.map ?? o.first);
-    if (o.always) void this.startMatch();
   }
   get sim(): MatchSim | null { return this.battle?.sim ?? null; }
-  get empty(): boolean { return this.seats.size === 0 && !this.o.always; }
+  get empty(): boolean { return this.seats.size === 0; }
   get clock(): number { return Math.round(this.sim?.world.clock ?? this.warmupS); }
-  private get warmupS() { return this.o.warmupS ?? (this.o.size ? MUSTER_S : WARMUP_S); }
+  private get warmupS() { return this.o.warmupS ?? (this.o.size ? ROUND[this.o.size].musterS : WARMUP_S); }
   private get lastsS() { return this.o.durationS ?? (this.o.size ? ROUND[this.o.size].lastsS : BATTLE_S); }
   private get rules() { const { size, max } = this.o; return { ...(size && ROUND[size].groundOnly && { groundOnly: true }), ...(!this.o.private && { places: sideOf(max) }) }; }
   private readonly log = new BattleLog();
@@ -134,7 +133,7 @@ export class Room {
     this.sim?.removePlayer(seat.id);
     if (seat.id === this.hostId) this.passHost();
     this.agenda.players = true;
-    if (!this.seats.size && !this.o.always) this.reset();
+    if (!this.seats.size) this.reset();
     this.publish();
   }
   private pastOf(s: Seat, p: PlayerState): Past { return { sp: p.sp, respawnAt: p.respawnAt, team: s.team, fought: p.fought, choosing: s.choosing, entry: s.entry, loan: s.loan, patience: this.sim!.patienceOf(p.id) }; }
@@ -218,7 +217,7 @@ export class Room {
       map.undress();
       tidy();
       const sim = new MatchSim({
-        era: this.o.era, map, weather, seed: randomInt(2 ** 31), stakes: stakesOf(this.o, id), durationS: this.lastsS, warmupS: this.warmupS, ...this.rules, externalMovement: true, sleds: this.o.sleds, blocs: this.blocs,
+        era: this.o.era, map, weather, seed: randomInt(2 ** 31), stakes: stakesOf(this.o, id), durationS: this.lastsS, warmupS: this.warmupS, ...(this.o.size && { sidesS: ROUND[this.o.size].musterS }), ...this.rules, externalMovement: true, sleds: this.o.sleds, blocs: this.blocs,
       });
       sim.onOver = () => { this.over = true; };
       this.over = false;

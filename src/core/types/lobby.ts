@@ -22,6 +22,8 @@ export interface LobbyInfo {
   /** Seconds until the phase ends, as of `heardAt`: until the start in the warm-up, until the next map after the end. */
   clock: number;
   heardAt?: number;
+  /** Nobody is in it: it stands still and begins when the first one joins. */
+  asleep?: boolean;
   sleds?: boolean;
   blocs?: Blocs;
 }

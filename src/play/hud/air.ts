@@ -10,15 +10,15 @@ import type { HudFrame } from './frame.ts';
 import { BAR_HIGH } from './bar.ts';
 import { C } from '../../view/colours.ts';
 import { cross } from './chase.ts';
-import { alarm, glow } from './marks.ts';
-import type { Pen } from './pen.ts';
+import { alarm } from './marks.ts';
+import { SOFT, type Pen } from './pen.ts';
 import { drawFrom, lookDial } from './threats.ts';
 import { spot, toScreen } from './project.ts';
 import { keyLabel } from '../input/keys.ts';
 import { touching } from '../input/touching.ts';
 
 const at = spot(), bt = spot();
-const DRIFT_EVERY_S = 0.2;
+const DRIFT_EVERY_S = 0.2, LOW_FUEL = 0.3;
 const nose = { x: 0, y: 0, z: 1 };
 const att = { pitch: 0, roll: 0 };
 const thousands = (n: number) => (n >= 1000 ? `${Math.floor(n / 1000)} ${String(n % 1000).padStart(3, '0')}` : String(n));
@@ -101,13 +101,12 @@ export class AirHud {
   private columns(p: Pen, f: HudFrame, v: VehicleState, def: AirDef, agl: number) {
     const { r, w, h } = p, small = touching.on, u = small ? 10 : r, px = (rem: number) => (rem * u) / p.k, off = Math.min((small ? 18 : 42) * u, w * 0.26), y = h * (small ? 0.33 : 0.36), kmh = Math.round((def.rotor ? Math.hypot(v.vel.x, v.vel.z) : v.vel.length()) * 3.6), near = agl < 500, high = Math.max(0, Math.round((near ? (def.rotor ? agl - def.gearHeight : agl) : (v.pos.y - f.session.map.waterLevel) / 10) * (near ? 1 : 10)));
     const cell = (x: number, value: string, line: string, more: string, hot: boolean, warn = false) => {
-      glow(p, x, y + 0.8 * u, (small ? 12 : 21) * u, (small ? 8 : 13) * u);
-      p.text(value, x, y, px(small ? 2.6 : 6), hot ? C.red : C.paper, 0, 'head', 2);
-      p.text(line, x, y + (small ? 1.8 : 3) * u, px(small ? 1.4 : 2.4), C.paper, 0);
-      if (more) p.text(more, x, y + (small ? 3.4 : 5.6) * u, px(small ? 1.35 : 2), warn ? C.red : C.dim, 0);
+      p.text(value, x, y, px(small ? 2.6 : 6), hot ? C.red : C.paper, 0, 'head', SOFT);
+      p.text(line, x, y + (small ? 1.8 : 3) * u, px(small ? 1.4 : 2.4), C.paper, 0, 'text', SOFT);
+      if (more) p.text(more, x, y + (small ? 3.4 : 5.6) * u, px(small ? 1.35 : 2), warn ? C.red : C.dim, 0, 'text', SOFT);
     };
-    const climb = Math.round(v.vel.y), strain = v.gLoad > def.gLimit[1] * 0.9 || v.gLoad < def.gLimit[0] * 0.9, turns = def.rotor ? Math.round(heliReadout(v).turns * 100) : 100, slow = !!def.rotor && turns < 88 && !v.grounded;
-    cell(w / 2 - off, thousands(kmh), 'km/h', slow ? `Rotor ${turns} %` : strain ? `${v.gLoad.toFixed(1)} g` : '', kmh > def.vne * 3.6 * 0.93, slow || strain);
+    const climb = Math.round(v.vel.y), strain = v.gLoad > def.gLimit[1] * 0.9 || v.gLoad < def.gLimit[0] * 0.9, turns = def.rotor ? Math.round(heliReadout(v).turns * 100) : 100, slow = !!def.rotor && turns < 88 && !v.grounded, fuel = small && (v.fuel ?? 1) < LOW_FUEL ? `Fuel ${Math.round(v.fuel! * 100)} %` : '';
+    cell(w / 2 - off, thousands(kmh), 'km/h', slow ? `Rotor ${turns} %` : strain ? `${v.gLoad.toFixed(1)} g` : fuel, kmh > def.vne * 3.6 * 0.93, slow || strain || !!fuel);
     cell(w / 2 + off, thousands(high), near ? 'm above ground' : 'm high', Math.abs(climb) < 3 ? '' : `${climb > 0 ? 'Climbing' : 'Sinking'} ${Math.abs(climb)} m/s`, false);
   }
   private weaponCue(p: Pen, f: HudFrame, v: VehicleState, def: AirDef, col: string) {

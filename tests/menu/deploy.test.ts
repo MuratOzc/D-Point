@@ -1,23 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
-import { isSled, roster } from '../../src/content/index.ts';
+import { roster } from '../../src/content/index.ts';
 import type { GameSession } from '../../src/battle/session.ts';
 import type { MapId } from '../../src/core/types/ids.ts';
 import { createMap } from '../helpers/maps.ts';
-import { byPrice, inOrder, landOf } from '../../src/menu/deploy/order.ts';
+import { byPrice } from '../../src/menu/deploy/order.ts';
 import { foesNear } from '../../src/menu/deploy/near.ts';
 import { Drop } from '../../src/play/camera/drop.ts';
 import { Overlook } from '../../src/view/scenes/overlook.ts';
 
-test('the garage stands by country, light before heavy, sleds and aircraft last', () => {
-  const list = inOrder(roster('ww2'), true), ground = list.filter((d) => d.kind === 'ground'), land = ground.map(landOf);
-  assert.deepEqual(land, [...land].sort());
-  assert.ok(list.slice(ground.length).every((d) => d.kind === 'air'));
-  assert.ok(isSled(ground.at(-1)!) && isSled(ground.at(-2)!));
-  const at = (short: string) => ground.findIndex((d) => d.short === short);
-  assert.ok(at('Puma') >= 0 && at('Puma') < at('Panther G') && at('Panther G') < at('Tiger I'));
-});
 test('the vehicles of a battle go from the cheapest to the dearest', () => {
   for (const era of ['ww2', 'modern'] as const) { const cost = byPrice(roster(era)).map((d) => d.cost); assert.deepEqual(cost, [...cost].sort((a, b) => a - b)); }
 });

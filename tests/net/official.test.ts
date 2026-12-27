@@ -16,6 +16,7 @@ import { ROOM } from '../helpers/rooms.ts';
 const run = (r: Room, s: number) => { for (let i = 0; i < s / TICK; i++) r.tick(); };
 async function room(o: Partial<typeof ROOM>) {
   const infos: RoomInfo[] = [], r = new Room({ ...ROOM, warmupS: undefined, bots: 'mixed', ...o }, { send() {}, drop() {}, info(i) { infos.push(i); } });
+  r.join(100, 'First', null, 40, 'first', 'blue');
   await until('the battle', () => r.sim);
   return { r, infos };
 }
@@ -44,23 +45,23 @@ describe('the six official battles', () => {
     const b = (id: string, players: number, max: number, o: Partial<LobbyInfo> = {}) => ({ id, players, max, size: max / 2, official: true, phase: 'battle', ...o }) as LobbyInfo;
     assert.equal(quickest([b('a', 64, 64), b('b', 40, 64), b('c', 5, 24)])?.id, 'b');
     assert.equal(quickest([b('a', 40, 64), b('c', 0, 24, { phase: 'warmup' })])?.id, 'c');
+    assert.equal(quickest([b('a', 40, 64), b('c', 0, 24, { phase: 'warmup', asleep: true })])?.id, 'a', 'people before a sleeping battle');
     assert.equal(quickest([b('a', 64, 64), b('mine', 1, 8, { official: false })]), null);
   });
 });
 
-test('a battle runs without anybody in it, and goes on to another map', async () => {
-  const { r, infos } = await room({ always: true, size: 6, max: 12, map: null, durationS: 5, warmupS: 1 }), first = r.sim!;
-  assert.equal(r.empty, false);
-  assert.equal(first.world.players.size, 12);
-  run(r, 8);
-  assert.equal(first.world.phase, 'ended');
-  for (let i = 0; i < 40 && r.sim === first; i++) run(r, 1);
-  await until('the next battle', () => r.sim && r.sim !== first);
-  assert.notEqual(infos.at(-1)!.map, 'valley');
+test('a battle nobody plays sleeps, stays in the list and wakes for the first one who joins', async () => {
+  const { r, infos } = await room({ size: 6, max: 12, map: null }), first = r.sim!;
+  assert.deepEqual([first.world.players.size, first.world.clock, first.world.sidesUntil - first.world.time], [12, 20, 20], 'six a side wait 20 seconds');
+  r.leave(100, true);
+  assert.deepEqual([r.empty, r.sim, infos.at(-1)!.phase, infos.at(-1)!.clock], [true, null, 'warmup', 20]);
+  r.join(1, 'Ann', null, 40, 'ip', 'red');
+  await until('the next battle', () => r.sim);
+  assert.equal(r.sim!.world.players.size, 12);
 });
 
 test('six a side fly nothing, not even with ten kills', async () => {
-  const { r } = await room({ always: true, size: 6, max: 12, era: 'modern' }), w = r.sim!.world, p = [...w.players.values()][0]!;
+  const { r } = await room({ size: 6, max: 12, era: 'modern' }), w = r.sim!.world, p = [...w.players.values()][0]!;
   assert.ok(enlisted(w, 'blue').length > 3 && enlisted(w, 'blue').every((d) => d.kind === 'ground'));
   p.sp = 3000;
   assert.equal(spawnError(w, r.sim!.map, p.id, 'ka52', { point: 0 }), 'No aircraft in this battle');
@@ -71,7 +72,7 @@ test('six a side fly nothing, not even with ten kills', async () => {
 });
 
 test('whoever comes late chooses once, and only a side with room', async () => {
-  const { r } = await room({ always: true, size: 6, max: 12 }), w = r.sim!.world;
+  const { r } = await room({ size: 6, max: 12 }), w = r.sim!.world;
   for (let i = 0; i < 6; i++) r.join(i + 1, `P${i}`, null, 40, `ip${i}`, 'red');
   r.join(9, 'Late', null, 40, 'ip9');
   const late = [...w.players.values()].find((p) => p.name === 'Late')!;
@@ -83,11 +84,11 @@ test('whoever comes late chooses once, and only a side with room', async () => {
   assert.equal(late.choosing, true);
   r.message(9, { t: 'side', side: 'blue' });
   assert.deepEqual([late.choosing, late.team], [false, 'blue']);
-  assert.match(sideShut(w, late, 'red')!, /locked/);
+  assert.match(sideShut(w, late, 'red')!, /no longer/);
 });
 
 test('in the minute before the battle tanks wait at the start, and a change of side gives the points back', async () => {
-  const { r } = await room({ always: true, size: 12, max: 24 }), w = r.sim!.world;
+  const { r } = await room({ size: 12, max: 24 }), w = r.sim!.world;
   r.join(1, 'Ann', null, 40, 'ip', 'blue');
   const p = [...w.players.values()].find((x) => x.name === 'Ann')!, sp = p.sp;
   assert.ok(held(w));

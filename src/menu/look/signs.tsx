@@ -1,5 +1,7 @@
 import type { VehicleDef } from '../../core/types/vehicles.ts';
-import { isSled } from '../../content/index.ts';
+import { KIND_SIGN, kindOf, type Kind } from '../../play/hud/glyphs.ts';
+
+export { kindOf, type Kind };
 
 const SIGNS = {
   pen: '<path d="M4 20l1-5L16 4l4 4L9 19z"/>',
@@ -26,31 +28,13 @@ const SIGNS = {
   back: '<path d="M15 4l-8 8 8 8" stroke-width="3"/>', next: '<path d="M9 4l8 8-8 8" stroke-width="3"/>',
 };
 export type Sign = keyof typeof SIGNS;
-const LOZ = 'M4 7h16l3 5-3 5H4l-3-5z';
-const KINDS = {
-  light: `<path d="${LOZ}M12 7v10"/>`,
-  medium: `<path d="${LOZ}M9 7v10M15 7v10"/>`,
-  heavy: `<path d="${LOZ}" class="f"/>`,
-  mbt: `<path d="${LOZ}" class="f"/>`,
-  ifv: `<path d="${LOZ}M1 12h22"/>`,
-  td: '<path d="M2 6h20L12 19z"/>',
-  spaa: '<path d="M3 17h18M6 14L10 4M12 14V3M18 14L14 4"/>',
-  sled: '<path d="M2 18h17q3 0 3-4M6 18v-6h9v6M10 12V5M6 5h8"/>',
-  car: '<circle cx="7" cy="16" r="3"/><circle cx="17" cy="16" r="3"/><path d="M2 12l3-5h13l4 5"/>',
-  fighter: '<path class="f" d="M12 2l2 7 9 5-9 0-1 6h-2l-1-6-9 0 9-5z"/>',
-  attacker: '<path class="f" d="M12 2l2 6h9v4h-9l-1 6 3 3H8l3-3-1-6H1V8h9z"/>',
-  bomber: '<path class="f" d="M12 1l2 6 9 1v4l-9 0-1 7 4 2v2H7v-2l4-2-1-7-9 0V8l9-1zM5 5h2v3H5zM17 5h2v3h-2z"/>',
-  helicopter: '<path d="M2 5h20M12 5v4M5 13q0-4 7-4t6 5l5 2-6 1q-12 1-12-4zM6 21h11"/>',
-};
-export type Kind = keyof typeof KINDS;
 const KIND_NAME: Record<Kind, string> = { light: 'Light tank', car: 'Armoured car', medium: 'Medium tank', heavy: 'Heavy tank', mbt: 'Battle tank', ifv: 'Fighting vehicle', td: 'Tank destroyer', spaa: 'Anti-aircraft', sled: 'Sled', fighter: 'Fighter', attacker: 'Attack aircraft', bomber: 'Bomber', helicopter: 'Helicopter' };
 export const KIND_GROUP: Record<Kind, string> = { light: 'Light', car: 'Light', medium: 'Medium', heavy: 'Heavy', mbt: 'Battle tanks', ifv: 'Fighting vehicles', td: 'Tank destroyers', spaa: 'Anti-aircraft', sled: 'Sleds', fighter: 'Fighters', attacker: 'Attack aircraft', bomber: 'Bombers', helicopter: 'Helicopters' };
-export const kindOf = (d: VehicleDef): Kind => (isSled(d) ? 'sled' : d.id === 'puma' ? 'car' : d.cls);
 export const kindName = (d: VehicleDef): string => KIND_NAME[kindOf(d)];
 
 const Svg = ({ d, className }: { d: string; className: string }) => <svg className={className} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: d }} />;
 export const Icon = ({ name, className = '' }: { name: Sign; className?: string }) => <Svg d={SIGNS[name]} className={`ic ${className}`} />;
-export const KindIcon = ({ kind, className = '' }: { kind: Kind; className?: string }) => <Svg d={KINDS[kind]} className={`ic ${className}`} />;
+export const KindIcon = ({ kind, className = '' }: { kind: Kind; className?: string }) => <svg className={`ic ${className}`} viewBox="0 0 24 24" aria-hidden="true"><path d={KIND_SIGN[kind].d} className={KIND_SIGN[kind].full ? 'f' : undefined} /></svg>;
 export const Man = () => <svg className="man" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="6" r="5" /><path d="M1 22c0-7 4-10 10-10s10 3 10 10z" /></svg>;
 
 const PAD: Record<string, [string, string]> = { A: ['A', '<path d="M6 6l12 12M18 6L6 18"/>'], B: ['B', '<circle cx="12" cy="12" r="7"/>'], X: ['X', '<path d="M6 6h12v12H6z"/>'], Y: ['Y', '<path d="M12 5l8 13H4z"/>'] };

@@ -73,7 +73,7 @@ export class MatchSim {
     w.winner = w.endReason = null;
     w.phase = warmup > 0 ? 'warmup' : 'battle';
     w.clock = warmup > 0 ? warmup : freeRoam(w) ? 0 : w.lastsS;
-    w.sidesUntil = w.time + SIDES_S;
+    w.sidesUntil = w.time + (this.o.sidesS ?? SIDES_S);
     w.weatherPlan = { ...w.weatherPlan, start: w.time };
     stepWeather(w, w.time, null);
   }

@@ -10,7 +10,7 @@ import { removeVehicle } from './wrecks.ts';
 export const SIDE_WAIT_S = 10;
 
 export const SIDES_S = 60;
-export const SIDES_LOCKED = 'Sides are locked after the first minute';
+export const SIDES_LOCKED = 'Sides can no longer be changed';
 export const sidesOpenS = (w: Pick<WorldState, 'phase' | 'time' | 'sidesUntil'>, p: Pick<PlayerState, 'choosing'>): number =>
   p.choosing || w.phase === 'ended' ? Infinity : Math.max(0, w.sidesUntil - w.time);
 export const sideName = (w: Pick<WorldState, 'blocs'>, team: Team): string => (w.blocs ? BLOC[w.blocs[team]].name : team === 'blue' ? 'Blue' : 'Red');

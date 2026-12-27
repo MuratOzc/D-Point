@@ -71,7 +71,7 @@ export interface ClientState {
   mending: boolean;
   hangarOut: boolean;
   hangars: number;
-  drilling: boolean;
+  drilling: VehicleId | null;
   rehearsal: boolean;
   lastDeath: HitReport | null;
   filmed: boolean;
@@ -79,7 +79,7 @@ export interface ClientState {
 }
 const KEY = 'hulldown.v1';
 const defaults: ClientState = {
-  screen: 'menu', callsign: '', escOpen: false, mouse: 'free', pad: null, touch: false, scoreboard: false, mapMode: 'off', loading: null, changing: null, eased: null, slow: null, battlefield: 'valley', netStatus: 'offline', lobbies: [], lobby: null, ballot: null, waits: {}, toast: null, dusk: false, pictureLost: false, mending: false, hangarOut: false, hangars: 0, drilling: false, rehearsal: false, lastDeath: null, filmed: false, fps: 0,
+  screen: 'menu', callsign: '', escOpen: false, mouse: 'free', pad: null, touch: false, scoreboard: false, mapMode: 'off', loading: null, changing: null, eased: null, slow: null, battlefield: 'valley', netStatus: 'offline', lobbies: [], lobby: null, ballot: null, waits: {}, toast: null, dusk: false, pictureLost: false, mending: false, hangarOut: false, hangars: 0, drilling: null, rehearsal: false, lastDeath: null, filmed: false, fps: 0,
   settings: { master: 0.45, engines: 0.5, combat: 0.8, ui: 0.6, sensitivity: 1, sightSensitivity: 1, invertPitch: false, graphics: { ...preset('high'), preset: 'auto' }, fov: 62, hitcam: true, killCam: true, showFps: false, teamColours: 'standard', tips: true, fullScreen: false, radioVoices: 'all', shake: 1, keys: noChoice(), grasps: {}, reverse: 'nose', cleanWords: true, padSensitivity: 1, padSightSensitivity: 1, padInvert: false, padInvertPitch: false, rumble: 1, padKeys: noChoice(), padGrasps: {} },
   solo: { map: 'valley', era: 'ww2', difficulty: 'regular', own: 12, foes: 12, weather: 'changing', daytime: 'afternoon', countries: true },
   look: { foliage: 0, decal: null },

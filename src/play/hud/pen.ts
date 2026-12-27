@@ -28,6 +28,15 @@ const SWEEP = 90;
 export const REM = 25 / 3;
 export const T = { t2: 50, t3: 38, t4: 26.5, t5: 20, t6: 16.6 } as const;
 const PLATE = 0.62;
+/** From this width on the rim of letters is a soft shadow, readable on cloud without a ground behind it. */
+export const SOFT = 11;
+function rim(c: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, s: string, x: number, y: number, color: string, halo: number, k: number) {
+  if (halo <= 0) return;
+  if (halo >= SOFT) { c.strokeStyle = 'rgba(14,17,19,.13)'; for (const f of [1, 0.78, 0.58, 0.4]) { c.lineWidth = halo * f * k; c.strokeText(s, x, y); } }
+  c.strokeStyle = rimOf(color);
+  c.lineWidth = (halo >= SOFT ? 2 : halo) * k;
+  c.strokeText(s, x, y);
+}
 interface Strip { seen: number; last: number; image: ImageBitmap | null; w: number; pad: number; rise: number; }
 
 export class Pen {
@@ -104,7 +113,7 @@ export class Pen {
     }
     this.use(key);
     if (align !== this.align) { this.align = align; c.textAlign = align < 0 ? 'left' : align > 0 ? 'right' : 'center'; }
-    if (halo > 0) { c.strokeStyle = rimOf(color); c.lineWidth = halo * this.k; c.strokeText(s, x, y); }
+    rim(c, s, x, y, color, halo, this.k);
     c.fillStyle = color;
     c.fillText(s, x, y);
   }
@@ -117,7 +126,7 @@ export class Pen {
     c.scale(d, d);
     c.font = this.css(key);
     c.lineJoin = 'round';
-    if (halo > 0) { c.strokeStyle = rimOf(color); c.lineWidth = halo * this.k; c.strokeText(s, t.pad, t.rise); }
+    rim(c, s, t.pad, t.rise, color, halo, this.k);
     c.fillStyle = color;
     c.fillText(s, t.pad, t.rise);
     t.image = cv.transferToImageBitmap();

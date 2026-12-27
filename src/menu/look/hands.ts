@@ -1,4 +1,4 @@
-import type { MenuStep, Way } from '../../play/input/pad/Pad.ts';
+import type { MenuStep, PadMenu, Way } from '../../play/input/pad/Pad.ts';
 import { store } from '../../play/store.ts';
 import { uiSound } from '../parts.tsx';
 import { Frame } from './frame.ts';
@@ -34,7 +34,7 @@ const REACH = '[data-f]:not([data-off]):not(:disabled)';
 const of = (e: Event, q: string) => (e.target as Element | null)?.closest?.<HTMLElement>(q) ?? null;
 const writes = (e: Event) => (e.target as Element | null)?.matches?.('input:not([type=range]), textarea') ?? false;
 
-class HandsOn {
+class HandsOn implements PadMenu {
   readonly acts = new WeakMap<Element, Acts>();
   /** Set while a key is being chosen: nothing here may answer it. */
   asleep = false;
@@ -122,7 +122,8 @@ class HandsOn {
   private early(): boolean { return performance.now() < this.calmTill; }
 
   pad(s: MenuStep, again: boolean): void {
-    const { does } = this.now!;
+    const does = this.now?.does;
+    if (!does) return;
     this.mouse = false;
     if ((s === 'press' || s === 'x') && (again || this.early())) return;
     if (does.pad?.(s)) return;
@@ -136,7 +137,8 @@ class HandsOn {
     else does.key?.(s === 'menu' ? 'PadMenu' : 'PadView', true);
   }
   turn(x: number, y: number, closer: number): void {
-    const p = this.now!;
+    const p = this.now;
+    if (!p) return;
     if (p.does.stick) { p.does.stick(x, y, closer); return; }
     [...p.el.querySelectorAll('.scroll')].find((e) => e.scrollHeight > e.clientHeight + 2)?.scrollBy(0, y * SCROLL_PX);
   }

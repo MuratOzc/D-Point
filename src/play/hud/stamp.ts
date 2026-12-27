@@ -3,8 +3,7 @@ import { NUKE_KILLS } from '../../content/index.ts';
 import { C } from '../../view/colours.ts';
 import type { Feeds } from './feeds.ts';
 import type { HudFrame } from './frame.ts';
-import { glow } from './marks.ts';
-import { T, type Pen } from './pen.ts';
+import { SOFT, T, type Pen } from './pen.ts';
 import type { Card } from './praise.ts';
 
 const HOLD_S = 3.2, OUT_S = 0.35, NUKE_FROM = 4;
@@ -26,17 +25,17 @@ export class Stamp {
     return low + r;
   }
   private paint(p: Pen, d: Card, x: number, top: number, small: boolean) {
-    const { r } = p, big = small ? T.t2 * 0.62 : T.t2, mid = small ? 21.5 : T.t3, line = `${d.vehicle} destroyed`, wide = p.width(line, big, 'head'), left = NUKE_KILLS - d.toNuke;
-    glow(p, x, top + (small ? 4 : 5.4) * r, wide * 1.5 + 8 * r, (small ? 13 : 19) * r);
+    const { r } = p, big = small ? T.t2 * 0.62 : T.t2, mid = small ? 21.5 : T.t3, line = `${d.vehicle} destroyed`, left = NUKE_KILLS - d.toNuke;
     let y = top + (small ? 4 : 5.6) * r;
-    p.text(line, x, y, big, C.paper, 0, 'head', 2);
-    if (d.points > 0) { y += (small ? 3.4 : 5.2) * r; p.text(`+${Math.round(d.points)}`, x, y, mid, C.paper, 0, 'head', 2); }
-    if (d.toNuke >= NUKE_FROM) { y += (small ? 2.8 : 3.6) * r; p.text(left > 0 ? `${left} more for the nuclear bomber` : 'Nuclear bomber earned', x, y, small ? T.t6 : T.t5, C.signal, 0); }
+    p.text(line, x, y, big, C.paper, 0, 'head', SOFT);
+    if (d.line) { y += (small ? 2.8 : 3.8) * r; p.text(d.line, x, y, small ? T.t6 : T.t4, C.paper, 0, 'text', SOFT); }
+    if (d.points > 0) { y += (small ? 3.4 : 5.2) * r; p.text(`+${Math.round(d.points)}`, x, y, mid, C.paper, 0, 'head', SOFT); }
+    if (d.toNuke >= NUKE_FROM) { y += (small ? 2.8 : 3.6) * r; p.text(left > 0 ? `${left} more for the nuclear bomber` : 'Nuclear bomber earned', x, y, small ? T.t6 : T.t5, C.signal, 0, 'text', SOFT); }
     return y;
   }
   rehearse(p: Pen) {
     p.ready = true;
-    const d: Card = { at: 0, shownAt: 0, level: 1, vehicle: 'T', points: 100, toNuke: 5 };
+    const d: Card = { at: 0, shownAt: 0, level: 1, line: 'Get rekt', vehicle: 'T', points: 100, toNuke: 5 };
     for (let i = 0; i < 10; i++) { p.c.clearRect(0, 0, 256, 256); p.c.globalAlpha = i ? 1 : 0.5; this.paint(p, d, 128, 20, false); }
   }
 }

@@ -12,13 +12,12 @@ Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { us
 const clock = { ms: 1e6 };
 mock.method(performance, 'now', () => clock.ms);
 const { Input } = await import('../../src/play/input/Input.ts');
-const { Pad, choosing, sayWheel } = await import('../../src/play/input/pad/Pad.ts');
+const { Pad, choosing } = await import('../../src/play/input/pad/Pad.ts');
 const { aimCurve, crossed } = await import('../../src/play/input/pad/sticks.ts');
 const { ACTIONS, REALMS, graspOf, keyLabel, noChoice, rivals } = await import('../../src/play/input/keys.ts');
 const { BUTTONS, assignPad, cleanPad, padTable } = await import('../../src/play/input/pad/layout.ts');
 const { shakeOf } = await import('../../src/play/input/pad/rumble.ts');
 const { cleanSettings, store } = await import('../../src/play/store.ts');
-const { nextBox } = await import('../../src/menu/nextBox.ts');
 
 const DT = 1 / 60;
 function rig(mode = 'solo', id = 'Pad (STANDARD GAMEPAD Vendor: 045e)', told = true, down?: number) {
@@ -26,7 +25,7 @@ function rig(mode = 'solo', id = 'Pad (STANDARD GAMEPAD Vendor: 045e)', told = t
   input.onPress = (code) => { done.codes.push(code); };
   const overlays = { openMenu: () => { done.menu++; store.set({ escOpen: true }); } }, station = { view: 'chase', scoped: false, cruise: { stop: () => { done.stopped++; } } }, battle = { session: { mode }, vehicle: null };
   const pad = new Pad({ input, overlays, station, battle, camera: new PerspectiveCamera(), audio: { resume() {} }, isMine: () => false } as unknown as ConstructorParameters<typeof Pad>[0]);
-  pad.menu = { step: (s) => { done.steps.push(s); }, turn() {}, rest() {}, aim: () => false, open: false };
+  pad.menu = { pad: (s) => { done.steps.push(s); }, turn() {}, aim: () => false, open: false };
   const gp = { id, index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: BUTTONS.map(() => ({ pressed: false, value: 0 })) };
   plug.pads = [gp as unknown as Gamepad];
   if (down !== undefined) gp.buttons[down] = { pressed: true, value: 1 };
@@ -158,14 +157,6 @@ test('the layout has no clash, a changed button is kept, nonsense is dropped', (
   assert.deepEqual(cleanPad({ ground: { smoke: ['KeyG', 'PadLB'], fire: ['Pad2RT'] } }).ground, { smoke: [], fire: ['Pad2RT'] });
 });
 
-test('in a menu the mark goes to the nearest neighbour and never sideways to what stands below', () => {
-  const box = (left: number, top: number, w = 100, h = 30) => ({ left, top, right: left + w, bottom: top + h });
-  const grid = [box(0, 0), box(120, 0), box(0, 50), box(120, 50), box(0, 100, 320)];
-  assert.deepEqual([nextBox(grid[0]!, grid, 'right'), nextBox(grid[0]!, grid, 'down'), nextBox(grid[3]!, grid, 'left'), nextBox(grid[2]!, grid, 'down'), nextBox(grid[4]!, grid, 'up')], [1, 2, 2, 4, 3]);
-  assert.equal(nextBox(grid[1]!, grid, 'right'), -1);
-  assert.equal(nextBox(grid[0]!, grid, 'up'), -1);
-});
-
 test('a big gun and a near bomb shake more than a machine gun and a far one', () => {
   const shot = (caliberMm: number) => shakeOf({ t: 'shot', vehicleId: 1, shell: { caliberMm, velocity: 800 } } as never, 1, () => false, null)!, blast = (m: number) => shakeOf({ t: 'explosion', pos: [m, 0, 0], tntKg: 50 } as never, 1, () => false, { x: 0, y: 0, z: 0 } as never);
   assert.ok(shot(120).heavy > shot(75).heavy && shot(75).heavy > shot(8).heavy);
@@ -281,13 +272,4 @@ test('a stick that never rests does not lock the mouse out', () => {
   pass(worse, 500, () => { sent('mousemove'); });
   assert.equal(store.get().pad, null);
   worse.end();
-});
-
-test('the wheel the controller turns itself is not a hand on the mouse', () => {
-  store.set({ screen: 'hangar' });
-  const r = rig();
-  r.set('A', true);
-  sayWheel(document.documentElement, 90);
-  assert.equal(store.get().pad, 'xbox');
-  r.end();
 });

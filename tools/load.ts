@@ -39,9 +39,8 @@ async function look(srv: RunningServer, title: string, seats: Record<string, num
 }
 
 async function measure() {
-  const { startServer } = await import('../server/index.ts'), srv = await startServer({ port: 0, always: what === 'all', warmupS: 4, quiet: true, perIpConnections: 1000, maxConnections: 1000 });
+  const { startServer } = await import('../server/index.ts'), srv = await startServer({ port: 0, warmupS: 4, quiet: true, perIpConnections: 1000, maxConnections: 1000 });
   const list = [...srv.manager.lobbies.values()].filter((l) => what === 'all' || l.id === 'official-1'), seats: Record<string, number> = Object.fromEntries(list.map((l) => [l.id, (l.size as BattleSize) * 2]));
-  if (what === 'all') { await sleep(18_000); await look(srv, 'Bots only', {}); }
   const names = list.flatMap((l) => Array.from({ length: seats[l.id]! }, (_, i) => `${l.id}:${i}`)), kids = Array.from({ length: HELPERS }, (_, k) => fork(SELF, ['people', String(srv.port), ...names.filter((_, i) => i % HELPERS === k)], { windowsHide: true, stdio: ['ignore', 'ignore', 'inherit', 'ipc'] }));
   await Promise.race([Promise.all(kids.map((k) => new Promise((ok) => { k.once('message', ok); }))), sleep(25_000).then(() => console.log('not everybody got in within 25 s'))]);
   await sleep(8000);

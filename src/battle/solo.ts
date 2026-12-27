@@ -15,7 +15,7 @@ import { sideShut } from './match/seats.ts';
 import { stakesFor } from './match/size.ts';
 import { Smoother } from './match/smoother.ts';
 
-export interface SoloOptions { map: GameMap; era: Era; weather: WeatherPlan; callsign: string; own: number; foes: number; difficulty: Difficulty; seed: number; sleds?: boolean; countries?: boolean; groundOnly?: boolean; durationS?: number; choose?: boolean; }
+export interface SoloOptions { map: GameMap; era: Era; weather: WeatherPlan; callsign: string; own: number; foes: number; difficulty: Difficulty; seed: number; sleds?: boolean; countries?: boolean; groundOnly?: boolean; durationS?: number; sidesS?: number; choose?: boolean; }
 
 const BALLOT = 3;
 const MAX_CATCH_UP_S = 0.12;
@@ -46,7 +46,7 @@ export class SoloSession implements GameSession {
     this.map = o.map;
     this.rng = new Rng(o.seed ^ 0x5bd1e995);
     this.taste = new Rng(o.seed ^ 0x2f6b1d37);
-    this.sim = new MatchSim({ era: o.era, map: o.map, weather: o.weather, seed: o.seed, stakes: stakesFor(o.map.id, o.own, o.foes), sleds: o.sleds, groundOnly: o.groundOnly, durationS: o.durationS, blocs: o.countries && !o.sleds && o.foes ? blocsFor(o.era, new Rng(o.seed ^ 0x3c6ef372).chance(0.5) ? 'blue' : 'red') : undefined });
+    this.sim = new MatchSim({ era: o.era, map: o.map, weather: o.weather, seed: o.seed, stakes: stakesFor(o.map.id, o.own, o.foes), sleds: o.sleds, groundOnly: o.groundOnly, durationS: o.durationS, sidesS: o.sidesS, blocs: o.countries && !o.sleds && o.foes ? blocsFor(o.era, new Rng(o.seed ^ 0x3c6ef372).chance(0.5) ? 'blue' : 'red') : undefined });
     this.world = this.sim.world;
     const me = this.sim.addPlayer('local', o.callsign, false), { team } = me, foe = team === 'blue' ? 'red' : 'blue';
     if (!o.foes) for (const z of this.world.zones) { z.owner = team; z.control = team === 'blue' ? 1 : -1; }

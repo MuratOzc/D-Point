@@ -15,7 +15,7 @@ import { battlePicture, tilePicture } from './pictures.ts';
 const ERAS: readonly Era[] = ['ww2', 'modern'], LIST_MS = 3000;
 const versus = (n: BattleSize) => `${n} v ${n}`;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const when = (b: LobbyInfo) => (b.phase === 'battle' ? `${clock(leftS(b))} left` : b.phase === 'warmup' ? `Starts in ${clock(leftS(b))}` : `Next map in ${clock(leftS(b))}`);
+const when = (b: LobbyInfo) => (b.asleep ? 'Starts when you join' : b.phase === 'battle' ? `${clock(leftS(b))} left` : b.phase === 'warmup' ? `Starts in ${clock(leftS(b))}` : `Next map in ${clock(leftS(b))}`);
 const Crowd = ({ of }: { of: LobbyInfo }) => <span className="crowd"><Man />{isFull(of) ? 'Full' : `${of.players}/${of.max}`}</span>;
 
 function Tile({ b, on, onPick }: { b: LobbyInfo; on: boolean; onPick: () => void }) {

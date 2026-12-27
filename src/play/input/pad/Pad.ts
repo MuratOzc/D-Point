@@ -12,7 +12,7 @@ import { aimCurve, crossed } from './sticks.ts';
 
 export type Way = 'up' | 'down' | 'left' | 'right';
 export type MenuStep = Way | 'press' | 'back' | 'before' | 'after' | 'menu' | 'view' | 'x' | 'y' | 'lt' | 'rt';
-export interface PadMenu { step(s: MenuStep, again: boolean): void; turn(x: number, y: number, closer: number): void; rest(dt: number): void; aim(x: number, y: number): boolean; readonly open: boolean; }
+export interface PadMenu { pad(s: MenuStep, again: boolean): void; turn(x: number, y: number, closer: number): void; aim(x: number, y: number): boolean; readonly open: boolean; }
 export interface PadParts extends AimParts { overlays: Overlays; audio: AudioEngine; isMine: (vehicleId: number) => boolean; }
 
 const PRESS = 0.45, LET_GO = 0.3, STICK_PRESS = 0.5, STICK_LET_GO = 0.38, WAKE = 0.55, ASLEEP = 0.35;
@@ -28,10 +28,9 @@ export const choosing = { on: false };
 const ours = new WeakSet<Event>();
 export const isOurs = (e: Event): boolean => ours.has(e);
 /** Sent from inside the page: straight at the window, capturing listeners would not come first. */
-function say(e: Event, at: Element = document.documentElement): void { ours.add(e); at.dispatchEvent(e); }
+function say(e: Event): void { ours.add(e); document.documentElement.dispatchEvent(e); }
 export function sayKey(type: 'keydown' | 'keyup', code: string): void { say(new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true })); }
 export function tapKey(code: string): void { sayKey('keydown', code); sayKey('keyup', code); }
-export function sayWheel(at: Element, deltaY: number): void { say(new WheelEvent('wheel', { deltaY, cancelable: true }), at); }
 function sayMouse(type: string, movementX = 0, movementY = 0, button = 0): void {
   const e = new MouseEvent(type, { button, bubbles: true, cancelable: true });
   Object.defineProperties(e, { movementX: { value: movementX }, movementY: { value: movementY } });
@@ -229,15 +228,14 @@ export class Pad {
     if (!menu) return;
     const step = (name: string, on: boolean, s: MenuStep | undefined) => {
       if (!on) { if (this.repeat?.from === name) this.repeat = null; return; }
-      if (s) this.once(name, () => { menu.step(s, false); if (REPEATS.has(s)) this.repeat = { step: s, from: name, left: REPEAT_S }; });
+      if (s) this.once(name, () => { menu.pad(s, false); if (REPEATS.has(s)) this.repeat = { step: s, from: name, left: REPEAT_S }; });
     };
     this.pressed.forEach((on, i) => { step(BUTTONS[i], on, STEPS[i]); });
     const [x = 0, y = 0, u = 0, v = 0] = gp.axes, upright = Math.abs(y) >= Math.abs(x), aims = menu.aim(...(aimCurve(x, y).map((a) => a * dt) as [number, number]));
     this.pushed.forEach((on, i) => { step(STICK[i], on && !aims && upright === i < 2, WAYS[i]); });
     const { repeat } = this;
-    if (repeat && (repeat.left -= dt) <= 0) { repeat.left = AGAIN_S; menu.step(repeat.step, true); }
+    if (repeat && (repeat.left -= dt) <= 0) { repeat.left = AGAIN_S; menu.pad(repeat.step, true); }
     const [ax, ay] = aimCurve(u, v), closer = (gp.buttons[7]?.value ?? 0) - (gp.buttons[6]?.value ?? 0);
     if (ax || ay || Math.abs(closer) > 0.1) menu.turn(ax * dt, ay * dt, Math.abs(closer) > 0.1 ? closer * dt : 0);
-    menu.rest(dt);
   }
 }

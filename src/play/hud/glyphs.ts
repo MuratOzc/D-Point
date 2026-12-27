@@ -1,29 +1,27 @@
 import type { Bloc, VehicleClass } from '../../core/types/ids.ts';
+import type { VehicleDef } from '../../core/types/vehicles.ts';
+import { isSled } from '../../content/index.ts';
 import type { Pen } from './pen.ts';
 
-const TRACK = 'M7.5 6.5h9a5.5 5.5 0 0 1 0 11h-9a5.5 5.5 0 0 1 0-11z';
-export const CLASS_MARK: Record<VehicleClass, { d: string; solid?: string }> = {
-  medium: { d: TRACK },
-  heavy: { d: TRACK, solid: 'M7.5 10h9v4h-9z' },
-  mbt: { d: TRACK, solid: TRACK },
-  td: { d: `${TRACK}M6 17.4 12 6.6l6 10.8` },
-  ifv: { d: `${TRACK}M4.2 7.6l15.6 8.8` },
-  spaa: { d: 'M3.5 18h17M5.5 18a6.5 9.5 0 0 1 13 0M12 8.500V3.500' },
-  light: { d: 'M4 17.5h13.500l3-3M8 17.5l1.500-5M15 17.5l-1.500-5M6.500 12.500h10.500l-2.500-5.500h-6z' },
-  fighter: { d: 'M12 3.500 20 20l-8-4.500L4 20z' },
-  attacker: { d: 'M12 3.500 20 16.500l-8-3.500-8 3.500zM6.500 20.500h11' },
-  helicopter: { d: 'M3 6h18M12 6v3M12 9c3.200 0 4.500 2 4.500 4.500S14.800 18 12 18s-4.500-2-4.500-4.500S8.800 9 12 9zM12 18v3.500M9.500 21.500h5' },
-  bomber: { d: 'M12 5.500 22.500 16l-10.500-3L1.500 16zM8 20h8M12 13v7' },
-};
-export const CLASS_NAME: Record<VehicleClass, string> = {
-  medium: 'Medium tank', heavy: 'Heavy tank', mbt: 'Main battle tank', td: 'Tank destroyer', ifv: 'Infantry fighting vehicle', spaa: 'Anti-aircraft', light: 'Light vehicle', fighter: 'Fighter', attacker: 'Attack aircraft', helicopter: 'Helicopter', bomber: 'Bomber',
-};
 export const BLOC_SIGN: Record<Bloc, string> = {
   germany: 'M8.800 1H6V6H1V8.800H8.800zM15.200 1H18V6H23V8.800H15.200zM8.800 23H6V18H1V15.200H8.800zM15.200 23H18V18H23V15.200H15.200z',
   allies: 'M12 1.400 14.650 9.260 22.940 9.350 16.280 14.290 18.760 22.200 12 17.400 5.240 22.200 7.720 14.290 1.060 9.350 9.350 9.260z',
   nato: 'M12 0.6 14.19 9.81 23.4 12 14.19 14.19 12 23.4 9.81 14.19 0.6 12 9.81 9.81z',
   russia: 'M12 1.2 15.06 8.59 23.03 9.22 16.95 14.41 18.82 22.18 12 18 5.18 22.18 7.05 14.41 0.97 9.22 8.94 8.59zM10.41 10.62 5.72 10.76 9.43 13.63 8.12 18.14 12 15.5 15.88 18.14 14.57 13.63 18.28 10.76 13.59 10.62 12 6.2z',
 };
+const LOZ = 'M4 7h16l3 5-3 5H4l-3-5z';
+export type Kind = VehicleClass | 'sled' | 'car';
+export const KIND_SIGN: Record<Kind, { d: string; full?: boolean }> = {
+  light: { d: `${LOZ}M12 7v10` }, medium: { d: `${LOZ}M9 7v10M15 7v10` }, heavy: { d: LOZ, full: true }, mbt: { d: LOZ, full: true }, ifv: { d: `${LOZ}M1 12h22` }, td: { d: 'M2 6h20L12 19z' },
+  spaa: { d: 'M3 17h18M6 14L10 4M12 14V3M18 14L14 4' },
+  sled: { d: 'M2 18h17q3 0 3-4M6 18v-6h9v6M10 12V5M6 5h8' },
+  car: { d: 'M4 16a3 3 0 1 0 6 0a3 3 0 1 0-6 0M14 16a3 3 0 1 0 6 0a3 3 0 1 0-6 0M2 12l3-5h13l4 5' },
+  fighter: { d: 'M12 2l2 7 9 5-9 0-1 6h-2l-1-6-9 0 9-5z', full: true },
+  attacker: { d: 'M12 2l2 6h9v4h-9l-1 6 3 3H8l3-3-1-6H1V8h9z', full: true },
+  bomber: { d: 'M12 1l2 6 9 1v4l-9 0-1 7 4 2v2H7v-2l4-2-1-7-9 0V8l9-1zM5 5h2v3H5zM17 5h2v3h-2z', full: true },
+  helicopter: { d: 'M2 5h20M12 5v4M5 13q0-4 7-4t6 5l5 2-6 1q-12 1-12-4zM6 21h11' },
+};
+export const kindOf = (d: VehicleDef): Kind => (isSled(d) ? 'sled' : d.id === 'puma' ? 'car' : d.cls);
 const shapes = new Map<string, Path2D>();
 const layer = (s: number, d: string, color: string, width = 0, rule: CanvasFillRule = 'nonzero') => (c: CanvasRenderingContext2D): void => {
   let shape = shapes.get(d);
@@ -31,13 +29,9 @@ const layer = (s: number, d: string, color: string, width = 0, rule: CanvasFillR
   c.scale(s, s);
   if (width) { c.strokeStyle = color; c.lineWidth = width; c.stroke(shape); } else { c.fillStyle = color; c.fill(shape, rule); }
 };
-export function drawSign(p: Pen, bloc: Bloc, x: number, y: number, size: number, color: string): void {
-  const d = BLOC_SIGN[bloc], s = size / 24, far = size + s;
-  p.path.fixed(`${bloc}${size.toFixed(2)}${color}`, x - size / 2, y - size / 2, [-s, -s, far, far], layer(s, d, 'rgba(14,17,19,.62)', 2), layer(s, d, color));
-}
-export function drawMark(p: Pen, cls: VehicleClass, x: number, y: number, size: number, color: string, halo = true): void {
-  const { d, solid } = CLASS_MARK[cls], s = size / 24, pad = 2.7 * s, far = size + pad;
-  p.path.stamp(`${cls}${size.toFixed(2)}${color}${halo}`, x - size / 2, y - size / 2, [-pad, -pad, far, far], ...(halo ? [layer(s, d, 'rgba(14,17,19,.62)', 5.4)] : []), ...(solid ? [layer(s, solid, color)] : []), layer(s, d, color, 2.3));
+export function drawKind(p: Pen, kind: Kind, x: number, y: number, size: number, color: string): void {
+  const { d, full } = KIND_SIGN[kind], s = size / 24;
+  p.path.stamp(`${kind}${size.toFixed(2)}${color}`, x - size / 2, y - size / 2, [-s, -s, size + s, size + s], ...(full ? [layer(s, d, color)] : []), layer(s, d, color, full ? 1.2 : 2.6));
 }
 export type KillKind = 'shell' | 'mg' | 'cannon' | 'rocket' | 'missile' | 'bomb' | 'artillery' | 'nuke' | 'ram' | 'fire';
 export const KILL_MARK: Record<KillKind, { w: number; d: string }> = {
@@ -56,6 +50,9 @@ export function drawKillMark(p: Pen, kind: KillKind, x: number, y: number, size:
   const { w, d } = KILL_MARK[kind], s = size / 20;
   p.path.stamp(`${kind}${size.toFixed(2)}${color}`, x, y - size / 2, [0, 0, w * s, size], layer(s, d, color, 0, 'evenodd'));
 }
+
+const HELP = 'M8 2.500a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM1 21c0-6 2.500-9 7-9 1.600 0 3 .4 4 1.100-1.600 1.900-2.500 4.500-2.500 7.900zM17 5.500a3.500 3.500 0 1 1 0 7 3.500 3.500 0 0 1 0-7zM11 21c0-5 2-7.200 6-7.200s6 2.200 6 7.200z';
+export const drawHelp = (p: Pen, x: number, y: number, size: number, color: string): void => p.path.fixed(`help${size.toFixed(2)}${color}`, x - size / 2, y - size / 2, [0, 0, size, size], layer(size / 24, HELP, color));
 
 export type Harm = 'man' | 'gun' | 'breech' | 'engine' | 'track' | 'ammo' | 'fuel' | 'flame' | 'turret' | 'aim' | 'wing' | 'rotor' | 'wire';
 const HARM: Record<Harm, string> = {

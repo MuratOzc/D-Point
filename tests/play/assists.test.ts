@@ -108,13 +108,12 @@ test('one vehicle makes one message, and a fourth waits until there is room', ()
   assert.deepEqual(assistsNow(fd.assists, fd.clock).map((a) => a.fall.id), [63]);
 });
 
-test('the line names the best helper, the player before all others, and nobody without a killer', () => {
-  const line = (o: Partial<Kill>, foe: string | null = 'Me') => { const l = killLine(kill(o), 0, false, false, foe); return [l.helper, l.helped]; };
-  assert.deepEqual(line({}), [null, false]);
-  assert.deepEqual(line({ assist: 'Hale', others: ['Vetka'] }), ['Hale', false]);
-  assert.deepEqual(line({ assist: 'Hale', others: ['Vetka', 'Me'] }), ['Me', true]);
-  assert.deepEqual(line({ assist: 'Me' }, null), ['Me', false], 'an enemy of the same name');
-  assert.deepEqual(line({ assist: 'Hale', killerId: null, killerName: null, killerTeam: null, killerDef: null }), [null, false]);
+test('a line of the kill list marks the own help, and nobody else\'s', () => {
+  const helped = (o: Partial<Kill>, foe: string | null = 'Me') => killLine(kill(o), 0, false, false, foe).helped;
+  assert.equal(helped({}), false);
+  assert.equal(helped({ assist: 'Hale', others: ['Vetka'] }), false);
+  assert.equal(helped({ assist: 'Hale', others: ['Vetka', 'Me'] }), true);
+  assert.equal(helped({ assist: 'Me' }, null), false, 'an enemy of the same name');
 });
 
 test('online two helpers each get their own message, and everybody the names', async () => {

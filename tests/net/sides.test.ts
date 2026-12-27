@@ -101,11 +101,11 @@ describe('choosing a side', () => {
     assert.equal(change(1, 'red'), undefined);
     assert.equal(t.team('Ann'), 'red', 'one second before the end');
     t.tick(1.1);
-    assert.equal(change(1, 'blue'), 'Sides are locked after the first minute');
+    assert.equal(change(1, 'blue'), 'Sides can no longer be changed');
     assert.equal(t.team('Ann'), 'red');
     assert.equal(change(3, 'red'), undefined);
     assert.equal(t.team('Cid'), 'red', 'the first choice of somebody who came late');
-    assert.match(change(3, 'blue')!, /locked/, 'and only one');
+    assert.match(change(3, 'blue')!, /no longer/, 'and only one');
     w.phase = 'ended';
     w.clock = 9;
     assert.equal(change(1, 'blue'), undefined);
@@ -129,7 +129,7 @@ describe('choosing a side', () => {
     w.sidesUntil = w.time;
     t.room.leave(11, true);
     const late = back(12, 'red', null);
-    assert.deepEqual([late.side, late.note], ['blue', 'Sides are locked after the first minute. You are on Blue']);
+    assert.deepEqual([late.side, late.note], ['blue', 'Sides can no longer be changed. You are on Blue']);
     t.room.leave(12, false);
     assert.equal(back(13, 'auto', 'p2').side, 'blue');
     t.room.leave(13, true);

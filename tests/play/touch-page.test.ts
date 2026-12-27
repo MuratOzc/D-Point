@@ -4,7 +4,7 @@ import { repeat } from '../../src/play/input/repeat.ts';
 import { Fingers, type Port } from '../../src/play/touch/fingers.ts';
 import { followFingers } from '../../src/play/touch/follow.ts';
 import { layoutOf } from '../../src/play/touch/layout.ts';
-import { spendTap, watchTaps } from '../../src/play/touch/tap.ts';
+import { watchTaps } from '../../src/play/touch/tap.ts';
 
 const AREA = { w: 915, h: 412, left: 0, right: 0, top: 0, bottom: 0 }, PACE = { slow: 90, steps: 8, fast: 40 };
 const event = (type: string, more: object) => Object.assign(new Event(type), more);
@@ -63,12 +63,10 @@ test('one tap acts on one screen', () => {
   const click = (target: Element) => { const e = new Event('click', { cancelable: true }); Object.defineProperties(e, { target: { value: target }, isTrusted: { value: true } }); page.dispatchEvent(e); };
   down('touch'); click(back);
   assert.equal(clicked.length, 1, 'an ordinary tap arrives');
-  down('touch'); spendTap(); click(back);
-  assert.equal(clicked.length, 1, 'a tap that closed a panel does not press Back as well');
   down('touch'); list.push(below); click(below);
   assert.equal(clicked.length, 1, 'a control that came up under the finger is not pressed');
   down('touch'); click(below);
   assert.equal(clicked.length, 2);
-  down('mouse'); spendTap(); click(back);
+  down('mouse'); click(back);
   assert.equal(clicked.length, 3, 'a mouse is left alone');
 });

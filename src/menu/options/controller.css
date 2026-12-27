@@ -1,9 +1,2 @@
 html[data-pad] body, html[data-pad] body * { cursor: none; }
-html[data-pad] :is(button, input, select, a):focus { outline: 0.2rem solid var(--signal); outline-offset: 0.2rem; }
-html[data-pad] :is(.choice label, .kinds label, .toggle, .slider):has(:focus) { outline: 0.2rem solid var(--signal); outline-offset: 0.3rem; }
-html[data-pad] .go kbd { margin-left: 0.9rem; font-size: 0.75em; vertical-align: 0.1em; }
-html[data-pad] .toggle:has(:focus) i { outline: none; }
-html[data-pad] :is(.car, .veh, .lob, .lob-side):focus { outline-offset: -0.2rem; }
-html[data-pad] :is(.go, .strike, .btn-go):focus { outline-color: var(--ink); outline-offset: -0.45rem; }
-html[data-pad] .btn-go:focus { box-shadow: 0 0 0 0.2rem var(--signal); }
-html[data-pad] kbd { min-width: 0; padding: 0; background: none; color: inherit; font-size: 1.35rem; line-height: 1; }
+html[data-pad] :is(button, input, select, a):focus { outline: 0.2rem solid var(--acc); outline-offset: 0.2rem; }

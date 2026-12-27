@@ -50,16 +50,18 @@ export class Feeds {
         if (gone >= 0) this.notes.splice(gone, 1);
         const mine = (e.killerId !== null && me?.vehicleId === e.killerId) || (e.killerName === me?.name && e.killerTeam === team), strike = this.nuke?.stage === 'inbound' && e.victimName === this.nuke.by && e.victimTeam === this.nuke.team;
         pushKill(this.kills, killLine(e, at, mine, e.victimName === me?.name && e.victimTeam === team, e.victimTeam !== team && me ? me.name : null));
-        this.praise.kill(e, s, mine && e.victimTeam !== team, at);
+        this.praise.kill(e, s, mine && e.victimTeam !== team, strike, at);
         if (strike) this.nuke = null;
         if (e.cause === 'nuke' && this.nuke) this.nuke.killed++;
         if (e.victimName !== me?.name || e.victimTeam !== team) break;
+        this.praise.died(e.killerName);
         this.ownDeath = { def: e.victimDef, cause: e.cause, killer: e.killerName === e.victimName ? null : e.killerName, killerTeam: e.killerTeam, killerDef: e.killerDef, weapon: e.weapon, leftArea: e.leftArea === true };
         break;
       }
       case 'hit': {
         const r = e.report;
         if (r.shooterId !== me?.vehicleId || r.victimId === r.shooterId) break;
+        this.praise.hit(r, at);
         if (r.outcome !== 'splash' || r.parts.length) this.struck = { at, how: r.outcome === 'kill' ? 'kill' : r.parts.some((x) => x.after < x.before) ? 'hurt' : 'bounce' };
         break;
       }

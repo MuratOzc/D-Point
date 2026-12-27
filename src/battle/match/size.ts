@@ -3,7 +3,7 @@ import type { MapId } from '../../core/types/ids.ts';
 import type { BattleSize } from '../../core/types/lobby.ts';
 import type { WorldState } from '../../core/types/state.ts';
 import { mapInfo } from '../../world/maps/list.ts';
-import { BATTLE_S, SP } from './consts.ts';
+import { BATTLE_S, MUSTER_S, SP } from './consts.ts';
 
 export const SIDE_MAX = 32;
 const USUAL = 10;
@@ -11,7 +11,7 @@ const DUEL_TICKETS = 150;
 const FEW_SHARE = 0.5;
 
 export const SIZES: readonly BattleSize[] = [32, 12, 6];
-export const ROUND: Record<BattleSize, { lastsS: number; groundOnly: boolean }> = { 32: { lastsS: BATTLE_S, groundOnly: false }, 12: { lastsS: 1200, groundOnly: false }, 6: { lastsS: 480, groundOnly: true } };
+export const ROUND: Record<BattleSize, { lastsS: number; musterS: number; groundOnly: boolean }> = { 32: { lastsS: BATTLE_S, musterS: MUSTER_S, groundOnly: false }, 12: { lastsS: 1200, musterS: MUSTER_S, groundOnly: false }, 6: { lastsS: 480, musterS: 20, groundOnly: true } };
 export const sizeOf = (own: number, foes: number): BattleSize | undefined => SIZES.find((n) => n === own && n === foes);
 export interface Stakes {
   tickets: number;

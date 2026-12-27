@@ -5,9 +5,9 @@ import type { BattleSize, BotFill, LobbyInfo } from '../src/core/types/lobby.ts'
 import type { Era, MapId } from '../src/core/types/ids.ts';
 import { blocsFor } from '../src/content/blocs.ts';
 import { MAPS } from '../src/world/maps/list.ts';
-import { MUSTER_S, WARMUP_S } from '../src/battle/match/consts.ts';
+import { WARMUP_S } from '../src/battle/match/consts.ts';
 import { TEAMS } from '../src/net/sides.ts';
-import { SIZES } from '../src/battle/match/size.ts';
+import { ROUND, SIZES } from '../src/battle/match/size.ts';
 import { runRoom, type RoomRunner } from './runner.ts';
 import type { BattleNote } from './stats/battle.ts';
 import { stakesOf, type FromRoom, type Payload, type RoomInfo, type RoomOptions, type RoomStats, type ToRoom } from './roomTypes.ts';
@@ -15,7 +15,7 @@ import { stakesOf, type FromRoom, type Payload, type RoomInfo, type RoomOptions,
 setFlagsFromString('--expose-gc');
 
 /** How long a lobby outlives its last player: long enough for an invite link to a private one to stay useful. */
-const IDLE_MS = 120_000, EMPTY_MS = 5_000, AGAIN_MS = 3_000, PRIVATE_MS = 300_000;
+const IDLE_MS = 120_000, EMPTY_MS = 5_000, PRIVATE_MS = 300_000;
 
 export interface Lobby {
   id: string;
@@ -45,7 +45,7 @@ export interface LobbyHooks {
   note(lobby: Lobby, n: BattleNote | null): void;
   changed(): void;
 }
-export interface LobbyConfig { threads: boolean; always?: boolean; maxCustom: number; perIp: number; bots?: BotFill; countries?: boolean; tickets?: number; durationS?: number; warmupS?: number; origin?: string; }
+export interface LobbyConfig { threads: boolean; maxCustom: number; perIp: number; bots?: BotFill; countries?: boolean; tickets?: number; durationS?: number; warmupS?: number; origin?: string; }
 
 const shape = ({ clock: _, tickets: __, ...rest }: RoomInfo) => JSON.stringify(rest);
 const anyMap = () => MAPS[randomInt(MAPS.length)].id;
@@ -62,7 +62,6 @@ export class LobbyManager {
     this.cfg = cfg;
     this.hooks = hooks;
     OFFICIAL.forEach((o, i) => this.add({ ...o, id: `official-${i + 1}`, host: 'Official', hostIp: '', map: null, private: false, official: true, bots: cfg.bots ?? 'mixed', countries: cfg.countries ?? true }));
-    if (cfg.always) for (const l of this.lobbies.values()) this.run(l);
     this.sweep = setInterval(() => this.clean(), 1000);
     this.sweep.unref();
   }
@@ -73,7 +72,7 @@ export class LobbyManager {
   }
   private blank(l: Pick<Lobby, 'map' | 'max' | 'bots' | 'era' | 'sleds' | 'countries' | 'size'>): RoomInfo {
     const first = l.map ?? anyMap(), t = stakesOf({ ...l, tickets: this.cfg.tickets }, first).tickets;
-    return { players: 0, seats: 0, sides: { blue: [], red: [] }, tickets: { blue: t, red: t }, phase: 'warmup', clock: this.cfg.warmupS ?? (l.size ? MUSTER_S : WARMUP_S), map: first, host: null, ...(l.countries && !l.sleds && { blocs: blocsFor(l.era, TEAMS[randomInt(2)]) }) };
+    return { players: 0, seats: 0, sides: { blue: [], red: [] }, tickets: { blue: t, red: t }, phase: 'warmup', clock: this.cfg.warmupS ?? (l.size ? ROUND[l.size].musterS : WARMUP_S), map: first, host: null, ...(l.countries && !l.sleds && { blocs: blocsFor(l.era, TEAMS[randomInt(2)]) }) };
   }
   create(o: { name: string; host: string; hostIp: string; era: Era; sleds?: boolean; countries?: boolean; max: number; map: MapId | null; private: boolean; bots?: BotFill }): Lobby | string {
     const custom = [...this.lobbies.values()].filter((l) => !l.official);
@@ -91,10 +90,9 @@ export class LobbyManager {
     if (m.k === 'join') l.emptyAt = Infinity;
     engine.post(m);
   }
-  private always(l: Lobby) { return l.official && !!this.cfg.always; }
   private start(l: Lobby) {
     const { tickets, durationS, warmupS, origin = null } = this.cfg;
-    const options: RoomOptions = { id: l.id, name: l.name, official: l.official, private: l.private, era: l.era, sleds: l.sleds, blocs: l.info.blocs, max: l.max, size: l.size, always: this.always(l), bots: l.bots, map: l.map, first: l.info.map, origin, tickets, durationS, warmupS };
+    const options: RoomOptions = { id: l.id, name: l.name, official: l.official, private: l.private, era: l.era, sleds: l.sleds, blocs: l.info.blocs, max: l.max, size: l.size, bots: l.bots, map: l.map, first: l.info.map, origin, tickets, durationS, warmupS };
     const receive = (m: FromRoom) => {
       if (l.engine !== engine) return;
       if (m.k === 'out') for (const [cids, data] of m.list) this.hooks.out(l, cids, data);
@@ -140,7 +138,6 @@ export class LobbyManager {
     const now = Date.now();
     for (const l of this.lobbies.values()) {
       const empty = now - l.emptyAt;
-      if (this.always(l)) { if (!l.engine && empty > AGAIN_MS) this.run(l); continue; }
       if (l.engine && empty > (l.official ? IDLE_MS : EMPTY_MS)) this.stop(l, l.emptyAt);
       if (!l.official && empty > (l.private ? PRIVATE_MS : EMPTY_MS)) { this.lobbies.delete(l.id); this.hooks.changed(); }
     }
@@ -156,7 +153,7 @@ export class LobbyManager {
   }
   list(): LobbyInfo[] {
     return [...this.lobbies.values()].filter((l) => !l.private).map((l) => ({
-      id: l.id, name: l.name, host: l.host, map: l.map, playing: l.info.map, era: l.era, ...(l.sleds && { sleds: true }), ...(l.info.blocs && { blocs: l.info.blocs }), players: l.info.seats, max: l.max, sides: l.info.sides, bots: l.bots, tickets: l.info.tickets, official: l.official, ...(l.size && { size: l.size }), phase: l.info.phase, clock: Math.max(0, l.info.clock - (l.engine && l.info.clock ? Math.round((Date.now() - l.heardAt) / 1000) : 0)),
+      id: l.id, name: l.name, host: l.host, map: l.map, playing: l.info.map, era: l.era, ...(l.sleds && { sleds: true }), ...(l.info.blocs && { blocs: l.info.blocs }), players: l.info.seats, max: l.max, sides: l.info.sides, bots: l.bots, tickets: l.info.tickets, official: l.official, ...(l.size && { size: l.size }), phase: l.info.phase, ...(!l.info.seats && { asleep: true }), clock: Math.max(0, l.info.clock - (l.info.seats && l.info.clock ? Math.round((Date.now() - l.heardAt) / 1000) : 0)),
     }));
   }
   async close() {

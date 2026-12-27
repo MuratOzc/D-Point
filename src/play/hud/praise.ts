@@ -1,41 +1,114 @@
 import type { GameSession } from '../../battle/session.ts';
 import type { SimEvent } from '../../core/types/events.ts';
+import type { HitReport } from '../../core/types/hits.ts';
+import type { VehicleClass } from '../../core/types/ids.ts';
 import { NUKE_KILLS, getDef } from '../../content/index.ts';
 
 type KillEvent = Extract<SimEvent, { t: 'kill' }>;
 export const CHAIN_S = 16;
-const GAP_S = 0.45, STALE_S = 4, EARN_S = 0.3;
+const GAP_S = 0.45, STALE_S = 4, EARN_S = 0.3, VOLLEY_S = 3;
+const FAR_M = { ww2: 1000, modern: 1800 } as const;
+const HEFT: Record<VehicleClass, number> = { light: 0, spaa: 1, ifv: 1, td: 2, medium: 2, mbt: 3, heavy: 4, fighter: 0, attacker: 0, helicopter: 0, bomber: 0 };
 
-export interface Card { at: number; shownAt: number; level: number; vehicle: string; points: number; toNuke: number; }
+const LINES = {
+  plain: ['Get rekt', 'Deleted', 'Scrap metal', 'Good night', 'Next, please', 'Out of warranty', 'Rest in pieces', 'Uninstalled', 'Sit down', 'Too easy', 'Back to the garage', 'Certified wreck', 'Skill issue', 'Thanks for coming'],
+  strike: ['Not today'],
+  first: ['First blood'],
+  revenge: ['Payback', 'Remember me?', 'Return to sender', 'Now we are even'],
+  flak: ['No-fly zone', 'Gravity wins', 'Cleared to crash', 'Get down here', 'Wings are optional'],
+  volley: ['Bulk delivery', 'Buy one, get more', 'Carpet cleaned'],
+  ram: ['Road rage', 'Right of way', 'No brakes'],
+  ghost: ['Last laugh', 'From beyond the grave'],
+  far: ['Long-distance call', 'Different postcode', 'Never saw it coming', 'Postage paid'],
+  ammo: ['Turret toss', 'Lid off', 'Lift-off', 'Pop goes the turret'],
+  giant: ['David 1, Goliath 0', 'Bigger they are'],
+  fire: ['Well done', 'Extra crispy', 'Toasted'],
+  blast: ['Instant pancake', 'Special delivery'],
+  crash: ['Flying lesson over', 'Lawn dart', 'Gravity wins'],
+  drown: ['Submarine mode'],
+  sled: ['Beaten by plywood', 'Slay ride', 'Blown away'],
+  rails: ['Pocket Katyusha', 'Signed for', 'Fins up'],
+  plywood: ['Kindling', 'Flat-pack, unpacked', 'Sleigh cancelled'],
+} as const;
+type Theme = keyof typeof LINES;
+const CHAIN: readonly (readonly string[])[] = [
+  ['Double kill', 'Two for two'], ['Triple kill', 'Hat trick'], ['Quad kill', 'Four on the floor'], ['High five', 'Full hand'], ['Scrapyard king', 'One-crew army'], ['Send reinforcements', 'They want to go home'], ['Leave some for us', 'Absolute carnage'],
+];
+
+export interface Card { at: number; shownAt: number; level: number; line: string; vehicle: string; points: number; toNuke: number; }
 
 export class Praise {
   card: Card | null = null;
   chain = 0;
   private chainAt = -1e9;
   private readonly queue: Card[] = [];
+  private readonly bags = new Map<string, string[]>();
+  private readonly hits = new Map<number, HitReport>();
+  private volley = { at: -1e9, weapon: '', n: 0 };
   private latest: Card | null = null;
+  private nemesis: string | null = null;
+  private bled = false;
   private kills = 0;
+  private readonly random: () => number;
+
+  constructor(random: () => number = Math.random) { this.random = random; }
 
   reset() {
-    this.card = this.latest = null;
+    this.card = this.latest = this.nemesis = null;
     this.chain = this.kills = this.queue.length = 0;
-    this.chainAt = -1e9;
+    this.chainAt = this.volley.at = -1e9;
+    this.bled = false;
+    this.hits.clear();
+    this.bags.clear();
+  }
+  hit(r: HitReport, now: number) {
+    if (this.hits.size > 40) this.hits.clear();
+    this.hits.set(r.victimId, { ...r, time: now });
   }
   earn(points: number, now: number) {
     if (!this.latest || now - this.latest.at > EARN_S) return false;
     this.latest.points += points;
     return true;
   }
-  kill(e: KillEvent, s: GameSession, mine: boolean, now: number) {
+  died(killer: string | null) { this.nemesis = killer ?? this.nemesis; }
+  kill(e: KillEvent, s: GameSession, mine: boolean, strike: boolean, now: number) {
+    let total = 0;
+    for (const p of s.world.players.values()) total += p.kills;
+    const first = !this.bled && total <= 1 && e.killerId !== null;
+    this.bled = true;
     if (!mine || e.cause === 'nuke' || !e.killerDef) return;
     if (now - this.chainAt > CHAIN_S) this.chain = 0;
     this.chain++;
     this.chainAt = now;
-    const me = s.world.players.get(s.localPlayerId);
+    const me = s.world.players.get(s.localPlayerId), theme = this.themeOf(e, s, first, strike, now);
     this.kills = Math.max(this.kills + 1, me?.kills ?? 0);
-    const card: Card = { at: now, shownAt: now, level: this.chain, vehicle: getDef(e.victimDef).short, points: 0, toNuke: me && s.world.phase === 'battle' && !me.nukeUsed && this.kills <= NUKE_KILLS ? this.kills : 0 };
+    const step = Math.min(this.chain, CHAIN.length + 1) - 2, line = step >= 0 && !strike ? this.draw(`x${step}`, CHAIN[step]) : this.draw(theme, LINES[theme]);
+    const card: Card = { at: now, shownAt: now, level: this.chain, line, vehicle: getDef(e.victimDef).short, points: 0, toNuke: me && s.world.phase === 'battle' && !me.nukeUsed && this.kills <= NUKE_KILLS ? this.kills : 0 };
     this.queue.push(card);
     this.latest = card;
+  }
+  private themeOf(e: KillEvent, s: GameSession, first: boolean, strike: boolean, now: number): Theme {
+    const by = getDef(e.killerDef!), foe = getDef(e.victimDef), hit = this.hits.get(e.victimId), fresh = hit && now - hit.time < 1 ? hit : null, type = fresh?.shellType;
+    const air = foe.kind === 'air', dropped = by.kind === 'air' && (type === 'BOMB' || type === 'GBU' || type === 'ROCKET'), revenge = this.nemesis !== null && e.victimName === this.nemesis;
+    this.hits.delete(e.victimId);
+    this.volley = { at: now, weapon: e.weapon, n: now - this.volley.at < VOLLEY_S && this.volley.weapon === e.weapon ? this.volley.n + 1 : 1 };
+    if (revenge) this.nemesis = null;
+    if (strike) return 'strike';
+    if (first) return 'first';
+    if (revenge) return 'revenge';
+    if (by.kind === 'ground' && by.airscrew) return type === 'ROCKET' ? 'rails' : 'sled';
+    if (foe.kind === 'ground' && foe.airscrew) return 'plywood';
+    if (air && by.kind === 'ground') return 'flak';
+    if (this.volley.n > 1 && (dropped || e.weapon === 'Artillery')) return 'volley';
+    if (e.weapon === 'Ramming' || e.weapon === 'Collision') return 'ram';
+    if (s.world.players.get(s.localPlayerId)?.vehicleId !== e.killerId || s.world.vehicles.get(e.killerId!)?.alive === false) return 'ghost';
+    if (by.kind === 'ground' && fresh?.outcome === 'kill' && fresh.distM >= FAR_M[by.era]) return 'far';
+    if (e.cause === 'ammo' && !air) return 'ammo';
+    if (by.kind === 'ground' && !air && HEFT[foe.cls] - HEFT[by.cls] >= 2) return 'giant';
+    if (e.cause === 'fire') return 'fire';
+    if (e.cause === 'overpressure') return 'blast';
+    if (air && (e.cause === 'crash' || e.cause === 'breakup')) return 'crash';
+    return e.cause === 'drowned' ? 'drown' : 'plain';
   }
   tick(now: number): Card | null {
     while (this.queue.length && now - this.queue[0]!.at > STALE_S) this.queue.shift();
@@ -44,5 +117,15 @@ export class Praise {
     this.queue.shift();
     next.shownAt = now;
     return this.card = next;
+  }
+  private draw(name: string, lines: readonly string[]) {
+    let bag = this.bags.get(name);
+    if (!bag) {
+      bag = [...lines];
+      this.bags.set(name, bag);
+      return bag.shift()!;
+    }
+    if (!bag.length) bag.push(...lines);
+    return bag.splice(Math.floor(this.random() * bag.length), 1)[0];
   }
 }

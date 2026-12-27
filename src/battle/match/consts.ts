@@ -16,7 +16,7 @@ export const RESTART_S = 15;
 export const LAST_S = 6;
 type Course = Pick<WorldState, 'phase' | 'clock' | 'endReason'>;
 export const lastStand = (w: Course): boolean => w.phase === 'ended' && w.endReason !== 'nuke' && w.clock > RESTART_S;
-/** Crews may deploy in the minute before a battle, but nobody drives off until its last seconds. */
+/** Crews may deploy before a battle, but nobody drives off until its last seconds. */
 export const held = (w: Course): boolean => w.phase === 'warmup' && w.clock > WARMUP_S;
 export const armed = (w: Course): boolean => w.phase === 'battle' || lastStand(w);
 
@@ -77,6 +77,8 @@ export interface MatchOptions {
   tickets?: number;
   durationS?: number;
   warmupS?: number;
+  /** How long sides can be changed. */
+  sidesS?: number;
   externalMovement?: boolean;
   sleds?: boolean;
   blocs?: Blocs;

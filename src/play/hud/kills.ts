@@ -4,13 +4,13 @@ import type { SimEvent } from '../../core/types/events.ts';
 import type { Team, VehicleId } from '../../core/types/ids.ts';
 import { getDef } from '../../content/index.ts';
 import { shown } from '../store.ts';
-import { KILL_MARK, drawKillMark, type KillKind } from './glyphs.ts';
+import { KILL_MARK, drawHelp, drawKillMark, type KillKind } from './glyphs.ts';
 import { C, teamColor } from '../../view/colours.ts';
 import { REM, T, type Pen } from './pen.ts';
 
 type KillEvent = Extract<SimEvent, { t: 'kill' }>;
 export interface Side { name: string; vehicle: string; team: Team | null; }
-export interface Kill { at: number; killer: Side | null; victim: Side; kind: KillKind | null; text: string; helper: string | null; mine: boolean; died: boolean; helped: boolean; fit?: { key: string; line: Fit }; }
+export interface Kill { at: number; killer: Side | null; victim: Side; kind: KillKind | null; text: string; mine: boolean; died: boolean; helped: boolean; fit?: { key: string; line: Fit }; }
 
 const LIFE_S = 9, SHOWN = 6;
 const ALONE: Record<DeathCause, string> = {
@@ -39,11 +39,11 @@ export function killKind(weapon: string, by: VehicleId): KillKind | null {
 export function killLine(e: KillEvent, at: number, mine: boolean, died: boolean, foe: string | null = null): Kill {
   const helped = foe !== null && (e.assist === foe || e.others?.includes(foe) === true);
   const victim: Side = { name: e.victimName, vehicle: getDef(e.victimDef).short, team: e.victimTeam };
-  if (e.killerName !== null && e.killerDef) return { at, killer: { name: e.killerName, vehicle: getDef(e.killerDef).short, team: e.killerTeam }, victim, kind: killKind(e.weapon, e.killerDef), text: e.weapon, helper: helped ? foe : e.assist, mine, died, helped };
+  if (e.killerName !== null && e.killerDef) return { at, killer: { name: e.killerName, vehicle: getDef(e.killerDef).short, team: e.killerTeam }, victim, kind: killKind(e.weapon, e.killerDef), text: e.weapon, mine, died, helped };
   const own = e.leftArea || e.cause === 'nuke' ? null : killKind(e.weapon, e.victimDef);
   const kind = own ?? (e.leftArea ? null : e.cause === 'nuke' ? 'nuke' : e.cause === 'fire' ? 'fire' : null);
   const text = e.leftArea ? 'left the battle area' : own ? `killed by own ${own === 'artillery' ? 'artillery' : e.weapon}` : e.weapon === 'Burst barrel' ? 'killed by a burst barrel' : ALONE[e.cause];
-  return { at, killer: null, victim, kind, text, helper: null, mine, died, helped };
+  return { at, killer: null, victim, kind, text, mine, died, helped };
 }
 
 export interface Fit { killer: string; victim: string; }
@@ -65,7 +65,7 @@ const NAME = T.t6, MARK = 15, GAP = 1.4 * REM, NEAR = 0.8 * REM, HIGH = 3.9 * RE
 function fitted(p: Pen, e: Kill, room: number, size: number, stacked: boolean): Fit {
   const key = `${p.k} ${room.toFixed()} ${p.ready} ${shown(e.victim.name)} ${e.killer && shown(e.killer.name)}`, width: Width = (s, face) => p.width(s, size, face) / p.k;
   if (e.fit?.key === key) return e.fit.line;
-  const mark = e.kind ? (KILL_MARK[e.kind].w * MARK) / 20 + GAP : 0, cars = width(e.victim.vehicle, 'slim') + NEAR + (e.killer ? width(e.killer.vehicle, 'slim') + NEAR + GAP : width(e.text, 'slim') + GAP), line = fitKill(e, Math.max(60, room - mark - (stacked ? 0 : cars) - GAP * 2), width);
+  const mark = e.kind ? (KILL_MARK[e.kind].w * MARK) / 20 + GAP : 0, cars = width(e.victim.vehicle, 'slim') + NEAR + (e.killer ? width(e.killer.vehicle, 'slim') + NEAR + GAP : width(e.text, 'slim') + GAP), line = fitKill(e, Math.max(60, room - mark - (e.helped ? MARK + GAP : 0) - (stacked ? 0 : cars) - GAP * 2), width);
   e.fit = { key, line };
   return line;
 }
@@ -84,25 +84,27 @@ export function drawKills(p: Pen, kills: Kill[], now: number, small: number | nu
 }
 function row(p: Pen, e: Kill, right: number, y: number) {
   const { k } = p, line = fitted(p, e, (p.w / 2) / k - 3 * REM - SCORE_HALF, NAME, false), base = y + 22 * k, high = p.snap(HIGH * k), mark = e.kind ? (KILL_MARK[e.kind].w * MARK * k) / 20 : 0, aside = GAP * k, near = NEAR * k;
-  const wide = (s: Side, name: string) => p.width(name, NAME) + near + p.width(s.vehicle, NAME, 'slim'), tail = e.killer ? wide(e.victim, line.victim) : p.width(e.text, NAME, 'slim'), first = e.killer ? wide(e.killer, line.killer) : wide(e.victim, line.victim), full = aside * 3 + first + tail + (mark ? mark + aside : 0);
+  const wide = (s: Side, name: string) => p.width(name, NAME) + near + p.width(s.vehicle, NAME, 'slim'), tail = e.killer ? wide(e.victim, line.victim) : p.width(e.text, NAME, 'slim'), first = e.killer ? wide(e.killer, line.killer) : wide(e.victim, line.victim), help = e.helped ? MARK * k + aside : 0, full = aside * 3 + first + tail + (mark ? mark + aside : 0) + help;
   p.plate(right - full, y, full, high, e.mine || e.died ? 'rgba(14,17,19,.88)' : C.plate);
   const put = (s: Side, name: string, x: number) => { p.text(name, x, base, NAME, teamColor(s.team), -1, 'text', 0); p.text(s.vehicle, x + p.width(name, NAME) + near, base, NAME, C.dim, -1, 'slim', 0); };
   let x = right - full + aside;
   put(e.killer ?? e.victim, e.killer ? line.killer : line.victim, x);
   x += first + aside;
   if (e.kind) { drawKillMark(p, e.kind, x, y + high / 2, MARK * k, C.paper); x += mark + aside; }
+  if (help) drawHelp(p, right - aside - (MARK * k) / 2, y + high / 2, MARK * k, C.signal);
   if (e.killer) put(e.victim, line.victim, x); else p.text(e.text, x, base, NAME, C.dim, -1, 'slim', 0);
   return high;
 }
 function stack(p: Pen, e: Kill, right: number, y: number) {
   const { k } = p, size = 13.2 / k, line = fitted(p, e, 190 / k, size, true), mark = e.kind ? (KILL_MARK[e.kind].w * 12) / 20 : 0, high = 34;
-  const half = (s: Side, name: string) => Math.max(p.width(name, size), p.width(s.vehicle, size, 'slim')), last = e.killer ? half(e.victim, line.victim) : p.width(e.text, size, 'slim'), first = e.killer ? half(e.killer, line.killer) : half(e.victim, line.victim), full = first + last + mark + 14 + (mark ? 14 : 8);
+  const half = (s: Side, name: string) => Math.max(p.width(name, size), p.width(s.vehicle, size, 'slim')), last = e.killer ? half(e.victim, line.victim) : p.width(e.text, size, 'slim'), first = e.killer ? half(e.killer, line.killer) : half(e.victim, line.victim), help = e.helped ? 18 : 0, full = first + last + mark + 14 + (mark ? 14 : 8) + help;
   p.plate(right - full, y, full, high, e.mine || e.died ? 'rgba(14,17,19,.88)' : C.plate);
   const put = (s: Side, name: string, x: number, align: number) => { p.text(name, x, y + 14, size, teamColor(s.team), align, 'text', 0); p.text(s.vehicle, x, y + 28.5, size, C.dim, align, 'slim', 0); };
   const x = right - full + 7;
   put(e.killer ?? e.victim, e.killer ? line.killer : line.victim, x, -1);
   if (e.kind) drawKillMark(p, e.kind, x + first + 7, y + high / 2, 12, C.paper);
-  if (e.killer) put(e.victim, line.victim, right - 7, 1); else p.text(e.text, right - 7, y + 21, size, C.dim, 1, 'slim', 0);
+  if (help) drawHelp(p, right - 13, y + high / 2, 12, C.signal);
+  if (e.killer) put(e.victim, line.victim, right - 7 - help, 1); else p.text(e.text, right - 7 - help, y + 21, size, C.dim, 1, 'slim', 0);
   return high;
 }
 export function pushKill(kills: Kill[], k: Kill): void { kills.unshift(k); if (kills.length > SHOWN) kills.pop(); }
@@ -111,7 +113,7 @@ export function rehearseKills(p: Pen): void {
   p.ready = true;
   c.save();
   c.translate(250 - w, 0);
-  const kinds = Object.keys(KILL_MARK) as KillKind[], list = kinds.map((kind, i): Kill => ({ at: 0, killer: i % 2 ? side('blue') : null, victim: side('red'), kind, text: 'Round', helper: i % 4 === 1 ? 'Name' : null, mine: i === 1, died: i === 2, helped: i === 3 }));
+  const kinds = Object.keys(KILL_MARK) as KillKind[], list = kinds.map((kind, i): Kill => ({ at: 0, killer: i % 2 ? side('blue') : null, victim: side('red'), kind, text: 'Round', mine: i === 1, died: i === 2, helped: i === 3 }));
   for (let i = 0; i < 10; i++) for (const from of [0, 4, 8]) { c.clearRect(w - 250, 0, 250, 180 * k); drawKills(p, list.slice(from, from + 4), i ? 0 : LIFE_S - 0.4); }
   c.restore();
 }

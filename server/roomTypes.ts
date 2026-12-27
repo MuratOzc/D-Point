@@ -16,7 +16,6 @@ export interface RoomOptions {
   blocs?: Blocs;
   max: number;
   size?: BattleSize;
-  always?: boolean;
   bots?: BotFill;
   map: MapId | null;
   first: MapId;
