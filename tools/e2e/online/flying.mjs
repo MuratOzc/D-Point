@@ -4,8 +4,8 @@ export async function fly(match) {
   const { step, shooter, victim } = match;
   await step('aircraft', async () => {
     await order(match.lobbyId, { player: victim.name, sp: 3000 });
-    await poll('the deploy button', () => victim.eval(() => !!document.querySelector('.go')), 20_000);
-    await victim.deploy('P-51');
+    await victim.backToVehicles();
+    await victim.deploy('p51d', 1);
     const s = await victim.state(), refused = s.corrections;
     check('the aircraft starts in the air at speed', s.vehicle.def === 'p51d' && s.vehicle.speed > 60, `${Math.round(s.vehicle.speed * 3.6)} km/h`);
     await sleep(1500);

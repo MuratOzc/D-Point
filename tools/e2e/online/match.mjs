@@ -1,12 +1,13 @@
-import { Player, check, slowLine, startServer } from '../kit.mjs';
+import { Player, check, openWeb, slowLine, startServer } from '../kit.mjs';
 
-export const LOBBY = 'Fox Company';
 export const mb = (n) => `${(n / 1048576).toFixed(2)} MB`;
 
 export async function openMatch() {
   const people = ['Ashdown', 'Birch', 'Corrigan', 'Dunmore'].map((n) => new Player(n)), [a, b, c, d] = people;
+  const server = await startServer('off');
+  await openWeb();
   return {
-    people, a, b, c, d, server: await startServer('off'), line: slowLine(), lobbyId: '',
+    people, a, b, c, d, server, line: slowLine(), lobbyId: '',
     all: (f) => Promise.all(people.map(f)),
     step: async (name, f) => { console.log(`\n# ${name}`); try { await f(); } catch (e) { check(name, false, e.message); await Promise.all(people.map((p, i) => p.page && p.shot(`fail-${name.replace(/\W+/g, '-')}-${i}`).catch(() => {}))); } },
   };

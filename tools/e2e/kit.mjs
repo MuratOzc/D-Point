@@ -1,4 +1,4 @@
-import { fork, spawnSync } from 'node:child_process';
+import { fork, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer as createHttps } from 'node:https';
 import { request } from 'node:http';
@@ -13,7 +13,8 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i < 0 ? d : args.splice(i, 2)[1]; };
 const PORT = Number(opt('port', 8790)), PING = Number(opt('ping', 0)), JITTER = Number(opt('jitter', 0)), OUT = resolve(opt('out', join(tmpdir(), 'hulldown-e2e'))), QUALITY = opt('quality', 'medium'), DIST = opt('dist', '');
 const HEADED = args.includes('--headed'), ROOT = fileURLToPath(new URL('../..', import.meta.url));
-const GAME = PORT + 1, TLS = PORT + 2, PUBLIC_HOST = 'hulldown-demo.example.com';
+const GAME = PORT + 1, TLS = PORT + 2, WEB = DIST ? GAME : PORT + 3, PUBLIC_HOST = 'hulldown-demo.example.com';
+const DESK = 'html:not([data-rehearsal]) :is(.s-teams, .s-vehicle, .s-where)';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(OUT, { recursive: true });
 await slot('e2e', 1);
@@ -85,6 +86,14 @@ function tunnel() {
   s.listen(TLS, '127.0.0.1');
   return s;
 }
+let vite = null;
+/** Without a finished build the pages come straight from the sources. */
+async function openWeb() {
+  if (DIST) return;
+  vite = spawn(process.execPath, [join(ROOT, 'node_modules/vite/bin/vite.js'), '--port', String(WEB), '--strictPort'], { cwd: ROOT, env: { ...process.env, PORT: String(GAME), STILL: '1' }, stdio: 'ignore', windowsHide: true });
+  process.once('exit', () => vite.kill());
+  await poll('the pages', () => fetch(`http://127.0.0.1:${WEB}`).then((r) => r.ok, () => false));
+}
 const order = async (lobby, o) => { const r = await fetch(`http://127.0.0.1:${PORT}/__test/${lobby}`, { method: 'POST', body: JSON.stringify(o) }); if (!r.ok) throw new Error(`test hook answered ${r.status}`); };
 
 function probe() {
@@ -116,7 +125,7 @@ function probe() {
       const drain = s.drainEvents.bind(s);
       s.drainEvents = () => { const l = drain(); for (const e of l) { const b = brief(e); if (b?.t === 'shot' && b.vehicle === me()?.id) Q.fired++; if (b) Q.events.push({ at: performance.now(), ...b }); } return l; };
     }
-    const v = me(), screen = document.querySelector('html:not([data-rehearsal]) main.deploy') ? 'deploy' : document.querySelector('main.results') ? 'results' : document.querySelector('.esc') ? 'esc' : 'battle';
+    const v = me(), screen = document.querySelector('html:not([data-rehearsal]) :is(.s-teams, .s-vehicle, .s-where)') ? 'deploy' : document.querySelector('.s-end') ? 'results' : document.querySelector('.s-pause') ? 'esc' : 'battle';
     Q.stuck = v?.alive && screen === 'deploy' ? Q.stuck + 1 : 0;
     Q.stuckMax = Math.max(Q.stuckMax ?? 0, Q.stuck);
     if (Q.rec && g.picture.last !== drawn) {
@@ -160,7 +169,8 @@ const closeBrowser = async () => { const c = await chrome; chrome = null; await 
 
 class Player {
   constructor(name) { this.name = name; this.errors = []; this.bytes = 0; this.requests = []; }
-  async open(base = `http://127.0.0.1:${GAME}`, extra = null) {
+  async open(base = `http://127.0.0.1:${WEB}`, extra = null, phone = false) {
+    this.phone = phone;
     this.own = extra && await launch(extra);
     this.context = await (this.own ?? await (chrome ??= launch())).createBrowserContext();
     await this.tab(base);
@@ -169,7 +179,7 @@ class Player {
   async tab(base) {
     this.base = base;
     const p = this.page = await this.context.newPage();
-    await p.setViewport({ width: 1280, height: 720 });
+    await p.setViewport(this.phone ? { width: 915, height: 412, deviceScaleFactor: 2, isMobile: true, hasTouch: true, isLandscape: true } : this.view ?? { width: 1280, height: 720 });
     p.on('pageerror', (e) => { this.errors.push(e.stack ?? e.message); console.log(`[${this.name}] PAGE ERROR`, e.stack ?? e.message); });
     p.on('console', (m) => { if (m.type() === 'error') { const text = `${m.text()} ${m.location().url ?? ''}`; if (/WebSocket connection|ERR_CONNECTION/.test(text)) return; this.errors.push(text); console.log(`[${this.name}] console`, text.slice(0, 600)); } });
     const cdp = await p.createCDPSession(), size = new Map();
@@ -188,27 +198,37 @@ class Player {
   async shot(file) { const f = join(OUT, `${PING ? 'lag-' : ''}${file}.png`); await this.page.screenshot({ path: f }); return f; }
   async click(sel, text = '') {
     const h = await poll(`${sel} "${text}" for ${this.name}`, async () => {
-      const x = await this.page.evaluateHandle((s, t) => [...document.querySelectorAll(s)].find((e) => !e.disabled && e.textContent.trim().startsWith(t)) ?? null, sel, text);
+      const x = await this.page.evaluateHandle((s, t) => [...document.querySelectorAll(s)].find((e) => !e.disabled && !('off' in e.dataset) && e.textContent.trim().startsWith(t)) ?? null, sel, text);
       return x.asElement();
     });
     await h.evaluate((e) => e.scrollIntoView({ block: 'nearest' }));
-    await h.click();
+    if (this.phone) await h.tap(); else await h.click();
   }
+  async pick(k) {
+    await sleep(350);
+    return this.click(`[data-k="${k}"]`);
+  }
+  async board(text = '') {
+    await sleep(350);
+    return this.click('.scr:last-of-type [data-board]', text);
+  }
+  text(sel) { return this.eval((s) => document.querySelector(s)?.innerText.replace(/\s+/g, ' ').trim() ?? '', sel); }
   async goOnline() {
-    const f = await this.page.waitForSelector('.callsign input');
-    if (await f.evaluate((e) => e.value) !== this.name) await f.type(this.name);
-    await this.click('.menu nav button', 'Play online');
-    await this.page.waitForSelector('.lobby-list li', { timeout: 15_000 });
+    await this.page.waitForSelector('.s-main, .s-online');
+    if (await this.eval(() => !!document.querySelector('.s-main'))) await this.pick('online');
+    await poll('the list or the question for a name', () => this.eval(() => !!document.querySelector('.name.edit input, .tile')), 15_000);
+    if (await this.page.$('.name.edit input')) { await this.page.keyboard.type(this.name); await this.page.keyboard.press('Enter'); }
+    await this.page.waitForSelector('.tile', { timeout: 15_000 });
   }
-  lobbies() { return this.eval(() => [...document.querySelectorAll('.lobby-list li')].map((l) => [...[...l.querySelector('.lob').children].slice(1), ...l.querySelectorAll('.lob-side')].map((c) => c.innerText.replace(/\s+/g, ' ').trim()))); }
-  async join(name) {
-    const row = await poll(`lobby ${name} in the list of ${this.name}`, () => this.page.evaluateHandle((n) => [...document.querySelectorAll('.lobby-list button:not(:disabled)')].find((r) => r.querySelector('b').textContent === n) ?? null, name).then((x) => x.asElement()), 15_000);
+  tiles() { return this.eval(() => [...document.querySelectorAll('.tile')].map((t) => ({ id: t.dataset.k, text: t.innerText.replace(/\s+/g, ' ').trim() }))); }
+  /** Into a battle by its number, on a side or before the choice of one. */
+  async enter(id, side) {
     const t0 = performance.now();
-    await row.click();
-    await this.page.waitForFunction(() => document.querySelector('html:not([data-rehearsal]) main.deploy') || window.qa.me()?.alive, { timeout: 90_000 });
+    await this.eval((i, s) => window.game.joinLobby(i, s), id, side);
+    await this.inDeploy();
     this.joinMs = performance.now() - t0;
   }
-  inDeploy(ms = 90_000) { return this.page.waitForSelector('html:not([data-rehearsal]) main.deploy', { timeout: ms }); }
+  inDeploy(ms = 90_000) { return this.page.waitForSelector(DESK, { timeout: ms }); }
   state() {
     return this.eval(() => {
       const s = window.game.session, w = s?.world, v = window.qa.me();
@@ -220,17 +240,35 @@ class Player {
       };
     });
   }
-  async deploy(vehicle, point = null) {
-    await this.click('.car', vehicle);
-    const open = '.pt:not(.pt-air):not([title^="Enemy forces"])';
-    if (point) await this.click('.card[data-id=spawn]');
-    if (point) await this.click(open, await this.eval((s, t) => ([...document.querySelectorAll(s)].some((e) => e.textContent.trim().startsWith(t)) ? t : ''), open, point));
-    await this.click('.go', 'Deploy');
-    await this.page.waitForFunction(() => window.qa.me()?.alive && !document.querySelector('html:not([data-rehearsal]) main.deploy'), { timeout: 15_000 });
+  async side(i) {
+    await this.page.waitForSelector('.s-teams');
+    await this.pick(`join${i}`);
+    await this.page.waitForSelector('.s-vehicle', { timeout: 10_000 });
+  }
+  async deploy(vehicle, start = 2) {
+    if (await this.page.$('.s-teams')) await this.side(await this.eval(() => Number(document.querySelector('.half .join:not([data-off])').dataset.k.slice(4))));
+    if (await this.eval((v) => !document.querySelector(`[data-k="v-${v}"].on`), vehicle)) await this.pick(`v-${vehicle}`);
+    await this.board('Select');
+    await this.page.waitForSelector('.s-where');
+    if (await this.page.$(`[data-k="s${start - 1}"]:not(.on)`)) await this.pick(`s${start - 1}`);
+    await this.board('Deploy');
+    await this.page.waitForFunction((d) => window.qa.me()?.alive && !document.querySelector(d), { timeout: 15_000 }, DESK);
+  }
+  async backToVehicles() {
+    await this.page.waitForSelector('.s-vehicle, .s-watch', { timeout: 40_000 });
+    if (await this.page.$('.s-watch')) await this.board('Choose vehicle');
+    await this.page.waitForSelector('.s-vehicle');
   }
   async menu() {
-    await this.eval(() => { if (document.pointerLockElement) document.exitPointerLock(); else dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' })); });
-    await this.page.waitForSelector('.esc-nav');
+    await this.page.bringToFront();
+    if (await this.eval(() => { const held = !!document.pointerLockElement; if (held) document.exitPointerLock(); return !held; })) for (let i = 0; i < 3 && !(await this.page.$('.s-pause')); i++) { await this.page.keyboard.press('Escape'); await sleep(450); }
+    await this.page.waitForSelector('.s-pause');
+  }
+  async leave() {
+    await this.menu();
+    await this.pick('leave');
+    await this.pick('yes');
+    await this.page.waitForSelector('.s-main, .s-online');
   }
   hold(...keys) { return this.eval((k) => { const h = window.game.input.held; h.clear(); for (const x of k) h.add(x); }, keys); }
   events(t) { return this.eval((k) => window.qa.events.filter((e) => !k || e.t === k), t); }
@@ -278,4 +316,4 @@ const field = (p, range) => p.eval((R) => {
 }, range);
 
 export const failures = () => failed;
-export { probe, Player, closeBrowser, startServer, slowLine, tunnel, order, field, motion, told, check, note, poll, sleep, PORT, GAME, TLS, PUBLIC_HOST, PING, JITTER, OUT, dist, pct, cm };
+export { openWeb, DESK, WEB, probe, Player, closeBrowser, startServer, slowLine, tunnel, order, field, motion, told, check, note, poll, sleep, PORT, GAME, TLS, PUBLIC_HOST, PING, JITTER, OUT, dist, pct, cm };

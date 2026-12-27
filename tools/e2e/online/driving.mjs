@@ -3,7 +3,7 @@ import { check, dist, field, motion, note, order, pct, poll, sleep, told } from 
 export async function deployAll(match) {
   const { step, all, a, shooter, victim, wing, ally } = match;
   await step('deploy four different vehicles', async () => {
-    await Promise.all([shooter.deploy('Tiger', '2'), victim.deploy('T-34-85', '2'), wing.deploy('M4A3', '1'), ally.deploy('M18', '3')]);
+    await Promise.all([shooter.deploy('tiger1', 2), victim.deploy('t34_85', 2), wing.deploy('sherman76', 1), ally.deploy('m18', 3)]);
     await poll('everyone in a vehicle and in sight of the team mate', async () => (await all((p) => p.state())).every((s) => s.vehicle?.alive && s.others.some((o) => o.alive && o.team === s.team)), 10_000);
     const s = await all((p) => p.state());
     check('four different vehicles', new Set(s.map((x) => x.vehicle.def)).size === 4, s.map((x) => x.vehicle.def).join(', '));

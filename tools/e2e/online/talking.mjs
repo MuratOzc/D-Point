@@ -22,7 +22,7 @@ export async function talk(match) {
     check('typing does not drive the vehicle', await shooter.eval(() => window.game.input.held.size === 0));
     await shooter.page.keyboard.press('Tab');
     await sleep(500);
-    const board = await shooter.eval(() => [...document.querySelectorAll('.scoreboard tbody tr')].map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
+    const board = await shooter.eval(() => [...document.querySelectorAll('.scores tbody tr')].map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
     check('the scoreboard lists four players', board.length === 4, board.join(' | '));
     const pings = (await shooter.state()).players.map((x) => x.ping);
     check('ping is plausible', pings.every((x) => x >= PING * 0.7 && x < PING + 80), pings.join(', '));

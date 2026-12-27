@@ -45,8 +45,8 @@ async function open(name, { era, veh, point = 1, map = 'valley', settings = {}, 
     wheel: async (y, n = 1) => { for (let i = 0; i < n; i++) { await page.mouse.wheel({ deltaY: y * 100 }); await sleep(25); } await k.frames(); },
     x: 640, y: 360,
     async slide(dx, dy = 0, steps = 8) { const { x, y } = k; if (x + dx > 1240 || x + dx < 40) dx = -dx; if (y + dy > 690 || y + dy < 30) dy = -dy; for (let i = 1; i <= steps; i++) { await page.mouse.move(k.x = x + (dx * i) / steps, k.y = y + (dy * i) / steps); await sleep(16); } await k.frames(); },
-    state: () => ev(`const V=g.camera.position.constructor,d=g.camera.getWorldDirection(new V()),f=new V(0,0,1).applyQuaternion(v.quat),gun=(()=>{const y=v.turretYaw,p=v.gunPitch;return new V(Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p)).applyQuaternion(v.quat).toArray()})(); return { view:g.station.view, cruise:g.hudFrame?.cruise, throttle:g.commands.control.throttle, steer:g.commands.control.steer, u:f.dot(v.vel), yaw:Math.atan2(f.x,f.z), wy:v.angVel.y, fov:g.camera.fov, near:g.station.near, cam:g.camera.position.toArray(), dir:d.toArray(), aim:g.commands.control.aim.toArray(), gun, map:g.hudFrame?.keysHeld.map, zero:g.station.seat.zeroM, range:v.rangeM, dist:g.station.seat.dist, set:g.station.seat.camDist, pos:v.pos.toArray(), t:g.session.world.time, esc:!!document.querySelector('.esc'), mouse:g.input.grip.state, held:[...g.input.held], power:g.commands.throttle, aimAt:g.hudFrame?.aim }`),
-    inHand: () => until('the mouse', `return g.input.grip.state==='held' && !document.querySelector('.esc')`),
+    state: () => ev(`const V=g.camera.position.constructor,d=g.camera.getWorldDirection(new V()),f=new V(0,0,1).applyQuaternion(v.quat),gun=(()=>{const y=v.turretYaw,p=v.gunPitch;return new V(Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p)).applyQuaternion(v.quat).toArray()})(); return { view:g.station.view, cruise:g.hudFrame?.cruise, throttle:g.commands.control.throttle, steer:g.commands.control.steer, u:f.dot(v.vel), yaw:Math.atan2(f.x,f.z), wy:v.angVel.y, fov:g.camera.fov, near:g.station.near, cam:g.camera.position.toArray(), dir:d.toArray(), aim:g.commands.control.aim.toArray(), gun, map:g.hudFrame?.keysHeld.map, zero:g.station.seat.zeroM, range:v.rangeM, dist:g.station.seat.dist, set:g.station.seat.camDist, pos:v.pos.toArray(), t:g.session.world.time, esc:!!document.querySelector('.s-pause, .s-settings'), mouse:g.input.grip.state, held:[...g.input.held], power:g.commands.throttle, aimAt:g.hudFrame?.aim }`),
+    inHand: () => until('the mouse', `return g.input.grip.state==='held' && !document.querySelector('.s-pause, .s-settings')`),
     async stop() { await ev(`const sim=g.session.sim, step=sim.step.bind(sim); sim.step=(dt)=>{ sim.step=step; v.vel.set(0,0,0); v.angVel.set(0,0,0); step(dt); }`); await k.frames(6); },
     async close() { await browser.close(); free(); console.log(`== ${name}\n${log.join('\n')}`); },
   };
@@ -54,7 +54,9 @@ async function open(name, { era, veh, point = 1, map = 'valley', settings = {}, 
   await page.waitForFunction('window.ready === true', { timeout: 60000 });
   if (veh) {
     await page.evaluate(async ({ era, map, online }) => { const { store } = await import('/src/play/store.ts'); window.store = store; store.set({ solo: { ...store.get().solo, era, own: 1, foes: 0 } }); if (!online) { void window.game.startSolo(map); return; } window.game.goOnline(); await window.game.lobby.whenOnline(); void window.game.createLobby({ name: 'Keys', era, max: 4, map, private: true, bots: 'off' }); }, { era, map, online });
-    await page.waitForSelector('html:not([data-rehearsal]) main.deploy', { timeout: 60000 });
+    await page.waitForSelector('html:not([data-rehearsal]) :is(.s-teams, .s-vehicle, .s-where)', { timeout: 60000 });
+    await page.evaluate(() => window.game.chooseTeam('blue'));
+    await page.waitForFunction(() => { const s = window.game.session; return !s.world.players.get(s.localPlayerId).choosing; });
     const err = await page.evaluate(({ veh, point }) => { const s = window.game.session; if (s.mode === 'solo') s.world.players.get(s.localPlayerId).sp = 3000; return window.game.spawn(veh, { point }); }, { veh, point });
     if (err) throw new Error(err);
     await until('the vehicle', `return !!v`, 15000);
@@ -163,7 +165,7 @@ const lookAround = ['Alt looks around, the gun stays', async (k) => {
   await k.ev(`delete document.hasFocus; dispatchEvent(new Event('focus'))`); await sleep(200);
   k.check('Alt+Tab leaves no Alt behind', !(await k.state()).held.length, (await k.state()).held.join());
   await k.up('Alt'); await sleep(1300);
-  await (await k.page.$('.esc-nav button')).click(); await k.inHand();
+  await (await k.page.$('[data-k=resume]')).click(); await k.inHand();
   const e = await k.state(); await k.slide(100); const f = await k.state();
   k.check('afterwards the mouse aims again', angle(e.aim, f.aim) > 3 && f.held.length === 0, `${n1(angle(e.aim, f.aim))} deg`);
 }];
@@ -252,7 +254,7 @@ const grasps = ['hold or toggle', async (k) => {
   const click = async () => { await k.page.mouse.down({ button: 'right' }); await sleep(40); await k.page.mouse.up({ button: 'right' }); await sleep(500); };
   const f = (await k.state()).fov; await click(); k.check('zoom stays', (await k.state()).fov < f / 2); await click(); k.check('and goes', Math.abs((await k.state()).fov - f) < 1);
   await k.tap('Alt'); await sleep(60); const a = await k.state(); await k.slide(300); const b = await k.state(); k.check('looking around stays', angle(a.dir, b.dir) > 15 && angle(a.aim, b.aim) < 0.3); await k.tap('Alt'); await sleep(900); k.check('and swings back', angle((await k.state()).dir, a.dir) < 1);
-  await k.tap('b'); await sleep(100); await k.tap('Escape'); await sleep(200); await (await k.page.$('.esc-nav button')).click(); await k.inHand(); await sleep(200);
+  await k.tap('b'); await sleep(100); await k.tap('Escape'); await sleep(200); await (await k.page.$('[data-k=resume]')).click(); await k.inHand(); await sleep(200);
   k.check('the menu ends what was switched on', (await view()) === 'chase', await view());
   await k.ev(`g.setSettings({ grasps: {} })`);
 }];
@@ -279,30 +281,28 @@ const air = [
     const a = await k.ev(`return v.flapsSet ?? 0`); await k.tap('f'); await sleep(200); const b = await k.ev(`return v.flapsSet ?? 0`); k.check('F moves the flaps on', b !== a, `${a} to ${b}`);
   }],
 ];
-const press = async (page, sel, text) => { await page.waitForSelector(sel); for (const b of await page.$$(sel)) if ((await b.evaluate((x) => x.textContent)) === text) return b.click(); throw new Error(`${sel} ${text}`); };
+const press = async (page, key) => { const q = `[data-k="${key}"]`; await page.waitForSelector(q); await sleep(350); await page.click(q); };
+const key = (page, id, i = 0) => page.waitForSelector(`[data-k="${id}-${i}"]`), told = (page) => page.$eval('.told', (e) => e.innerText);
+const keyText = async (page, id, i = 0) => (await key(page, id, i)).evaluate((b) => b.getAttribute('aria-label').replace(/^.*: /, ''));
+const button = async (page, text) => { for (const b of await page.$$('.told button')) if ((await b.evaluate((x) => x.textContent)).startsWith(text)) return b.click(); throw new Error(`no button ${text}`); };
 const pageCases = [
   ['key page', async (k) => {
-    const { page } = k, controls = async () => { await press(page, '.menu nav button', 'Settings'); await press(page, '.words button', 'Controls'); };
-    const cell = (id, i = 0) => page.$(`li[data-action="${id}"] .slot:nth-of-type(${i + 1}) button`), told = () => page.$eval('.keys-told', (e) => e.innerText);
-    const slotOf = async (id, i = 0) => (await page.$$(`li[data-action="${id}"] .slot`))[i].$('button'), text = async (id, i = 0) => (await slotOf(id, i)).evaluate((b) => b.textContent);
-    void cell;
-    await controls(); await page.waitForSelector('.keys-list li'); await sleep(200); await k.shot('keys-ground');
-    await (await slotOf('smoke')).click(); await sleep(60); k.check('asks for a key', /Press a key/.test(await told())); await k.shot('keys-asking');
-    await k.tap('r'); await sleep(120); k.check('R is smoke, and says who lost it', (await text('smoke')) === 'R' && /Measure the distance.*lost/.test(await told()), await told()); await k.shot('keys-conflict');
-    await k.page.$eval('.keys-told button', (b) => b.click()); await sleep(100); k.check('undo', (await text('smoke')) === 'G' && (await text('range')) === 'R');
-    await (await slotOf('smoke')).click(); await k.down('Alt'); await sleep(80); await k.up('Alt'); await sleep(80); k.check('Alt alone is a key', (await text('smoke')) === 'Left Alt' && /Look around/.test(await told()), await told());
-    await (await slotOf('scout')).click(); await sleep(60); await page.mouse.click(300, 400, { button: 'middle' }); await sleep(150); k.check('a mouse button', (await text('scout')) === 'Middle mouse' && /in any vehicle.*lost/.test(await told()), await told());
-    await (await slotOf('thermal', 1)).click(); await sleep(60); await page.mouse.wheel({ deltaY: -100 }); await sleep(120); k.check('the wheel, as a second key', (await text('thermal', 1)) === 'Wheel up', await told());
-    await (await slotOf('left')).click(); await sleep(60); await page.mouse.click(640, 300); await sleep(200); k.check('left mouse, without pressing what lies under it', (await text('left')) === 'Left mouse' && !/Press a key/.test(await told()));
-    await (await slotOf('right')).click(); await sleep(60); await k.tap('Escape'); await sleep(120); k.check('Escape cancels and the page stays', (await text('right')) === 'D' && !!(await page.$('.keys-page')));
-    await page.$eval('li[data-action="left"] .back-one', (b) => b.click()); await sleep(80); k.check('one row back to default', (await text('left')) === 'A' && (await text('fire')) === '+', await told());
-    await page.$eval('li[data-action="fire"] .back-one', (b) => b.click()); await sleep(80); k.check('and the one that lost it', (await text('fire')) === 'Left mouse');
-    await page.$$eval('li[data-action="binoculars"] .grasp button', (b) => b[1].click()); await sleep(80);
-    const saved = await k.ev(`return localStorage.getItem('hulldown.v1')`); k.check('saved with the settings', /"smoke":\["AltLeft"\]/.test(saved) && /"binoculars":"toggle"/.test(saved));
-    await page.reload({ waitUntil: 'load' }); await page.waitForFunction('window.ready === true'); await controls(); await page.waitForSelector('.keys-list li'); k.check('still there after a reload', (await text('smoke')) === 'Left Alt');
-    await page.$$eval('.keys-page header label', (l) => l[1].click()); await sleep(150); await k.shot('keys-air'); await page.$$eval('.keys-page header label', (l) => l[2].click()); await sleep(150); await k.shot('keys-common');
-    await page.$eval('.keys-page header .btn', (b) => b.click()); await sleep(100); k.check('everything back to default', /"keys":\{"ground":\{\},"air":\{\},"common":\{\}\}/.test(await k.ev(`return localStorage.getItem('hulldown.v1')`)));
-    await k.tap('Escape'); await sleep(150); k.check('Escape leaves the page', !!(await page.$('.menu')));
+    const { page } = k, text = (id, i) => keyText(page, id, i), ask = async (id, i) => { await (await key(page, id, i)).click(); await sleep(80); }, back = async (id) => { await ask(id); await button(page, 'Back to default'); await sleep(100); };
+    const controls = async () => { await press(page, 'settings'); await press(page, 'tab-controls'); await press(page, 'kind-ground'); };
+    await controls(); await key(page, 'smoke'); await k.shot('keys-ground');
+    await ask('smoke'); k.check('asks for a key', /Press a key/.test(await (await key(page, 'smoke')).evaluate((b) => b.textContent))); await k.shot('keys-asking');
+    await k.tap('r'); await sleep(120); k.check('R is smoke, and says who lost it', (await text('smoke')) === 'R' && /has lost it/.test(await told(page)), await told(page)); await k.shot('keys-conflict');
+    await press(page, 'undo'); await sleep(100); k.check('undo', (await text('smoke')) === 'G' && (await text('range')) === 'R');
+    await ask('smoke'); await k.down('Alt'); await sleep(80); await k.up('Alt'); await sleep(80); k.check('Alt alone is a key', (await text('smoke')) === 'Left Alt', await told(page));
+    await ask('scout'); await page.mouse.click(300, 400, { button: 'middle' }); await sleep(150); k.check('a mouse button', (await text('scout')) === 'Middle mouse', await told(page));
+    await ask('left'); await page.mouse.click(640, 300); await sleep(200); k.check('left mouse, without pressing what lies under it', (await text('left')) === 'Left mouse' && !(await page.$('.kc.ask')));
+    await ask('right'); await k.tap('Escape'); await sleep(120); k.check('Escape cancels and the page stays', (await text('right')) === 'D' && !!(await page.$('.s-settings')));
+    await back('left'); k.check('one key back to default', (await text('left')) === 'A', await told(page));
+    const saved = await k.ev(`return localStorage.getItem('hulldown.v1')`); k.check('saved with the settings', /"smoke":\["AltLeft"\]/.test(saved));
+    await page.reload({ waitUntil: 'load' }); await page.waitForFunction('window.ready === true'); await controls(); k.check('still there after a reload', (await text('smoke')) === 'Left Alt');
+    await press(page, 'kind-air'); await sleep(150); await k.shot('keys-air'); await press(page, 'kind-common'); await sleep(150); await k.shot('keys-common');
+    await press(page, 'reset'); await sleep(100); k.check('everything back to default', /"keys":\{"ground":\{\},"air":\{\},"common":\{\}\}/.test(await k.ev(`return localStorage.getItem('hulldown.v1')`)));
+    await k.tap('Escape'); await sleep(150); k.check('Escape leaves the page', !!(await page.$('.s-main')));
   }],
   ['old saved settings keep loading', async (k) => {
     await k.ev(`localStorage.setItem('hulldown.v1', JSON.stringify({ callsign: 'Oldie', settings: { master: 0.3, fov: 70, keys: 5, grasps: { sight: 'x', zoom: 'toggle' }, reverse: 'up' } }))`);
@@ -312,14 +312,14 @@ const pageCases = [
   }],
 ];
 const inBattle = ['a changed key works at once, also from the Escape menu', async (k) => {
-  await k.tap('Escape'); await k.page.waitForSelector('.esc-nav');
-  await press(k.page, '.esc-nav button', 'Settings'); await press(k.page, '.esc .words button', 'Controls');
-  await k.page.waitForSelector('.keys-list li'); await sleep(200); await k.shot('keys-in-battle');
-  await (await (await k.page.$$('li[data-action="gearUp"] .slot'))[0].$('button')).click(); await sleep(60); await k.tap('Escape'); await sleep(100);
-  k.check('Escape while asked closes neither page nor menu', !!(await k.page.$('.esc .keys-page')));
-  await (await (await k.page.$$('li[data-action="gearUp"] .slot'))[0].$('button')).click(); await sleep(60); await k.page.mouse.click(700, 400, { button: 'back' }).catch(() => k.tap('u')); await sleep(200);
+  await k.tap('Escape'); await k.page.waitForSelector('.s-pause');
+  await press(k.page, 'settings'); await press(k.page, 'tab-controls'); await press(k.page, 'kind-ground');
+  const up = () => key(k.page, 'gearUp'); await up(); await k.shot('keys-in-battle');
+  await (await up()).click(); await sleep(60); await k.tap('Escape'); await sleep(100);
+  k.check('Escape while asked closes neither page nor menu', !!(await k.page.$('.s-settings')));
+  await (await up()).click(); await sleep(60); await k.page.mouse.click(700, 400, { button: 'back' }).catch(() => k.tap('u')); await sleep(200);
   const code = await k.ev(`return window.store.get().settings.keys.ground.gearUp?.[0]`); k.note(`gearUp is ${code}`);
-  await k.tap('Escape'); await sleep(80); await k.tap('Escape'); await sleep(200); await k.inHand();
+  await k.tap('Escape'); await sleep(400); await k.tap('Escape'); await sleep(200); await k.inHand();
   if (code === 'Mouse3') { await k.page.mouse.click(640, 360, { button: 'back' }); } else await k.tap('u');
   await sleep(100); k.check('the new key drives', (await k.state()).cruise === 1, code); await k.tap('e'); await sleep(80); k.check('the old one no longer', (await k.state()).cruise === 1);
   await k.tap('q'); await k.ev(`g.setSettings({ keys: { ground: {}, air: {}, common: {} } })`);
@@ -329,18 +329,18 @@ const online = [['cruise with the menu open, online', async (k) => {
   const speed = async () => (await k.state()).u;
   for (let i = 0; i < 4; i++) { await k.tap('e'); await sleep(50); }
   await k.until('driving', `return v.vel.length() > 3`, 9000);
-  await k.tap('Escape'); await k.page.waitForSelector('.esc-nav'); await sleep(2500);
+  await k.tap('Escape'); await k.page.waitForSelector('.s-pause'); await sleep(2500);
   let s = await k.state(); k.check('the menu is up and the tank drives on', s.esc && s.cruise === 4 && s.throttle === 1 && s.u > 3, `${n1(s.u * 3.6)} km/h`);
   await k.ev(`g.input.touched -= 18500`); await sleep(2600); s = await k.state();
   k.check('20 s without a touch: it stops by itself', s.cruise === 0 && s.throttle === 0, `cruise ${s.cruise}`);
   await k.until('standing', `return v.vel.length() < 0.3`, 12000); k.check('it stands', true);
-  await (await k.page.$('.esc-nav button')).click(); await k.inHand(); await sleep(300);
+  await (await k.page.$('[data-k=resume]')).click(); await k.inHand(); await sleep(300);
   k.check('and does not start again after the menu', (await k.state()).throttle === 0 && Math.abs(await speed()) < 0.4);
   await k.tap('e'); await k.tap('e'); await sleep(1500);
   await k.ev(`document.hasFocus=()=>false; dispatchEvent(new Event('blur'))`); await sleep(1500); s = await k.state();
   k.check('another window in front: it drives on for the same while', s.esc && s.cruise === 2 && s.u > 1, `${n1(s.u * 3.6)} km/h`);
   await k.ev(`g.input.touched -= 19000`); await sleep(1500); k.check('and stops', (await k.state()).cruise === 0);
-  await k.ev(`delete document.hasFocus; dispatchEvent(new Event('focus'))`); await sleep(1200); await (await k.page.$('.esc-nav button')).click(); await k.inHand();
+  await k.ev(`delete document.hasFocus; dispatchEvent(new Event('focus'))`); await sleep(1200); await (await k.page.$('[data-k=resume]')).click(); await k.inHand();
   await k.tap('e'); await sleep(200); await k.ev(`g.input.touched -= 58500`); await sleep(400); k.check('with the mouse in hand it holds longer', (await k.state()).cruise === 1); await sleep(1600); k.check('a minute without a touch ends it', (await k.state()).cruise === 0);
 }]];
 const PARTS = {

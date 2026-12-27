@@ -34,10 +34,10 @@ async function play(half) {
   const cdp = await page.createCDPSession();
   const ev = async (js) => { const r = await cdp.send('Runtime.evaluate', { expression: `(()=>{${js}})()`, returnByValue: true, awaitPromise: true, userGesture: false }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
   const until = async (what, js, ms = 10000) => { const end = Date.now() + ms; for (;;) { const v = await ev(js); if (v) return v; if (Date.now() > end) throw new Error(`timed out: ${what}`); await sleep(30); } };
-  const state = () => ev(`const g=window.game,s=g.session,v=g.vehicle; return { screen: document.querySelector('.esc')?'menu':document.querySelector('main')?.className??'battle', mouse: g.input.grip.state, locked: !!document.pointerLockElement, t: s?.world.time??0, view: g.station.view, held: [...g.input.held], look: g.station.lookDir.toArray(), throttle: g.commands.control.throttle, grab: document.querySelector('.grab')?.innerText??null, alive: !!v, chat: !!document.querySelector('.chat'), map: g.hudFrame?.keysHeld.map, zoom: g.hudFrame?.zoom };`);
+  const state = () => ev(`const g=window.game,s=g.session,v=g.vehicle; return { screen: document.querySelector('.s-pause, .s-settings')?'menu':document.querySelector('main')?.className??'battle', mouse: g.input.grip.state, locked: !!document.pointerLockElement, t: s?.world.time??0, view: g.station.view, held: [...g.input.held], look: g.station.lookDir.toArray(), throttle: g.commands.control.throttle, grab: document.querySelector('.grab')?.innerText??null, alive: !!v, chat: !!document.querySelector('.chat'), map: g.hudFrame?.keysHeld.map, zoom: g.hudFrame?.zoom };`);
   const angle = (a, b) => (Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) * 180) / Math.PI;
   const esc = () => page.keyboard.press('Escape');
-  const inHand = () => until('the mouse', `return window.game.input.grip.state==='held' && !document.querySelector('.esc')`);
+  const inHand = () => until('the mouse', `return window.game.input.grip.state==='held' && !document.querySelector('.s-pause, .s-settings')`);
   const cold = () => until('the last click to grow old', `return !navigator.userActivation.isActive`, 9000);
   const leaveWindow = (gone) => ev(gone ? `document.hasFocus=()=>false; dispatchEvent(new Event('blur'))` : `delete document.hasFocus; dispatchEvent(new Event('focus'))`);
   const still = async (ms = 400) => { const a = (await state()).t; await sleep(ms); return (await state()).t - a; };
@@ -53,7 +53,7 @@ async function play(half) {
   });
   test('Escape twice quickly', async () => {
     await esc(); await sleep(60);
-    await ev(`const g=window.game, w=window.wait={ n:0, moved:0, asked:0, said:null }; let last=null; const look=()=>{ const away=g.input.grip.state!=='held', t=g.session.world.time; if (g.input.grip.state==='asking' && !document.pointerLockElement && !document.querySelector('.esc')) { w.asked++; w.said=document.querySelector('.grab')?.innerText??w.said; } if (last && last.away && away) { w.n++; w.moved=Math.max(w.moved, t-last.t); } last={ away, t }; w.id=requestAnimationFrame(look); }; look();`);
+    await ev(`const g=window.game, w=window.wait={ n:0, moved:0, asked:0, said:null }; let last=null; const look=()=>{ const away=g.input.grip.state!=='held', t=g.session.world.time; if (g.input.grip.state==='asking' && !document.pointerLockElement && !document.querySelector('.s-pause, .s-settings')) { w.asked++; w.said=document.querySelector('.grab')?.innerText??w.said; } if (last && last.away && away) { w.n++; w.moved=Math.max(w.moved, t-last.t); } last={ away, t }; w.id=requestAnimationFrame(look); }; look();`);
     await esc(); await sleep(250);
     await page.screenshot({ path: join(OUT, 'asking.png') });
     await inHand();
@@ -89,8 +89,8 @@ async function play(half) {
   });
   test('resume with the button, at once', async () => {
     const from = (await state()).look;
-    await esc(); await page.waitForSelector('.esc-nav');
-    const [b] = await page.$$('.esc-nav button');
+    await esc(); await page.waitForSelector('.s-pause');
+    const [b] = await page.$$('[data-k=resume]');
     await b.click();
     await sleep(200);
     const s = await state();
@@ -117,7 +117,7 @@ async function play(half) {
     await page.keyboard.up('w'); await page.mouse.up();
     await sleep(1500);
     check('coming back does not take the mouse by itself', !(await state()).locked);
-    await (await page.$('.esc-nav button')).click();
+    await (await page.$('[data-k=resume]')).click();
     await inHand();
     check('resumes at once', (await still()) > 0.2);
   }, 1);
@@ -172,7 +172,7 @@ async function play(half) {
     check('radio is up', await ev(`return !!document.querySelector('.radio')`));
     await leaveWindow(true); await sleep(120); await leaveWindow(false);
     await page.keyboard.up('y');
-    await (await page.$('.esc-nav button')).click();
+    await (await page.$('[data-k=resume]')).click();
     await inHand();
     check('radio is gone after coming back', await ev(`return !document.querySelector('.radio')`));
   }, 1);
@@ -240,9 +240,9 @@ async function play(half) {
     await page.goto(base, { waitUntil: 'load', timeout: 60000 });
     await Promise.race([crashed, page.waitForFunction('window.ready === true', { timeout: 40000 })]);
     await page.evaluate(async () => { const { store } = await import('/src/play/store.ts'); store.set({ solo: { ...store.get().solo, own: 1, foes: 0 } }); void window.game.startSolo('valley', 7); });
-    await Promise.race([crashed, page.waitForSelector('html:not([data-rehearsal]) main.deploy', { timeout: 60000 })]);
+    await Promise.race([crashed, page.waitForSelector('html:not([data-rehearsal]) :is(.s-teams, .s-vehicle, .s-where)', { timeout: 60000 })]);
     await sleep(300);
-    const err = await page.evaluate(() => { const g = window.game, r = document.querySelector('.order .btn-go'); if (r && !r.disabled) { r.click(); return null; } return g.spawn('t34_85', { point: 1 }); });
+    const err = await page.evaluate(() => { const g = window.game; g.chooseTeam('blue'); return g.spawn('t34_85', { point: 1 }); });
     if (err) log.push(`spawn: ${err}`);
     await inHand();
     await sleep(500);
@@ -250,7 +250,7 @@ async function play(half) {
       log.push(`-- ${name}`);
       const s = await state();
       if (!s.alive) throw new Error('the vehicle was lost');
-      if (s.screen === 'menu') await (await page.$('.esc-nav button')).click();
+      if (s.screen === 'menu') await (await page.$('[data-k=resume]')).click();
       if ((await state()).mouse === 'click') await page.mouse.click(640, 300);
       await inHand();
       try { await f(); } catch (e) { check(name, false, e.message); }

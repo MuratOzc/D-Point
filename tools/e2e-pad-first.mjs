@@ -24,7 +24,7 @@ const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Googl
 const check = (name, ok, detail) => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail === undefined ? '' : `  ${JSON.stringify(detail)}`}`); };
 const ev = (f, ...a) => page.evaluate(f, ...a), frames = () => ev(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))); }));
 const hold = (b, on) => ev((n, on) => window.hold(n, on), BUTTONS[b], on), press = async (...list) => { for (const b of list) { await hold(b, true); await frames(); await hold(b, false); await frames(); } };
-const state = () => ev(() => { const at = document.activeElement, g = window.game; return { pad: document.documentElement.dataset.pad ?? null, page: document.querySelector('.esc') ? 'pause' : document.querySelector('main')?.className ?? (g?.session ? 'battle' : ''), on: at === document.body ? null : at.closest('label')?.innerText || at.innerText || at.tagName, ring: at !== document.body && getComputedStyle(at).outlineStyle === 'solid' }; });
+const state = () => ev(() => { const at = document.querySelector('[data-fo]'), g = window.game; return { pad: document.documentElement.dataset.pad ?? null, page: [...document.querySelectorAll('html:not([data-rehearsal]) main.scr')].at(-1)?.className.match(/s-([\w-]+)/)[1] ?? (g?.session ? 'battle' : ''), on: at?.dataset.k ?? null, ring: !!at }; });
 const until = async (what, f, ms = 40000) => { const end = Date.now() + ms; for (;;) { const s = await state().catch(() => ({})); if (await f(s)) return s; if (Date.now() > end) throw new Error(`timed out: ${what} ${JSON.stringify(s)}`); await sleep(60); } };
 const shot = (name) => page.screenshot({ path: join(OUT, `first-${name}.png`) });
 
@@ -41,7 +41,7 @@ async function open({ index = 0, late = false, slow = 0, wait = true } = {}) {
     await page.emulateCPUThrottling(4);
   }
   page.goto(base).catch(() => {});
-  if (wait) await page.waitForFunction('window.ready === true && document.querySelector(".menu nav button")', { timeout: 40000 });
+  if (wait) await page.waitForFunction('window.ready === true && document.querySelector(".s-main [data-k=online]")', { timeout: 40000 });
 }
 
 async function early() {
@@ -52,7 +52,7 @@ async function early() {
     check(`${chrome}: the game is not there yet`, await ev(() => !window.game));
     await hold('A', true); await sleep(100); await hold('A', false);
     check('nor after the press', await ev(() => !window.game));
-    await page.waitForFunction('document.querySelector(".menu nav button")', { timeout: 40000 });
+    await page.waitForFunction('document.querySelector(".s-main [data-k=online]")', { timeout: 40000 });
     await sleep(800);
     let presses = 0;
     while (presses < 5 && (await state()).pad !== 'ps') { await press('Down'); presses++; }
@@ -62,7 +62,7 @@ async function early() {
   await open({ slow: 4000, wait: false });
   await page.waitForSelector('.boot');
   await hold('Down', true);
-  await page.waitForFunction('document.querySelector(".menu nav button")', { timeout: 40000 });
+  await page.waitForFunction('document.querySelector(".s-main [data-k=online]")', { timeout: 40000 });
   await sleep(800);
   check('a button held since the loading page counts', (await state()).pad === 'ps', await state());
 }
@@ -79,14 +79,14 @@ async function pages() {
   check('the mouse takes over', (await state()).pad === null);
   await press('Down');
   check('and the next press takes it back', (await state()).pad === 'ps');
-  for (let i = 0; i < 8 && (await state()).on !== 'Vehicles'; i++) await press(i < 4 ? 'Down' : 'Right');
+  for (let i = 0; i < 8 && (await state()).on !== 'vehicles'; i++) await press(i < 4 ? 'Down' : 'Up');
   await press('A');
   await until('the hangar', (s) => s.page === 'vehicles');
   await sleep(500);
   await hold('RT', true); await sleep(500); await hold('RT', false); await frames();
   check('the triggers bring the vehicle closer and the controller stays', (await state()).pad === 'ps', await state());
   await press('B');
-  await until('the menu', (s) => s.page === 'menu');
+  await until('the menu', (s) => s.page === 'main');
   await ev(() => { window.gp.connected = false; }); await sleep(100);
   check('pulled out', (await state()).pad === null);
   await ev(() => { window.gp.connected = true; }); await sleep(700);
@@ -112,6 +112,11 @@ async function handBack(where) {
   await frames();
   check(`${where}: a hand on the mouse has it at once`, (await state()).pad === null);
 }
+async function goIn() {
+  await press('A');
+  for (const next of ['vehicle', 'where']) { await until(next, (s) => s.page === next); await sleep(400); await press('X'); }
+  await until('the battle', () => ev(() => !!window.game.vehicle && !document.querySelector('main')));
+}
 async function deploy() {
   await open();
   await press('Down');
@@ -123,23 +128,21 @@ async function deploy() {
   await until('the loading screen', (s) => s.page === 'loading');
   await press('Down');
   check('the first press while a battle loads', (await state()).pad === 'ps');
-  await until('the deploy menu', (s) => s.page.includes('deploy'), 60000);
+  await until('the sides', (s) => s.page === 'teams', 60000);
   await sleep(600);
   check('the mark is there', (await state()).ring, await state());
   await lean(0, 0, 0.7, 0);
   await doubled('deploy');
   await shot('deploy');
-  await press('Y');
-  await until('the battle', () => ev(() => !!window.game.vehicle && !document.querySelector('main')));
+  await goIn();
   check('and into the battle', (await state()).pad === 'ps', await state());
 }
 async function battle() {
   await open();
   await solo();
-  await until('the deploy menu', (s) => s.page.includes('deploy'), 60000);
+  await until('the sides', (s) => s.page === 'teams', 60000);
   await sleep(600);
-  await page.click('.launch .go');
-  await until('the battle', () => ev(() => !!window.game.vehicle && !document.querySelector('main')));
+  for (const [at, next] of [['teams', 'vehicle'], ['vehicle', 'where'], ['where', 'battle']]) { await page.click(at === 'teams' ? '[data-k=join0]' : `.s-${at} [data-board]`); await until(next, (s) => s.page === next); await sleep(400); }
   await sleep(500);
   const look = () => ev(() => window.game.station.lookDir.toArray()), turned = (a, b) => (Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) * 180) / Math.PI;
   check('the mouse is held', await ev(() => !!document.pointerLockElement));
@@ -168,27 +171,26 @@ async function asked() {
   await press('Down');
   await ev(() => window.game.rescue.giveUp());
   await sleep(300);
-  check('Reload in the menu', await reach('Reload', ['Up', 'Up', 'Up', 'Right', 'Left']), await state());
+  check('Reload in the menu', await reach('yes', ['Down', 'Up']), await state());
   await shot('reload-menu');
   await open();
   await solo();
   await until('the loading screen', (s) => s.page === 'loading');
   await press('Down');
-  await until('the deploy menu', (s) => s.page.includes('deploy'), 60000);
+  await until('the sides', (s) => s.page === 'teams', 60000);
   await sleep(600);
-  await press('Y');
-  await until('the battle', () => ev(() => !!window.game.vehicle && !document.querySelector('main')));
+  await goIn();
   await ev(async () => { (await import('/src/play/slowness.ts')).noteSlow(22); });
   await press('Menu');
   await until('the pause menu', (s) => s.page === 'pause');
   await sleep(300);
-  check('the question about the resolution', await reach('Yes', ['Right', 'Down']), await state());
+  check('the question about the resolution', await reach('slow-yes', ['Down', 'Down', 'Down', 'Down', 'Right', 'Right', 'Up']), await state());
   await shot('slow');
   await press('A'); await sleep(200);
   check('is answered', !(await ev(() => document.querySelector('.slow'))), await state());
   await ev(() => window.game.rescue.giveUp());
   await sleep(300);
-  check('Reload in the pause menu', await reach('Reload', ['Up', 'Right', 'Up', 'Left']), await state());
+  check('Reload in the pause menu', await reach('yes', ['Down', 'Up']), await state());
   await shot('reload-pause');
 }
 

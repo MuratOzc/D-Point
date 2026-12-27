@@ -31,79 +31,97 @@ await page.evaluateOnNewDocument(pretendPad, XBOX);
 const ev = (f, ...a) => page.evaluate(f, ...a), set = (b, on) => ev((i, on) => { window.gp.buttons[i] = { pressed: on, value: on ? 1 : 0 }; }, BUTTONS[b], on), frames = () => ev(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))); }));
 const press = async (...list) => { for (const b of list) { await set(b, true); await frames(); await set(b, false); await frames(); } }, stick = (...axes) => ev((a) => { window.gp.axes = a; }, axes);
 const both = async (b) => { await set('LB', true); await frames(); await press(b); await set('LB', false); await frames(); };
-const state = () => ev(() => { const g = window.game, v = g.vehicle, s = g.station, at = document.activeElement; return { page: document.querySelector('.esc') ? 'menu' : document.querySelector('main')?.className ?? 'battle', on: at?.closest('label')?.innerText || at?.innerText || at?.tagName, def: v?.defId ?? null, view: s.view, speed: v ? v.vel.length() : 0, height: v ? v.pos.y : 0, yaw: v?.turretYaw, look: s.lookDir.toArray(), aim: s.aimDir.toArray(), throttle: g.commands.control.throttle, fire: g.commands.control.fire, shakes: window.gp.shakes, time: g.session?.world.time ?? 0, pad: document.documentElement.dataset.pad ?? null, grab: !!document.querySelector('.grab'), map: g.hudFrame?.keysHeld.map ?? false, shots: v ? v.weapons.map((w) => w.ammo.reduce((a, b) => a + b, 0)) : [] }; });
+const state = () => ev(() => { const g = window.game, v = g.vehicle, s = g.station, at = document.querySelector('[data-fo]'); return { page: [...document.querySelectorAll('html:not([data-rehearsal]) main.scr')].at(-1)?.className.match(/s-([\w-]+)/)[1] ?? 'battle', on: at?.dataset.k, def: v?.defId ?? null, view: s.view, speed: v ? v.vel.length() : 0, height: v ? v.pos.y : 0, yaw: v?.turretYaw, look: s.lookDir.toArray(), aim: s.aimDir.toArray(), throttle: g.commands.control.throttle, fire: g.commands.control.fire, shakes: window.gp.shakes, time: g.session?.world.time ?? 0, pad: document.documentElement.dataset.pad ?? null, grab: !!document.querySelector('.grab'), map: g.hudFrame?.keysHeld.map ?? false, shots: v ? v.weapons.map((w) => w.ammo.reduce((a, b) => a + b, 0)) : [] }; });
 const until = async (what, f, ms = 90000) => { const end = Date.now() + ms; for (;;) { const s = await state(); if (await f(s)) return s; if (Date.now() > end) throw new Error(`timed out: ${what} ${JSON.stringify(s)}`); await sleep(60); } };
 const angle = (a, b) => (Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) * 180) / Math.PI;
-const reach = async (word, ways, most = 40) => { for (let i = 0; i < most; i++) { const s = await state(); if (s.on?.toLowerCase().includes(word.toLowerCase())) return s; await press(ways[i % ways.length]); } throw new Error(`the mark never came to ${word}: ${(await state()).on}`); };
+const reach = async (k, ways, most = 40) => { for (let i = 0; i < most; i++) { const s = await state(); if (k instanceof RegExp ? k.test(s.on) : s.on === k) return s; await press(ways[i % ways.length]); } throw new Error(`the mark never came to ${k}: ${(await state()).on}`); };
 const shot = (name) => page.screenshot({ path: join(OUT, `${part}-${name}.png`) });
 
-async function setOut(kind) {
-  await reach('Solo battle', ['Left', 'Left', 'Left', 'Left', 'Right']);
+async function setOut(modern) {
+  await reach('solo', ['Down', 'Down', 'Down', 'Up', 'Up']);
   await press('A');
-  await until('the setup', (x) => x.page.includes('setup'));
-  if (kind) { for (let i = 0; i < 9 && !(await ev(() => !!document.activeElement?.closest('.kinds'))); i++) await press('Up'); await reach(kind, ['Left', 'Left', 'Right', 'Right']); await press('A'); }
-  await reach('Start battle', ['Down', 'Right']);
+  await until('the setup', (x) => x.page === 'solo');
+  await sleep(350);
+  if (modern) { await reach(/^modern|^era-modern/, ['Right', 'Up', 'Right', 'Up', 'Left']); }
   await shot('setup');
+  await press('X');
+  await until('the sides', (x) => x.page === 'teams', 180000);
+  await sleep(700);
+  await shot('sides');
+  await press('Right');
+  check('left and right go from side to side', (await state()).on === 'join1', (await state()).on);
   await press('A');
-  await until('the deploy menu', (x) => x.page.includes('deploy'), 180000);
+  await until('the vehicles', (x) => x.page === 'vehicle');
+  await sleep(500);
 }
 async function menus() {
   let s;
-  await reach('Vehicles', ['Left']);
+  await reach('vehicles', ['Down', 'Down', 'Down', 'Up']);
   await press('A');
-  s = await until('the hangar', (x) => x.page === 'vehicles');
-  await press('Down', 'Down', 'A');
-  await sleep(300);
+  s = await until('the vehicles', (x) => x.page === 'vehicles');
+  await sleep(350);
+  const first = s.on;
+  await press('Down', 'Down');
+  check('the cross walks the vehicles', (await state()).on !== first, (await state()).on);
   await stick(0, 0, 1, 0); await sleep(700); await stick(0, 0, 0, 0);
-  await shot('hangar');
+  await shot('vehicles');
   await press('B');
-  await until('the menu again', (x) => x.page === 'menu');
-  await reach('Settings', ['Left']);
+  await until('the menu again', (x) => x.page === 'main');
+  await sleep(350);
+  await reach('settings', ['Down', 'Down', 'Down', 'Up']);
   await press('A');
-  await until('the settings', (x) => x.page.includes('options'));
-  for (let i = 0; i < 8 && (await state()).on !== 'Controller'; i++) await press('RB');
-  check('the shoulder turns the pages', (await state()).on === 'Controller', (await state()).on);
-  await sleep(200);
+  await until('the settings', (x) => x.page === 'settings');
+  await sleep(350);
+  const tab = (g) => ev((n) => document.querySelector(`[data-g="${n}"].on`)?.innerText.trim(), g);
+  for (let i = 0; i < 6 && (await tab('tab')) !== 'Controls'; i++) await press('RB');
+  check('the shoulder turns the pages', (await tab('tab')) === 'Controls', await tab('tab'));
+  for (let i = 0; i < 8 && (await tab('kind')) !== 'Controller'; i++) await press('RT');
+  check('the trigger turns the kinds', (await tab('kind')) === 'Controller', await tab('kind'));
   await shot('settings');
-  await ev(() => { const m = document.querySelector('.split-main'); m.scrollTop = 0; });
-  await reach('Sensitivity', ['Right', 'Down']);
+  await reach('psens', ['Down', 'Down', 'Up', 'Up', 'Up', 'Up']);
   const sense = () => ev(() => JSON.parse(localStorage.getItem('hulldown.v1')).settings?.padSensitivity);
   await press('Right', 'Right');
   check('a slider follows the cross', (await sense()) > 1.05, await sense());
   await press('Left', 'Left');
-  for (let i = 0; i < 14; i++) await press('Down');
-  const low = await ev(() => document.activeElement.getBoundingClientRect().top);
-  for (let i = 0; i < 5; i++) await press('Up');
-  check('the mark walks the list both ways and stays in sight', await ev((low) => { const el = document.activeElement, r = el.getBoundingClientRect(); return !!el.closest('.keys-list') && low < innerHeight && r.top > document.querySelector('.keys-page > header').getBoundingClientRect().bottom && r.bottom < innerHeight; }, low));
+  for (let i = 0; i < 8 && (await tab('kind')) !== 'Tanks'; i++) await press('LT');
+  await reach(/-\d$/, ['Down']);
+  for (let i = 0; i < 9; i++) await press('Down');
+  check('the mark walks the list and stays in sight', await ev(() => { const r = document.querySelector('[data-fo]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), (await state()).on);
   await shot('list');
-  const smoke = () => ev(() => JSON.parse(localStorage.getItem('hulldown.v1')).settings?.padKeys?.ground?.smoke?.join());
-  const onSmoke = () => ev(() => !!document.activeElement.closest('[data-action=smoke]'));
-  await ev(() => document.querySelector('[data-action=smoke] .slot button').focus());
+  const smoke = () => ev(() => JSON.parse(localStorage.getItem('hulldown.v1')).settings?.padKeys?.ground?.smoke?.join()), asks = () => ev(() => !!document.querySelector('[data-action=smoke] .ask'));
+  await reach('smoke-0', ['Down', 'Down', 'Down', 'Down', 'Down', 'Down', 'Down', 'Down', 'Down', 'Down', 'Down', 'Down', 'Right', 'Up', 'Up', 'Up', 'Up', 'Up', 'Up', 'Up', 'Up', 'Up', 'Up', 'Up', 'Up'], 100);
   await press('A');
+  check('it asks for a button', await asks());
   await shot('choosing');
   await set('LB', true); await frames(); await press('RT'); await set('LB', false); await frames();
-  check('a button is changed with the controller', (await smoke()) === 'Pad2RT' && (await onSmoke()), await smoke());
+  check('a button is changed with the controller', (await smoke()) === 'Pad2RT' && (await state()).on === 'smoke-0', [await smoke(), (await state()).on]);
   await press('A');
-  check('it asks again', await ev(() => !!document.querySelector('[data-action=smoke] .slot.on')));
   await press('Menu');
-  check('Menu keeps it as it was', (await smoke()) === 'Pad2RT' && !(await ev(() => document.querySelector('.slot.on'))) && (await onSmoke()), await smoke());
-  for (let i = 0; i < 4 && !(await ev(() => document.activeElement.matches('.back-one'))); i++) await press('Left');
+  check('Menu keeps it as it was', (await smoke()) === 'Pad2RT' && !(await asks()), await smoke());
+  await press('Right', 'Right', 'Right', 'Right');
+  await reach(/^(undo|reset)$/, ['Up'], 40);
   await press('A');
   await sleep(300);
-  check('and back to default', (await smoke()) === undefined && (await onSmoke()), await smoke());
+  check('and back to default', (await smoke()) === undefined, await smoke());
   await press('B');
-  await until('the menu', (x) => x.page === 'menu');
+  await until('the menu', (x) => x.page === 'main');
+}
+/** From the vehicles over the start into the battle. */
+async function goIn(what) {
+  await press('X');
+  await until('the starts', (x) => x.page === 'where');
+  await sleep(700);
+  await shot('where');
+  await press('X');
+  return until(what, (x) => x.page === 'battle' && x.def);
 }
 async function tank() {
   let s;
   await setOut();
   check('a player without a name gets one', (await ev(() => JSON.parse(localStorage.getItem('hulldown.v1')).callsign)).length > 3);
-  await sleep(1200);
-  s = await state();
-  await shot('deploy');
   await stick(0, 0, 1, 0); await sleep(300); await stick(0, 0, 0, 0);
-  await press('Y');
-  s = await until('the tank', (x) => x.page === 'battle' && x.def);
+  await shot('vehicle');
+  s = await goIn('the tank');
   check('in the battle without a mouse', !s.grab && s.pad === 'xbox', s.def);
   const t0 = s.time;
   await sleep(400);
@@ -147,9 +165,9 @@ async function tank() {
   check('the radio wheel follows a stick', (await ev(() => document.querySelector('.radio .on')?.innerText ?? '')).length > 0);
   await set('B', false); await set('LB', false); await frames();
   await press('Menu');
-  const halt = await until('the pause menu', (x) => x.page === 'menu');
-  await sleep(300);
-  check('the pause menu holds the battle', (await state()).time === halt.time && halt.on === 'Resume', halt.on);
+  const halt = await until('the pause menu', (x) => x.page === 'pause');
+  await sleep(350);
+  check('the pause menu holds the battle', (await state()).time === halt.time && (await state()).on === 'resume', (await state()).on);
   await press('B');
   await until('the battle again', (x) => x.page === 'battle' && !x.grab);
   await page.keyboard.press('KeyH');
@@ -162,27 +180,24 @@ async function tank() {
   await ev(() => { window.gp.connected = false; }); await sleep(300);
   s = await state();
   await sleep(200);
-  check('a lost controller stops the battle', s.page === 'menu' && (await state()).time === s.time, s.page);
+  check('a lost controller stops the battle', s.page === 'pause' && (await state()).time === s.time, s.page);
   await stick(0, 0, 0, 0); await ev(() => window.plug());
-  await press('Down'); await press('B');
+  await sleep(350); await press('Down'); await press('B');
   await until('the battle after the loss', (x) => x.page === 'battle' && x.time > s.time);
   check('and nothing drives on', (await state()).throttle === 0);
 }
 async function fly(name, veh) {
   let s;
-  await setOut(veh === 'ka52' ? 'Modern' : null);
+  await setOut(veh === 'ka52');
   await sleep(600);
   await ev(() => { const g = window.game; g.session.world.players.get(g.session.localPlayerId).sp = 5000; });
-  const word = await ev((id) => { const names = [...document.querySelectorAll('.car')].map((c) => c.querySelector('span').innerText); return id === 'p51d' ? names.find((n) => /P-51/.test(n)) : names.find((n) => /Ka-52/.test(n)); }, veh);
+  await sleep(500);
+  const way = () => ev((k) => { const [a, b] = ['[data-fo]', `[data-k="${k}"]`].map((q) => document.querySelector(q).getBoundingClientRect()), x = b.left - a.left, y = b.top - a.top; return Math.abs(y) > 9 ? (y > 0 ? 'Down' : 'Up') : Math.abs(x) > 9 ? (x > 0 ? 'Right' : 'Left') : null; }, `v-${veh}`);
+  for (let i = 0, to; i < 20 && (to = await way()); i++) { await press(to); await sleep(250); }
   await sleep(400);
-  await reach('', ['Left']);
-  for (let i = 0; i < 6 && !(await ev(() => !!document.activeElement?.closest('.cars'))); i++) await press('Left');
-  await reach(word, ['Down', 'Down', 'Down', 'Down', 'Down', 'Down', 'Down', 'Down', 'Down', 'Down', 'Down', 'Down', 'Down', 'Down', 'Up'], 45);
-  await press('A');
-  await sleep(300);
-  await shot(`deploy-${name}`);
-  await press('Y');
-  s = await until(name, (x) => x.page === 'battle' && x.def === veh);
+  await shot(`vehicle-${name}`);
+  s = await goIn(name);
+  check(`${name}: the vehicle that was marked`, s.def === veh, s.def);
   await stick(0, -1, 0, 0); await sleep(name === 'plane' ? 1500 : 4000); await stick(0, 0, 0, 0);
   const from = await state();
   check(`${name}: up on the left stick`, name === 'plane' ? from.throttle > 0.95 : from.height > s.height + 1, [s.height, from.height, from.throttle]);
@@ -205,11 +220,11 @@ async function fly(name, veh) {
 
 try {
   await page.goto(base, { waitUntil: 'load' });
-  await page.waitForFunction('window.ready === true && document.querySelector(".menu nav button")', { timeout: 90000 });
+  await page.waitForFunction('window.ready === true && document.querySelector(".s-main [data-k=online]")', { timeout: 90000 });
   await ev(() => window.plug());
   check('plugged in changes nothing', (await state()).pad === null);
   await press('Down');
-  await until('a mark', (s) => s.pad === 'xbox' && s.on !== 'BODY');
+  await until('a mark', (s) => s.pad === 'xbox' && !!s.on);
   await shot('menu');
   if (part === 'menus') await menus(); else if (part === 'tank') await tank(); else await fly(part, part === 'plane' ? 'p51d' : 'ka52');
 } catch (e) { failed++; console.log(`FAIL ${e.stack}`); await shot('broken'); }

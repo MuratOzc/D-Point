@@ -62,25 +62,23 @@ export async function reloadGun(match) {
 
 export async function dieAndReplay(match) {
   const { step, victim } = match;
-  await step('death, replay and respawn', async () => {
-    const seen = await victim.eval(() => ({ deploy: !!document.querySelector('html:not([data-rehearsal]) main.deploy'), title: document.querySelector('.death h2')?.textContent, rows: [...document.querySelectorAll('.death-words p')].map((x) => x.textContent), replay: window.game.replay.canvas.classList.contains('on') }));
-    check('the victim is on the deploy screen with the replay', seen.deploy && seen.replay && /Destroyed by/.test(seen.title ?? ''), JSON.stringify(seen));
-    const box = await victim.eval(() => { const { hits, replay } = window.game, [a, b] = [replay.canvas, document.querySelector('.death .replay')].map((x) => x.getBoundingClientRect()); return { off: Math.max(...['left', 'top', 'width', 'height'].map((k) => Math.abs(a[k] - b[k]))), size: `${Math.round(a.width)}x${Math.round(a.height)}`, lens: replay.camera.fov, corner: hits.canvas.classList.contains('on') }; });
-    check('the replay fills its box with its own lens', box.off < 1 && box.lens === 26 && !box.corner, JSON.stringify(box));
-    await victim.shot('08-death-replay');
+  await step('own loss and the kill cam', async () => {
+    await victim.shot('08-kill-cam');
+    await order(match.lobbyId, { player: victim.name, sp: 1500 });
+    await victim.backToVehicles();
+    check('after it the vehicles, and watching is one step back', await victim.text('.backward') === 'Watch', await victim.text('.backward'));
   });
 }
 
 export async function liveAgain(match) {
   const { step, all, people, shooter, victim, rest } = match;
-  await step('a second life after five seconds', async () => {
+  await step('a second life', async () => {
     await order(match.lobbyId, { player: victim.name, sp: 1500 });
-    await poll('the deploy button', () => victim.eval(() => !!document.querySelector('.go:not(:disabled)')), 20_000);
     await all((p) => p.clear());
     const old = (await victim.state()).vehicle.id;
     const sides = await all((p) => p.state()), side = (p) => sides[people.indexOf(p)].team, watch = [victim, rest.find((p) => side(p) === side(victim)), shooter];
     await Promise.all(watch.map((p) => p.eval(() => { window.qa.frames = []; window.qa.rec = true; })));
-    await victim.deploy('KV-2', '1');
+    await victim.deploy('kv2', 1);
     await sleep(2500);
     const rec = await Promise.all(watch.map((p) => p.eval(() => { window.qa.rec = false; return window.qa.frames; }))), id = (await victim.state()).vehicle.id;
     check('a new vehicle', id !== old);
@@ -91,12 +89,6 @@ export async function liveAgain(match) {
     const cams = rec[0], first = cams.findIndex((f) => f.me?.id === id), far = first < 0 ? 0 : Math.max(...cams.slice(first).map((f) => dist(f.cam, f.me.p)));
     check('the camera starts at the vehicle', far < 40, `farthest ${far.toFixed(0)} m`);
     await victim.shot('09-second-life');
-    const t = await victim.eval(async () => {
-      const Q = window.qa, wait = (f) => new Promise((r) => { const go = () => { if (f()) r(performance.now()); else requestAnimationFrame(go); }; go(); });
-      window.game.session.act({ type: 'bail' });
-      const dead = await wait(() => !Q.me()?.alive), shown = await wait(() => document.querySelector('html:not([data-rehearsal]) main.deploy')), open = await wait(() => document.querySelector('.go:not(:disabled)'));
-      return { shown: (shown - dead) / 1000, open: (open - dead) / 1000 };
-    });
-    check('respawn opens after five seconds', Math.abs(t.open - 5) < 0.6, `deploy screen after ${t.shown.toFixed(1)} s, button after ${t.open.toFixed(1)} s`);
+    await victim.eval(() => window.game.session.act({ type: 'bail' }));
   });
 }

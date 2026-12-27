@@ -1,5 +1,4 @@
 import { check, dist, note, poll, probe, sleep } from '../kit.mjs';
-import { LOBBY } from './match.mjs';
 
 export async function cutLine(match) {
   const { step, all, people, line, shooter, wing } = match;
@@ -50,17 +49,15 @@ export async function leaveAndReturn(match) {
   const { step, shooter, ally } = match;
   await step('leave and come back', async () => {
     const was = (await ally.state()).players.find((x) => x.name === ally.name);
-    await ally.menu();
-    await ally.click('.esc-nav button', 'Leave battle');
-    await ally.page.waitForSelector('.menu nav');
+    await ally.leave();
     await poll('three players', async () => (await shooter.state()).players.length === 3, 8000);
     check('leaving frees the seat at once', true);
-    await ally.click('.menu nav button', 'Play online');
-    await ally.join(LOBBY);
+    await ally.goOnline();
+    await ally.enter(match.lobbyId);
     await poll('four players', async () => (await shooter.state()).players.length === 4, 8000);
     const now = (await ally.state()).players.find((x) => x.name === ally.name);
     check('back under the same name with a fresh score', now && now.score === 0, `${was.name}: ${was.score} before, ${now?.score} after`);
-    await ally.deploy('M18', '1');
+    await ally.deploy('m18', 1);
   });
 }
 
@@ -75,7 +72,7 @@ export async function reloadPage(match) {
     await sleep(1000);
     const s = await wing.state();
     check('a reload keeps the seat', s.me === id, `${id} then ${s.me}`);
-    check('and puts the player straight back into the living vehicle', s.vehicle?.id === tank && s.vehicle.alive && await wing.eval(() => !document.querySelector('html:not([data-rehearsal]) main.deploy')));
+    check('and puts the player straight back into the living vehicle', s.vehicle?.id === tank && s.vehicle.alive && await wing.eval(() => !document.querySelector('.scr')));
   });
 }
 
@@ -89,6 +86,6 @@ export async function closeTab(match) {
     check('the others play on', (await shooter.state()).corrections === fixes && !(await shooter.state()).reconnecting);
     await ally.tab(ally.base);
     await ally.goOnline();
-    await ally.join(LOBBY);
+    await ally.enter(match.lobbyId);
   });
 }

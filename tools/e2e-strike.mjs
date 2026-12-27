@@ -125,13 +125,13 @@ const elsewhere = (name, away, there) => () => play(`nuke while ${name}`, 'era=m
   await hurry(ev);
   await until('the flash', `g.station.view==='nuke'`);
   await until('second 5', `g.life.nuke.t>=5`);
-  check('sees the cloud with nothing in front of it', await page.evaluate(() => !document.querySelector('main.deploy, .esc, [class*="esc-"]')));
+  check('sees the cloud with nothing in front of it', await page.evaluate(() => !document.querySelector('main.scr')));
   await shot(`${name}-cloud`);
   await until('the results', `g.life.filming===false`);
   await sleep(500);
   check('then the results', /Defeat|Victory/i.test(await page.evaluate(() => document.body.innerText)));
 });
-runs.choosing = elsewhere('choosing', `s.act({type:'bail'});`, `!v && document.querySelector('html:not([data-rehearsal]) main.deploy')`);
+runs.choosing = elsewhere('choosing', `s.act({type:'bail'});`, `!v && document.querySelector('html:not([data-rehearsal]) :is(.s-teams, .s-vehicle, .s-where)')`);
 runs.dead = elsewhere('dead', `window.lose=setInterval(()=>{ if ([...w.shells.values()].some(x=>x.def.type==='NUKE')) { clearInterval(window.lose); s.act({type:'bail'}); } },30);`, `v`);
 runs.menu = elsewhere('menu', `s.mode='online'; g.overlays.openMenu();`, `/Resume|Settings/i.test(document.body.innerText)`);
 const only = opt('only', 'sight,cam,nuke,choosing,dead,menu').split(',');

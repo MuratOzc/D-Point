@@ -16,9 +16,9 @@ export async function deliver(match) {
     try {
       await p.open(`https://${PUBLIC_HOST}`, ['--ignore-certificate-errors', `--host-resolver-rules=MAP ${PUBLIC_HOST}:443 127.0.0.1:${TLS}`]);
       await p.goOnline();
-      await p.join('Modern, 32 v 32');
+      await p.enter('official-2');
       check('wss through a tunnel with a foreign Host header', (await p.state()).players.length === 1 && p.errors.length === 0, await p.eval(() => location.href));
-      await p.deploy('Leo 2A7');
+      await p.deploy('leopard2a7');
       const kinds = {};
       for (const r of p.requests) { const k = kinds[r.type] ??= [0, 0]; k[0]++; k[1] += r.bytes; }
       note('total download, menu to battle', `${mb(p.bytes)} in ${p.requests.length} files: ${Object.entries(kinds).map(([k, [n, z]]) => `${k} ${n} / ${mb(z)}`).join(', ')}`);

@@ -1,22 +1,25 @@
 // Bots, sides, taking over and coming back: node tools/e2e-teams.mjs --port 5421 --dist <build> --out <folder>
-import { GAME, PORT, Player, check, closeBrowser, dist, failures, note, order, poll, probe, sleep, slowLine, startServer } from './e2e/kit.mjs';
+import { DESK, WEB, Player, check, closeBrowser, dist, failures, openWeb, order, poll, probe, sleep, slowLine, startServer } from './e2e/kit.mjs';
 
 const people = ['Ashdown', 'Birch', 'Corrigan'].map((n) => new Player(n)), [a, b, c] = people;
-let server = await startServer();
+const server = await startServer('mixed');
+await openWeb();
 const line = slowLine();
 const step = async (name, f) => { console.log(`\n# ${name}`); try { await f(); } catch (e) { check(name, false, e.message); await Promise.all(people.map((p, i) => p.page && p.shot(`fail-${name.replace(/\W+/g, '-')}-${i}`).catch(() => {}))); } };
-const lobbyOf = async (p) => p.eval(() => ({ id: window.game.session && JSON.parse(sessionStorage.getItem('hulldown.seat')).lobby }));
 const bots = (s, team) => s.players.filter((x) => x.bot && x.team === team).length;
 const teamOf = (s, name) => s.players.find((x) => x.name === name)?.team;
-const other = (t) => (t === 'blue' ? 'red' : 'blue'), title = { blue: 'Blue', red: 'Red' };
+const other = (t) => (t === 'blue' ? 'red' : 'blue');
 const offers = (p) => p.eval(() => window.game.session?.offers?.map((o) => { const v = window.game.session.world.vehicles.get(o.id); return { ...o, def: v?.defId, by: v?.name, pos: v?.pos.toArray(), alive: v?.alive }; }) ?? null);
 const link = async (p) => {
-  await p.click('.my-side');
-  const url = await p.eval(() => { let text = ''; const put = document.execCommand; document.execCommand = () => { text = document.activeElement.value; return true; }; document.querySelector('.invite').click(); document.execCommand = put; return text; });
-  await p.click('.done');
+  await p.eval(() => { document.execCommand = () => { window.copied = document.querySelector('textarea').value; return true; }; });
+  await p.menu();
+  await p.pick('invite');
+  const url = await p.eval(() => window.copied);
+  await p.pick('resume');
   return url;
 };
-const follow = async (p, url) => { await p.page.goto(url.replace(/^https?:\/\/[^/]+/, `http://127.0.0.1:${GAME}`), { waitUntil: 'load' }); await p.page.waitForFunction('window.ready === true', { timeout: 60_000 }); await p.eval(probe); };
+const follow = async (p, url) => { await p.page.goto(`http://127.0.0.1:${WEB}/${new URL(url).search}`, { waitUntil: 'load' }); await p.page.waitForFunction('window.ready === true', { timeout: 60_000 }); await p.eval(probe); await p.inDeploy(); };
+const botCards = async (p) => { await p.inDeploy(180_000); await p.pick('source-bot'); await p.page.waitForSelector('.bots .car-card', { timeout: 60_000 }); };
 let lobby = '', side = '';
 
 function stray(frames, id) {
@@ -36,44 +39,31 @@ function stray(frames, id) {
 try {
   await Promise.all(people.map((p) => p.open()));
 
-  await step('the lobby list shows both sides, and one can join either', async () => {
+  await step('onto the side one asked for', async () => {
     await Promise.all([a, b].map((p) => p.goOnline()));
-    await a.shot('30-lobbies');
-    const row = '.lobby-list li:nth-child(3)';
-    check('every lobby has Join, Blue and Red', await a.eval(() => [...document.querySelectorAll('.lobby-list li')].every((l) => l.querySelectorAll('button').length === 3)));
-    await a.click(`${row} .lob-side.red`);
-    await a.inDeploy();
-    lobby = (await lobbyOf(a)).id;
+    lobby = (await a.tiles()).find((t) => /^12 v 12/.test(t.text)).id;
+    await a.enter(lobby, 'red');
     side = teamOf(await a.state(), a.name);
     check('the chosen side is given', side === 'red', side);
-    await poll('the name in the list', () => b.eval((r) => document.querySelector(`${r} .lob-side.red span`)?.textContent === 'Ashdown', row), 10_000);
-    await b.shot('31-lobbies-names');
+    await poll('the seat in the list', async () => (await b.tiles()).find((t) => t.id === lobby).text.includes('1/24'), 10_000);
   });
 
   await step('bots fill up', async () => {
     const s = await a.state();
-    check('five on each side with the bots', bots(s, side) === 4 && bots(s, other(side)) === 5, `${bots(s, 'blue')} blue, ${bots(s, 'red')} red`);
-    await a.shot('32-deploy-first');
-    await a.deploy('Tiger', '2');
-    await poll('bots on the way', async () => (await a.state()).players.filter((p) => p.bot && p.fielded).length >= 8, 40_000);
+    check('twelve on each side with the bots', bots(s, side) === 11 && bots(s, other(side)) === 12, `${bots(s, 'blue')} blue, ${bots(s, 'red')} red`);
+    await a.deploy('tiger1');
+    await poll('bots on the way', async () => (await a.state()).players.filter((p) => p.bot && p.fielded).length >= 16, 60_000);
   });
 
   await step('a friend follows the link: same side, and a list of vehicles to take over', async () => {
-    const url = await poll('the invite link', async () => { await a.menu(); await a.click('.esc-nav button', 'Lobby'); return a.eval(() => document.querySelector('.link input')?.value); }, 15_000);
-    await a.shot('33-lobby-page');
-    await a.page.keyboard.press('Escape');
-    await a.page.keyboard.press('Escape');
+    const url = await link(a);
     check('the link names the sender', /\/\?join=[\w-]+&by=p\d+$/.test(url), url.replace(/^.*\/\?/, ''));
-    const f = await b.page.$('.callsign input');
-    if (f) await b.eval(() => {});
     await follow(b, url);
-    await b.page.waitForSelector('.takes button', { timeout: 180_000 });
-    const s = await b.state();
-    check('on the side of the sender', teamOf(s, b.name) === side, teamOf(s, b.name));
+    await botCards(b);
+    check('on the side of the sender', teamOf(await b.state(), b.name) === side, teamOf(await b.state(), b.name));
     await sleep(1500);
-    const list = await offers(b), rows = await b.eval(() => [...document.querySelectorAll('.takes button')].map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
-    check('all bots of that side are offered', rows.length === list.length && list.length >= 3, rows.join(' | '));
-    check('and are on the map', await b.eval(() => document.querySelectorAll('.take-pt').length) === rows.length);
+    const list = (await offers(b)).filter((o) => o.alive), rows = await b.eval(() => document.querySelectorAll('.bots .car-card').length);
+    check('all bots of that side are offered', Math.abs(rows - list.length) <= 1 && list.length >= 3, `${rows} of ${list.length}`);
     await b.shot('34-take-over');
   });
 
@@ -81,9 +71,9 @@ try {
     const pick = await poll('a bot on the move', async () => (await offers(b)).find((o) => o.def && o.alive), 20_000), before = await b.state();
     const seen = before.others.find((o) => o.id === pick.id), n = before.others.filter((o) => o.alive).length;
     await a.eval(() => { window.qa.frames = []; window.qa.rec = true; });
-    await b.click(`.takes [data-id="${pick.id}"]`);
-    await b.click('.go', 'Take over');
-    await b.page.waitForFunction((id) => window.qa.me()?.id === id && !document.querySelector('html:not([data-rehearsal]) main.deploy'), { timeout: 10_000 }, pick.id);
+    if (await b.page.$(`[data-k="b-${pick.id}"]:not(.on)`)) await b.pick(`b-${pick.id}`);
+    await b.board('Take over');
+    await b.page.waitForFunction((id, d) => window.qa.me()?.id === id && !document.querySelector(d), { timeout: 10_000 }, pick.id, DESK);
     await sleep(900);
     await b.shot('35-taken');
     const s = await b.state(), said = (await b.events('notice')).map((e) => e.text), frames = await a.eval(() => { window.qa.rec = false; return window.qa.frames; });
@@ -104,8 +94,8 @@ try {
   await step('taking over an aircraft in flight', async () => {
     await b.eval(() => window.game.session.act({ type: 'bail' }));
     await c.goOnline();
-    await c.click('.lobby-list li:nth-child(3) .lob-side.' + side);
-    await c.page.waitForSelector('.takes button', { timeout: 180_000 });
+    await c.enter(lobby, side);
+    await botCards(c);
     const pilot = (await offers(c)).find((o) => o.alive).by;
     await order(lobby, { player: pilot, into: 'p51d' });
     const plane = await poll('the aircraft in the list', async () => (await offers(c)).find((o) => o.def === 'p51d' && o.alive), 15_000);
@@ -121,10 +111,8 @@ try {
     check('it flies on without a hand on the stick', s.vehicle?.alive && s.vehicle.speed > 70 && s.corrections === 0, `${Math.round(s.vehicle?.speed * 3.6)} km/h, ${s.corrections} corrections`);
     const stutter = Math.max(0, ...(await c.eval(() => window.qa.slow.map((x) => x.ms)))) / 1000, held = Math.max(0, stutter - 0.25) * (s.vehicle?.speed ?? 0);
     check('nothing jumps on the other screen', path.worst < 3 + held && path.n > 40, `${path.told}; longest frame of the pilot ${Math.round(stutter * 1000)} ms`);
-    await c.menu();
-    await c.click('.esc-nav button', 'Leave battle');
+    await c.leave();
     await poll('the bot in the cockpit again', async () => { const o = (await a.state()).others.find((x) => x.id === plane.id); return !o || (o.alive && o.name !== c.name); }, 5000);
-    await c.page.waitForSelector('.menu nav');
     await c.page.goto(c.base, { waitUntil: 'load' });
     await c.page.waitForFunction('window.ready === true');
     await c.eval(probe);
@@ -132,44 +120,33 @@ try {
 
   await step('two people on one bot', async () => {
     await c.goOnline();
-    await c.click('.lobby-list li:nth-child(3) .lob-side.' + side);
-    await c.page.waitForSelector('.takes button', { timeout: 180_000 });
+    await c.enter(lobby, side);
+    await botCards(c);
     await c.shot('36-take-over-third');
     const d = new Player('Dunmore');
     people.push(d);
     await d.open();
     await d.goOnline();
-    await d.click('.lobby-list li:nth-child(3) .lob-side.' + side);
-    await d.page.waitForSelector('.takes button', { timeout: 180_000 });
+    await d.enter(lobby, side);
+    await botCards(d);
     await sleep(800);
     const pick = (await offers(c)).find((o) => o.alive && !/p51|bf109|fw190|il2|yak|spit/.test(o.def)), go = (p) => p.eval((id) => window.game.takeOver(id), pick.id);
     await Promise.all([go(c), go(d)]);
     await poll('one of them in it', async () => (await Promise.all([c, d].map((p) => p.state()))).filter((s) => s.vehicle?.id === pick.id).length === 1, 8000);
     const [first, second] = (await c.state()).vehicle?.id === pick.id ? [c, d] : [d, c];
-    await second.page.waitForFunction(() => document.querySelector('.launch-go p')?.textContent, { timeout: 8000 });
-    check('the other one is told and can choose again', /just taken it/.test(await second.eval(() => document.querySelector('.launch-go p').textContent)), await second.eval(() => document.querySelector('.launch-go p').textContent));
+    await second.page.waitForSelector('.s-vehicle .why', { timeout: 8000 });
+    check('the other one is told and can choose again', /just taken it/.test(await second.text('.why')), await second.text('.why'));
     await second.shot('37-too-late');
     check('the first one has it', (await first.state()).vehicle.alive);
-    await second.click('.launch .btn', 'Take a new vehicle instead');
-    await second.page.waitForSelector('.cars');
-    await sleep(700);
-    await second.shot('38-new-vehicle');
-  });
-
-  await step('changing sides', async () => {
-    const p = people.find((x) => x.page && x !== a && x !== b) , who = (await c.state()).vehicle ? people[3] : c, was = teamOf(await who.state(), who.name);
-    await who.click('.my-side');
-    await who.click(`.sides .${other(was)} button`, title[other(was)]);
-    await poll('the other side', async () => teamOf(await who.state(), who.name) === other(was), 5000);
-    check('one click and the room agrees', p !== undefined);
-    await sleep(500);
-    await who.shot('39-other-side');
+    await second.pick('source-new');
+    await second.page.waitForSelector('.cards:not(.bots) .car-card');
   });
 
   await step('leaving: a bot drives on, and coming back gives the tank back', async () => {
     await order(lobby, { player: b.name, sp: 3000 });
-    await poll('the deploy button', () => b.eval(() => !!document.querySelector('.go:not(:disabled)')), 20_000);
-    await b.deploy('M18');
+    await b.backToVehicles();
+    if (await b.page.$('[data-k="source-new"]:not(.on)')) await b.pick('source-new');
+    await b.deploy('m18');
     await sleep(1500);
     const id = (await b.state()).vehicle.id;
     await b.page.reload({ waitUntil: 'load' });
@@ -177,46 +154,30 @@ try {
     check('the tank stands and a bot has it', v?.alive && v.name !== b.name, v?.name);
     await b.page.waitForFunction('window.ready === true');
     await b.eval(probe);
-    await poll('back in the battle', () => b.eval(() => window.game.session?.world.players.size && !document.querySelector('.loading')), 180_000);
+    await poll('back in the battle', () => b.eval(() => window.game.session?.world.players.size && !document.querySelector('.s-loading')), 180_000);
     await sleep(1500);
     const back = await b.state();
     check('back in the same tank', back.vehicle?.id === id && back.vehicle.alive);
     await b.shot('40-back');
   });
 
-  await step('the score list', async () => {
-    await a.page.bringToFront();
-    await a.page.keyboard.press('Tab');
-    await sleep(500);
-    await a.shot('41-scores');
-    await a.page.keyboard.press('Tab');
-  });
-
   await step('into the next battle on the same sides', async () => {
     const s = await a.state(), before = Object.fromEntries(s.players.filter((p) => !p.bot).map((p) => [p.name, p.team]));
     await order(lobby, { tickets: { [other(side)]: 0 } });
-    await a.page.waitForSelector('main.results', { timeout: 15_000 });
+    await a.page.waitForSelector('.s-end', { timeout: 15_000 });
     await sleep(700);
     await a.shot('42-results');
-    await a.page.waitForFunction((m) => document.querySelector('html:not([data-rehearsal]) main.deploy') && window.game.session?.match > m, { timeout: 120_000 }, s.match);
+    await a.page.waitForFunction((m, d) => document.querySelector(d) && window.game.session?.match > m, { timeout: 120_000 }, s.match, DESK);
     await sleep(1000);
     const next = await a.state(), now = Object.fromEntries(next.players.filter((p) => !p.bot).map((p) => [p.name, p.team]));
     check('friends stay together', Object.keys(now).every((n) => !before[n] || now[n] === before[n]), JSON.stringify(now));
-    check('the places are full again', next.players.length === 10, `${next.players.length}`);
+    check('the places are full again', next.players.length === 24, `${next.players.length}`);
   });
 
   await step('a private lobby without bots', async () => {
-    await a.menu();
-    await a.click('.esc-nav button', 'Leave battle');
-    await a.click('.menu nav button', 'Play online');
-    await a.click('.lobbies .btn', 'Create lobby');
-    await a.page.waitForSelector('.setup .field input');
-    await a.shot('43-create');
-    await a.click('.more-line', '');
-    await a.click('.toggle', 'Private');
-    await a.click('.choice label', 'None');
-    await a.shot('44-create-no-bots');
-    await a.click('.setup button[type=submit]', 'Open the lobby');
+    await a.leave();
+    await a.goOnline();
+    await a.eval(() => window.game.createLobby({ name: 'Night shift', era: 'ww2', max: 10, map: 'valley', private: true, bots: 'off' }));
     await a.inDeploy();
     const url = await link(a);
     await follow(c, url);

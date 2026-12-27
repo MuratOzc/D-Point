@@ -65,7 +65,7 @@ const T = {
   },
   state: () => page.evaluate(() => {
     const g = window.game, s = g?.session, v = g?.vehicle, me = s?.world.players.get(s.localPlayerId), r = (x) => Math.round(x * 10) / 10;
-    return { screen: document.querySelector('.esc') ? 'esc' : document.querySelector('main')?.className ?? 'battle', view: g?.station.view, mouse: g?.input.grip.state, ...(s && { t: r(s.world.time), phase: s.world.phase, map: s.map.id, tickets: s.world.tickets, zones: s.world.zones.map((z) => z.owner ?? '-').join(), kind: s.world.weather.kind, hour: r(s.world.weather.hour), sp: Math.round(me.sp), score: Math.round(me.score), kills: me.kills, team: me.team }), ...(v && { veh: v.defId, pos: v.pos.toArray().map(r), kmh: Math.round(v.vel.length() * 3.6), fire: v.fire, ammo: v.weapons.map((x) => x.ammo.join('/')).join(' | ') }) };
+    return { screen: document.querySelector('.s-pause, .s-settings') ? 'esc' : document.querySelector('main')?.className ?? 'battle', view: g?.station.view, mouse: g?.input.grip.state, ...(s && { t: r(s.world.time), phase: s.world.phase, map: s.map.id, tickets: s.world.tickets, zones: s.world.zones.map((z) => z.owner ?? '-').join(), kind: s.world.weather.kind, hour: r(s.world.weather.hour), sp: Math.round(me.sp), score: Math.round(me.score), kills: me.kills, team: me.team }), ...(v && { veh: v.defId, pos: v.pos.toArray().map(r), kmh: Math.round(v.vel.length() * 3.6), fire: v.fire, ammo: v.weapons.map((x) => x.ammo.join('/')).join(' | ') }) };
   }),
 };
 await page.goto(base, { waitUntil: 'load', timeout: 90_000 });
