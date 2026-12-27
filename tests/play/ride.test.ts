@@ -97,3 +97,33 @@ test('the ride is asked for, leads back to the deploy menu, and ends when the pl
   life.track();
   assert.deepEqual([store.get().screen, view.view, life.ride.on], ['battle', 'chase', false]);
 });
+
+test('who can pay for nothing watches at once, chooses when a vehicle can be paid, and may go back to watching', () => {
+  const { sim, battle, own, near } = setup(), idle = () => {}, view = { view: 'chase', ride() { this.view = 'ride'; }, stepOut() { this.view = 'spectate'; }, board() { return false; } };
+  battle.stage = { rigs: new Map() } as never;
+  const life = new Life({
+    battle, station: view, commands: { board: idle }, input: { release: idle, grip: { state: 'free', drop: idle } }, overlays: { takeMouse: idle },
+    film: { on: false, rolling: false, stop: idle }, hud: { feeds: { ownDeath: null } }, audio: { ui: idle },
+  } as unknown as LifeParts);
+  const me = sim.world.players.get('b')!, now = () => [store.get().screen, life.ride.on];
+  own.alive = true;
+  store.set({ screen: 'battle' });
+  life.track();
+  own.alive = false;
+  me.sp = 0;
+  life.track();
+  run(sim, 3.5);
+  me.sp = 0;
+  life.track();
+  assert.deepEqual([...now(), battle.watched?.id], ['battle', true, near.id]);
+  me.sp = 1000;
+  life.track();
+  assert.deepEqual(now(), ['battle', true], 'points alone take nobody away from watching');
+  life.choose();
+  life.track();
+  assert.deepEqual(now(), ['deploy', false]);
+  life.rideAlong();
+  assert.deepEqual(now(), ['battle', true]);
+  life.choose();
+  assert.deepEqual(now(), ['deploy', false]);
+});

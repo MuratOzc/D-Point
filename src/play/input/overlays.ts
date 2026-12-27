@@ -37,7 +37,7 @@ export class Overlays {
     this.input.grip.drop();
     if (store.get().screen === 'battle') store.set({ escOpen: true });
   }
-  resume() { store.set({ escOpen: false }); this.takeMouse(); }
+  resume() { store.set({ escOpen: false }); if (this.battle.vehicle) this.takeMouse(); }
   escape() {
     if (store.get().mapMode === 'off') { this.openMenu(); return; }
     this.escaped = performance.now();

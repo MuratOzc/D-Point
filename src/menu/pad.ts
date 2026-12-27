@@ -7,10 +7,9 @@ import { nextBox } from './nextBox.ts';
 import { uiSound } from './parts.tsx';
 
 const START = [
-  '.extras input:checked', '.look-panel .on', '.esc-nav button', '.editor .on', '.launch .go', '.takes .on', '.car.on', '.results-row button',
-  '.results .back', '.veh.on', '.done', '.back',
+  '.look-panel .on', '.veh.on', '.done', '.back',
 ];
-const SCROLLS = '.esc-page, .editor-body, .facts-body', FIELDS = 'button, input, select, a[href]';
+const SCROLLS = '.facts-body', FIELDS = 'button, input, select, a[href]';
 const TURN_PX = 620, TURN_RAD = 2.1, SCROLL_PX = 1500, ZOOM_S = 0.07, REST_S = 0.12;
 
 const frameOf = (el: HTMLElement): HTMLElement => (el instanceof HTMLInputElement ? el.closest('label') ?? el : el);

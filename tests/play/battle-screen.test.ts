@@ -25,7 +25,6 @@ const { BigMap } = await import('../../src/play/hud/map/bigMap.ts');
 const { NOTE_S, drawMapName, drawMapUnits, strikeWordY, toMapX } = await import('../../src/play/hud/map/mapDraw.ts');
 const { siteWord } = await import('../../src/play/hud/panels.ts');
 const { Pen } = await import('../../src/play/hud/pen.ts');
-const { apart } = await import('../../src/menu/deploy/apart.ts');
 const { hintBits } = await import('../../src/play/hud/hint.ts');
 const { store } = await import('../../src/play/store.ts');
 const { BAR_ART, gunArt, roundArt, storeArt } = await import('../../src/play/hud/pictures.ts');
@@ -111,14 +110,6 @@ test('the mark of an enemy stays where it was set, one for each enemy, until it 
   assert.deepEqual(fd.notes.map((n) => n.foe!.id), [99]);
   fd.tick(NOTE_S.hit);
   assert.equal(fd.notes.length, 0);
-});
-
-test('marks of bots that stand close make room, and the others stay where they are', () => {
-  const at = [[100, 100], [100, 100], [104, 101], [98, 110], [400, 60]].map(([left, top]) => ({ left: left, top: top })), out = apart(at, 30);
-  for (const [i, a] of out.entries()) for (const b of out.slice(i + 1)) assert.ok(Math.hypot(a.left - b.left, a.top - b.top) > 28, JSON.stringify(out));
-  assert.deepEqual(out[4], at[4]);
-  assert.ok(out.every((p, i) => Math.hypot(p.left - at[i].left, p.top - at[i].top) < 45), 'near their own place');
-  assert.deepEqual(apart(at, 30), out);
 });
 
 test('the word of a strike is never behind a site or its letter', () => {

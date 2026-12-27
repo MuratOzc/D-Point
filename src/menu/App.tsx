@@ -9,7 +9,7 @@ import { setTeamPalette } from '../play/hud/pen.ts';
 import { shown, store } from '../play/store.ts';
 import { invitedTo, type InviteLink } from '../net/client.ts';
 import { Hangar } from '../view/scenes/hangar.ts';
-import { Battle, EscMenu, Results, Scoreboard } from './battle/Battle.tsx';
+import { Battle } from './battle/Battle.tsx';
 import { Changing } from './Changing.tsx';
 import { Deploy } from './deploy/Deploy.tsx';
 import { Mending } from './Mending.tsx';
@@ -20,6 +20,10 @@ import { Solo } from './start/Solo.tsx';
 import { MenuPad } from './pad.ts';
 import { bindSound, uiSound, useStore } from './parts.tsx';
 import { Vehicles } from './garage/Vehicles.tsx';
+import { End } from './war/End.tsx';
+import { Pause } from './war/Pause.tsx';
+import { Scores } from './war/Scores.tsx';
+import './war/war.css';
 import '../play/touch/touch.css';
 import '../play/touch/menus.css';
 
@@ -99,9 +103,9 @@ export function App({ game }: { game: Game }) {
       {s.screen === 'hangar' && <Vehicles game={game} hangar={hangar} id={shown} onPick={setShown} onBack={() => store.set({ screen: 'menu' })} />}
       {s.screen === 'loading' && <Loading game={game} rider={shown} />}
       {(s.screen === 'deploy' || s.rehearsal) && <Deploy key="deploy" game={game} />}
-      {s.screen === 'deploy' && s.scoreboard && <Scoreboard game={game} />}
-      {s.screen === 'deploy' && s.escOpen && <EscMenu game={game} onResume={() => store.set({ escOpen: false })} />}
-      {s.screen === 'results' && <Results game={game} />}
+      {s.screen === 'deploy' && s.scoreboard && <Scores game={game} />}
+      {s.screen === 'deploy' && s.escOpen && <Pause game={game} onResume={() => store.set({ escOpen: false })} />}
+      {s.screen === 'results' && <End game={game} />}
       {s.screen === 'battle' && <Battle game={game} />}
       {s.dusk && <i className="dusk" />}
       <Mending />

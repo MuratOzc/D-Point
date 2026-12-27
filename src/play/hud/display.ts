@@ -7,6 +7,7 @@ import { leadPoint } from '../../battle/ballistics.ts';
 import { NUKE } from '../../battle/match/consts.ts';
 import type { GameSession } from '../../battle/session.ts';
 import type { HitCam } from '../../view/scenes/hitcam.ts';
+import type { Drop } from '../camera/drop.ts';
 import type { HitClock } from '../../view/xray/turn.ts';
 import { gunPose } from '../camera/groundView.ts';
 import type { Input } from '../input/Input.ts';
@@ -23,7 +24,7 @@ import type { HudOverlay } from './index.ts';
 const at = new Vector3(), way = new Vector3(), muzzle = new Vector3(), still = new Vector3();
 const AIM_M = 4000;
 
-export interface DisplayParts { battle: Battle; station: Station; life: Life; input: Input; camera: PerspectiveCamera; hud: HudOverlay; hits: HitCam; blindHits: HitClock; }
+export interface DisplayParts { battle: Battle; station: Station; life: Life; input: Input; camera: PerspectiveCamera; hud: HudOverlay; hits: HitCam; blindHits: HitClock; drop: Drop; }
 type Marks = Pick<HudFrame, 'aim' | 'bore' | 'pipper' | 'ccip' | 'lead' | 'hovered'>;
 
 export class Display {
@@ -45,7 +46,7 @@ export class Display {
     if (screen !== 'battle' && screen !== 'deploy' && screen !== 'results') return;
     hud.lowDpr = coarse && !touching.on;
     this.frame = this.gather(v, dt);
-    if (screen === 'battle') hud.draw(this.frame); else hud.clear();
+    if (screen === 'battle' && !this.parts.drop.on) hud.draw(this.frame); else hud.clear();
   }
 
   private gather(v: VehicleState | null, dt: number): HudFrame {

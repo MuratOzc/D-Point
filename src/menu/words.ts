@@ -34,3 +34,7 @@ export const ROUND_USE: Partial<Record<ShellType, string>> = {
   AP: 'little damage behind the plate', APHE: 'bursts inside', APCR: 'thick plate, up close', APDS: 'thick plate, little effect behind it', APFSDS: 'the thickest plate at any distance',
   HEAT: 'the same at any distance', HE: 'For light vehicles, open tops and buildings', HESH: 'For flat armour and buildings', HEVT: 'Bursts beside an aircraft',
 };
+
+export const ROUND_SHORT: Partial<Record<ShellType, string>> = {
+  AP: 'solid shot', APHE: 'bursts inside', SAP: 'bursts inside', APCR: 'thick plate, close', APDS: 'thick plate', APFSDS: 'thick plate', HEAT: 'same at any distance', HE: 'houses, light vehicles', HEVT: 'aircraft', HESH: 'plate and houses', MG: 'light targets', ATGM: 'thick plate, far',
+};

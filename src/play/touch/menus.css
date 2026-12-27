@@ -5,27 +5,18 @@ html[data-touch] {
 html[data-touch]:not([data-pad]) :is(:focus-visible, .choice label:has(:focus-visible), .tally:has(:focus-visible) .tally-row) { outline: none; }
 html[data-touch] {
   :is(input, select) { font-size: max(16px, 1em); }
-  .peek { display: none; }
   .back { min-width: var(--tap); min-height: var(--tap); }
   .choice label { min-width: var(--tap); padding-block: 15px; text-align: center; }
-  :is(.done, .btn, .words button, .watch, .menu nav button, .esc-nav button, .results-row button, .view-more button, .next-side button, .invite, .presets button, .legend p button, .my-side, .seating li button, .toast button) { min-height: var(--tap); }
+  :is(.done, .btn, .words button, .view-more button, .legend p button, .toast button) { min-height: var(--tap); }
   .toggle { min-height: 48px; }
   .toggle i { min-width: 52px; padding-block: 0.7rem 0.6rem; }
   .slider input { height: var(--tap); }
   .slider input::-webkit-slider-thumb { width: 1.2rem; height: 2.2rem; }
   .field :is(input, select) { height: var(--tap); }
-  :is(.presets, .results-row) button { min-width: var(--tap); }
-  .dot { width: var(--tap); height: var(--tap); margin: -22px 0 0 -22px; }
-  .dot i, .dot.new::before { inset: 11px; }
-  .cars, .takes { overflow-y: auto; }
-  .car, .takes li { --row: 46px; }
   .roster-list { --row: 46px; }
-  .cars-air { --row: 26px; }
-  :is(.car, .veh) .sil { height: 18px; }
+  .veh .sil { height: 18px; }
   .pictures-badge > div { grid-template-columns: repeat(4, 1fr); }
-  .mixer li { grid-template-columns: 5rem minmax(0, 1fr) var(--tap) 3.4rem var(--tap); }
-  .step, .count { height: var(--tap); }
-  .pt::after { content: ''; position: absolute; inset: calc(50% - 20px) min(0px, calc(50% - 20px)); }
+  .step { height: var(--tap); }
 }
 @media (max-height: 520px) {
   html[data-touch] { font-size: 12px; }
@@ -33,15 +24,10 @@ html[data-touch] {
 
     .head h1 { margin: 0; font-size: 2.1rem; }
 
-
-
-
-
-
     .vehicles, .backdrop { --side: calc(var(--l) + 21rem); --foot: calc(var(--b) + 4.6rem); }
     .backdrop-hangar { left: var(--side); width: calc(100% - var(--side)); height: calc(100% - var(--foot)); }
     .roster { width: var(--side); padding: 0.5rem 0.4rem 0 var(--l); }
-    .roster .head, .results-all .head { display: flex; align-items: center; gap: 1.6rem; }
+    .roster .head { display: flex; align-items: center; gap: 1.6rem; }
     .roster .choice { margin: 0 0 0.5rem; }
     .roster .choice label { font-size: 1.15rem; }
     .roster-list { margin: 0; padding-bottom: calc(var(--b) + 0.6rem); }
@@ -65,82 +51,8 @@ html[data-touch] {
     :is(.facts, .look-panel) > header { margin-bottom: 0.6rem; }
     .view-box { left: var(--side); bottom: var(--foot); max-height: calc(100% - var(--foot)); width: 21rem; padding: 0.7rem 1.2rem; overflow-y: auto; box-shadow: none; }
     .threat { gap: 0.6rem; }
-
-    .deploy { --gap: 0.6rem; --side: calc(var(--l) + 21rem); --foot: calc(var(--b) + 5rem); }
-    .garage { width: var(--side); padding: 0.5rem 0.6rem 0 var(--l); }
-    .garage h1 { margin: 0.4rem 0; font-size: 1.5rem; }
-    .cars, .takes { margin-inline: max(-0.6rem, calc(env(safe-area-inset-left, 0px) - var(--l))) 0; }
-    .car, .takes button { grid-template-columns: 3.4rem 1fr auto; gap: 0.2rem 0.7rem; padding: 0 0.6rem; font-size: 1.1rem; }
-    .car .sil, .takes .sil { width: 3.4rem; }
-    .cars-air { height: auto; padding: 0.8rem 0.6rem 0.3rem; font-size: 0.95rem; white-space: normal; }
-    .strike { height: auto; margin-bottom: 0.4rem; padding: 0.7rem 0.8rem; }
-    .garage > footer { height: var(--foot); align-content: start; gap: 0; padding-top: 0.5rem; }
-    .garage > footer p { align-items: center; }
-    .launch { left: var(--side); height: var(--foot); align-items: center; gap: 0.8rem; padding: 0 var(--r) var(--b) 1.2rem; }
-    .launch > div:first-child { min-width: 0; }
-    .launch h2 { font-size: 1.35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .launch > div > p { margin-top: 0.15rem; font-size: 1rem; }
-    .launch > .btn { align-self: center; margin-top: 0; padding-inline: 0.9rem; font-size: 1.15rem; white-space: nowrap; }
-    .launch-go { flex: none; width: 13rem; }
-    .go { height: 46px; padding: 0 1.2rem; font-size: 1.7rem; }
-    .launch > .launch-go p { position: absolute; right: 0; bottom: calc(100% + 0.6rem); z-index: 3; min-height: 0; margin: 0; padding: 0.4rem 0.8rem; background: var(--ink); white-space: nowrap; }
-    .launch > .launch-go p:empty { display: none; }
-
-    .cards { inset: auto var(--r) calc(var(--foot) + 0.6rem) calc(var(--side) + 0.6rem); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.5rem; }
-    .cards > svg, .cards .dot, .card > .swatch, .card .shells { display: none; }
-    .card > .map-piece { position: absolute; visibility: hidden; }
-    .card { position: static; width: auto; height: 4.4rem; transform: none !important; grid-template-columns: minmax(0, 1fr) 2.6rem; }
-    .card[data-id='load'] .card-text { grid-column: 1; }
-    .card-text { gap: 0.25rem; padding: 0 0.4rem 0 0.7rem; }
-    .card b { font-size: 1.15rem; }
-    .card small { font-size: 0.92rem; }
-    .card .change { grid-column: 2; font-size: 0; }
-    .change svg { width: 1.3rem; height: 1.3rem; }
-
-    .editor { left: 0; top: 0; bottom: var(--foot); max-height: none; width: calc(var(--l) + 35rem); padding: 0.5rem 1rem 0 var(--l); border-width: 0 0.13rem 0 0; box-shadow: none; animation: none; }
-    .editor > header { margin-bottom: 0.4rem; }
-    .editor h1 { font-size: 1.6rem; }
-    .editor-body { flex: 1; padding-bottom: 0.6rem; }
-    .editor:is(.editor-spawn, .editor-report) { bottom: var(--foot); }
-    .editor-spawn { width: calc(var(--l) + 43rem); padding-block: 0.6rem; }
-    .editor-spawn > header { width: 15rem; }
-    .editor-spawn .editor-body { gap: 1rem; padding-bottom: 0; }
-    .spawn-words { padding-top: 3.8rem; }
-    .spawn-words li { padding: 0.25rem 0; }
-    .spawn-words p { margin-top: 0.6rem; }
-    .pt { min-width: 2.2rem; height: 2.2rem; }
-    .take-map { left: calc(var(--side) + 0.6rem); top: 0.6rem; bottom: auto; width: calc(100vh - var(--foot) - 1.2rem); padding: 0.4rem; border-width: 0.13rem; }
-    .who { right: 0.6rem; bottom: calc(var(--foot) + 0.6rem); width: 20rem; font-size: 0.95rem; }
-    .who img { width: 5rem; }
-    .mixer ol { gap: 0.5rem; padding-block: 0.4rem; }
-    .lost { left: calc(var(--side) + 0.6rem); top: 0.6rem; width: 31rem; }
-    .death-full { display: grid; grid-template-columns: 1.3fr 1fr; }
-    .death-full .replay { margin: 0; }
-    .death-full .death-words { padding: 0 0 0 1rem; }
-    .death-full h2 { font-size: 1.4rem; }
-
-    .esc-nav { padding-bottom: calc(var(--b) + 1rem); }
-    .esc-page { width: auto; flex: 1; }
-    .seating h2 { font-size: 1.6rem; }
-    .seats-two { gap: 1.4rem; }
-    .link { margin: 0.6rem 0 1rem; }
     .slow { width: 23rem; padding: 0.7rem 1rem 0.8rem; }
     .slow p { font-size: 1.1rem; }
-    .esc .slow { right: var(--r); bottom: calc(var(--b) + 1rem); }
-    .lost .slow { width: calc(100% + 0.26rem); }
-
-    .results-front h1 { left: var(--l); bottom: calc(var(--b) + 10.4rem); font-size: 7.4rem; }
-    .results-why { left: var(--l); right: var(--r); bottom: calc(var(--b) + 7.6rem); font-size: 1.4rem; }
-    .results-row { left: var(--l); right: var(--r); bottom: calc(var(--b) + 1.2rem); gap: 1.8rem; }
-    .results-row button, .results-clock b { font-size: 1.45rem; }
-    .vote { gap: 1.4rem; }
-    .results-all { gap: 0.6rem; padding: 0.5rem var(--r) 0 var(--l); }
-    .results-tables { gap: 1.6rem; padding-bottom: calc(var(--b) + 1rem); }
-    .results .board { font-size: 1rem; }
-    .results .board tbody :is(tr, th) { height: 2rem; }
-    .board td { padding-left: 0.6rem; }
-    .board thead th { padding-left: 0.6rem; }
-    .next-side { position: static; margin-left: auto; display: flex; align-items: center; }
   }
 }
 @media (orientation: portrait) {

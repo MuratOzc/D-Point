@@ -23,14 +23,7 @@ const left = (v: VehicleState, i: number) => v.weapons[i]?.ammo.reduce((a, b) =>
 
 export function wishesOf(f: HudFrame, hand: Hand, slots: readonly Slot[], home: Guidance | null, hint: Hint | null): Wish[] {
   const out: Wish[] = [], add = (place: Place, act: Deed, id: string = place) => { out.push({ id, place, act }); }, { vehicle: v, def } = f;
-  if (hand === 'watch') return out;
-  if (hand === 'ride') {
-    add('pause', 'pause');
-    add('before', 'before');
-    add('next', 'next');
-    if (f.ride?.backS !== null) add('deploy', 'deploy');
-    return out;
-  }
+  if (hand === 'watch' || hand === 'ride') return out;
   if (!v || !def) return out;
   if (hand === 'map' || hand === 'strike') {
     add('close', 'closeMap');

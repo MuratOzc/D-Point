@@ -21,8 +21,8 @@ export type Shade = 'l' | 'll' | 'r' | 't' | 'b' | 'a';
 export const Shades = ({ of }: { of: string }) => <>{of.split(' ').filter(Boolean).map((s) => <i key={s} className={`shade ${s}`} />)}</>;
 
 /** One whole screen: its shades, its words and what the hands do on it. The screen that came last, or an `over` one, has the hands. */
-export function Screen({ name, shades = '', over = false, hints, className = '', children, ...does }: Hands & { name: string; shades?: string; over?: boolean; hints?: readonly Hint[]; className?: string; children?: ReactNode }) {
-  const el = useRef<HTMLElement>(null), place = useRef<Place>(null), [dir] = useState(() => hands.dir);
+export function Screen({ name, shades = '', over = false, hints, className = '', children, onKey, ...rest }: Omit<Hands, 'key'> & { name: string; onKey?: Hands['key']; shades?: string; over?: boolean; hints?: readonly Hint[]; className?: string; children?: ReactNode }) {
+  const el = useRef<HTMLElement>(null), place = useRef<Place>(null), does: Hands = { ...rest, key: onKey }, [dir] = useState(() => hands.dir);
   useLayoutEffect(() => {
     const p: Place = place.current = { name, over, el: el.current!, does };
     return hands.enter(p);

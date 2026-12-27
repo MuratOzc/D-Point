@@ -4,6 +4,7 @@ import type { VehicleState } from '../../core/types/state.ts';
 import type { AirDef, VehicleDef } from '../../core/types/vehicles.ts';
 import { getDef } from '../../content/index.ts';
 import type { Muster } from '../../view/scenes/muster.ts';
+import type { Overlook } from '../../view/scenes/overlook.ts';
 import { sightline } from '../../view/vehicles/look/leaves.ts';
 import type { BattleMap } from '../../world/types.ts';
 import type { Commands } from '../input/commands.ts';
@@ -12,13 +13,14 @@ import type { Life } from '../life.ts';
 import type { Battle } from '../session/battle.ts';
 import { APART, BOMBSIGHT_MIN_M, type Station } from '../station.ts';
 import { store } from '../store.ts';
+import type { Drop } from './drop.ts';
 import { Feel } from './feel.ts';
 import { eyePoint } from './flightView.ts';
 
 const UP = new Vector3(0, 1, 0), axis = new Vector3();
 const OUTSIDE_ZOOM = 2.8;
 
-export interface CameraParts { battle: Battle; station: Station; commands: Commands; life: Life; input: Input; muster: Muster; }
+export interface CameraParts { battle: Battle; station: Station; commands: Commands; life: Life; input: Input; muster: Muster; overlook: Overlook; drop: Drop; }
 
 export class Cameraman {
   readonly feel = new Feel();
@@ -26,11 +28,12 @@ export class Cameraman {
   private readonly parts: CameraParts;
   private shown: Station['view'] = 'orbit';
   private wide = 62;
+  private wasFar = false;
 
   constructor(cam: PerspectiveCamera, parts: CameraParts) { this.cam = cam; this.parts = parts; }
 
   move(v: VehicleState | null, dt: number, flow: number) {
-    const { cam } = this, { battle, station, life, muster } = this.parts, { settings: cfg, screen } = store.get(), s = battle.session!, st = battle.stage!, { map } = s;
+    const { cam } = this, { battle, station, life, muster, overlook, drop } = this.parts, { settings: cfg, screen } = store.get(), s = battle.session!, st = battle.stage!, { map } = s;
     const def = v ? getDef(v.defId) : null;
     let fov = cfg.fov;
     sightline.value = !(v ?? life.seen) || station.view === 'sight' || APART.has(station.view) ? 0 : station.view === 'binocular' ? 7 : station.seat.camDist + 5;
@@ -40,6 +43,8 @@ export class Cameraman {
       if (v) st.rigs.get(v.id)?.setFirstPerson(false);
       fov = this.placeApart(v, map, flow, fov);
       cam.getWorldDirection(station.lookDir);
+    } else if (screen === 'deploy' && overlook.pose(cam)) {
+      fov = overlook.fov;
     } else if ((screen === 'deploy' || screen === 'results' || store.get().rehearsal) && muster.pose(cam, dt, s.world)) {
       fov = muster.fov;
     } else if (v && def?.kind === 'ground') {
@@ -64,6 +69,7 @@ export class Cameraman {
     } else this.circle(map);
     this.feel.update(flow, v, def, st.fx.shake, s.world.weather.wind);
     this.feel.apply(cam, station.view, station.zoomOf(def), cfg.shake);
+    if (screen !== 'battle' || APART.has(station.view)) drop.stop(); else fov = drop.apply(cam, v?.pos ?? null, fov, dt, (x, z) => map.height(x, z));
     this.focus(v, def, fov, dt);
   }
 
@@ -98,15 +104,16 @@ export class Cameraman {
   }
   private focus(v: VehicleState | null, def: VehicleDef | null, wanted: number, dt: number) {
     const { cam } = this, { station, input } = this.parts, { view, lookDir } = station;
-    const cut = this.shown !== view && (APART.has(view) || APART.has(this.shown));
+    const far = this.parts.drop.high || (store.get().screen === 'deploy' && this.parts.overlook.on), cut = far || this.wasFar !== far || this.shown !== view && (APART.has(view) || APART.has(this.shown));
     this.shown = view;
+    this.wasFar = far;
     this.wide = cut || view === 'sight' || view === 'binocular' ? wanted : lerp(this.wide, wanted, 1 - Math.exp(-8 * dt));
     station.near = view === 'chase' || view === 'cockpit' || view === 'spectate' ? damp(station.near, input.on('zoom') ? OUTSIDE_ZOOM : 1, 13, dt) : 1;
     const fov = 2 * Math.atan(Math.tan(this.wide * DEG / 2) / station.near) / DEG;
     // A cabin roof and its sides are closer than 0.25 m, and a nearer plane costs distant depth precision: the sky can spare it, the view ahead cannot.
     const inside = view === 'cockpit' && v !== null, roof = inside && axis.set(0, 1, 0).applyQuaternion(v.quat).dot(lookDir) > 0.5;
     const side = inside && axis.set(0, 0, 1).applyQuaternion(v.quat).dot(lookDir) < 0.75;
-    const near = view === 'bombsight' || view === 'nuke' ? 5 : def?.kind === 'air' && (view === 'chase' || view === 'bombcam') ? 1.5 : roof ? 0.08 : side ? 0.12 : 0.25;
+    const near = far || view === 'bombsight' || view === 'nuke' ? 5 : def?.kind === 'air' && (view === 'chase' || view === 'bombcam') ? 1.5 : roof ? 0.08 : side ? 0.12 : 0.25;
     if (Math.abs(cam.fov - fov) > 0.01 || cam.near !== near) { cam.fov = fov; cam.near = near; cam.updateProjectionMatrix(); }
     cam.updateMatrixWorld();
   }

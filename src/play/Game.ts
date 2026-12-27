@@ -16,10 +16,12 @@ import type { PostParams } from '../view/post/index.ts';
 import { ahead } from '../view/prepare/ahead.ts';
 import { HitCam, type Use } from '../view/scenes/hitcam.ts';
 import { Muster } from '../view/scenes/muster.ts';
+import { Overlook } from '../view/scenes/overlook.ts';
 import { thermalUniform } from '../view/vehicles/kit.ts';
 import { hush, whenIdle } from '../view/xray/gpu.ts';
 import { HitClock } from '../view/xray/turn.ts';
 import { Cameraman } from './camera/cameraman.ts';
+import { Drop } from './camera/drop.ts';
 import { Film } from './camera/film.ts';
 import { guard } from './guard.ts';
 import { Display } from './hud/display.ts';
@@ -57,6 +59,8 @@ export class Game {
   readonly replay: HitCam;
   readonly input: Input;
   readonly muster: Muster;
+  readonly overlook = new Overlook();
+  readonly drop = new Drop();
   readonly station: Station;
   readonly commands: Commands;
   readonly overlays: Overlays;
@@ -89,11 +93,11 @@ export class Game {
     const input = this.input = new Input(canvas), muster = this.muster = new Muster(canvas);
     const station = this.station = new Station(battle, input), commands = this.commands = new Commands(battle, station, input);
     const overlays = this.overlays = new Overlays(input, battle, hits, hud);
-    const life = this.life = new Life({ battle, station, commands, input, overlays, picture, muster, hud, audio, film });
+    const life = this.life = new Life({ battle, station, commands, input, overlays, picture, muster, hud, audio, film, overlook: this.overlook, drop: this.drop });
     const looking = this.looking = new Looking(battle, station, input, overlays, life, camera);
-    const cameraman = this.cameraman = new Cameraman(camera, { battle, station, commands, life, input, muster });
-    const display = this.display = new Display({ battle, station, life, input, camera, hud, hits, blindHits });
-    this.presses = new Presses({ battle, station, input, overlays, looking, life, display, camera });
+    const cameraman = this.cameraman = new Cameraman(camera, { battle, station, commands, life, input, muster, overlook: this.overlook, drop: this.drop });
+    const display = this.display = new Display({ battle, station, life, input, camera, hud, hits, blindHits, drop: this.drop });
+    this.presses = new Presses({ battle, station, input, overlays, looking, life, display, camera, drop: this.drop });
     const pad = this.pad = new Pad({ battle, station, input, overlays, camera, audio, isMine: (id) => life.isMine(id) });
     const launch = this.launch = new Launch({ battle, picture, audio, hud, display, station, life, muster, input });
     this.online = new Online(launch);
@@ -207,7 +211,6 @@ export class Game {
     const post: PostParams = { thermal, scope: !inSight ? 0 : view === 'sight' && def?.era === 'modern' ? 0.4 : 1, g: Math.sign(g) * Math.abs(g) ** 1.7 * 0.85, hurt: body ? life.hurt : 0, flash: st.fx.flash, speed: body?.vel.length() ?? 0, glass: inSight || view === 'cockpit' ? st.sky.glass : 0, cabin: view === 'cockpit' };
     pace.begin();
     this.filmed(() => st.post.render(dt, post));
-    if (store.get().screen === 'deploy') guard(() => this.muster.photograph(renderer, camera));
     pace.end();
     this.filmed(() => film.draw(camera));
   }

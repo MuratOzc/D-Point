@@ -6,6 +6,7 @@ import { salvoOf } from '../../battle/match/index.ts';
 import type { GameSession } from '../../battle/session.ts';
 import type { Display } from '../hud/display.ts';
 import { roundSlots, storeSlots } from '../hud/slots.ts';
+import type { Drop } from '../camera/drop.ts';
 import type { Life } from '../life.ts';
 import type { Battle } from '../session/battle.ts';
 import { rayHit } from '../sights/rays.ts';
@@ -17,11 +18,11 @@ import type { Looking } from './looking.ts';
 import type { Overlays } from './overlays.ts';
 
 const ROUNDS = ['round1', 'round2', 'round3', 'round4'] as const, STORES = ['store1', 'store2', 'store3', 'store4', 'store5'] as const;
-const NEXT = new Set(['Mouse0', 'KeyD', 'ArrowRight', 'PadRT', 'PadRight']), PREVIOUS = new Set(['Mouse2', 'KeyA', 'ArrowLeft', 'PadLT', 'PadLeft']), DONE = new Set(['Space', 'PadA']);
+const DONE = new Set(['Space', 'PadA']);
 const PING_M = 4000;
 type On = (id: ActionId) => boolean;
 
-export interface PressParts { battle: Battle; station: Station; input: Input; overlays: Overlays; looking: Looking; life: Life; display: Display; camera: PerspectiveCamera; }
+export interface PressParts { battle: Battle; station: Station; input: Input; overlays: Overlays; looking: Looking; life: Life; display: Display; camera: PerspectiveCamera; drop: Drop; }
 
 export class Presses {
   private readonly parts: PressParts;
@@ -37,8 +38,9 @@ export class Presses {
     if (!again && hits(code, 'scores') && !input.held.has('AltLeft') && !input.held.has('ControlLeft')) store.set({ scoreboard: !scoreboard });
     if (code === 'Escape' && !again && screen === 'battle' && !escOpen) { overlays.escape(); return; }
     if (escOpen || life.nuke.on) return;
-    if (!v) { if (life.ride.on) this.riding(code, again); else if (DONE.has(code) && !again && screen === 'battle') life.skip(); return; }
+    if (!v) { if (DONE.has(code) && !again && screen === 'battle') life.skip(); return; }
     if (overlays.paused) return;
+    if (this.parts.drop.on) { if (!again) this.parts.drop.hurry(); return; }
     const def = getDef(v.defId), on: On = (id) => hits(code, id, def.kind);
     if (def.kind === 'ground' && station.view === 'sight') { if (on('zeroUp')) station.zeroing.step(1); if (on('zeroDown')) station.zeroing.step(-1); }
     else if (def.kind === 'air' || station.view === 'chase') { if (on('camNear')) looking.steps--; if (on('camFar')) looking.steps++; }
@@ -51,15 +53,6 @@ export class Presses {
     if (def.kind === 'ground') this.crew(on, s, v, def, mapMode); else this.pilot(on, s, v, def);
   }
 
-  private riding(code: string, again: boolean) {
-    const { life, looking } = this.parts;
-    if (hits(code, 'camNear')) looking.steps--;
-    if (hits(code, 'camFar')) looking.steps++;
-    if (again) return;
-    if (NEXT.has(code)) life.ride.turn(1);
-    if (PREVIOUS.has(code)) life.ride.turn(-1);
-    if (DONE.has(code)) life.endRide();
-  }
   private crew(on: On, s: GameSession, v: VehicleState, def: GroundDef, mapMode: ClientState['mapMode']) {
     const { station, overlays, display } = this.parts, { cruise } = station;
     roundSlots(def).slice(0, ROUNDS.length).forEach(({ weapon, ammo }, i) => {

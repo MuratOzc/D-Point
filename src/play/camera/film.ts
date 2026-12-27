@@ -19,7 +19,7 @@ import { KillCam, type Place } from './killCam.ts';
 
 export const WRECK_S = 3;
 export const AGAIN_S = 0.3;
-const FADE_S = 0.7, CLOUD_M = 24, TIGHT_M = 9;
+const FADE_S = 0.35, CLOUD_M = 24, TIGHT_M = 9;
 const SHOWN_MS = 75, STREAM_MS = 300, STREAM = 5, BURST_S = 1.2;
 const LOST: Record<DeathCause, string> = {
   ammo: 'Your ammunition blew up', crew: 'Your crew was knocked out', fire: 'Your vehicle burned out', overpressure: 'Crushed by a blast', crash: 'You crashed', breakup: 'Your aircraft broke up in the air',
@@ -240,5 +240,5 @@ export class Film {
     this.xray.follow(this.t - c.hitAt, eye, smooth(c.hitAt - 0.12, c.hitAt + 0.3, this.t));
   }
 }
-export const plainWords = (cause: DeathCause, leftArea: boolean): FilmWords => ({ bars: 0, dark: 0, name: leftArea ? 'You left the battle area' : LOST[cause], team: null, sub: '', why: '', plate: '', named: 1, plated: 0, told: 0, skip: 0 });
+export const lostWords = (cause: DeathCause, leftArea: boolean): string => (leftArea ? 'You left the battle area' : LOST[cause]);
 export const NO_WORDS: FilmWords = { bars: 0, dark: 0, name: '', team: null, sub: '', why: '', plate: '', named: 0, plated: 0, told: 0, skip: 0 };
