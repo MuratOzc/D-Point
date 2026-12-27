@@ -2,7 +2,7 @@ import type { Vector3 } from 'three';
 import { clamp, smooth } from '../../core/math.ts';
 import type { SmokeCloud, WorldState } from '../../core/types/state.ts';
 
-const FADE_S = 5, HIDES = 0.22;
+const FADE_S = 5, HIDES = 0.5;
 export interface SmokeShape { x: number; y: number; z: number; radius: number; thick: number; }
 export const smokeShape = (): SmokeShape => ({ x: 0, y: 0, z: 0, radius: 0, thick: 0 });
 /** The one shape of a cloud, for the picture as for every rule of sight. */

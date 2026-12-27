@@ -7,10 +7,10 @@ import { rand, srand } from './common.ts';
 import { GLOW, LIT } from './sprites.ts';
 import type { FxStage } from './stage.ts';
 
-const N = 26, shape = smokeShape();
-const SPOTS = Array.from({ length: N }, (_, i) => {
-  const a = i * 2.39996, h = i / N, r = Math.sqrt(1 - h * h * 0.8) * (0.35 + 0.65 * Math.sqrt(((i * 7) % N) / N));
-  return { x: Math.cos(a) * r, y: h * 0.92, z: Math.sin(a) * r, s: 0.62 - 0.16 * h + 0.1 * Math.sin(i * 5.1), q: (i * 0.618) % 1 };
+const CORE = 9, WISPS = 9, WISP_S = 9, shape = smokeShape();
+const SPOTS = Array.from({ length: CORE }, (_, i) => {
+  const a = i * 2.39996, r = 0.62 * Math.sqrt(i / CORE);
+  return { x: Math.cos(a) * r, y: 0.34 * ((i * 0.618) % 1) * (1 - i / CORE), z: Math.sin(a) * r, s: 0.62 + 0.2 * ((i * 0.382) % 1), q: (i * 0.618) % 1 };
 });
 
 export function throwSmoke(s: FxStage, { cloud: c, from: [x, y, z], vel: [vx, vy, vz] }: Extract<SimEvent, { t: 'smoke' }>, now: number): void {
@@ -34,11 +34,15 @@ export function drawScreens(s: FxStage, smokes: readonly SmokeCloud[], now: numb
   for (const c of smokes) {
     const { x: cx, y: cy, z: cz, radius: R, thick: op } = smokeAt(c, now, shape);
     if (op <= 0) continue;
-    const age = now - c.bornAt, d = Math.hypot(cx - s.cam.x, cy - s.cam.y, cz - s.cam.z), n = d < 500 ? N : 13, seed = c.id * 1.7;
-    for (let i = 0; i < n; i++) {
-      const p = SPOTS[d < 500 ? i : i * 2], a = seed + age * 0.02 * (1 - p.y), ca = Math.cos(a), sa = Math.sin(a), bob = Math.sin(now * 0.35 + i * 1.9) * 0.07, x = cx + (p.x * ca - p.z * sa + bob) * R * 0.78, z = cz + (p.x * sa + p.z * ca) * R * 0.78, size = R * p.s * (d < 500 ? 1 : 1.25);
-      const y = Math.max(s.map.height(x, z), cy - R * 0.8) + size * 0.42 + p.y * R * 0.72, t = 0.86 + 0.08 * Math.sin(i * 2.3);
-      s.sp.puffNow(i & 1 ? 'billow' : 'billow2', 1 + Math.abs(((now * 0.55 + p.q * 24) % 24) - 12), x, y, z, size, i * 1.3 + now * 0.03 * (i & 1 ? 1 : -1), 0.84 * t, 0.84 * t, 0.83 * t, 1.7 * op * op, size * 0.5, 0.62 + 0.4 * p.y);
+    const age = now - c.bornAt, d = Math.hypot(cx - s.cam.x, cy - s.cam.y, cz - s.cam.z), seed = c.id * 1.7, old = Math.min(1, age / c.lifeS), w = Math.hypot(c.drift[0], c.drift[2]) || 1, wx = c.drift[0] / w, wz = c.drift[2] / w;
+    const foot = (x: number, z: number) => Math.max(s.map.height(x, z), cy - R * 0.8);
+    for (let i = 0; i < CORE; i++) {
+      const p = SPOTS[i], a = seed + age * 0.03 * (1 - p.y), ca = Math.cos(a), sa = Math.sin(a), x = cx + (p.x * ca - p.z * sa) * R, z = cz + (p.x * sa + p.z * ca) * R, size = R * p.s * (1 + 0.15 * old), t = 0.8 + 0.05 * Math.sin(i * 2.3 + seed);
+      s.sp.puffNow(i & 1 ? 'billow' : 'billow2', 6 + Math.abs(((now * 0.7 + p.q * 24 + seed) % 24) - 12), x, foot(x, z) + size * 0.5 + p.y * R, z, size, i * 1.3 + seed + now * 0.04 * (i & 1 ? 1 : -1), t, t, t * 0.99, (0.74 - 0.36 * (i / CORE) - 0.14 * old) * op * op, size, 0.8 + 0.3 * p.y);
+    }
+    for (let i = 0; i < WISPS; i++) {
+      const k = (age / WISP_S + i / WISPS) % 1, turn = Math.floor(age / WISP_S + i / WISPS), a = seed + i * 2.4 + turn * 1.9, off = R * (0.5 + 0.35 * k), blown = R * 1.7 * k * k, x = cx + Math.cos(a) * off + wx * blown, z = cz + Math.sin(a) * off + wz * blown, size = R * (0.45 + 0.75 * k);
+      s.sp.puffNow(i & 1 ? 'wisp' : 'wisp2', 2 + k * 12, x, foot(x, z) + size * 0.45 + R * (0.15 + 0.5 * ((i * 0.618) % 1)) * (0.6 + 1.6 * k), z, size, a + k * 0.5, 0.8, 0.8, 0.79, 0.95 * Math.min(1, k * 5) * (1 - k) ** 0.7 * op, size, 0.95);
     }
     const near = 1 - d / (R * 0.95);
     if (near > 0) inside = Math.max(inside, Math.min(1, near * 3.5) * op * op);
