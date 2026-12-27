@@ -73,7 +73,7 @@ function Desk({ game, session, me }: { game: Game; session: GameSession; me: Pla
   const back = life.canRide ? 'Watch' : free ? 'Teams' : 'Pause';
   if (step === 'teams') return (
     <>
-      <Teams game={game} session={session} onSide={pickSide} onBack={() => { if (me.choosing) setLeaving(true); else setStep('vehicle'); }} />
+      <Teams game={game} session={session} onSide={pickSide} onBack={() => { if (me.choosing) setLeaving(true); else openPause(); }} />
       {leaving && <Sure title="Leave battle?" yes="Leave battle" onYes={() => game.leave()} onNo={() => setLeaving(false)} />}
     </>
   );

@@ -4,7 +4,7 @@ import { spawnCost } from '../../battle/match/index.ts';
 import type { VehicleId } from '../../core/types/ids.ts';
 import type { PlayerState } from '../../core/types/state.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
-import { fielded, getDef } from '../../content/index.ts';
+import { getDef } from '../../content/index.ts';
 import type { OfferWire } from '../../net/protocol.ts';
 import type { Game } from '../../play/Game.ts';
 import { lookOf, shown } from '../../play/store.ts';
@@ -39,7 +39,7 @@ export function Vehicle({ game, session, me, list, def, source, sources, offers,
     const cost = spawnCost(d), can = cost <= sp;
     return (
       <Field key={d.id} k={`v-${d.id}`} g="vehicle" grid className="car-card" on={d.id === def.id} off={!can} onPick={() => onPick(d.id)}>
-        <VehiclePicture id={fielded(d.id, session.map.climate)} /><b>{d.short}</b><span className="c"><KindIcon kind={kindOf(d)} /></span><span className={`p ${can ? 'pts' : ''}`}>{can ? cost : `${cost - sp} short`}</span>
+        <VehiclePicture id={d.id} /><b>{d.short}</b><span className="c"><KindIcon kind={kindOf(d)} /></span><span className={`p ${can ? 'pts' : ''}`}>{can ? cost : `${cost - sp} short`}</span>
       </Field>
     );
   };

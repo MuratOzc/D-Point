@@ -32,7 +32,7 @@ export class Drop {
     if (!body) { cam.position.copy(this.from); cam.quaternion.copy(this.quat); return this.fov; }
     this.t += (dt * this.rate) / DROP_S;
     if (this.t >= 1) { this.stop(); return fov; }
-    const { t } = this, far = this.from.distanceTo(cam.position), a = Math.log(Math.max(far, 10) / 5), left = (Math.exp(-a * soft(0, 1, t)) - Math.exp(-a)) / (1 - Math.exp(-a));
+    const { t } = this, far = this.from.distanceTo(cam.position), a = Math.log(Math.max(far, 10) / 5), left = Math.max(0, Math.exp(-a * soft(0, 1, t)) - Math.exp(-a)) / (1 - Math.exp(-a));
     this.high = left * far > 60;
     end.copy(cam.position);
     face.copy(cam.quaternion);

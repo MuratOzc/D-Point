@@ -24,7 +24,7 @@
 .shade.vl{inset:0 auto 0 -100vw;width:calc(100vw + 122rem);background:linear-gradient(90deg,rgba(14,17,19,.9) calc(100vw + 82rem),transparent)}.shade.vr{inset:auto -100vw 0 auto;width:calc(100vw + 92rem);height:66rem;background:linear-gradient(0deg,rgba(14,17,19,.94),rgba(14,17,19,.8) 55%,transparent);-webkit-mask:linear-gradient(270deg,#000 calc(100vw + 62rem),transparent)}
 .ptb{left:31rem;top:calc(var(--my) + .2rem);line-height:5.8rem;white-space:nowrap}.ptb .pts{line-height:5.8rem}h1.pts small{font-size:var(--t5);font-weight:700}
 .vt{left:var(--mx);top:13rem}
-.cards{left:calc(var(--mx) - 1rem);top:22rem;width:101rem;bottom:0;padding:1rem 1rem 6rem;display:grid;grid-template-columns:repeat(5,1fr);gap:1.2rem .8rem;align-content:start;-webkit-mask:linear-gradient(#000 calc(100% - 5rem),transparent)}
+.cards{left:calc(var(--mx) - 1rem);top:22rem;width:101rem;bottom:8rem;padding:1rem 1rem 5rem;display:grid;grid-template-columns:repeat(5,1fr);gap:1.2rem .8rem;align-content:start;-webkit-mask:linear-gradient(#000 calc(100% - 5rem),transparent)}
 .car-card{position:relative;height:17.2rem;cursor:pointer}.car-card:before{content:'';position:absolute;inset:9.6rem 0 0;background:rgba(44,51,55,.92);border-top:.2rem solid rgba(255,255,255,.5)}
 .car-card img{position:absolute;left:.4rem;top:0;width:calc(100% - .8rem);height:10.6rem;object-fit:contain;filter:brightness(1.12) drop-shadow(0 .5rem .5rem rgba(0,0,0,.5));transition:transform .16s var(--out)}
 .car-card b{position:absolute;left:1.2rem;top:10.8rem;font-size:var(--t5);white-space:nowrap}.car-card .p{position:absolute;right:1.2rem;top:13.6rem;font-weight:750;font-size:2.2rem;line-height:1.2}.car-card .c{position:absolute;left:1.1rem;top:13.7rem;color:var(--dim)}.car-card .c .ic{width:2.4rem;height:2.4rem}
@@ -37,7 +37,7 @@
 .rd.st b{grid-row:1/3;align-self:center}.rd.st{height:6.2rem;width:46rem}.load.nk{font-size:var(--t4);font-weight:650}
 .ph .shade.vl{width:calc(100vw + 58rem);background:linear-gradient(90deg,rgba(14,17,19,.92) calc(100vw + 44rem),transparent)}.ph .shade.vr{width:calc(100vw + 48rem);height:34rem;-webkit-mask:linear-gradient(270deg,#000 calc(100vw + 30rem),transparent)}
 .ph .ptb{left:16.6rem;top:var(--my);line-height:4.8rem}.ph .ptb .pts{line-height:4.8rem;font-size:var(--t3)}.ph h1.pts small{font-size:var(--t6)}
-.ph .vt{left:calc(var(--mx) - 1.2rem);top:6.2rem;font-size:var(--t5)}.ph .cards{left:calc(var(--mx) - .6rem);top:6.6rem;width:45rem;padding:.6rem .6rem 3rem;grid-template-columns:repeat(3,1fr);gap:.6rem .5rem;-webkit-mask:linear-gradient(#000 calc(100% - 3rem),transparent)}.ph .vt~.cards{top:11.2rem}
+.ph .vt{left:calc(var(--mx) - 1.2rem);top:6.2rem;font-size:var(--t5)}.ph .cards{bottom:0;left:calc(var(--mx) - .6rem);top:6.6rem;width:45rem;padding:.6rem .6rem 3rem;grid-template-columns:repeat(3,1fr);gap:.6rem .5rem;-webkit-mask:linear-gradient(#000 calc(100% - 3rem),transparent)}.ph .vt~.cards{top:11.2rem}
 .ph .car-card{height:9.4rem}.ph .car-card:before{inset:5rem 0 0;border-width:.1rem}.ph .car-card img{height:5.6rem}.ph .car-card b{left:.7rem;top:5.5rem;font-size:var(--t6)}.ph .car-card .p{right:.7rem;top:7.2rem;font-size:var(--t6)}.ph .car-card .c{left:.6rem;top:7.2rem}.ph .car-card .c .ic{width:1.7rem;height:1.7rem}.ph .car-card[data-off] .p{font-size:var(--t6);top:7.2rem}
 .ph .cards.bots{grid-template-columns:repeat(3,1fr)}.ph .bots .car-card .h{left:.7rem;top:7.2rem;font-size:var(--t6)}.ph .bots .car-card .p{top:.2rem;right:.2rem}.ph .bots .pin{width:2.4rem;height:2.8rem;font-size:1.5rem}.ph .bots .pin.them{width:3rem;height:3rem;margin:0;font-size:1.4rem}
 .ph .vn{top:1.2rem;width:33rem;text-align:right}.ph .vn p{justify-content:flex-end;margin-top:.2rem;font-size:var(--t6)}
@@ -110,3 +110,5 @@
 .ph .s-end .backward{left:auto;top:auto;right:var(--mx);bottom:6.2rem}
 .dots{gap:.6rem .5rem}.nx>b{max-width:18rem}
 .spawn span{left:auto;right:calc(100% + 1.2rem);top:50%;bottom:auto;transform:translateY(-40%)}.spawn.on span{transform-origin:100% 50%}.ph .spawn span{right:calc(100% + .6rem)}
+body:has(.s-pause) :is(.s-teams,.s-vehicle,.s-where){visibility:hidden}
+body:has(.s-pause) #hud{visibility:hidden}

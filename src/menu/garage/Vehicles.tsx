@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { holdPicture } from '../start/pictures.ts';
 import { fielded, getDef, picked } from '../../content/index.ts';
 import type { Era, VehicleId } from '../../core/types/ids.ts';
 import type { Game } from '../../play/Game.ts';
@@ -40,6 +41,7 @@ export function Vehicles({ game, hangar, id, onPick, onBack }: { game: Game; han
   const [shellId, setShell] = useState<string | null>(null), shell = list.find((s) => s.id === shellId) ?? list[0], [dist, setDist] = useState(FIRST[era].dist);
   const [pick, setPick] = useState<HangarPick | null>(null), [along, setAlong] = useState(false), [legend, setLegend] = useState<HangarLegend | null>(null), close = useRef(false);
 
+  useEffect(() => holdPicture('desert'), []);
   useEffect(() => { setPick(null); hangar?.setMode(mode); }, [hangar, mode, id]);
   useEffect(() => { hangar?.setMeasure(along ? 'effective' : 'nominal'); return () => hangar?.setMeasure('nominal'); }, [hangar, along]);
   useEffect(() => { if (hit) hangar?.setThreat(shell, dist); setLegend(hangar?.getLegend() ?? null); }, [hangar, hit, mode, shell, dist, id, along]);

@@ -11,7 +11,7 @@ import { Board, Field, Icon, Key, Opt, Picture, Screen, Seg, Top, hands, usePhon
 import { RowSlide, RowSwitch } from '../look/rows.tsx';
 import { useStore } from '../parts.tsx';
 import { DAYTIME, DIFFICULTY, WEATHER } from '../words.ts';
-import { skyPicture } from './pictures.ts';
+import { holdPicture, skyPicture } from './pictures.ts';
 
 const SLED_MAP = 'snow', THUMB = { valley: 'morning', coast: 'morning', desert: 'afternoon', snow: 'afternoon', city: 'afternoon' } as const;
 const SUN = [[4, 17], [6.500, 9.500], [12, 6], [17.500, 9.500], [20, 17]] as const;
@@ -40,6 +40,7 @@ export function Solo({ game, onEra }: { game: Game; onEra: (e: Era) => void }) {
   const map = mapInfo(solo.map), kinds: WeatherChoice[] = ['changing', ...weatherKinds(map.climate)], weather = kinds.includes(solo.weather) ? solo.weather : 'changing', moves = weather === 'changing';
   const size = sizeOf(solo.own, solo.foes) ?? null, sky = WEATHER.find((w) => w.id === weather)!.name, day = DAYTIME.find((d) => d.id === solo.daytime)!.name;
   useEffect(() => { const t = setTimeout(() => { for (const d of DAYTIME) new Image().src = skyPicture(solo.map, weather, d.id); }, 500); return () => clearTimeout(t); }, [solo.map, weather]);
+  useEffect(() => holdPicture(solo.map), [solo.map]);
   const step = (by: number) => { const to = MAPS[(MAPS.findIndex((m) => m.id === solo.map) + by + MAPS.length) % MAPS.length]!; set({ map: to.id }); hands.putOn(`map-${to.id}`); };
   const start = () => { set({ weather }); void game.startSolo(); };
   return (

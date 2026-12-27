@@ -30,7 +30,7 @@ export function Teams({ game, session, onSide, onBack }: { game: Game; session: 
     <Screen name="teams" shades="t b" first={`[data-k="join${on}"]`} back={onBack} onKey={battleKey}>
       <i className={`sd sd${1 - on} ${hand === 'touch' ? '' : 'dark'}`} />
       <i className="cut" />
-      <Back>{joined ? 'Vehicle' : 'Leave'}</Back>
+      <Back>{joined ? 'Pause' : 'Leave'}</Back>
       <div className="when sh">{head}</div>
       {sides.map((t, i) => {
         const all = [...w.players.values()].filter((p) => !p.choosing && p.team === t), people = peopleOn(w, t).sort((a, b) => Number(b === me) - Number(a === me)), mine = joined && me.team === t, list = people.slice(0, cap), bots = all.filter((p) => p.bot).length, more = people.length - list.length, name = sideName(w, t);

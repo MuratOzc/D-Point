@@ -33,7 +33,7 @@ function useAsk(on: boolean, take: (code: string | null) => void, mine: Device['
       take(code === 'Escape' ? null : code);
     };
     for (const t of ['keydown', 'mousedown', 'wheel']) addEventListener(t, got, o);
-    const leave = () => take(null);
+    const leave = (e: Event) => { if (e.target === window) take(null); };
     addEventListener('blur', leave, o);
     return () => { stop.abort(); clearTimeout(ctrl); asking.on = hands.asleep = false; };
   }, [on, take, mine]);

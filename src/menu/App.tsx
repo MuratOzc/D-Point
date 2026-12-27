@@ -18,6 +18,7 @@ import { Invited, Main } from './start/Main.tsx';
 import { Online } from './start/Online.tsx';
 import { Solo } from './start/Solo.tsx';
 import { hands } from './look/hands.ts';
+import { Sure } from './look/parts.tsx';
 import { bindSound, uiSound, useStore } from './parts.tsx';
 import { Vehicles } from './garage/Vehicles.tsx';
 import { End } from './war/End.tsx';
@@ -63,15 +64,9 @@ function Backdrop({ id, page, onReady }: { id: VehicleId; page: string; onReady:
   return <><canvas ref={canvas} className={`backdrop backdrop-${page}`} /><i className={`key-art ${built ? 'gone' : ''}`} /></>;
 }
 function Toast() {
-  const { toast, pictureLost, lobby } = useStore();
+  const { toast, pictureLost } = useStore();
   useEffect(() => { if (!toast) return; const t = setTimeout(() => store.set({ toast: null }), 6000); return () => clearTimeout(t); }, [toast]);
-  if (pictureLost) return (
-    <div className="say toast" role="alert">
-      <p>The graphics card has dropped the picture. {lobby ? 'Reload the page to come back into this battle.' : 'Reload the page to play on.'}</p>
-      <button type="button" onClick={() => location.reload()}>Reload</button>
-      <button type="button" onClick={() => store.set({ pictureLost: false })}>Close</button>
-    </div>
-  );
+  if (pictureLost) return <Sure title="The graphics card has dropped the picture" yes="Reload" no="Close" onYes={() => location.reload()} onNo={() => store.set({ pictureLost: false })} />;
   if (!toast) return null;
   return <div className="say toast" role="alert"><p>{shown(toast)}</p><button type="button" onClick={() => store.set({ toast: null })}>Close</button></div>;
 }

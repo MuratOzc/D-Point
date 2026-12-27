@@ -6,6 +6,15 @@ import { DAYTIME } from '../words.ts';
 export const battlePicture = (era: Era, map: MapId): string => asset(`menu/at-${era}-${map}.webp`);
 export const tilePicture = (era: Era, map: MapId): string => asset(`menu/tile-${era}-${map}.webp`);
 export const loadPicture = (map: MapId): string => asset(`menu/load-${map}.webp`);
+const held = new Map<MapId, HTMLImageElement>();
+/** Fetched and decoded ahead: while a battle loads the page is too busy and the screen would stay black. */
+export function holdPicture(map: MapId): void {
+  if (held.has(map)) return;
+  const im = new Image();
+  held.set(map, im);
+  im.src = loadPicture(map);
+  im.decode().catch(() => { held.delete(map); });
+}
 export const skyPicture = (map: MapId, weather: WeatherChoice, daytime: Daytime): string => asset(`menu/solo/${map}-${weather === 'changing' ? 'fair' : weather}-${DAYTIME.findIndex((d) => d.id === daytime)}.webp`);
 /** The sites in the pictures of `loadPicture`, counted from the middle in picture heights, up is positive. */
 export const SITES: Record<MapId, readonly (readonly [letter: string, name: string, x: number, y: number])[]> = {

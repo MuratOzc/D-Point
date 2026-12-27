@@ -43,6 +43,7 @@ export class TouchScreen implements SmallScreen {
     const area = this.controls.area(), hand = handOf(f, store.get().mapMode), layout = layoutOf(area, hand, wishesOf(f, hand, told.slots, told.home, told.hint, tilesOf(area)));
     this.fingers.layout = layout;
     this.room = this.roomIn(area);
+    if (hand === 'watch' || hand === 'ride') this.room.sites.sideBottom = Math.max(this.room.sites.sideTop, area.h - area.bottom - 210 * layout.unit);
     drawScore(p, f, area.top, true);
     if (f.vehicle && layout.buttons.some((b) => b.place === 'map')) this.state(p, f, told, layout);
     if (hand === 'strike') this.order(p, f, told, area);
