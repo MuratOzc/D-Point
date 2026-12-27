@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { roster } from '../../src/content/index.ts';
@@ -12,6 +13,9 @@ import { Overlook } from '../../src/view/scenes/overlook.ts';
 
 test('the vehicles of a battle go from the cheapest to the dearest', () => {
   for (const era of ['ww2', 'modern'] as const) { const cost = byPrice(roster(era)).map((d) => d.cost); assert.deepEqual(cost, [...cost].sort((a, b) => a - b)); }
+});
+test('every vehicle has its picture', () => {
+  for (const era of ['ww2', 'modern'] as const) for (const { id } of roster(era)) assert.ok(existsSync(new URL(`../../public/assets/cards/${id}.webp`, import.meta.url)), id);
 });
 test('from above every start and every site is in the picture, on every map, for both teams, on wide and narrow screens', async () => {
   for (const id of ['valley', 'desert', 'snow', 'city', 'coast'] as MapId[]) {
