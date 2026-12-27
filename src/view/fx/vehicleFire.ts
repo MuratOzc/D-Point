@@ -9,6 +9,8 @@ import { put, type Layout } from './vehicleLayout.ts';
 
 const gust = (s: FxStage) => 1 + Math.min(1.4, Math.hypot(s.sp.wind.x, s.sp.wind.z) / 9);
 const COOKOFF = 7.5;
+/** Smoke lives long, so many wrecks would leave the pool no room for shots and hits. */
+const steady = (s: FxStage, k: number) => Math.min(1, Math.max(0.4, k * 3.5)) * Math.min(1, Math.max(0.2, (0.9 - s.sp.count / s.sp.max) / 0.35));
 const _u = new THREE.Vector3();
 
 export class VehicleFire {
@@ -21,31 +23,31 @@ export class VehicleFire {
     while (this.smoke > 1) {
       this.smoke--;
       const p = put(v, at), t = health <= 0 ? 0.07 : 0.24;
-      s.sp.add(LIT, p.x + srand() * 0.4, p.y, p.z + srand() * 0.4, rand(2, 4.4), 1).vel(v.vel.x * 0.4, rand(0.8, 1.8), v.vel.z * 0.4).size(0.22, rand(1.2, 2.2), 1.8).move(0.9, 0.55, 1, 0.8).rgb(t, t * 0.97, t * 0.93, 0.15).fade(health <= 0 ? 0.8 : 0.45, 0.1, 0.2).tile(Math.random() < 0.6 ? 'billow' : 'wisp').spin(srand() * 0.5);
+      s.sp.add(LIT, p.x + srand() * 0.4, p.y, p.z + srand() * 0.4, rand(2, 4.4), 1).vel(v.vel.x * 0.4, rand(0.8, 1.8), v.vel.z * 0.4).size(0.22, rand(1.2, 2.2), 1.8).move(0.9, 0.55, 1, 0.8).rgb(t, t * 0.97, t * 0.93, 0.15).fade(health <= 0 ? 0.6 : 0.35, 0.1, 0.1).tile(Math.random() < 0.6 ? 'billow' : 'wisp').spin(srand() * 0.5);
     }
   }
   private flames(s: FxStage, x: number, y: number, z: number, vx: number, vz: number, spread: number, size: number, heat: number) {
     const w = size * rand(0.75, 1.7), a = Math.random() * 6.283, r = spread * Math.sqrt(Math.random()), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, tx = srand() * 0.1 - vx * 0.06 + s.sp.wind.x * 0.05, tz = srand() * 0.1 - vz * 0.06 + s.sp.wind.z * 0.05;
     s.sp.add(LIT, px + tx * w * 0.9, y + w * 0.86, pz + tz * w * 0.9, rand(0.9, 2), 2).vel(vx, 0, vz).size(w * 0.85, w * 1.1, 1).move(0).rgb(0.05, 0.04, 0.035).fade(1, 0.22, 0.6).fire(heat * rand(0.95, 1.3), 0.12, 0.35).tile(Math.random() < 0.5 ? 'flame' : 'flame2', rand(20, 28), rand(0, 20)).along(tx, 1, tz, rand(0.95, 1.25)).soft(0.3);
   }
-  private soot(s: FxStage, x: number, y: number, z: number, vx: number, vz: number, up: number, size: number, growth: number, life: number, ember: number) {
-    const sm = rand(0.6, 1.35);
-    size *= Math.max(1, Math.sqrt(0.6 / s.density));
-    s.sp.add(LIT, x, y, z, life, 2).vel(vx, up, vz).size(size * 0.62, size * growth, 1.3).move(0.32, 1.45, 0.95, 0.6).rgb(0.055 * sm, 0.044 * sm, 0.034 * sm).rgbEnd(0.115 * sm, 0.1 * sm, 0.084 * sm).fade(1.15, 0.035, 0.3).fire(ember * 1.4, 2.6).tile(life < 7 ? (Math.random() < 0.5 ? 'blast' : 'blast2') : Math.random() < 0.5 ? 'billow' : 'billow2', 0, life < 7 ? 9 : 0).spin(srand() * 0.18);
+  private soot(s: FxStage, x: number, y: number, z: number, vx: number, vz: number, up: number, size: number, growth: number, life: number, ember: number, thick = 0.85, pale = 0) {
+    size /= Math.sqrt(steady(s, s.density));
+    const sm = rand(0.75, 1.25), a = 0.034 + 0.2 * pale, b = 0.17 + 0.16 * pale, short = life < 7, pick = Math.random();
+    s.sp.add(LIT, x, y, z, life, 2).vel(vx, up, vz).size(size * 0.62, size * growth, 1.3).move(0.32, 1.45 - 0.7 * pale, 0.95, 0.75).rgb(a * 1.05 * sm, a * sm, a * 0.95 * sm).rgbEnd(b * 1.03 * sm, b * sm, b * 0.97 * sm).fade(thick * rand(0.7, 1.05), 0.05, 0.25).fire(ember * 1.4, 2.6).tile(short ? (pick < 0.5 ? 'blast' : 'blast2') : pick < 0.35 ? 'billow' : pick < 0.7 ? 'billow2' : 'wisp', 0, short ? 9 : 0).spin(srand() * 0.18);
   }
   private flicker(s: FxStage, id: number, seed: number, x: number, y: number, z: number, k: number, range: number) {
     s.li.flash(x, y, z, k * (1 + 0.33 * Math.sin(s.time * 12 + seed) + 0.24 * Math.sin(s.time * 29 + seed * 3)), range, 5, s.cam, 1, 0.42, 0.12, id + 1);
   }
   burn(s: FxStage, dt: number, v: VehicleState, d: number, at: V3, size: number) {
     const p = put(v, at), x = p.x, y = p.y, z = p.z, k = s.density * (d > 700 ? 0.4 : 1);
-    this.flame += dt * 5 * k;
+    this.flame += dt * 5 * steady(s, k);
     while (this.flame > 1) {
       this.flame--;
       this.flames(s, x, y, z, v.vel.x * 0.8, v.vel.z * 0.8, size * 0.9, size, 1);
       if (Math.random() < 0.4) { frame(0, 1, 0); sparks(s, x, y + 0.3, z, 1.5 / s.density, 4.5, 0.6, 1.4, 0.01); }
     }
-    this.smoke += dt * 5.5 * Math.max(0.28, k) * gust(s);
-    while (this.smoke > 1) { this.smoke--; const w = size * rand(0.5, 0.9); const lx = v.vel.x * 0.5, lz = v.vel.z * 0.5, low = size * rand(0.9, 1.6); this.soot(s, x + srand() * size * 0.5, y + size * rand(1, 1.9), z + srand() * size * 0.5, lx, lz, rand(2, 3.4), w, rand(4, 6.5), rand(6, 11), rand(0.16, 0.34)); if (d < 700) this.soot(s, x + srand() * size * 0.7, y + low, z + srand() * size * 0.7, lx, lz, rand(1.6, 2.6), w * 1.15, rand(2, 3), rand(2, 3.6), rand(0.5, 0.95)); }
+    this.smoke += dt * 5 * steady(s, k) * gust(s);
+    while (this.smoke > 1) { this.smoke--; const w = size * rand(0.5, 0.9); const lx = v.vel.x * 0.5, lz = v.vel.z * 0.5, low = size * rand(0.9, 1.6); this.soot(s, x + srand() * size * 0.5, y + size * rand(1, 1.9), z + srand() * size * 0.5, lx, lz, rand(2, 3.4), w, rand(5, 8), rand(5, 9), rand(0.16, 0.34), 0.75); if (d < 700) this.soot(s, x + srand() * size * 0.7, y + low, z + srand() * size * 0.7, lx, lz, rand(1.6, 2.6), w * 1.15, rand(2, 3), rand(2, 3.6), rand(0.5, 0.95)); }
     this.flicker(s, v.id, this.seed, x, y + 1.9 * size, z, 62 * size, 17);
     if (d < 160) s.ds.haze(x, y + size, z, 0, 1, 0, 2.6 * size, 1.5 * size, 1.3);
   }
@@ -56,7 +58,7 @@ export class VehicleFire {
     const age = ammo ? t - COOKOFF : t, vig = age < 40 ? 1 : Math.max(0.16, 1 - (age - 40) / 40), sz = ammo ? 0.95 : 0.8, k = s.density * (d > 600 ? 0.6 : 1);
     const p = put(v, ammo ? L.ring : L.engine), x = p.x, y = p.y - (ammo ? 0.25 : 0), z = p.z;
     if (vig > 0.25) {
-      this.flame += dt * 5 * vig * k;
+      this.flame += dt * 5 * vig * steady(s, k);
       while (this.flame > 1) {
         this.flame--;
         this.flames(s, x, y, z, 0, 0, sz * 1.15, sz * (0.7 + vig * 0.55), 0.95);
@@ -65,14 +67,14 @@ export class VehicleFire {
       this.flicker(s, v.id, this.seed, x, y + 2, z, 75 * vig, 18);
       if (d < 160) s.ds.haze(x, y + 1, z, 0, 1, 0, 2.6, 1.5, 1.3 * vig);
     }
-    const thick = Math.max(vig, 0.5);
+    const pale = 1 - vig;
     const windy = gust(s);
-    this.smoke += dt * (2.4 + 2.6 * vig) * Math.max(0.28, k) * windy;
+    this.smoke += dt * (2 + 1.2 * vig) * steady(s, k) * windy;
     while (this.smoke > 1) {
       this.smoke--;
       const w = sz * rand(0.95, 1.4) * (0.65 + 0.35 * vig) * (d > 600 ? 1.35 : 1), low = y + 0.6 + vig * rand(0.1, 1);
-      this.soot(s, x + srand() * 0.4, low + 0.3, z + srand() * 0.4, srand() * 0.3, srand() * 0.3, rand(3, 5), w, rand(8, 13), rand(24, 42) / windy ** 0.7, rand(0.3, 0.6) * thick);
-      if (d < 900) this.soot(s, x + srand() * 0.6, low, z + srand() * 0.6, srand() * 0.3, srand() * 0.3, rand(1.7, 2.8), w * 1.05, rand(2.2, 3.4), rand(3, 5.5), rand(0.45, 0.85) * thick);
+      this.soot(s, x + srand() * 0.4, low + 0.3, z + srand() * 0.4, srand() * 0.3, srand() * 0.3, rand(3, 5) * (0.6 + 0.4 * vig), w, rand(11, 17), rand(22, 34) * (0.6 + 0.4 * vig) / windy ** 0.7, rand(0.3, 0.6) * vig, 0.3 + 0.44 * vig, pale);
+      if (d < 900) this.soot(s, x + srand() * 0.6, low, z + srand() * 0.6, srand() * 0.3, srand() * 0.3, rand(1.7, 2.8), w * 1.05, rand(2.2, 3.4), rand(3, 5.5), rand(0.45, 0.85) * vig, 0.35 + 0.5 * vig, pale);
     }
   }
   private cookoff(s: FxStage, dt: number, v: VehicleState, L: Layout, d: number, t: number) {
@@ -90,7 +92,7 @@ export class VehicleFire {
     while (this.smoke > 1) {
       this.smoke--;
       const w = rand(0.8, 1.4), sm = rand(0.7, 1.3);
-      sp.add(LIT, x + srand(), y + (5 * pw + rand(0, 3)) * Math.min(1, t * 0.7), z + srand(), rand(7, 13), 2).vel(srand(), rand(7, 12) * (0.4 + pw * 0.6), srand()).size(w, w * rand(3.2, 4.8), 1.8).move(0.5, 1.1, 1, 0.9).rgb(0.10 * sm, 0.092 * sm, 0.084 * sm).rgbEnd(0.22 * sm, 0.21 * sm, 0.2 * sm).fade(1, 0.05, 0.25).fire(rand(0.9, 1.4), 3.2).tile(Math.random() < 0.5 ? 'blast' : 'blast2', 0, 8).spin(srand() * 0.3);
+      sp.add(LIT, x + srand(), y + (5 * pw + rand(0, 3)) * Math.min(1, t * 0.7), z + srand(), rand(7, 13), 2).vel(srand(), rand(7, 12) * (0.4 + pw * 0.6), srand()).size(w, w * rand(3.2, 4.8), 1.8).move(0.5, 1.1, 1, 0.9).rgb(0.10 * sm, 0.092 * sm, 0.084 * sm).rgbEnd(0.22 * sm, 0.21 * sm, 0.2 * sm).fade(0.85, 0.05, 0.08).fire(rand(0.9, 1.4), 3.2).tile(Math.random() < 0.5 ? 'blast' : 'blast2', 0, 8).spin(srand() * 0.3);
     }
     sp.glowNow(x, y + 2.4 * pw, z, 5.5 * pw, 1, 0.5, 0.2, 0.45, 1);
     this.flicker(s, v.id, this.seed, x, y + 3, z, 1300 * pw * pw, 48);
