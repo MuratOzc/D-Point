@@ -9,8 +9,9 @@ import { TICK, neutralInput } from '../../src/battle/match/index.ts';
 import { removeVehicle } from '../../src/battle/match/wrecks.ts';
 import { finished, type GameMap } from './maps.ts';
 import { openMap } from '../../server/maps.ts';
+import { smallField } from '../../src/world/maps/small.ts';
 import type { FromRoom, RoomOptions } from '../../server/roomTypes.ts';
-import type { Wish } from '../../src/net/sides.ts';
+import { sideOf, type Wish } from '../../src/net/sides.ts';
 import { runRoom, type RoomRunner } from '../../server/runner.ts';
 import './fixed-battle.ts';
 import { core } from './match-range.ts';
@@ -64,7 +65,7 @@ export class Duo {
     this.runner = runRoom({ id: 'duo', name: 'Duo', official: true, private: false, era, max: 8, map: map.id, first: map.id, origin: null, warmupS: 0, durationS: 1e6, tickets: 1e6, ...room }, (m) => this.post(m));
   }
   static async open(pingMs: number, names = ['Alpha', 'Bravo'], era: 'ww2' | 'modern' = 'ww2', room: Partial<RoomOptions> = {}, maps: readonly GameMap[] = []) {
-    const map = await openMap('valley'), duo = new Duo(map, pingMs / 2, era, room, maps);
+    const side = sideOf(room.max ?? 0), map = await openMap('valley', smallField('valley', side, side)), duo = new Duo(map, pingMs / 2, era, room, maps);
     names.forEach((name, i) => duo.seats.push(new Seat(i + 1, name)));
     for (const s of duo.seats) duo.runner.receive({ k: 'join', cid: s.cid, name: s.name, token: null, ping: pingMs, who: s.name });
     while (!duo.runner.room.sim) { duo.run(5); await new Promise((r) => real.setTimeout(r, 1)); }
