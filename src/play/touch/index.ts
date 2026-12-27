@@ -1,11 +1,12 @@
 import type { Game } from '../Game.ts';
 import type { ActionId } from '../input/keys.ts';
 import { repeat } from '../input/repeat.ts';
+import { tapKey } from '../input/pad/Pad.ts';
 import { codeFor } from '../input/touching.ts';
 import { store } from '../store.ts';
 import { Fingers, type Port } from './fingers.ts';
 import { followFingers } from './follow.ts';
-import { STEPS, type Area, type Deed } from './layout.ts';
+import { STEPS, unitOf, type Area, type Deed } from './layout.ts';
 import { watchPinch } from './pinch.ts';
 import { TouchScreen } from './screen.ts';
 
@@ -58,6 +59,7 @@ export class Touch implements Port {
     if (this.edges) return this.edges;
     const s = getComputedStyle(this.pad), n = (v: string) => Number.parseFloat(v) || 0;
     const area = { w: innerWidth, h: innerHeight, left: n(s.paddingLeft), right: n(s.paddingRight), top: n(s.paddingTop), bottom: n(s.paddingBottom) };
+    document.documentElement.style.setProperty('--touch-unit', String(unitOf(area)));
     if (!this.pad.hidden) this.edges = area;
     return area;
   }
@@ -87,6 +89,7 @@ export class Touch implements Port {
     const { input, overlays, hudOverlay } = this.game;
     switch (act) {
       case 'pause': overlays.openMenu(); return;
+      case 'talk': tapKey(codeFor('radio')); return;
       case 'openMap': overlays.setMap('map'); return;
       case 'openGuns': overlays.setMap('artillery'); return;
       case 'closeMap': overlays.setMap('off'); return;

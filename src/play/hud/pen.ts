@@ -7,25 +7,27 @@ import { shown, type TeamPalette } from '../store.ts';
 const rimOf = (color: string) => (color === C.etch ? C.rim : C.halo);
 const PALETTES: Record<TeamPalette, { air: Record<Team, string>; ink: Record<Team, string> }> = {
   standard: { air: { blue: C.blue, red: C.red }, ink: { ...TEAM_INK } },
-  wide: { air: { blue: '#8cc8ff', red: '#f0382c' }, ink: { blue: '#2a78d6', red: '#8c1408' } },
+  wide: { air: { blue: '#8cc8ff', red: '#ff5040' }, ink: { blue: '#2a78d6', red: '#8c1408' } },
 };
-export const cue: { wide: boolean; foe: Team | null } = { wide: false, foe: null };
 export function setTeamPalette(id: TeamPalette): void {
   const p = PALETTES[id];
   Object.assign(C, p.air);
   Object.assign(TEAM_INK, p.ink);
-  cue.wide = id === 'wide';
 }
 
-export type Face = 'text' | 'head' | 'stencil' | 'dial';
+export type Face = 'text' | 'head' | 'slim' | 'wide' | 'dial';
+const ARCHIVO = "px Archivo,'HD Signs',sans-serif";
 const FACES: Record<Face, [string, string]> = {
-  text: ['600 ', "px 'HD Text','HD Signs',sans-serif"], head: ['800 ', "px 'HD Head','HD Signs',sans-serif"],
-  stencil: ['800 ', "px 'HD Stencil',sans-serif"], dial: ['400 ', "px 'HD Dial',monospace"],
+  text: ['640 ', ARCHIVO], head: ['750 condensed ', ARCHIVO], slim: ['560 semi-condensed ', ARCHIVO], wide: ['900 expanded ', ARCHIVO], dial: ['400 ', "px 'HD Dial',monospace"],
 };
+const ORDER = Object.keys(FACES) as Face[], SLOTS = 8;
 export const loadHudFonts = (): Promise<unknown> =>
-  Promise.all(["600 16px 'HD Text'", "800 16px 'HD Head'", "800 16px 'HD Stencil'", "400 16px 'HD Dial'"].map((f) => document.fonts.load(f, 'A1ğ')));
+  Promise.all(["640 16px Archivo", "750 condensed 16px Archivo", "400 16px 'HD Dial'"].map((f) => document.fonts.load(f, 'A1ğ')));
 
 const SWEEP = 90;
+export const REM = 25 / 3;
+export const T = { t2: 50, t3: 38, t4: 26.5, t5: 20, t6: 16.6 } as const;
+const PLATE = 0.62;
 interface Strip { seen: number; last: number; image: ImageBitmap | null; w: number; pad: number; rise: number; }
 
 export class Pen {
@@ -35,7 +37,8 @@ export class Pen {
   h = 0;
   k = 1;
   dpr = 1;
-  veil = 0;
+  glare = 0;
+  get r() { return this.k * REM; }
   private readonly fonts = new Map<number, string>();
   private readonly widths = new Map<string, number>();
   private readonly strips = new Map<string, Strip>();
@@ -66,10 +69,10 @@ export class Pen {
     this.c.globalAlpha = 1;
     this.c.textBaseline = 'alphabetic';
   }
-  private key(size: number, face: Face) { return Math.round(Math.max(11, size * this.k) * 2) * 4 + (face === 'text' ? 0 : face === 'head' ? 1 : face === 'stencil' ? 2 : 3); }
+  private key(size: number, face: Face) { return Math.round(Math.max(11, size * this.k) * 2) * SLOTS + ORDER.indexOf(face); }
   private css(key: number) {
     let f = this.fonts.get(key);
-    if (!f) { const [weight, family] = FACES[(['text', 'head', 'stencil', 'dial'] as const)[key % 4]]; f = weight + (key >> 2) / 2 + family; this.fonts.set(key, f); }
+    if (!f) { const [weight, family] = FACES[ORDER[key % SLOTS]]; f = weight + (key >> 3) / 2 + family; this.fonts.set(key, f); }
     return f;
   }
   setFont(size: number, face: Face) { this.use(this.key(size, face)); }
@@ -106,7 +109,7 @@ export class Pen {
     c.fillText(s, x, y);
   }
   private bake(t: Strip, s: string, key: number, color: string, halo: number) {
-    const d = this.dpr, px = (key >> 2) / 2;
+    const d = this.dpr, px = (key >> 3) / 2;
     t.w = this.measure(s, key);
     t.pad = halo * this.k + 2;
     t.rise = px * 1.05 + t.pad;
@@ -143,11 +146,11 @@ export class Pen {
     c.fillRect(x0 + inset, y0 + inset, wide - inset * 2, high - inset * 2);
   }
   back(x: number, y: number, w: number, h: number, least = 0) {
-    const c = this.c, veil = Math.max(this.veil, least);
-    if (veil < 0.03 || w <= 0) return;
+    const c = this.c, veil = Math.max(PLATE, least);
+    if (w <= 0) return;
     this.plates.push([this.snap(x), this.snap(y), w, h]);
     c.globalCompositeOperation = 'destination-over';
-    this.round(x, y, w, h, 2 * this.k, `rgba(12,16,14,${veil.toFixed(2)})`);
+    this.rect(this.snap(x), this.snap(y), this.snap(w), this.snap(h), `rgba(14,17,19,${veil.toFixed(2)})`);
     c.globalCompositeOperation = 'source-over';
   }
   plate(x: number, y: number, w: number, h: number, fill: string | CanvasGradient) { this.plates.push([x, y, w, h]); this.rect(x, y, w, h, fill); }
@@ -190,6 +193,6 @@ export class Pen {
     for (const [s, t] of free) { this.path.move(x0 + dx * s, y0 + dy * s); this.path.to(x0 + dx * t, y0 + dy * t); }
   }
   restore() { this.c.restore(); this.font = -1; this.align = 9; }
-  get mark(): string { return this.veil > 0.5 ? C.etch : C.paper; }
+  get mark(): string { return this.glare > 0.6 ? C.etch : C.paper; }
   rect(x: number, y: number, w: number, h: number, fill: string | CanvasGradient) { this.c.fillStyle = fill; this.c.fillRect(x, y, w, h); }
 }

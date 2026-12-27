@@ -11,7 +11,7 @@ import { loadOf, mixOf, setLoad, storesOf } from './load.ts';
 
 type Preset = 'full' | 'light' | 'last';
 const same = (a: Mix | null, b: Mix) => !!a && a.every((n, i) => n === b[i]);
-const Art = ({ id }: { id: ArtId }) => <img className="art" src={asset(`hud/${id}.webp`)} alt="" draggable={false} />;
+export const Art = ({ id }: { id: ArtId }) => <img className="art" src={asset(`hud/${id}.webp`)} alt="" draggable={false} />;
 const KIND = / (APFSDS|HEAT-FS|HE-FRAG|HEAT-MP|HESH|MPAT)$/;
 
 function Rounds({ def }: { def: VehicleDef & { kind: 'ground' } }) {

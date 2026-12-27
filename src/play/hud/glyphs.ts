@@ -33,43 +33,40 @@ const layer = (s: number, d: string, color: string, width = 0, rule: CanvasFillR
 };
 export function drawSign(p: Pen, bloc: Bloc, x: number, y: number, size: number, color: string): void {
   const d = BLOC_SIGN[bloc], s = size / 24, far = size + s;
-  p.path.fixed(`${bloc}${size.toFixed(2)}${color}`, x - size / 2, y - size / 2, [-s, -s, far, far], layer(s, d, 'rgba(8,11,9,.62)', 2), layer(s, d, color));
+  p.path.fixed(`${bloc}${size.toFixed(2)}${color}`, x - size / 2, y - size / 2, [-s, -s, far, far], layer(s, d, 'rgba(14,17,19,.62)', 2), layer(s, d, color));
 }
 export function drawMark(p: Pen, cls: VehicleClass, x: number, y: number, size: number, color: string, halo = true): void {
   const { d, solid } = CLASS_MARK[cls], s = size / 24, pad = 2.7 * s, far = size + pad;
-  p.path.stamp(`${cls}${size.toFixed(2)}${color}${halo}`, x - size / 2, y - size / 2, [-pad, -pad, far, far], ...(halo ? [layer(s, d, 'rgba(8,11,9,.62)', 5.4)] : []), ...(solid ? [layer(s, solid, color)] : []), layer(s, d, color, 2.3));
+  p.path.stamp(`${cls}${size.toFixed(2)}${color}${halo}`, x - size / 2, y - size / 2, [-pad, -pad, far, far], ...(halo ? [layer(s, d, 'rgba(14,17,19,.62)', 5.4)] : []), ...(solid ? [layer(s, solid, color)] : []), layer(s, d, color, 2.3));
 }
-export function foeArrow(p: Pen, x: number, y: number, s: number, color: string, solid: boolean, halo = true): void {
-  const part = (style: string, width: number) => (c: CanvasRenderingContext2D): void => {
-    c.beginPath();
-    c.moveTo(-s * 0.55, -s); c.lineTo(0, 0); c.lineTo(s * 0.55, -s);
-    if (solid) { c.lineTo(0, -s * 0.72); c.closePath(); }
-    c.lineCap = 'round';
-    c.strokeStyle = c.fillStyle = style;
-    c.lineWidth = width;
-    if (width) c.stroke(); else c.fill();
-  };
-  p.path.stamp(`arrow${solid}${s.toFixed(2)}${color}${halo}`, x, y, [-s, -s * 1.4, s, s * 0.4], ...(halo ? [part('rgba(8,11,9,.8)', s * 0.52)] : []), part(color, s * (solid ? 0.12 : 0.24)), ...(solid ? [part(color, 0)] : []));
-}
-
-export type KillKind = 'ap' | 'dart' | 'heat' | 'he' | 'gun' | 'rocket' | 'missile' | 'bomb' | 'artillery' | 'nuke' | 'ram' | 'fire';
-const round = (x: number) => `M${x} 19V7.500c0-3 1.300-5 3-6.500 1.700 1.500 3 3.500 3 6.500V19zM${x} 9.500h6v1.700h-6z`;
-export const KILL_MARK: Record<KillKind, { w: number; solid: string; line?: string }> = {
-  ap: { w: 30, solid: 'M1 4h15c6 0 10 3 13 6-3 3-7 6-13 6H1zM5.500 4h2v12h-2z' },
-  dart: { w: 32, solid: 'M1 3h4l6 5.200h14l6 1.800-6 1.800H11L5 17H1l2-7z' },
-  heat: { w: 31, solid: 'M1 3.500h12l6 4.500h11v4H19l-6 4.500H1zM12.500 6.500v7L5 10z' },
-  he: { w: 31, solid: 'M1 4.500h9c4.500 0 8 2.500 10 5.500-2 3-5.500 5.500-10 5.500H1z', line: 'M23.500 10h6M21.500 5l4.500-3.500M21.500 15l4.500 3.500' },
-  gun: { w: 24, solid: round(1) + round(9) + round(17) },
-  rocket: { w: 32, solid: 'M9 2h4.500l3.500 4h6c4 0 6.500 2 8.500 4-2 2-4.500 4-8.500 4h-6l-3.500 4H9l1.500-4.500v-7z', line: 'M1 10h6.500M3.500 5.500h3M3.500 14.500h3' },
-  missile: { w: 32, solid: 'M1 4h3l3.500 4h5l2-3.500H17V8h4l3.500 2-3.500 2h-4v3.500h-2.500l-2-3.500h-5L4 16H1l1.500-4V8z', line: 'M26 6.500c1.500 2 1.500 5 0 7M29.500 4c2 3.500 2 8.500 0 12' },
-  bomb: { w: 18, solid: 'M9 19.500C5 17.500 2.500 14.500 2.500 11c0-2.500 1.300-4.200 3-5.500L3 .500h12l-2.500 5c1.700 1.300 3 3 3 5.500 0 3.500-2.500 6.500-6.500 8.500z' },
-  artillery: { w: 30, solid: 'M9 7.500 27 .500l1.500 3.700L15 10.500z', line: 'M16 13.500a4.500 4.500 0 1 1-9 0 4.500 4.500 0 0 1 9 0zM6.500 15 1 18.500' },
-  nuke: { w: 20, solid: 'M11.700 7.060 14.750 1.770A9.500 9.500 0 0 1 19.500 10H13.400A3.400 3.400 0 0 0 11.700 7.060zM6.600 10H.500A9.500 9.500 0 0 1 5.250 1.770L8.300 7.060A3.400 3.400 0 0 0 6.600 10zM11.700 12.940 14.750 18.230A9.500 9.500 0 0 1 5.250 18.230L8.300 12.940A3.400 3.400 0 0 0 11.700 12.940zM11.900 10a1.900 1.900 0 1 1-3.800 0 1.900 1.900 0 0 1 3.800 0z' },
-  ram: { w: 32, solid: 'M1 4.500h8l5.500 5.500L9 15.500H1zM31 4.500h-8L17.500 10l5.500 5.500h8z', line: 'M16 .800v3.700M16 15.500v3.700' },
-  fire: { w: 18, solid: 'M9.500.500c1 4 6.500 6 6.500 11.500 0 4.500-3 7.500-7 7.500s-7-3-7-7c0-3 1.500-5 3-6.500.300 1.800 1 2.800 2 3.200C7 6 7.500 2.800 9.500.500zM9 17.500c-2 0-3.200-1.300-3.200-3 0-1.800 1.600-2.700 2.700-4.500 1.400 1.300 3.500 2.500 3.500 4.600 0 1.700-1.200 2.900-3 2.900z' },
+export type KillKind = 'shell' | 'mg' | 'cannon' | 'rocket' | 'missile' | 'bomb' | 'artillery' | 'nuke' | 'ram' | 'fire';
+export const KILL_MARK: Record<KillKind, { w: number; d: string }> = {
+  shell: { w: 44, d: 'M1 5h20v10H1zM23 5h7c6.500 0 10.500 2.700 13 5-2.500 2.300-6.500 5-13 5h-7z' },
+  mg: { w: 48, d: 'M1 5.500l8 1.200V5h15v1.800h9V5.500h2.500v1.800H47v1.900H35.500v2H33V9.500h-3l3.500 9h-2.200L28 10v-.5h-4V11h-3.500l1.800 6h-3.800l-1.800-6H14l-1.500 3H10l.8-3L1 14z' },
+  cannon: { w: 48, d: 'M1 5h8V3.500h9V6h13V4.500h3V6h13v3H34v1.500h-3V9H18v2.500H9V10H1zM10 13h4v5h-4z' },
+  bomb: { w: 40, d: 'M2 2.500h6l6 5h3.500C20.500 5 24 4 28 4c5.500 0 9 3 11 6-2 3-5.500 6-11 6-4 0-7.500-1-10.500-3.500H14l-6 5H2l3-7.500z' },
+  rocket: { w: 44, d: 'M1 3h5l5 4h23c4 0 7 1.400 9 3-2 1.600-5 3-9 3H11l-5 4H1l3-7z' },
+  missile: { w: 46, d: 'M2 5h4l3.500 3.300h9L14.500 2h4.200l7 6.300H37c4 0 6 .8 8 1.700-2 .9-4 1.700-8 1.700H25.700l-7 6.300h-4.200l4-6.300h-9L6 15H2l2-5z' },
+  artillery: { w: 44, d: 'M17 8L42 .800l1 3.300L20.500 12a6 6 0 1 1-11.300 1.800L1 18.500v-2.600l9-5.500A6 6 0 0 1 17 8zm-2 2.800a3 3 0 1 0 0 6 3 3 0 0 0 0-6z' },
+  ram: { w: 44, d: 'M1 9h6l2-4h9l1.500 3.500H26v5q0 2.500-2.500 2.500h-20Q1 16 1 13.500zM35 1l-1.500 6L40 4l-3.500 5.500 7 .5-7 .500L40 16l-6.500-3 1.500 6-4.500-5.500L28 17V3l2.500 3.500z' },
+  fire: { w: 18, d: 'M9.500.500c1 4 6.500 6 6.500 11.500 0 4.500-3 7.500-7 7.500s-7-3-7-7c0-3 1.500-5 3-6.500.300 1.800 1 2.800 2 3.200C7 6 7.500 2.800 9.500.500z' },
+  nuke: { w: 26, d: 'M13 .500c5 0 8.500 2.500 8.500 5.500 2 .5 3.500 1.700 3.500 3 0 2-3.500 3-8.500 3l.8 4.500q3.200.500 3.700 3h-16q.5-2.500 3.700-3l.8-4.500C4.500 12 1 11 1 9c0-1.300 1.500-2.500 3.500-3C4.500 3 8 .500 13 .500z' },
 };
 export function drawKillMark(p: Pen, kind: KillKind, x: number, y: number, size: number, color: string): void {
-  const { w, solid, line } = KILL_MARK[kind], s = size / 20, rim = 'rgba(8,11,9,.84)', pad = 2.9 * s;
-  p.path.stamp(`${kind}${size.toFixed(2)}${color}`, x, y - size / 2, [-pad, -pad, w * s + pad, size + pad], layer(s, solid, rim, 3.4), ...(line ? [layer(s, line, rim, 5.8)] : []), layer(s, solid, color, 0, 'evenodd'), ...(line ? [layer(s, line, color, 2.4)] : []));
+  const { w, d } = KILL_MARK[kind], s = size / 20;
+  p.path.stamp(`${kind}${size.toFixed(2)}${color}`, x, y - size / 2, [0, 0, w * s, size], layer(s, d, color, 0, 'evenodd'));
 }
 
+export type Harm = 'man' | 'gun' | 'breech' | 'engine' | 'track' | 'ammo' | 'fuel' | 'flame' | 'turret' | 'aim' | 'wing' | 'rotor' | 'wire';
+const HARM: Record<Harm, string> = {
+  man: 'M12 2.500a4.800 4.800 0 1 1 0 9.600 4.800 4.800 0 0 1 0-9.600zM2.500 22.500c0-6.500 3.800-9 9.500-9s9.500 2.500 9.500 9z',
+  gun: 'M2 11h7V9h5l8-1.500v2L14 13v3H2z', breech: 'M3 7h9v10H3zM12 10h9M12 14h9M7 7v10', engine: 'M4 9h3V7h8v2h2l3 3v5h-4l-1 2H8l-1-2H4zM1.500 10v6M10 7V4M7.500 4h5',
+  track: 'M7 6.500h10a5.500 5.500 0 0 1 0 11H7a5.500 5.500 0 0 1 0-11zM6 12h2M11 12h2M16 12h2', ammo: 'M4 20V10q0-4 2.500-7Q9 6 9 10v10zM15 20V10q0-4 2.500-7Q20 6 20 10v10zM4 16h5M15 16h5',
+  fuel: 'M5 21V4h9v17zM5 10h9M14 8l4 2v7a1.500 1.500 0 0 0 3 0V9l-3-3M3 21h13', flame: 'M12.500 2c1 4.500 6 6.500 6 12a6.500 6.500 0 0 1-13 0c0-3 1.500-4.500 3-6 .3 1.800 1 2.800 2 3.200C10 8 10.500 4.500 12.500 2z',
+  turret: 'M4 13l3-6h9l3 6zM16 9h7M2 17h20', aim: 'M12 5a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM12 2v6M12 16v6M2 12h6M16 12h6', wing: 'M12 3v18M12 9L2 13v2l10-2 10 2v-2zM8 20l4-2 4 2',
+  rotor: 'M2 5h20M12 5v4M5 15a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v2H8zM7 21h12', wire: 'M12 11v10M8 21h8M8.500 7.500a5 5 0 0 0 0 7M15.500 7.500a5 5 0 0 1 0 7M5.500 4.500a9 9 0 0 0 0 13M18.500 4.500a9 9 0 0 1 0 13',
+};
+export function drawHarm(p: Pen, id: Harm, x: number, y: number, size: number, color: string): void {
+  const s = size / 24;
+  p.path.fixed(`${id}${size.toFixed(2)}${color}`, x - size / 2, y - size / 2, [0, 0, size, size], layer(s, HARM[id], color, id === 'man' ? 0 : 2));
+}

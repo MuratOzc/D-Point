@@ -20,85 +20,34 @@ function stage(): Stage {
 }
 const kill = (o: Partial<Kill> = {}): Kill => ({ t: 'kill', victimId: 50, victimName: 'Kestrel', victimTeam: 'red', victimDef: 't34_85', killerId: 1, killerName: 'local', killerTeam: 'blue', killerDef: 'tiger1', weapon: 'PzGr. 39', cause: 'crew', assist: null, pos: [0, 0, 0], ...o });
 const report = (o: Partial<HitReport> = {}) => ({ victimId: 50, shooterId: 1, outcome: 'kill', shellType: 'APHE', distM: 400, parts: [], ...o }) as HitReport;
-function score(p: Praise, g: Stage, now: number, e: Partial<Kill> = {}, r?: Partial<HitReport>) {
+function score(p: Praise, g: Stage, now: number, e: Partial<Kill> = {}) {
   g.me.kills++;
-  if (r) p.hit(report(r), now);
-  p.kill(kill(e), g.s, true, false, now);
+  p.kill(kill(e), g.s, true, now);
   const c = p.tick(now);
   assert.ok(c, 'the message goes up at once');
   return c;
 }
-const warm = (p: Praise, g: Stage): void => { g.other.kills = 1; p.kill(kill({ killerId: 9, killerName: 'foe', killerTeam: 'red', victimTeam: 'blue' }), g.s, false, false, 0); };
 
 test('a chain grows inside its window and starts over after it', () => {
-  const g = stage(), p = new Praise(() => 0);
-  warm(p, g);
+  const g = stage(), p = new Praise();
   assert.equal(score(p, g, 10).level, 1);
   assert.equal(score(p, g, 10 + CHAIN_S - 1).level, 2);
   assert.equal(score(p, g, 10 + 2 * CHAIN_S - 3).level, 3);
-  assert.equal(p.left(10 + 2 * CHAIN_S - 3), 1);
   assert.equal(score(p, g, 60 + 2 * CHAIN_S).level, 1);
-  assert.equal(p.left(60 + 4 * CHAIN_S), 0);
-});
-
-test('the first message of a battle is GET REKT, unless it is the first kill of all', () => {
-  const g = stage(), p = new Praise(() => 0.5);
-  warm(p, g);
-  assert.equal(score(p, g, 5).line, 'Get rekt');
-  const g2 = stage(), p2 = new Praise(() => 0.5), first = score(p2, g2, 5);
-  assert.equal(first.line, 'First blood');
-  assert.deepEqual(first.tags, []);
-  p2.reset();
-  g2.me.kills = 0;
-  assert.equal(score(p2, g2, 100).line, 'First blood');
-});
-
-test('lines do not repeat until all have been used', () => {
-  const g = stage(), p = new Praise(() => 0.99), seen = new Set<string>();
-  warm(p, g);
-  for (let i = 0; i < 14; i++) { p.died(null); seen.add(score(p, g, 100 + i * 40).line); }
-  assert.equal(seen.size, 14);
-});
-
-test('special kills are named', () => {
-  const one = (e: Partial<Kill>, r?: Partial<HitReport>, before?: (p: Praise, g: Stage) => void) => {
-    const g = stage(), p = new Praise(() => 0);
-    warm(p, g);
-    before?.(p, g);
-    return score(p, g, 100, e, r).tags;
-  };
-  assert.deepEqual(one({}), []);
-  assert.deepEqual(one({ cause: 'ammo' }, { distM: 1640 }), ['Long shot, 1640 m']);
-  assert.deepEqual(one({ killerDef: 'm1a2', victimDef: 't90m' }, { distM: 1640 }), [], 'modern guns have to reach further');
-  assert.deepEqual(one({ victimDef: 'p51d', cause: 'breakup' }), ['Tank beats plane']);
-  assert.deepEqual(one({ killerDef: 'bf109k', victimDef: 'p51d' }), []);
-  assert.deepEqual(one({ weapon: 'Ramming' }), ['Rammed']);
-  assert.deepEqual(one({ killerDef: 'm18', victimDef: 'tiger1' }), ['Giant slayer']);
-  assert.deepEqual(one({}, undefined, (p) => p.died('Kestrel')), ['Revenge']);
-  assert.deepEqual(one({}, undefined, (_, g) => { g.me.vehicleId = 7; }), ['After death']);
-});
-
-test('the propeller sled has lines of its own, for its kills and for its end', () => {
-  const line = (e: Partial<Kill>) => { const g = stage(), p = new Praise(() => 0); warm(p, g); return score(p, g, 100, e).line; };
-  assert.equal(line({ killerDef: 'nkl26s', victimDef: 'il2m' }), 'Beaten by plywood');
-  assert.equal(line({ killerDef: 'tiger1', victimDef: 'nkl26' }), 'Kindling');
 });
 
 test('several kills with one drop count together, each with its own message', () => {
-  const g = stage(), p = new Praise(() => 0), said: (string | undefined)[] = [];
-  warm(p, g);
+  const g = stage(), p = new Praise(), said: string[] = [];
   for (let i = 0; i < 3; i++) {
     g.me.kills++;
-    p.hit(report({ victimId: 50 + i, shellType: 'BOMB' }), 100);
-    p.kill(kill({ victimId: 50 + i, killerDef: 'b29', weapon: 'AN-M64' }), g.s, true, false, 100);
+    p.kill(kill({ victimId: 50 + i, killerDef: 'b29', weapon: 'AN-M64' }), g.s, true, 100);
   }
-  for (let t = 100; t < 103; t += 1 / 60) { const c = p.tick(t); if (c) said.push(`${c.level} ${c.tags[0] ?? ''}`); }
-  assert.deepEqual(said, ['1 ', '2 2 with one drop', '3 3 with one drop']);
+  for (let t = 100; t < 103; t += 1 / 60) { const c = p.tick(t); if (c) said.push(`${c.level} ${c.vehicle}`); }
+  assert.deepEqual(said, ['1 T-34-85', '2 T-34-85', '3 T-34-85']);
 });
 
 test('points that arrive with a kill belong to its message, later ones do not', () => {
-  const g = stage(), p = new Praise(() => 0);
-  warm(p, g);
+  const g = stage(), p = new Praise();
   const c = score(p, g, 100);
   assert.ok(p.earn(126, 100) && p.earn(35, 100.1));
   assert.equal(c.points, 161);
@@ -106,8 +55,7 @@ test('points that arrive with a kill belong to its message, later ones do not', 
 });
 
 test('the way to the nuclear bomber is counted and ends with it', () => {
-  const g = stage(), p = new Praise(() => 0);
-  warm(p, g);
+  const g = stage(), p = new Praise();
   let last = 0;
   for (let i = 1; i <= NUKE_KILLS; i++) last = score(p, g, i * 100).toNuke;
   assert.equal(last, NUKE_KILLS);
@@ -115,24 +63,11 @@ test('the way to the nuclear bomber is counted and ends with it', () => {
 });
 
 test('team kills by others, own losses and the nuclear blast say nothing', () => {
-  const g = stage(), p = new Praise(() => 0);
-  warm(p, g);
-  p.kill(kill({ killerId: 4, killerName: 'Pike' }), g.s, false, false, 10);
-  p.kill(kill({ cause: 'nuke', weapon: 'Atomic bomb' }), g.s, true, false, 10);
+  const g = stage(), p = new Praise();
+  p.kill(kill({ killerId: 4, killerName: 'Pike' }), g.s, false, 10);
+  p.kill(kill({ cause: 'nuke', weapon: 'Atomic bomb' }), g.s, true, 10);
   assert.equal(p.tick(10), null);
   assert.equal(p.chain, 0);
-});
-
-test('a capture in the last minute is a clutch one', () => {
-  const g = stage(), p = new Praise(() => 0);
-  p.capture('B', 'Town square', 80, g.s, 5);
-  assert.equal(p.tick(5)!.line, 'Site taken');
-  g.s.world.clock = 12.4;
-  p.capture('A', 'Mill', 80, g.s, 50);
-  const c = p.tick(50)!;
-  assert.equal(c.line, 'Clutch capture');
-  assert.equal(c.how, 'Taken with 13 s left');
-  assert.equal(p.chain, 0, 'captures do not open a chain');
 });
 
 test('the nuke warning swallows the notice that repeats it, and nothing else', () => {
@@ -180,7 +115,7 @@ test('a new battle starts with fresh panels, although its vehicles carry the old
   const { HudOverlay } = await import('../../src/play/hud/index.ts');
   const c: Record<string, unknown> = { measureText: (s: string) => ({ width: s.length * 7 }) }, any = new Proxy(c, { get: (t, k) => t[k as string] ?? (() => {}), set: (t, k, v) => { t[k as string] = v; return true; } });
   const hud = new HudOverlay({ width: 1280, height: 720, getContext: () => any } as unknown as HTMLCanvasElement), bar = hud['bar'], pen = hud['pen'];
-  const show = (id: 'kv2' | 'm1a2') => { const def = getDef(id), weapons = def.weapons.map((w) => ({ ammo: w.ammo.map((a) => a.count), loaded: 0, next: 0, reload: 0, reloadTotal: 0, magazine: 0 })); pen.begin(1280, 720, 1); bar['follow']({ id: 3, defId: id, activeWeapon: 0, weapons } as unknown as VehicleState, def, 0.1); };
+  const show = (id: 'kv2' | 'm1a2') => { const def = getDef(id), weapons = def.weapons.map((w) => ({ ammo: w.ammo.map((a) => a.count), loaded: 0, next: 0, reload: 0, reloadTotal: 0, magazine: 0 })); pen.begin(1280, 720, 1); bar['follow']({ id: 3, defId: id, activeWeapon: 0, weapons } as unknown as VehicleState); };
   show('kv2');
   hud.clear();
   show('m1a2');

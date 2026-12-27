@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { HitReport } from '../../src/core/types/hits.ts';
 import type { VehicleId } from '../../src/core/types/ids.ts';
 import { getDef, roster } from '../../src/content/index.ts';
-import { LossPlate, PLATE_HIGH, listed, tally, wordsOf } from '../../src/play/hud/losses.ts';
+import { LossPlate, PLATE_REM, drawLosses, lossesOf, wordOf } from '../../src/play/hud/losses.ts';
 import { HitClock, MAX_BURST } from '../../src/view/xray/turn.ts';
 
 const DT = 1 / 60;
@@ -71,62 +71,63 @@ test('while one waits, a kill takes its place and a ricochet does not', () => {
   assert.deepEqual(told, [1, 2, 3, 6]);
 });
 
-test('the list names only what is lost: the crew, then the modules by their weight', () => {
-  const old = report(1, 7, { track_l: 0, Loader: 0 }), r = report(2, 7, { radiator: 0.5, fuel: 0, breech: 0, Gunner: 0, Driver: 0.4 }, {}, 'tiger1', old), def = getDef('tiger1');
-  assert.deepEqual(tally(def, r), { down: 2, of: def.crew.length, men: ['Gunner', 'Loader'], parts: ['Gun breech', 'Left track', 'Fuel tank'] });
+const told = (l: ReturnType<typeof lossesOf> | null) => l?.map((q) => `${q.sign}${q.out ? '' : '?'}`).join(' ');
+test('the signs show what is broken, once for each kind, then the men who are out before those only hurt', () => {
+  const old = report(1, 7, { track_l: 0, Loader: 0 }), r = report(2, 7, { radiator: 0.5, fuel: 0, breech: 0, track_r: 0, Gunner: 0, Driver: 0.4 }, {}, 'tiger1', old);
+  assert.equal(told(lossesOf(getDef('tiger1'), r)), 'fuel breech track man man man?');
 });
 
-test('like parts are named once, and of a crew lost as a whole only the number is told', () => {
-  const a = report(1, 7, { ammo: 0 }), r = report(2, 7, { ammo: 0 }, { outcome: 'kill', deathCause: 'ammo' }, 'tiger1', a), n = getDef('tiger1').crew.length;
-  assert.deepEqual(tally(getDef('tiger1'), r), { down: n, of: n, men: [], parts: ['Ammunition'] });
+test('a crew lost as a whole is shown as a whole, behind what blew up', () => {
+  const r = report(2, 7, { ammo: 0 }, { outcome: 'kill', deathCause: 'ammo' }), n = getDef('tiger1').crew.length;
+  assert.equal(told(lossesOf(getDef('tiger1'), r)), ['ammo', ...Array.from({ length: n }, () => 'man')].join(' '));
+  assert.match(told(lossesOf(getDef('tiger1'), report(3, 7, {}, { outcome: 'kill', deathCause: 'fire' })))!, /^flame/);
 });
 
-test('a long list ends with how many more there are', () => {
-  const l = ['a', 'b', 'c', 'd', 'e'], fits = (n: number) => (s: string) => s.length <= n;
-  assert.deepEqual([listed('Broken: ', l, fits(99)), listed('Broken: ', l, fits(18)), listed('Broken: ', l, fits(3))], ['Broken: a, b, c, d, e', 'Broken: a, b, c +2', 'Broken: a +4']);
+test('a row without room for all signs ends with how many more there are', () => {
+  const said: string[] = [], tiles: number[] = [], p = { k: 1, snap: (v: number) => v, rect: (x: number) => { tiles.push(x); }, text: (t: string) => { said.push(t); }, path: { stamp() {}, fixed() {} } } as unknown as Parameters<typeof drawLosses>[0], man = { sign: 'man', out: true } as const;
+  drawLosses(p, Array.from({ length: 9 }, () => man), 0, 0, 35, 1);
+  assert.deepEqual([said, tiles.length], [['+4'], 5]);
+  drawLosses(p, Array.from({ length: 6 }, () => man), 0, 0, 35, 1);
+  assert.deepEqual([said.length, tiles.length], [1, 11]);
 });
 
-test('every part and every man of every vehicle has a name of one or two words', () => {
-  for (const era of ['ww2', 'modern'] as const) for (const def of roster(era)) {
-    const names = tally(def, { crewHp: def.crew.map((_, i) => (i ? 0 : 1)), moduleHp: def.modules.map(() => 0), deathCause: null });
-    for (const n of [...names.men, ...names.parts]) assert.match(n, /^\S+( \S+)?$/, def.id);
-  }
+test('every part of every vehicle has a sign', () => {
+  for (const era of ['ww2', 'modern'] as const) for (const def of roster(era)) for (const q of lossesOf(def, { crewHp: def.crew.map(() => 0), moduleHp: def.modules.map(() => 0), deathCause: null, parts: [] })) assert.ok(q.sign, def.id);
 });
 
-test('the plate ends above the chat and the numbers of the bombsight', () => {
+test('the picture and its signs end above the chat', () => {
+  const CHAT_REM = 34 + 7 * 4.4;
   for (const [w, h] of [[1280, 720], [1600, 900], [1920, 1080], [3840, 2160], [1280, 1024], [3440, 1440]] as const) {
-    const k = Math.max(0.84, Math.min(w / 1600, h / 900)), rem = Math.min(48, Math.max(13, Math.min(w / 100, h * 0.017778)));
-    assert.ok(16.05 * rem + PLATE_HIGH * k <= Math.min(h - 412 * k, h / 2 - 101 * k), `${w}x${h}`);
+    const rem = Math.min(w / 192, h / 108);
+    assert.ok((3 + 21.4 + PLATE_REM) * rem <= h - CHAT_REM * rem, `${w}x${h}`);
   }
 });
 
 test('the plate keeps the list of the vehicle, shows none for a hit that broke nothing, and forgets it for another vehicle', () => {
-  const plate = new LossPlate(), a = report(1, 7, { engine: 0 }), b = report(2, 7, { fuel: 0 }, {}, 'tiger1', a), names = () => plate.now?.parts;
+  const plate = new LossPlate(), a = report(1, 7, { engine: 0 }), b = report(2, 7, { fuel: 0 }, {}, 'tiger1', a), names = () => told(plate.now);
   plate.begin(a); plate.tell(a);
-  assert.deepEqual(names(), ['Engine']);
+  assert.equal(names(), 'engine');
   plate.tell(b);
   plate.tell(report(3, 7, { radiator: 0.5 }, {}, 'tiger1', b));
-  assert.deepEqual(names(), ['Engine', 'Fuel tank']);
+  assert.equal(names(), 'fuel engine');
   const c = report(4, 7, {}, {}, 'tiger1', b);
   plate.begin(c); plate.tell(c);
   assert.equal(names(), undefined);
   const e = report(5, 7, { ammo: 0 }, {}, 'tiger1', c);
   plate.begin(e); plate.tell(e);
-  assert.deepEqual(names(), ['Ammunition', 'Engine', 'Fuel tank']);
+  assert.equal(names(), 'ammo fuel engine');
   plate.begin(report(6, 8));
   assert.equal(plate.now, null);
 });
 
-test('one word and one line say what a hit came to', () => {
-  const all = () => true, plate = (result: 'pen' | 'nopen' | 'ricochet') => [{ name: 'Glacis', thicknessMm: 102, angleDeg: 55, effectiveMm: 180, penMm: 150, result }] as HitReport['plates'];
-  const say = (more: Partial<HitReport>, now: Parameters<typeof wordsOf>[1] = null, alive = true) => { const t = wordsOf(report(1, 7, {}, more), now, alive, all); return `${t.word}. ${t.line}`; };
-  assert.equal(say({ outcome: 'kill', deathCause: 'ammo' }), 'Destroyed. Ammunition blew up');
-  assert.equal(say({ outcome: 'pen' }, { down: 2, of: 5, men: ['Driver', 'Gunner'], parts: [] }), 'Penetrated. 2 of 5 crew out: driver, gunner');
-  assert.equal(say({ outcome: 'pen' }, { down: 2, of: 5, men: ['Driver', 'Gunner'], parts: ['Engine'] }), 'Penetrated. 2 of 5 crew out. Broken: engine');
-  assert.equal(say({ outcome: 'external' }, { down: 0, of: 5, men: [], parts: ['Left track'] }), 'Outside hit. Broken: left track');
-  assert.equal(say({ outcome: 'ricochet', plates: plate('ricochet') }), 'Ricochet. Too steep: 180 mm to get through, you had 150');
-  assert.equal(say({ outcome: 'nopen', plates: plate('nopen') }), 'Not penetrated. 102 mm at 55°: needs 180 mm, you had 150');
-  assert.equal(say({ outcome: 'nopen', plates: plate('pen') }, null, false), 'No effect. It was already destroyed');
-  for (const alive of [true, false]) for (const o of [{ outcome: 'nopen', plates: plate('pen') }, { outcome: 'external' }] as const) assert.equal(say({ ...o, spawnProtected: true }, null, alive), 'No effect. It has just deployed and cannot be hurt yet');
-  assert.equal(say({ outcome: 'nopen', plates: plate('nopen'), spawnProtected: true }), 'Not penetrated. 102 mm at 55°: needs 180 mm, you had 150');
+test('one word says what a hit came to', () => {
+  const plate = (result: 'pen' | 'nopen' | 'ricochet') => [{ name: 'Glacis', thicknessMm: 102, angleDeg: 55, effectiveMm: 180, penMm: 150, result }] as HitReport['plates'], say = (more: Partial<HitReport>) => wordOf(report(1, 7, {}, more));
+  assert.equal(say({ outcome: 'kill', deathCause: 'ammo' }), 'Destroyed');
+  assert.equal(say({ outcome: 'kill', deathCause: 'crew' }), 'Crew knocked out');
+  assert.equal(say({ outcome: 'pen' }), 'Penetrated');
+  assert.equal(say({ outcome: 'external' }), 'Outside hit');
+  assert.equal(say({ outcome: 'ricochet', plates: plate('ricochet') }), 'Ricochet');
+  assert.equal(say({ outcome: 'nopen', plates: plate('nopen') }), 'Not penetrated');
+  for (const o of [{ outcome: 'nopen', plates: plate('pen') }, { outcome: 'external', spawnProtected: true }] as const) assert.equal(say(o), 'No effect');
+  assert.equal(say({ outcome: 'nopen', plates: plate('nopen'), spawnProtected: true }), 'Not penetrated');
 });

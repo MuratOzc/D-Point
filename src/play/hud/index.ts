@@ -13,26 +13,30 @@ import { Feeds, drawChat, drawNotices, drawRewards } from './feeds.ts';
 import type { HudFrame } from './frame.ts';
 import { glare } from './glare.ts';
 import { Guide } from './guide.ts';
-import { HintLine } from './hint.ts';
+import { HintLine, cap } from './hint.ts';
 import { drawFrames, drawLanding, drawService } from './landing.ts';
 import { drawKills, rehearseKills } from './kills.ts';
 import { MapCursor } from './map/mapCursor.ts';
 import { LossPlate } from './losses.ts';
-import { drawFoeMarks, drawPings, drawSites, drawTeams } from './markers.ts';
+import { alarm } from './marks.ts';
+import { drawFoeMarks, drawPings, drawTeams } from './markers.ts';
 import { drawInside, drawMinimap, drawScore } from './panels.ts';
 import { C } from '../../view/colours.ts';
-import { Pen, cue, loadHudFonts } from './pen.ts';
+import { Pen, loadHudFonts } from './pen.ts';
 import { ModernSight, Ww2Sight, drawBinocular } from './sight.ts';
-import { Sky } from './sky.ts';
+import { drawSites } from './sites.ts';
 import type { SmallScreen, Told } from './small.ts';
 import { Stamp, drawStruck } from './stamp.ts';
 import { StatusPanel } from './status.ts';
 import { Threats, drawThreats, lookDial } from './threats.ts';
 import { VerdictSign } from './verdict.ts';
-import { lastStand } from '../../battle/match/consts.ts';
+import { BOUNDARY_S, lastStand } from '../../battle/match/consts.ts';
+import { touching } from '../input/touching.ts';
 import { store } from '../store.ts';
 
 export type { HudFrame, ScreenPoint, ViewMode } from './frame.ts';
+
+const EDGE_M = 12, FRESH_S = 4;
 
 export class HudOverlay {
   readonly canvas: HTMLCanvasElement;
@@ -54,13 +58,13 @@ export class HudOverlay {
   private readonly display = new ModernSight();
   private readonly air = new AirHud();
   private readonly bombs = new BombView();
-  private readonly sky = new Sky();
   readonly cursor = new MapCursor();
   private readonly sheet = new BigMap();
   private readonly threats = new Threats();
   private readonly approach = new Approach();
   private readonly guide = new Guide();
   private readonly hint = new HintLine();
+  private outS = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -92,18 +96,17 @@ export class HudOverlay {
     const dpr = this.lowDpr ? 1 : inkRatio(), p = this.pen, cw = Math.round(f.width * dpr), ch = Math.round(f.height * dpr), v = f.vehicle, fd = this.feeds, { small } = this, room = small?.room;
     if (this.canvas.width !== cw || this.canvas.height !== ch) { this.canvas.width = cw; this.canvas.height = ch; }
     p.begin(f.width, f.height, dpr, !small && f.height <= 520 ? 0.62 : undefined);
-    p.veil = f.thermal && f.view === 'sight' ? 0.2 : 0.84 * glare(f.session.world.weather, f.session.map.climate);
+    p.glare = f.thermal && f.view === 'sight' ? 0.2 : glare(f.session.world.weather, f.session.map.climate);
     p.c.clearRect(0, 0, f.width, f.height);
     fd.tick(Math.max(0, f.dt));
     if (v && v.id !== this.bar.id) this.threats.clear();
     this.threats.tick(fd.clock);
     this.cursor.tick(f.dt, f.keysHeld.map && !!v, !!v);
-    cue.foe = cue.wide ? (f.me.team === 'blue' ? 'red' : 'blue') : null;
     const home = v && f.def?.kind === 'air' && !f.def.rotor ? this.approach.next(v, f.def, f.session.map) : null, hint = this.guide.next(f, home !== null, this.threats.under(fd.clock)), told = (): Told => ({ slots: v ? this.bar.read(f) : [], pictures: this.bar.pictures, feeds: fd, home, hint, cursor: this.cursor });
 
     if (f.view === 'nuke') { this.bombs.nuke(p, f, fd); if (this.chatOpen || !fd.nuke || fd.clock - fd.nuke.at > 3) drawChat(p, fd, this.chatOpen); return; }
     if (f.view === 'killcam') { if (f.film) drawFilm(p, f.film, room?.edge); this.verdict.draw(p, f, barOf(p) + 10 * p.k); return; }
-    if (f.keysHeld.map && v) { this.sheet.draw(p, f, fd, this.cursor, this.threats); if (small) small.draw(p, f, told()); else drawScore(p, f); this.verdict.draw(p, f, 82 * p.k); return; }
+    if (f.keysHeld.map && v) { this.sheet.draw(p, f, fd, this.cursor, this.threats); if (small) small.draw(p, f, told()); else { drawScore(p, f); this.status.draw(p, f, dpr); drawKills(p, fd.kills, fd.clock); } this.verdict.draw(p, f, 13 * p.r); return; }
     this.sheet.shut();
     const ground = f.def?.kind === 'ground', film = f.view === 'bombcam', away = film || f.view === 'bombsight';
     if (v && ground && f.view === 'sight') (f.def!.era === 'ww2' ? this.glass : this.display).draw(p, f);
@@ -117,29 +120,40 @@ export class HudOverlay {
     drawFoeMarks(p, f, fd.notes);
     drawPings(p, f, fd.notes);
     if (v && ground && f.view === 'chase') this.chase.draw(p, f);
+    let y = this.air.top = room?.top ?? 13 * p.r;
     if (v && away) this.air.drawAway(p, f);
-    else if (v && f.def?.kind === 'air') this.air.draw(p, f, home?.leg === 'final' || home?.leg === 'flare', home && room ? room.floor + 30 * p.k : 0);
+    else if (v && f.def?.kind === 'air') this.air.draw(p, f, home?.leg === 'final' || home?.leg === 'flare');
+    if (v && !ground) y = this.air.top;
     drawThreats(p, this.threats.list, fd.clock, lookDial(p, f));
     if (small) small.draw(p, f, told()); else drawScore(p, f);
-    const inside = film ? 0 : drawInside(p, f);
+    if (v) y = this.trouble(p, f, y, home !== null);
+    if (!film) y = drawInside(p, f, y);
     let floor = f.height - BAR_HIGH * p.k;
     if (v && !film) {
       if (!small) this.status.draw(p, f, dpr);
       floor = room?.floor ?? this.bar.draw(p, f, fd, this.cursor.bail);
       if (home && !away) drawLanding(p, home, v.service ?? null, floor);
       else if (v.service && (ground || v.service.left > 0) && f.view === 'chase') drawService(p, v.service, 'Taking on ammunition and repairing', floor);
-      if (!store.get().scoreboard && !small) drawMinimap(p, f, fd, this.sky);
-      this.hint.draw(p, this.chatOpen || store.get().scoreboard || (small && (this.stamp.busy || lastStand(f.session.world))) ? null : hint, small ? 'middle' : 26 * p.k, room?.hint ?? f.height - 224 * p.k, f.dt);
+      if (!store.get().scoreboard && !small) drawMinimap(p, f, fd);
+      this.hint.draw(p, this.chatOpen || store.get().scoreboard || (ground && f.vehicle!.fire > 0) || (small && (this.stamp.busy || y > small.room.top || fd.notices.some((n) => fd.clock - n.at < FRESH_S) || lastStand(f.session.world))) ? null : hint, small ? 'middle' : 3 * p.r, room?.hint ?? f.height - 27 * p.r, f.dt);
     }
     this.losses.draw(p, f, room?.loss);
     drawStruck(p, f, fd);
     drawKills(p, fd.kills, fd.clock, room?.kills);
     if (!small || !this.stamp.busy) drawChat(p, fd, this.chatOpen, room?.chat);
     drawRewards(p, fd, small ? 70 : undefined);
-    const signed = this.verdict.draw(p, f, (v && f.def?.kind === 'air' && !away && !(f.view === 'cockpit' && f.def.era === 'modern') ? 128 : 74) * p.k + inside), below = this.stamp.draw(p, f, fd, signed), free = this.assists.draw(p, fd.assists, fd.clock, f.dt, below, this.stamp.busy);
-    drawNotices(p, f, fd, Math.max(148 * p.k, free + 22 * p.k));
+    y = this.verdict.draw(p, f, drawNotices(p, f, fd, y, this.stamp.busy));
+    this.assists.draw(p, fd.assists, fd.clock, f.dt, this.stamp.draw(p, fd, Math.max(y, small ? 0 : 18.4 * p.r), !!small), this.stamp.busy);
     if (f.film) drawFilm(p, f.film, room?.edge);
     if (store.get().settings.showFps) p.text(`${store.get().fps} fps`, room?.fps.x ?? 12 * p.k, room?.fps.y ?? 18 * p.k, 13, C.dim);
+  }
+  private trouble(p: Pen, f: HudFrame, top: number, homeward: boolean) {
+    const v = f.vehicle!, { map } = f.session, ground = f.def!.kind === 'ground', half = ground ? map.groundHalf : map.airHalf, far = Math.max(Math.abs(v.pos.x), Math.abs(v.pos.z));
+    let y = top;
+    this.outS = far > half ? this.outS + f.dt : 0;
+    if (far > (ground ? half - EDGE_M : homeward ? half : half * 0.94)) y = alarm(p, y, 'Turn back', this.outS > 0 ? `${Math.max(0, Math.ceil(BOUNDARY_S - this.outS))} s` : '');
+    if (ground && v.fire > 0 && v.repair.kind !== 'extinguish') y = alarm(p, y, 'Fire', v.fpe <= 0 ? 'No extinguisher left' : touching.on ? 'Put it out' : `${cap('extinguish', 'ground')} Put it out`);
+    return y;
   }
   clear() { const c = this.pen.c; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.canvas.width, this.canvas.height); this.bar.id = this.approach.id = -1; this.threats.clear(); }
 }

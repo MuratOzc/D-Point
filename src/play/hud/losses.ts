@@ -1,4 +1,4 @@
-import type { CrewRole, ModuleDef, ModuleType } from '../../core/types/armour.ts';
+import type { ModuleType } from '../../core/types/armour.ts';
 import type { DeathCause } from '../../core/types/state.ts';
 import type { HitReport } from '../../core/types/hits.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
@@ -6,69 +6,56 @@ import { getDef } from '../../content/index.ts';
 import { RANK as WEIGHT, type Listener } from '../../view/xray/turn.ts';
 import { store } from '../store.ts';
 import type { HudFrame } from './frame.ts';
+import { drawHarm, type Harm } from './glyphs.ts';
 import { decisive } from './panels.ts';
 import { C } from '../../view/colours.ts';
-import type { Pen } from './pen.ts';
+import { T, type Pen } from './pen.ts';
 import type { Room } from './small.ts';
 
-export interface Tally { down: number; of: number; men: string[]; parts: string[]; }
-
-const CALLED: Record<ModuleType, string> = {
-  wing_l: 'Left wing', wing_r: 'Right wing', tail: 'Tail', rotor: 'Main rotor', tail_rotor: 'Tail rotor', controls: 'Controls', ammo: 'Ammunition', engine: 'Engine', breech: 'Gun breech', barrel: 'Gun barrel', transmission: 'Transmission', track_l: 'Left track', track_r: 'Right track', autoloader: 'Autoloader',
-  traverse: 'Turret drive', elevation: 'Gun elevation', fuel: 'Fuel tank', launcher: 'Launcher', optics: 'Gun sight', radiator: 'Radiator', radar: 'Radar', gear: 'Landing gear', radio: 'Radio',
+export interface Loss { sign: Harm; out: boolean; }
+const SIGN: Record<ModuleType, Harm> = {
+  ammo: 'ammo', fuel: 'fuel', engine: 'engine', transmission: 'engine', radiator: 'engine', breech: 'breech', autoloader: 'breech', launcher: 'breech', barrel: 'gun', track_l: 'track', track_r: 'track', gear: 'track',
+  traverse: 'turret', elevation: 'turret', optics: 'aim', radar: 'wire', radio: 'wire', wing_l: 'wing', wing_r: 'wing', tail: 'wing', controls: 'wing', rotor: 'rotor', tail_rotor: 'rotor',
 };
-const RANK = Object.keys(CALLED) as ModuleType[];
-const ROLE: Record<CrewRole, string> = { driver: 'Driver', gunner: 'Gunner', loader: 'Loader', commander: 'Commander', radio: 'Radio operator', pilot: 'Pilot', tailgunner: 'Tail gunner' };
+const ORDER = [...new Set(Object.values(SIGN))];
 const ALL_LOST: readonly (DeathCause | null)[] = ['ammo', 'fuel', 'overpressure', 'nuke'];
 
-function called(m: ModuleDef, def: VehicleDef) {
-  if (m.type === 'track_l' || m.type === 'track_r' || (m.type === 'transmission' && m.name === 'Propeller')) return m.name;
-  if (m.type === 'radio' && /power unit/.test(m.name)) return 'Power unit';
-  if (m.type === 'breech' && def.kind === 'air') return 'Gun';
-  if (m.type === 'traverse' && def.kind === 'ground' && def.turret.yawLimit) return 'Gun traverse';
-  return CALLED[m.type];
+/** What a hit came to: burning and broken parts, once for each kind, then the men; what is out before what is only hurt. */
+export function lossesOf(def: VehicleDef, r: Pick<HitReport, 'crewHp' | 'moduleHp' | 'deathCause' | 'parts'>): Loss[] {
+  const all = ALL_LOST.includes(r.deathCause), parts = new Set(def.modules.flatMap((m, i) => (r.moduleHp[i] <= 0 ? [SIGN[m.type]] : [])));
+  if (r.deathCause === 'ammo' || r.deathCause === 'fuel') parts.add(r.deathCause);
+  const out: Loss[] = [...(r.deathCause === 'fire' ? ['flame' as const] : []), ...ORDER.filter((s) => parts.has(s))].map((sign) => ({ sign, out: true }));
+  const men = def.crew.map((_, i) => (all || r.crewHp[i]! <= 0 ? 'out' : r.parts.some((x) => x.kind === 'crew' && x.index === i && x.after < x.before) ? 'hurt' : null));
+  for (const how of ['out', 'hurt'] as const) for (const m of men) if (m === how) out.push({ sign: 'man', out: how === 'out' });
+  return out;
 }
-export function tally(def: VehicleDef, r: Pick<HitReport, 'crewHp' | 'moduleHp' | 'deathCause'>): Tally {
-  const of = def.crew.length, all = ALL_LOST.includes(r.deathCause), out = def.crew.filter((_, i) => all || r.crewHp[i]! <= 0), down = out.length;
-  const men = down === of ? [] : out.map((c) => (c.name.split(' ').length > 2 ? ROLE[c.role] : c.name));
-  const parts = def.modules.filter((_, i) => r.moduleHp[i] <= 0).sort((a, b) => RANK.indexOf(a.type) - RANK.indexOf(b.type)).map((m) => called(m, def));
-  return { down, of, men, parts: [...new Set(parts)] };
-}
-const LOST: Record<DeathCause, string> = {
-  ammo: 'Ammunition blew up', fuel: 'Fuel exploded', fire: 'Burned out', crew: 'The whole crew is out', overpressure: 'Crushed by the blast', nuke: 'Lost to the nuclear strike', crash: 'Crashed', breakup: 'Broke up in the air', bailout: 'The crew left it', drowned: 'Drowned',
-};
 const WORD: Record<HitReport['outcome'], string> = { ricochet: 'Ricochet', nopen: 'Not penetrated', pen: 'Penetrated', kill: 'Destroyed', splash: 'Splash', external: 'Outside hit' };
-export interface Words { word: string; line: string; bad: boolean; }
-const mm = (v: number) => String(Math.round(v)), low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-
-export function listed(head: string, names: readonly string[], fits: (s: string) => boolean): string {
-  for (let n = names.length; n > 0; n--) { const s = `${head}${names.slice(0, n).join(', ')}${n < names.length ? ` +${names.length - n}` : ''}`; if (n === 1 || fits(s)) return s; }
-  return head;
-}
-export function wordsOf(r: HitReport, now: Tally | null, alive: boolean, fits: (s: string) => boolean): Words {
-  const word = WORD[r.outcome], pl = decisive(r);
-  if (r.outcome === 'kill') return { word, line: r.deathCause ? LOST[r.deathCause] : '', bad: true };
-  if (r.spawnProtected && (r.outcome === 'external' || pl?.result === 'pen')) return { word: 'No effect', line: 'It has just deployed and cannot be hurt yet', bad: false };
-  if (r.outcome === 'nopen' && pl?.result === 'pen') return { word: 'No effect', line: alive ? 'Nothing vital in the path' : 'It was already destroyed', bad: false };
-  if (now?.down) return { word, line: now.parts.length ? listed(`${now.down} of ${now.of} crew out. Broken: `, now.parts.map(low), fits) : listed(`${now.down} of ${now.of} crew out${now.men.length ? ': ' : ''}`, now.men.map(low), fits), bad: true };
-  if (now?.parts.length) return { word, line: listed('Broken: ', now.parts.map(low), fits), bad: true };
-  if (r.outcome === 'ricochet' && pl) return { word, line: `Too steep: ${mm(pl.effectiveMm)} mm to get through, you had ${mm(pl.penMm)}`, bad: false };
-  if (r.outcome === 'nopen' && pl) return { word, line: `${mm(pl.thicknessMm)} mm at ${mm(pl.angleDeg)}°: needs ${mm(pl.effectiveMm)} mm, you had ${mm(pl.penMm)}`, bad: false };
-  const hurt = r.parts.filter((x) => x.after < x.before);
-  if (hurt.length) return { word, line: 'Damaged, but everything still works', bad: false };
-  return { word, line: r.outcome === 'pen' ? 'Nothing vital in the path' : r.outcome === 'external' ? 'The armour was not touched' : '', bad: false };
+export function wordOf(r: HitReport): string {
+  if (r.outcome === 'kill' && r.deathCause === 'crew') return 'Crew knocked out';
+  const through = decisive(r)?.result === 'pen';
+  if ((r.spawnProtected && (r.outcome === 'external' || through)) || (r.outcome === 'nopen' && through)) return 'No effect';
+  return WORD[r.outcome];
 }
 
-const PAD = 15, ALONE = 416;
-export const PLATE_HIGH = 78;
+export const PLATE_REM = 11.6;
+const TILE = 4.6, STEP = 5.3;
+export function drawLosses(p: Pen, list: readonly Loss[], x: number, y: number, wide: number, unit: number): void {
+  const most = Math.max(1, Math.floor((wide + (STEP - TILE) * unit) / (STEP * unit))), over = list.length > most, shown = over ? list.slice(0, most - 1) : list, t = p.snap(TILE * unit);
+  shown.forEach((q, i) => {
+    const at = p.snap(x + i * STEP * unit);
+    p.rect(at, y, t, t, q.out ? C.red : C.amber);
+    drawHarm(p, q.sign, at + t / 2, y + t / 2, 3.2 * unit, C.ink);
+  });
+  if (over) p.text(`+${list.length - shown.length}`, x + shown.length * STEP * unit + t / 2, y + t * 0.68, (2.4 * unit) / p.k, C.paper, 0, 'head', 0);
+}
+
 export class LossPlate implements Listener {
-  now: Tally | null = null;
+  now: Loss[] | null = null;
   best: HitReport | null = null;
+  low = 0;
   private last: HitReport | null = null;
-  private words: Words | null = null;
   private broke = false;
   private anew = false;
-  low = 0;
 
   begin(r: HitReport) {
     this.anew = true;
@@ -79,35 +66,29 @@ export class LossPlate implements Listener {
     this.broke ||= r.outcome === 'kill' || r.parts.some((x) => x.killed);
     if (!this.last || r.time >= this.last.time) this.last = r;
     if (!this.best || WEIGHT[r.outcome] >= WEIGHT[this.best.outcome]) this.best = r;
-    this.now = this.broke ? tally(getDef(r.victimDef), this.last) : null;
-    this.words = null;
+    this.now = this.broke ? lossesOf(getDef(r.victimDef), this.last) : null;
   }
-  clear() { this.last = this.now = this.best = this.words = null; this.broke = false; }
+  clear() { this.last = this.now = this.best = null; this.broke = false; }
 
   draw(p: Pen, f: HudFrame, room: Room['loss'] | null = null) {
     const { best } = this, { losses } = f, { scoreboard, escOpen } = store.get();
     this.low = 0;
     if (!losses) { this.clear(); return; }
     if (scoreboard || escOpen || !best) return;
-    const { k, c } = p, { under } = losses, x = p.snap(room?.x ?? under?.x ?? 26 * k), top = p.snap(room?.top ?? under?.low ?? 26 * k), wide = room?.wide ?? under?.wide ?? ALONE * k;
-    this.words ??= wordsOf(best, this.now, !!f.session.world.vehicles.get(best.victimId)?.alive, (s) => p.width(s, 23, 'head') <= wide - 2 * PAD * k);
+    const { r, c } = p, { under } = losses, unit = room ? room.wide / 26 : r, x = p.snap(under?.x ?? room?.x ?? 3 * r), top = p.snap(under?.low ?? room?.top ?? 3 * r), wide = p.snap(under?.wide ?? room?.wide ?? 38 * r);
     c.globalAlpha = losses.shade;
-    this.low = this.paint(p, this.words, x, top, p.snap(wide));
+    this.low = this.paint(p, wordOf(best), this.now ?? [], x, top, wide, unit);
     c.globalAlpha = 1;
   }
-  private paint(p: Pen, t: Words, x: number, top: number, wide: number) {
-    const { k } = p, room = wide - 2 * PAD * k, fit = (s: string, px: number) => px * Math.min(1, room / Math.max(1, p.width(s, px, 'head')));
-    p.plate(x, top, wide, PLATE_HIGH * k, C.ink);
-    p.text(t.word, x + PAD * k, top + (t.line ? 36 : 50) * k, fit(t.word, 36), C.paper, -1, 'head', 0);
-    if (t.line) p.text(t.line, x + PAD * k, top + 63 * k, fit(t.line, 23), t.bad ? C.red : C.dim, -1, 'head', 0);
-    return top + PLATE_HIGH * k;
+  private paint(p: Pen, word: string, list: readonly Loss[], x: number, top: number, wide: number, unit: number) {
+    const high = (list.length ? PLATE_REM : 5.4) * unit;
+    p.plate(x, top, wide, high, '#0b0f12');
+    p.text(word, x + 1.6 * unit, top + 3.7 * unit, (3.2 * unit) / p.k, C.paper, -1, 'head', 0);
+    if (list.length) drawLosses(p, list, x + 1.6 * unit, top + 5.4 * unit, wide - 3.2 * unit, unit);
+    return top + high;
   }
   rehearse(p: Pen) {
     p.ready = true;
-    for (let i = 0; i < 10; i++) for (const bad of [true, false]) {
-      p.c.clearRect(0, 0, 256, 256);
-      p.c.globalAlpha = i ? 1 : 0.5;
-      this.paint(p, { word: 'Word', line: 'Line', bad }, 0, 0, 240);
-    }
+    for (let i = 0; i < 10; i++) { p.c.clearRect(0, 0, 256, 256); p.c.globalAlpha = i ? 1 : 0.5; this.paint(p, 'Word', [{ sign: 'man', out: true }, { sign: 'track', out: false }], 0, 0, 240, p.r); }
   }
 }

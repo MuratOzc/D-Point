@@ -25,7 +25,7 @@ export function storeArt(w: WeaponDef, era: Era): ArtId {
 }
 export const gunArt = (w: WeaponDef): ArtId => (w.kind !== 'mg' ? 'gun_auto' : w.ammo[0].shell.caliberMm < 11 ? 'gun_mg' : 'gun_heavy');
 
-const SHARPEN = 0.55;
+const SHARPEN = 0.55, GUN_LIGHT = 2;
 export class Pictures {
   private readonly masters = new Map<ArtId, ImageBitmap>();
   private readonly made = new Map<string, ImageBitmap>();
@@ -44,11 +44,11 @@ export class Pictures {
     if (this.px !== px && !id.startsWith('gun_')) { this.px = px; for (const c of this.made.values()) c.close(); this.made.clear(); }
     const key = `${id}.${px}.${dim}`;
     let c = this.made.get(key);
-    if (!c) this.made.set(key, (c = shrink(m, px, dim)));
+    if (!c) this.made.set(key, (c = shrink(m, px, dim, id.startsWith('gun_') ? GUN_LIGHT : 1)));
     return c;
   }
 }
-function shrink(m: ImageBitmap, w: number, dim: boolean) {
+function shrink(m: ImageBitmap, w: number, dim: boolean, light: number) {
   const h = Math.round((w * m.height) / m.width), cv = new OffscreenCanvas(w, h), c = cv.getContext('2d', { willReadFrequently: true })!;
   c.imageSmoothingQuality = 'high';
   c.drawImage(m, 0, 0, w, h);
@@ -58,6 +58,7 @@ function shrink(m: ImageBitmap, w: number, dim: boolean) {
     if (s[o + 3] < 250 || s[o - 1] < 250 || s[o + 7] < 250 || s[o + 3 - w * 4] < 250 || s[o + 3 + w * 4] < 250) continue;
     for (let q = o; q < o + 3; q++) d[q] = s[q] + SHARPEN * (s[q] - (s[q - 4] + s[q + 4] + s[q - w * 4] + s[q + w * 4]) / 4);
   }
+  if (light !== 1) for (let o = 0; o < d.length; o++) if (o % 4 < 3) d[o] = 26 + d[o] * light;
   c.putImageData(im, 0, 0);
   if (dim) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(30,36,32,.62)'; c.fillRect(0, 0, w, h); }
   return cv.transferToImageBitmap();

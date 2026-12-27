@@ -1,0 +1,19 @@
+.chat, .radio { --t: 2.4; position: absolute; color: var(--bone); font: 650 calc(var(--t) * var(--u)) / 1.2 var(--face); pointer-events: auto; }
+.ph :is(.chat, .radio) { --t: 1.6; }
+.chat .key, .radio .key { min-width: calc(3.4 * var(--u)); height: calc(3.4 * var(--u)); padding: 0 calc(0.8 * var(--u)); border: calc(0.2 * var(--u)) solid currentColor; border-radius: calc(0.4 * var(--u)); font-size: calc(2 * var(--u)); }
+.radio .key.round { border-radius: 50%; padding: 0; width: calc(3.6 * var(--u)); height: calc(3.6 * var(--u)); }
+.radio .key.round svg { width: calc(2.2 * var(--u)); }
+.chat { left: calc(3 * var(--u)); bottom: calc(27 * var(--u)); width: calc(56 * var(--u)); display: flex; align-items: center; gap: calc(1.2 * var(--u)); height: calc(5.6 * var(--u)); padding: 0 calc(1.4 * var(--u)); background: rgb(14 17 19 / 0.86); box-shadow: inset 0 calc(-0.5 * var(--u)) var(--acc); }
+.chat button { display: flex; align-items: center; gap: calc(0.8 * var(--u)); align-self: stretch; white-space: nowrap; color: var(--dim); }
+.chat input { flex: 1; min-width: 0; user-select: text; -webkit-user-select: text; }
+.chat input:focus { outline: none; }
+.chat small { position: absolute; left: 0; bottom: 100%; padding: calc(0.6 * var(--u)) calc(1.4 * var(--u)); background: var(--them); color: var(--ink); font-size: inherit; white-space: nowrap; }
+.chat.wait { box-shadow: inset 0 calc(-0.5 * var(--u)) var(--them); }
+.ph .chat { left: calc(env(safe-area-inset-left, 0px) + 13.2 * var(--u)); bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 20 * var(--u)); width: calc(38 * var(--u)); height: calc(4.8 * var(--u)); font-size: max(16px, calc(1.6 * var(--u))); }
+.radio { left: 50%; top: calc(60 * var(--u)); transform: translateX(-50%); width: calc(62 * var(--u)); display: grid; grid-template-columns: 1fr 1fr; gap: calc(0.5 * var(--u)); }
+.radio .opt { height: calc(6 * var(--u)); justify-content: flex-start; padding: 0 calc(1.6 * var(--u)); gap: calc(1.4 * var(--u)); background: rgb(14 17 19 / 0.84); font: inherit; }
+.radio .opt:is(.on, :hover) { background: rgb(96 103 103 / 0.92); }
+.radio.wait .opt { color: var(--dim); }
+.radio p { position: absolute; left: 0; right: 0; bottom: calc(100% + 0.5 * var(--u)); padding: calc(1 * var(--u)) calc(1.6 * var(--u)); background: var(--them); color: var(--ink); }
+.ph .radio { top: calc(7 * var(--u)); width: calc(34 * var(--u)); gap: calc(0.4 * var(--u)); }
+.ph .radio .opt { height: calc(4.8 * var(--u)); padding: 0 calc(1.2 * var(--u)); }

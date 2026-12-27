@@ -69,12 +69,12 @@ function arrow(p: Pen, x: number, y: number, dir: NonNullable<Cell['arrow']>, co
 }
 
 function panel(p: Pen, line: string, tone: Tone, tail: string, cells: readonly Cell[], floor: number) {
-  const { k, w } = p, cell = 142 * k, full = cells.length * cell, y = floor - (cells.length ? (cells[0].share === undefined ? 70 : 82) : 16) * k, bits = hintBits(line), lw = lineWidth(p, bits), tw = tail ? p.width(tail, 17) + 16 * k : 0, pw = lw + tw + 28 * k, x0 = w / 2 - pw / 2;
-  if (cells.length) p.rect(w / 2 - full / 2, y + 10 * k, full, (cells[0].share === undefined ? 54 : 66) * k, `rgba(12,16,14,${Math.max(0.46, p.veil).toFixed(2)})`);
-  p.rect(x0, y - 22 * k, pw, 32 * k, C.plate);
-  p.rect(x0, y - 22 * k, 4 * k, 32 * k, INK[tone]);
+  const { k, w } = p, cell = 142 * k, full = cells.length * cell, y = floor - (cells.length ? (cells[0].share === undefined ? 70 : 82) : 16) * k, bits = hintBits(line), lw = lineWidth(p, bits), tw = tail ? p.width(tail, 20) + 16 * k : 0, pw = lw + tw + 28 * k, x0 = w / 2 - pw / 2;
+  if (cells.length) p.rect(w / 2 - full / 2, y + 10 * k, full, (cells[0].share === undefined ? 54 : 66) * k, C.plate);
+  p.rect(x0, y - 27 * k, pw, 38 * k, C.plate);
+  p.rect(x0, y - 27 * k, 4 * k, 38 * k, INK[tone]);
   drawBits(p, bits, x0 + 16 * k, y, INK[tone]);
-  if (tail) p.text(tail, x0 + pw - 12 * k, y, 17, C.paper, 1, 'text', 0);
+  if (tail) p.text(tail, x0 + pw - 12 * k, y, 20, C.paper, 1, 'text', 0);
   cells.forEach((q, i) => {
     const x = w / 2 - full / 2 + i * cell + 12 * k, col = INK[q.tone];
     p.text(q.name, x, y + 32 * k, 14, C.dim);

@@ -1,7 +1,7 @@
 type Call = (...a: never[]) => unknown;
 
 const quiet = (own: Record<string, Call>): CanvasRenderingContext2D => {
-  const c: Record<string, unknown> = { ...own, measureText: (s: string) => ({ width: s.length * 7 }), getTransform: () => ({ a: 1 }), createLinearGradient: () => ({ addColorStop() {} }), createPattern: () => ({}), createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) };
+  const c: Record<string, unknown> = { ...own, measureText: (s: string) => ({ width: s.length * 7 }), getTransform: () => ({ a: 1 }), createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), createPattern: () => ({}), createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) };
   return new Proxy(c, { get: (t, k) => t[k as string] ?? (() => {}), set: (t, k, v) => { t[k as string] = v; return true; } }) as unknown as CanvasRenderingContext2D;
 };
 export const quietCanvas = () => ({ width: 0, height: 0, getContext: () => quiet({}), transferToImageBitmap: () => ({ width: 8, height: 8, close() {} }) });

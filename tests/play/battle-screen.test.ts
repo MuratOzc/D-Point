@@ -18,7 +18,7 @@ import { quietCanvas } from '../helpers/plain-canvas.ts';
 
 Object.assign(globalThis, { addEventListener: () => {}, location: { search: '' }, matchMedia: () => ({ matches: false }), Path2D: class {}, OffscreenCanvas: class { constructor() { return quietCanvas(); } } });
 const { Threats, LIFE_S, MOST } = await import('../../src/play/hud/threats.ts');
-const { Feeds, RADIO, WHEEL } = await import('../../src/play/hud/feeds.ts');
+const { Feeds, PAGES, RADIO } = await import('../../src/play/hud/feeds.ts');
 const { airSlots, groundSlots } = await import('../../src/play/hud/bar.ts');
 const { roundSlots, storeSlots } = await import('../../src/play/hud/slots.ts');
 const { BigMap } = await import('../../src/play/hud/map/bigMap.ts');
@@ -96,7 +96,7 @@ test('the mark of an enemy stays where it was set, one for each enemy, until it 
   foe.spottedUntil = 1e9;
   fd.tick(5);
   assert.equal(fd.notes[0].x, 300);
-  const drawn: number[] = [], c = new Proxy({}, { get: (_, k) => (k === 'moveTo' ? (x: number) => drawn.push(x) : k === 'drawImage' ? (_i: unknown, ...a: number[]) => drawn.push(a[4] + a[6] / 2) : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: () => true }) as unknown as CanvasRenderingContext2D;
+  const drawn: number[] = [], c = new Proxy({}, { get: (_, k) => (k === 'moveTo' ? (x: number) => drawn.push(x) : k === 'fillRect' ? (x: number, _y: number, w: number) => drawn.push(x + w / 2) : k === 'drawImage' ? (_i: unknown, ...a: number[]) => drawn.push(a[4] + a[6] / 2) : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: () => true }) as unknown as CanvasRenderingContext2D;
   const view = { x: 0, y: 0, size: 1000, cx: 0, cz: 0, half: 500, style: 'sheet' as const }, near = (x: number): boolean => drawn.some((q) => Math.abs(q - toMapX(view, x)) < 12);
   drawMapUnits(new Pen(c), s, view, null, 'blue', fd, 19);
   assert.ok(near(mate.pos.x) && near(300) && near(50) && !near(420), 'the map shows the place, never the enemy itself');
@@ -239,9 +239,10 @@ test('an aircraft shows salvo, fuel and gear', () => {
   assert.deepEqual([auto.lit, auto.amount], [false, 'Auto']);
 });
 
-test('the radio wheel holds every message once', () => {
-  assert.deepEqual([...WHEEL].sort(), [...RADIO_MSGS].sort());
-  assert.deepEqual(RADIO.map((r) => r.msg).sort(), [...RADIO_MSGS].sort());
+test('the radio pages hold every message once, and each has its words', () => {
+  assert.deepEqual(PAGES.flat().sort(), [...RADIO_MSGS].sort());
+  for (const m of RADIO_MSGS) assert.ok(RADIO[m], m);
+  assert.ok(PAGES.every((q) => q.length <= 6), 'one key each from 1 to 6');
 });
 
 test('hints print the keys of the player, even a bracket', () => {

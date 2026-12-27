@@ -8,6 +8,7 @@ import { NUKE } from '../../battle/match/consts.ts';
 import type { GameSession } from '../../battle/session.ts';
 import type { HitCam } from '../../view/scenes/hitcam.ts';
 import type { Drop } from '../camera/drop.ts';
+import { side } from '../../view/colours.ts';
 import type { HitClock } from '../../view/xray/turn.ts';
 import { gunPose } from '../camera/groundView.ts';
 import type { Input } from '../input/Input.ts';
@@ -52,6 +53,7 @@ export class Display {
   private gather(v: VehicleState | null, dt: number): HudFrame {
     const { battle, station, life, input, camera, hits, blindHits } = this.parts, s = battle.session!, def = v ? getDef(v.defId) : null, w = innerWidth, h = innerHeight;
     const center: ScreenPoint = { x: w / 2, y: h / 2, visible: true }, { marks } = this;
+    side.us = battle.me!.team;
     marks.aim = marks.bore = center;
     marks.pipper = marks.ccip = marks.lead = marks.hovered = null;
     if (v && def?.kind === 'ground') this.aimGun(s, v, def, marks); else if (v && def?.kind === 'air') this.aimPlane(s, v, def, dt, marks);

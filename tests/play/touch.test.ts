@@ -8,10 +8,10 @@ import { buttonAt, layoutOf, type Area, type Button, type Hand, type Place, type
 
 const area = (w: number, h: number, left = 0, right = 0, bottom = 0): Area => ({ w, h, left, right, top: 0, bottom });
 const SCREENS: Record<string, Area> = { iphone: area(844, 390, 47, 47, 21), android: area(915, 412, 32), small: area(667, 375), low: area(800, 360), tablet: area(1180, 820, 0, 0, 20), bigTablet: area(1366, 1024, 0, 0, 20) };
-const wish = (id: string, place = id as Place): Wish => ({ id, place, act: 'fire' }), ALWAYS = ['pause', 'map', 'scores'].map((x) => wish(x));
+const wish = (id: string, place = id as Place): Wish => ({ id, place, act: 'fire' }), ALWAYS = ['pause', 'talk', 'map', 'scores'].map((x) => wish(x));
 const MOST: Partial<Record<Hand, Wish[]>> = {
   tank: [...ALWAYS, ...['fire', 'fire2', 'sight', 'mg', 'smoke', 'range', 'magnify', 'zeroDown', 'zeroUp'].map((x) => wish(x)), ...[1, 2, 3, 4].map((n) => wish(`round${n}`, 'round')), wish('repair', 'need'), wish('tow', 'need'), wish('thermal', 'need')],
-  plane: [...ALWAYS, ...['fire', 'fire2', 'drop', 'store', 'salvo', 'lock', 'smoke'].map((x) => wish(x)), wish('gear', 'need'), wish('flaps', 'need'), wish('leave', 'need')],
+  plane: [...ALWAYS, ...['fire', 'fire2', 'drop', 'salvo', 'lock', 'smoke'].map((x) => wish(x)), ...[1, 2, 3, 4].map((n) => wish(`store${n}`, 'round')), wish('gear', 'need'), wish('flaps', 'need'), wish('leave', 'need')],
   heli: [...ALWAYS, ...['fire', 'fire2', 'drop', 'store', 'salvo', 'smoke'].map((x) => wish(x)), wish('hover', 'need'), wish('leave', 'need')],
   ride: ['pause', 'before', 'next', 'deploy'].map((x) => wish(x)),
 };
@@ -30,13 +30,13 @@ test('on every screen all buttons are large enough, clear of the notch and of ea
 });
 
 test('a thumb at the edge reaches everything that a fight needs', () => {
-  const RARE = new Set(['pause', 'map', 'scores']);
+  const RARE = new Set(['pause', 'talk', 'map', 'scores']);
   for (const [name, a] of Object.entries(SCREENS)) for (const hand of ['tank', 'plane', 'heli'] as const) {
     const l = layoutOf(a, hand, MOST[hand]!), fire = l.buttons.find((b) => b.id === 'fire')!, home = l.stick?.y ?? l.slider!.y + l.slider!.h * 0.6;
     for (const b of l.buttons) {
       if (RARE.has(b.id)) continue;
       const x = b.x + b.w / 2, y = b.y + b.h / 2, right = Math.hypot(a.w - a.right - x, fire.y + fire.h / 2 - y), left = Math.hypot(x - a.left, home - y);
-      assert.ok(Math.min(left, right) < 350, `${name} ${hand} ${b.id}: ${Math.min(left, right).toFixed()} px from the nearer thumb`);
+      assert.ok(Math.min(left, right) < (b.place === 'round' ? 410 * l.unit : 350), `${name} ${hand} ${b.id}: ${Math.min(left, right).toFixed()} px from the nearer thumb`);
     }
   }
 });

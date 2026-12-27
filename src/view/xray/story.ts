@@ -241,22 +241,6 @@ const DEATH: Record<DeathCause, string> = {
   ammo: 'Ammunition detonated', crew: 'Crew knocked out', fire: 'Burned out', overpressure: 'Blast overpressure', crash: 'Crashed', breakup: 'Airframe broke up',
   nuke: 'Vaporised', bailout: 'Crew bailed out', drowned: 'Drowned', fuel: 'Fuel exploded',
 };
-export function fatal(s: Story, cause: DeathCause, lateS: number): string {
-  const r = s.report, k = s.key?.hit, lost = r.parts.filter((p) => p.killed), crew = lost.filter((p) => p.kind === 'crew').length, part = (re: RegExp) => lost.find((p) => p.kind === 'module' && re.test(p.name))?.name;
-  const way = r.outcome === 'splash' ? 'Burst close by' : k?.result === 'pen' ? `Through the ${lower(k.name)}` : '', late = lateS >= 1 ? `${Math.round(lateS)} s later` : '';
-  const torn = part(/wing|tail/i), first = lost.find((p) => p.kind === 'module')?.name;
-  const did: Record<DeathCause, string> = {
-    ammo: late ? `it burned, ${late} the ammunition blew up` : 'the ammunition blew up', fire: late ? `it caught fire and burned out ${late}` : 'it caught fire', fuel: late ? `it burned, ${late} the fuel exploded` : 'the fuel exploded',
-    crew: late ? `the last crew died ${late}` : crew >= s.crew ? 'the whole crew was lost' : crew ? `it killed ${crew === 1 ? `the ${lower(lost.find((p) => p.kind === 'crew')!.name)}` : `${crew} of ${s.crew} crew`}, too few were left` : 'the crew was lost', overpressure: 'the blast killed the crew', breakup: torn ? `it tore off the ${lower(torn)}` : 'the aircraft broke up',
-    crash: `${first ? `it cost you the ${lower(first)}, ` : ''}you crashed${late ? ` ${late}` : ''}`, nuke: '', bailout: '', drowned: '',
-  };
-  const line = way ? `${way}, ${did[cause]}` : did[cause];
-  return line.charAt(0).toUpperCase() + line.slice(1);
-}
-export function plateLine(s: Story): string {
-  const k = s.key?.hit;
-  return k?.result === 'pen' ? `${mm(k.thicknessMm)} mm at ${Math.round(k.angleDeg)}° count as ${mm(k.effectiveMm)} mm, this round goes through ${mm(k.penMm)} mm` : '';
-}
 export function judge(s: Story): Verdict {
   const r = s.report, k = s.key?.hit;
   const sum = k ? `${mm(k.penMm)} mm of penetration against ${mm(k.effectiveMm)} mm of effective armour` : '';

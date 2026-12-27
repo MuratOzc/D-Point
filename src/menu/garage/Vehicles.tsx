@@ -72,7 +72,7 @@ export function Vehicles({ game, hangar, id, onPick, onBack }: { game: Game; han
         <div className={`vi sh in2 ${hit ? 'hitv' : ''}`}><h1>{def.short}</h1><p className="cl"><KindIcon kind={kindOf(def)} />{kindName(def)}</p><p className="pts">{def.cost} points</p></div>
         {tool === 'stats' && <Stats def={def} onFacts={() => setFacts(true)} />}
         {hit && hangar && <Verdict hangar={hangar} />}
-        {hit && <Rounds list={list} value={shell} dist={dist} era={era} onRound={(s) => setShell(s.id)} onDist={setDist} />}
+        {hit && <Rounds by={by} list={list} value={shell} dist={dist} era={era} onRound={(s) => setShell(s.id)} onDist={setDist} />}
         {pick && (tool === 'armour' || tool === 'xray') && <Tip pick={pick} along={along} />}
         <Strip tool={tool} def={def} legend={legend} along={along} onAlong={setAlong} />
         <Tabs g="tool" className="tools scroll" of={TOOLS} value={tool} onPick={open} keys={['Q', 'LB', 'E', 'RB']} />

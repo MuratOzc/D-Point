@@ -7,7 +7,7 @@ import type { SimEvent } from '../../src/core/types/events.ts';
 import type { Team } from '../../src/core/types/ids.ts';
 import { assistsNow } from '../../src/play/hud/assists.ts';
 import { Feeds } from '../../src/play/hud/feeds.ts';
-import { fitKill, killLine } from '../../src/play/hud/kills.ts';
+import { killLine } from '../../src/play/hud/kills.ts';
 import type { MatchSim } from '../../src/battle/match/index.ts';
 import { REWARD } from '../../src/battle/match/consts.ts';
 import { core, field, make, of, run, vehicleOf } from '../helpers/match-range.ts';
@@ -115,12 +115,6 @@ test('the line names the best helper, the player before all others, and nobody w
   assert.deepEqual(line({ assist: 'Hale', others: ['Vetka', 'Me'] }), ['Me', true]);
   assert.deepEqual(line({ assist: 'Me' }, null), ['Me', false], 'an enemy of the same name');
   assert.deepEqual(line({ assist: 'Hale', killerId: null, killerName: null, killerTeam: null, killerDef: null }), [null, false]);
-});
-
-test('in a long line the helper goes before the ammunition', () => {
-  const width = (s: string, size: number): number => Array.from(s).length * size * 0.55, l = killLine(kill({ assist: 'Hale' }), 0, false, false), fits = [600, 370, 330].map((room) => fitKill(l, room, width));
-  assert.deepEqual(fits.map((f) => [f.helper, f.text]), [['+ Hale', 'PzGr. 39'], ['', 'PzGr. 39'], ['', '']]);
-  assert.ok(fits.every((f) => f.killer === 'Bram' && f.victim === 'Kestrel'));
 });
 
 test('online two helpers each get their own message, and everybody the names', async () => {

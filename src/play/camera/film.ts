@@ -13,8 +13,8 @@ import type { FxSystem } from '../../view/fx/index.ts';
 import type { HitCam } from '../../view/scenes/hitcam.ts';
 import { createRig } from '../../view/vehicles/index.ts';
 import type { VehicleRig } from '../../view/vehicles/kit.ts';
-import { fatal, plateLine } from '../../view/xray/story.ts';
 import { stillState } from '../../view/xray/subject.ts';
+import { lossesOf, type Loss } from '../hud/losses.ts';
 import { KillCam, type Place } from './killCam.ts';
 
 export const WRECK_S = 3;
@@ -28,8 +28,8 @@ const LOST: Record<DeathCause, string> = {
 
 export interface FilmWords {
   bars: number; dark: number;
-  name: string; team: Team | null; sub: string; why: string; plate: string;
-  named: number; plated: number; told: number;
+  name: string; team: Team | null; sub: string; why: string; losses: Loss[];
+  named: number; told: number;
   skip: number;
 }
 export interface FilmStage { scene: Scene; fx: FxSystem; map: BattleMap; rigs: ReadonlyMap<number, VehicleRig>; world: WorldState; adopt(o: Object3D): void; crisp: boolean; pixels: number; }
@@ -80,18 +80,18 @@ export class Film {
     this.hit = false;
     const { by, shooter } = film, def = getDef(by.def), self = by.team === d.team && by.id === this.ownerId(d);
     this.words = {
-      bars: 0, dark: 0, named: 0, plated: 0, told: 0, skip: 0,
+      bars: 0, dark: 0, named: 0, told: 0, skip: 0,
       name: self ? 'Your own fault' : by.name, team: self ? null : by.team,
-      sub: film.why === 'ram' ? `${getDef(d.victim).kind === 'air' ? 'Collided with you in' : 'Rammed you with'} ${/^[AEIOU]/.test(def.name) ? 'an' : 'a'} ${def.name}` : [by.weapon === 'Artillery' ? 'Called in artillery' : def.name, by.weapon === 'Artillery' ? '' : by.weapon, shooter && !self ? metres(spot.set(...shooter.pos).distanceTo(way.set(...film.victim.pos))) : ''].filter(Boolean).join(', '),
-      why: '', plate: '',
+      sub: film.why === 'ram' ? `${getDef(d.victim).kind === 'air' ? 'Collided with you in' : 'Rammed you with'} ${/^[AEIOU]/.test(def.name) ? 'an' : 'a'} ${def.name}` : [by.weapon === 'Artillery' ? 'Called in artillery' : def.short, shooter && !self ? metres(spot.set(...shooter.pos).distanceTo(way.set(...film.victim.pos))) : ''].filter(Boolean).join(', '),
+      why: '', losses: [],
     };
     this.steps = [
       () => {
         const { words } = this, vd = getDef(d.victim), story = d.report && this.xray.load(d.report, stage.pixels);
         this.toldS = story ? story.finale?.t ?? story.verdict : 0.5;
         if (story?.finale?.kind === 'ammo' && vd.kind === 'ground' && !vd.turret.yawLimit) cam.makeRoom(story.finale.t, vd.dims[1] * 0.3);
-        words!.why = story ? fatal(story, film.cause, film.lateS) : film.why === 'ram' && film.cause === 'crash' ? 'Collision in the air' : LOST[film.cause];
-        words!.plate = story ? plateLine(story) : '';
+        words!.why = d.report ? (film.cause === 'crew' ? 'Crew knocked out' : 'Destroyed') : film.why === 'ram' && film.cause === 'crash' ? 'Collision in the air' : LOST[film.cause];
+        words!.losses = d.report ? lossesOf(vd, { ...d.report, deathCause: film.cause }) : [];
         return true;
       },
       () => { this.victim = this.ghost(-101, d.victim, film.victim, d.look, d.report); return true; },
@@ -141,7 +141,6 @@ export class Film {
     words.bars = smooth(-FADE_S, 0, t);
     words.dark = Math.max(smooth(-FADE_S, -0.05, t) * (1 - smooth(0.05, FADE_S, t)), smooth(cam.end - FADE_S, cam.end - 0.05, t));
     words.named = smooth(0.6, 1, t);
-    words.plated = smooth(cam.hitAt + 0.5, cam.hitAt + 0.9, t);
     words.told = smooth(cam.hitAt + this.toldS, cam.hitAt + this.toldS + 0.4, t);
     if (t < 0) return;
     this.stepAside();
@@ -241,4 +240,4 @@ export class Film {
   }
 }
 export const lostWords = (cause: DeathCause, leftArea: boolean): string => (leftArea ? 'You left the battle area' : LOST[cause]);
-export const NO_WORDS: FilmWords = { bars: 0, dark: 0, name: '', team: null, sub: '', why: '', plate: '', named: 0, plated: 0, told: 0, skip: 0 };
+export const NO_WORDS: FilmWords = { bars: 0, dark: 0, name: '', team: null, sub: '', why: '', losses: [], named: 0, told: 0, skip: 0 };

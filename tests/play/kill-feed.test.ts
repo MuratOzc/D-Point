@@ -20,18 +20,18 @@ test('every round of every vehicle has the symbol of its kind', () => {
     const shells = [...def.weapons.flatMap((w) => w.ammo.map((a) => a.shell)), ...(def.kind === 'air' ? (def.turrets ?? []).map((t) => t.shell) : [])];
     for (const s of shells) { const kind = killKind(s.name, def.id); assert.ok(kind, `${def.id}: ${s.name}`); seen.add(kind); }
   }
-  assert.deepEqual([...seen].sort(), ['ap', 'bomb', 'dart', 'gun', 'he', 'heat', 'missile', 'nuke', 'rocket']);
+  assert.deepEqual([...seen].sort(), ['bomb', 'cannon', 'mg', 'missile', 'nuke', 'rocket', 'shell']);
   const table: [string, Kill['victimDef'], KillKind | null][] = [
-    ['PzGr. 39', 'tiger1', 'ap'], ['PzGr. 40', 'tiger1', 'ap'], ['Gr. 39 HL', 'tiger1', 'heat'], ['Sprgr. L/4.5', 'tiger1', 'he'], ['DM53 APFSDS', 'leopard2a7', 'dart'], ['L31 HESH', 'challenger2', 'he'], ['3UBR8 APDS', 'bmp2m', 'gun'], ['7.92 mm SmK', 'tiger1', 'gun'],
+    ['PzGr. 39', 'tiger1', 'shell'], ['Gr. 39 HL', 'tiger1', 'shell'], ['DM53 APFSDS', 'leopard2a7', 'shell'], ['3UBR8 APDS', 'bmp2m', 'cannon'], ['7.92 mm SmK', 'tiger1', 'mg'],
     ['PTAB-2.5-1.5', 'il2m', 'bomb'], ['RS-132', 'il2m', 'rocket'], ['M-8 rocket', 'nkl42', 'rocket'], ['AIM-9M Sidewinder', 'f16c', 'missile'], ['B61 strategic bomb', 'b2', 'nuke'],
     ['Artillery', 'tiger1', 'artillery'], ['Ramming', 'kv2', 'ram'], ['Collision', 'p51d', 'ram'], ['Destroyed', 'kv2', null], ['PzGr. 39', 'kv2', null],
   ];
   for (const [weapon, by, kind] of table) assert.equal(killKind(weapon, by), kind, `${weapon} of ${by}`);
 });
 
-test('a kill names both vehicles and the ammunition', () => {
+test('a kill names both vehicles and what it was done with', () => {
   const l = killLine(kill(), 3, true, false);
-  assert.deepEqual([l.killer, l.kind, l.text, l.victim], [{ name: 'Hale', vehicle: 'Tiger I', team: 'blue' }, 'ap', 'PzGr. 39', { name: 'Kestrel', vehicle: 'T-34-85', team: 'red' }]);
+  assert.deepEqual([l.killer, l.kind, l.text, l.victim], [{ name: 'Hale', vehicle: 'Tiger I', team: 'blue' }, 'shell', 'PzGr. 39', { name: 'Kestrel', vehicle: 'T-34-85', team: 'red' }]);
 });
 
 test('without a killer the line says what happened', () => {
@@ -57,15 +57,13 @@ test('who falls to the own weapon is told so, and an enemy who hit before still 
   }
 });
 
-test('a long line gives up the ammunition first, then the ends of long names, never a vehicle', () => {
-  const width = (s: string, size: number): number => Array.from(s).length * size * 0.55, long = 'Wolfgang_the_Great';
-  const l = killLine(kill({ killerName: long, victimName: 'Bo', killerDef: 'kv2', victimDef: 'nkl42', weapon: 'G-530 concrete-piercing' }), 0, false, false);
-  assert.deepEqual(fitKill(l, 900, width), { killer: long, helper: '', victim: 'Bo', text: 'G-530 concrete-piercing' });
-  assert.deepEqual(fitKill(l, 360, width), { killer: long, helper: '', victim: 'Bo', text: '' });
-  const tight = fitKill(l, 280, width);
+test('a long line cuts the ends of long names, never a short one', () => {
+  const width = (t: string): number => Array.from(t).length * 9, long = 'Wolfgang_the_Great', l = killLine(kill({ killerName: long, victimName: 'Bo' }), 0, false, false);
+  assert.deepEqual(fitKill(l, 900, width), { killer: long, victim: 'Bo' });
+  const tight = fitKill(l, 100, width);
   assert.equal(tight.victim, 'Bo');
   assert.match(tight.killer, /^Wolf.*…$/);
-  const both = fitKill(killLine(kill({ killerName: long, victimName: long }), 0, false, false), 400, width);
+  const both = fitKill(killLine(kill({ killerName: long, victimName: long }), 0, false, false), 200, width);
   assert.match(both.killer, /…$/);
   assert.equal(both.killer, both.victim);
 });

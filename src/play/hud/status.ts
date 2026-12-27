@@ -2,10 +2,13 @@ import type { ModuleType } from '../../core/types/armour.ts';
 import type { ShellType } from '../../core/types/weapons.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
 import type { VehicleState } from '../../core/types/state.ts';
+import { heliReadout } from '../../battle/air/heli.ts';
 import { towedBy } from '../../battle/ground/tow.ts';
+import { repairSeconds } from '../../battle/match/actions.ts';
 import type { HudFrame } from './frame.ts';
 import { C } from '../../view/colours.ts';
-import type { Pen } from './pen.ts';
+import { cap, drawBits, hintBits } from './hint.ts';
+import { T, type Pen } from './pen.ts';
 import { PlanView } from './plan.ts';
 
 const LOST: Partial<Record<ModuleType, string>> = {
@@ -20,83 +23,49 @@ export const SHELL_KIND: Record<ShellType, string> = {
 
 export const isLow = (left: number, full: number): boolean => left > 0 && full > 1 && left <= Math.max(1, full * 0.2);
 
+const FAST = 3.6;
 export class StatusPanel {
   private readonly plan = new PlanView();
   rehearse(p: Pen) { this.plan.rehearse(p.c); }
-  private wide = 0;
   draw(p: Pen, f: HudFrame, dpr: number) {
     const v = f.vehicle, def = f.def;
     if (!v || !def) return;
-    const { k, h, c } = p, m = 26 * k, air = def.kind === 'air', reach = (air ? 62 : 58) * k;
-    const px = m + 84 * k, py = h - m - 88 * k;
+    const { k, r, h, c } = p, air = def.kind === 'air', px = 10 * r, py = h - 11 * r, x = 18.6 * r;
+    this.plan.draw(c, def, v.crew, v.modules, v.turretYaw, px, py, 8.4 * r, k, dpr);
+    let y = h - 3.4 * r;
     if (def.kind === 'ground') {
-      const f0 = f.camera.matrixWorld.elements, q = v.quat, vx = -f0[8], vz = -f0[10];
-      const hx = 2 * (q.x * q.z + q.w * q.y), hz = 1 - 2 * (q.x * q.x + q.y * q.y);
-      const rel = Math.atan2(vx, vz) - Math.atan2(hx, hz), r = 92 * k;
-      p.path.start();
-      p.path.bow(px, py, r, -rel - Math.PI / 2 - 0.36, -rel - Math.PI / 2 + 0.36);
-      p.ink(C.dim, 1.5, 2);
-      const a = -rel - Math.PI / 2;
-      p.line(px + Math.cos(a) * r, py + Math.sin(a) * r, px + Math.cos(a) * (r + 7 * k), py + Math.sin(a) * (r + 7 * k), C.paper, 1.5, 2);
+      const kmh = String(Math.round((Math.abs(v.trackL + v.trackR) / 2) * FAST)), wide = p.width(kmh, T.t2, 'head');
+      p.text(kmh, x, y, T.t2, C.paper, -1, 'head');
+      p.text('km/h', x + wide + 7 * k, y, T.t5, C.paper);
+      if (f.cruise) this.cruise(p, f.cruise, x + wide + 7 * k + p.width('km/h', T.t5) + 12 * k, y);
+      y -= 6.4 * r;
+    } else {
+      const heli = def.rotor ? heliReadout(v) : null;
+      p.text(heli ? (heli.hover ? 'Hovering' : `Power ${Math.round(heli.torque * 100)} %`) : v.throttle > 1 ? (def.thrust.prop ? 'Emergency power' : 'Afterburner') : `Throttle ${Math.round(v.throttle * 100)} %`, x, y, T.t5, C.paper);
+      y -= 2.8 * r;
     }
-    this.plan.draw(c, def, v.crew, v.modules, v.turretYaw, px, py, reach, k, dpr);
-    const ball = air && f.view === 'chase', x = m + 196 * k;
-    let y = h - m - (ball ? 106 * k : 0);
-    this.wide = 0;
-    if (def.kind === 'ground') {
-      const kmh = Math.round((Math.abs(v.trackL + v.trackR) / 2) * 3.6);
-      p.text(String(kmh), x, y, 42, C.paper, -1, 'head', 3.2);
-      const wd = p.width(String(kmh), 42, 'head');
-      p.text('km/h', x + wd + 6 * k, y, 14, C.dim);
-      p.text(def.airscrew ? (v.gear < 0 ? 'Pushed' : 'Prop') : v.gear < 0 ? 'Reverse' : v.gear === 0 ? 'Neutral' : `Gear ${v.gear}`, x + wd + 6 * k, y - 16 * k, 14, C.dim);
-      y -= 46 * k;
-      if (f.cruise) { this.cruise(p, f.cruise, x, y); y -= 20 * k; }
-      const other = v.tow ? f.session.world.vehicles.get(v.tow.otherId) : towedBy(f.session.world, v);
-      if (other) { this.line(p, `${v.tow ? 'Towing' : 'Towed by'} ${other.name}`, x, y); y -= 20 * k; }
-    }
-    const alive = v.crew.reduce((n, s) => n + (s.hp > 0 ? 1 : 0), 0);
-    if (def.crew.length > 1) { if (alive < def.crew.length) this.flag(p, x, y); this.line(p, `Crew ${alive} of ${def.crew.length}`, x, y); y -= 20 * k; }
-    const top = this.losses(p, v, def, x, y);
-    if (f.view !== 'bombsight' && (f.view !== 'sight' || def.era !== 'ww2')) {
-      const left = px - 84 * k, right = Math.max(x + Math.max(this.wide, 82 * k) + 10 * k, ball ? 326 * k : 0);
-      p.back(left, py - 98 * k, x - 20 * k - left, h - m + 9 * k - (py - 98 * k));
-      p.back(x - 16 * k, top - 6 * k, right - x + 16 * k, h - m + 9 * k - top + 6 * k);
-    }
+    this.told(p, f, v, def, x, y);
   }
   private cruise(p: Pen, step: NonNullable<HudFrame['cruise']>, x: number, y: number) {
-    const { k } = p, back = step < 0, n = back ? 1 : 4, text = back ? 'Holding reverse' : step === 4 ? 'Holding full speed' : 'Holding speed', at = x + p.width(text, 14) + 9 * k;
-    this.line(p, text, x, y);
+    const { k } = p, back = step < 0, n = back ? 1 : 4;
     for (let i = 0; i < n; i++) {
-      const q = at + i * 8 * k, d = back ? -1 : 1, a = q + (back ? 6 * k : 0);
+      const d = back ? -1 : 1, a = x + i * 10 * k + (back ? 8 * k : 0);
       p.path.start();
-      p.path.move(a, y - 10 * k); p.path.to(a + d * 6 * k, y - 5 * k); p.path.to(a, y);
-      p.ink(back || i < step ? C.signal : C.faint, 2.2, 2);
+      p.path.move(a, y - 14 * k); p.path.to(a + d * 7 * k, y - 7 * k); p.path.to(a, y);
+      p.ink(back || i < step ? C.signal : C.faint, 2.4, 2);
     }
-    this.wide = Math.max(this.wide, at - x + n * 8 * k);
   }
-  private line(p: Pen, text: string, x: number, y: number) {
-    p.text(text, x, y, 14, C.paper);
-    this.wide = Math.max(this.wide, p.width(text, 14));
-  }
-  private losses(p: Pen, v: VehicleState, def: VehicleDef, x: number, y: number) {
-    const k = p.k;
+  private told(p: Pen, f: HudFrame, v: VehicleState, def: VehicleDef, x: number, from: number) {
+    const { r, k } = p, other = v.tow ? f.session.world.vehicles.get(v.tow.otherId) : towedBy(f.session.world, v), alive = v.crew.reduce((n, s) => n + (s.hp > 0 ? 1 : 0), 0);
+    let y = from;
+    if (other) { p.text(`${v.tow ? 'Towing' : 'Towed by'} ${other.name}`, x, y, T.t5, C.paper); y -= 3.4 * r; }
+    if (def.kind === 'ground' && v.fire <= 0) {
+      const busy = v.repair, left = busy.kind === 'repair' ? busy.left : 0, work = repairSeconds({ v, def });
+      if (left > 0 || work > 0) { drawBits(p, hintBits(left > 0 ? `Repairing, ${left < 9.95 ? left.toFixed(1) : Math.ceil(left)} s` : `${cap('repair', 'ground')} Repair`), x, y, C.paper); y -= 4 * r; }
+    }
+    const tag = (text: string) => { p.plate(x, y - 2.5 * r, p.width(text, T.t5) + 2 * r, 3.6 * r, C.amber); p.text(text, x + r, y + 2 * k, T.t5, C.ink, -1, 'text', 0); y -= 4.1 * r; };
+    if (alive < def.crew.length && def.crew.length > 1) tag(`Crew ${alive} of ${def.crew.length}`);
     let n = 0;
-    if (v.fire > 0) { this.flag(p, x, y); this.line(p, 'On fire', x, y); y -= 20 * k; }
-    for (let i = 0; i < def.modules.length && n < (def.kind === 'air' ? 3 : 4); i++) {
-      const s = v.modules[i], d = def.modules[i];
-      if (s.hp > 0) continue;
-      const t = LOST[d.type];
-      if (!t) continue;
-      this.flag(p, x, y);
-      this.line(p, t, x, y);
-      y -= 20 * k;
-      n++;
-    }
-    return y;
-  }
-  private flag(p: Pen, x: number, y: number) {
-    const k = p.k;
-    p.rect(x - 11 * k, y - 13 * k, 6 * k, 17 * k, C.halo);
-    p.rect(x - 10 * k, y - 12 * k, 4 * k, 15 * k, C.red);
+    for (let i = 0; i < def.modules.length && n < 3; i++) { const word = v.modules[i].hp > 0 ? undefined : LOST[def.modules[i].type]; if (word) { tag(word); n++; } }
   }
 }

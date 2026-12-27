@@ -1,3 +1,4 @@
+import { asset } from '../../../core/files.ts';
 import type { BattleMap, PropKind } from '../../../world/types.ts';
 import type { MapId } from '../../../core/types/ids.ts';
 import { KINDS } from '../../../world/props/kinds.ts';
@@ -21,9 +22,23 @@ const CROWN_M = 2.5;
 const LEVELS: Record<MapStyle, readonly number[]> = { sheet: [768, 1400], night: [384, 640, 1024] };
 const cache = new WeakMap<BattleMap, Map<string, HTMLCanvasElement>>();
 
-export function mapImage(map: BattleMap, style: MapStyle, want: number): HTMLCanvasElement {
+const photos = new Map<MapId, { image: ImageBitmap | null }>();
+function photoOf({ id }: BattleMap): ImageBitmap | null {
+  let p = photos.get(id);
+  if (!p) {
+    const fresh = p = { image: null as ImageBitmap | null };
+    for (const [other, old] of photos) { old.image?.close(); photos.delete(other); }
+    photos.set(id, fresh);
+    fetch(asset(`maps/${id}-top.webp`)).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(r.statusText)))).then(createImageBitmap).then((image) => { if (photos.get(id) === fresh) fresh.image = image; else image.close(); }, () => {});
+  }
+  return p.image;
+}
+/** The view from above, darkened; until it has come, and for the light style, a drawn map. */
+export function mapImage(map: BattleMap, style: MapStyle, want: number): HTMLCanvasElement | ImageBitmap {
   let set = cache.get(map);
   if (!set) { set = new Map(); cache.set(map, set); }
+  const photo = style === 'night' ? photoOf(map) : null;
+  if (photo) return photo;
   const px = LEVELS[style].find((l) => l >= want * 0.87) ?? LEVELS[style].at(-1)!, key = style + px;
   let img = set.get(key);
   if (!img) { img = render(map, { ...INKS[style], ...GROUND[map.id]?.[style] }, px); set.set(key, img); }

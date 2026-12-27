@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { penAt } from '../../battle/ballistics.ts';
 import type { TrialResult } from '../../battle/match/trial.ts';
+import type { VehicleDef } from '../../core/types/vehicles.ts';
 import type { Era } from '../../core/types/ids.ts';
 import type { ShellDef } from '../../core/types/weapons.ts';
 import type { Hangar } from '../../view/scenes/hangar.ts';
-import { Round } from '../deploy/Round.tsx';
+import { roundArt, storeArt, type ArtId } from '../../play/hud/pictures.ts';
+import { Art } from '../deploy/Loads.tsx';
 import { Field, Notch, Opt } from '../look/parts.tsx';
 
 const STEEP_MM = 1500, LEAST_M = 100, STEP_M = 100, OFTEN = 0.2, MOSTLY = 0.6;
@@ -35,12 +37,17 @@ export function Verdict({ hangar }: { hangar: Hangar }) {
     </>
   );
 }
-export function Rounds({ list, value, dist, era, onRound, onDist }: { list: readonly ShellDef[]; value: ShellDef; dist: number; era: Era; onRound: (s: ShellDef) => void; onDist: (m: number) => void }) {
+const STORES = new Set(['bombs', 'atgm', 'aam', 'nuke']);
+function artOf(by: VehicleDef, s: ShellDef): ArtId {
+  const w = by.weapons.find((x) => x.ammo.some((a) => a.shell.id === s.id))!;
+  return by.kind === 'air' && (STORES.has(w.kind) || w.kind === 'rockets') ? storeArt(w, by.era) : roundArt(w, s);
+}
+export function Rounds({ by, list, value, dist, era, onRound, onDist }: { by: VehicleDef; list: readonly ShellDef[]; value: ShellDef; dist: number; era: Era; onRound: (s: ShellDef) => void; onDist: (m: number) => void }) {
   const most = farthest(era), set = (m: number) => onDist(Math.max(LEAST_M, Math.min(most, Math.round(m / STEP_M) * STEP_M)));
   return (
     <div className="rds in2">
       <h2 className="sh">Round</h2>
-      <div className="rl scroll">{list.map((s) => <Opt key={s.id} k={`rd-${s.id}`} g="rd" on={s === value} label={`${s.name}, ${s.type}`} onPick={() => onRound(s)}><Round type={s.type} /><span>{s.name.replace(/^\d+ mm (?=.{4})/, '')}</span><b>{Math.round(penAt(s, dist))} mm</b></Opt>)}</div>
+      <div className="rl scroll">{list.map((s) => <Opt key={s.id} k={`rd-${s.id}`} g="rd" on={s === value} label={`${s.name}, ${s.type}`} onPick={() => onRound(s)}><Art id={artOf(by, s)} /><span>{s.name.replace(/^\d+ mm (?=.{4})/, '')}</span><b>{Math.round(penAt(s, dist))} mm</b></Opt>)}</div>
       <Field k="dist" still className="ds" label="Distance" lr={(by) => set(dist + by * STEP_M)}>
         <h2 className="sh">Distance<b>{dist} m</b></h2>
         <Notch at={(dist - LEAST_M) / (most - LEAST_M)} onSlide={(f) => set(LEAST_M + f * (most - LEAST_M))} />

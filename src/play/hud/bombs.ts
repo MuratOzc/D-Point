@@ -161,9 +161,9 @@ export class BombView {
     c.globalAlpha = a;
     p.rect(x - 22 * k, y - 54 * k, 5 * k, 134 * k, C.halo);
     p.rect(x - 21 * k, y - 53 * k, 3 * k, 132 * k, teamColor(n.team));
-    p.text('Nuclear strike', x, y - 10 * k, 60, C.paper, -1, 'stencil', 4.4);
+    p.text('Nuclear strike', x, y - 10 * k, 60, C.paper, -1, 'wide', 2);
     p.text(`Dropped by ${n.by}. ${plural(shown)} destroyed`, x, y + 26 * k, 22, C.paper, -1, 'text', 3.4);
-    p.text(ours ? 'Your team wins the battle' : 'The enemy wins the battle', x, y + 66 * k, 30, teamColor(n.team), -1, 'head', 3.8);
+    p.text(ours ? 'We win the battle' : 'The enemy wins the battle', x, y + 66 * k, 30, teamColor(n.team), -1, 'head', 3.8);
     c.globalAlpha = 1;
   }
 }

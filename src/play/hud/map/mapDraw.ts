@@ -5,39 +5,20 @@ import type { VehicleState, ZoneState } from '../../../core/types/state.ts';
 import { getDef } from '../../../content/index.ts';
 import { ARTY, SPOT_S } from '../../../battle/match/consts.ts';
 import type { Feeds } from '../feeds.ts';
-import { drawMark, foeArrow } from '../glyphs.ts';
+import { pin, unit as unitMark } from '../marks.ts';
 import { mapImage, type MapStyle } from './mapImage.ts';
-import { C, TEAM_INK, teamColor } from '../../../view/colours.ts';
-import { cue, type Pen } from '../pen.ts';
+import { C, teamColor, teamInk } from '../../../view/colours.ts';
+import { T, type Pen } from '../pen.ts';
 
 export interface MapView { x: number; y: number; size: number; cx: number; cz: number; half: number; style: MapStyle; }
 export interface MapNote { x: number; z: number; age: number; kind: 'ping' | 'artillery' | 'spotted' | 'hit'; team: Team; by: string; r?: number; foe?: { id: number; def: VehicleId; y: number }; }
 export const NOTE_S: Record<MapNote['kind'], number> = { ping: 10, artillery: ARTY.delayS + ARTY.overS, spotted: SPOT_S, hit: SPOT_S };
 export const noteAlpha = (n: MapNote): number => (n.foe ? clamp((NOTE_S[n.kind] - n.age) / 13, 0, 1) ** 0.6 : clamp((NOTE_S[n.kind] - n.age) / 1.5, 0, 1));
 
-export const mapTeam = (style: MapStyle, t: Team | null): string => (style === 'sheet' ? (t ? TEAM_INK[t] : '#26231d') : teamColor(t));
+export const mapTeam = (style: MapStyle, t: Team | null): string => (style === 'sheet' ? (t ? teamInk(t) : '#26231d') : teamColor(t));
 export const toMapX = (m: MapView, x: number): number => m.x + ((x - m.cx) / m.half * 0.5 + 0.5) * m.size;
 export const toMapY = (m: MapView, z: number): number => m.y + ((z - m.cz) / m.half * 0.5 + 0.5) * m.size;
 
-export function foeBar(c: CanvasRenderingContext2D, x: number, y: number, s: number, color: string): void {
-  c.fillStyle = C.halo;
-  c.fillRect(x - s / 2 - 1, y + s * 0.12 - 1, s + 2, s * 0.13 + 2);
-  c.fillStyle = color;
-  c.fillRect(x - s / 2, y + s * 0.12, s, s * 0.13);
-}
-export function siteBoard(p: Pen, z: ZoneState, x: number, y: number, s: number, dark: boolean, face = 0.62): void {
-  const { c } = p, ctl = clamp(z.control, -1, 1), ink = dark ? C.ink : '#f0eadb', line = z.owner ? (dark ? teamColor(z.owner) : TEAM_INK[z.owner]) : dark ? C.paper : '#26231d';
-  c.fillStyle = dark ? 'rgba(12,16,14,.78)' : 'rgba(240,234,219,.9)';
-  c.fillRect(x - s / 2, y - s / 2, s, s);
-  if (ctl > 0.01) { c.fillStyle = dark ? C.blue : TEAM_INK.blue; c.fillRect(x - s / 2, y - s / 2, s * ctl, s); }
-  if (ctl < -0.01) { c.fillStyle = dark ? C.red : TEAM_INK.red; c.fillRect(x + s / 2 + s * ctl, y - s / 2, -s * ctl, s); }
-  c.strokeStyle = line;
-  c.lineWidth = Math.max(1.4, s * 0.07);
-  c.strokeRect(x - s / 2, y - s / 2, s, s);
-  if (z.owner && z.owner === cue.foe) foeBar(c, x, y + s * 0.5, s, line);
-  const solid = Math.abs(ctl) > 0.55;
-  p.text(z.id, x, y + s * face * 0.36, (s * face) / p.k * 1.02, solid ? ink : dark ? C.paper : '#26231d', 0, 'head', 0);
-}
 export function drawMapBase(p: Pen, s: GameSession, m: MapView): void {
   const { c } = p, H = s.map.groundHalf, k = m.size / (2 * m.half), img = mapImage(s.map, m.style, 2 * H * k * p.dpr);
   c.fillStyle = m.style === 'sheet' ? '#bdb79c' : '#171d19';
@@ -61,9 +42,9 @@ export function mapText(p: Pen, m: MapView, text: string, x: number, y: number, 
 }
 const LETTER = 15;
 const letterY = (p: Pen, m: MapView, z: { z: number; radius: number }) => toMapY(m, z.z) - (z.radius / (2 * m.half)) * m.size - (LETTER / 2 + 1.5) * p.k;
-export function drawMapSites(p: Pen, m: MapView, zones: readonly ZoneState[]): void {
-  const s = LETTER * p.k, b = s * 0.7;
-  for (const z of zones) siteBoard(p, z, clamp(toMapX(m, z.x), m.x + b, m.x + m.size - b), clamp(letterY(p, m, z), m.y + b, m.y + m.size - b), s, m.style === 'night', 0.76);
+export function drawMapSites(p: Pen, m: MapView, zones: readonly ZoneState[], s = LETTER * p.k * 1.3): void {
+  const b = s * 0.72;
+  for (const z of zones) pin(p, z, clamp(toMapX(m, z.x), m.x + b, m.x + m.size - b), clamp(m.size > 400 * p.k ? letterY(p, m, z) : toMapY(m, z.z), m.y + b, m.y + m.size - b), s);
 }
 export function strikeWordY(p: Pen, m: MapView, zones: GameSession['map']['zones'], x: number, y: number, r: number, wide: number): number {
   const { k } = p, tall = (LETTER / 2 + 2) * k, ring = (z: { radius: number }) => (z.radius / (2 * m.half)) * m.size;
@@ -101,46 +82,26 @@ function drawStrike(p: Pen, m: MapView, n: MapNote, zones: GameSession['map']['z
   const word = left > 0 ? `Shells in ${Math.ceil(left)} s` : 'Shells falling';
   mapText(p, m, word, x, strikeWordY(p, m, zones, x, y, r, p.width(word, 13)), 13);
 }
-const taken: number[] = [];
-function room(x: number, y: number, gap: number): boolean {
-  for (let i = 0; i < taken.length; i += 2) if (Math.abs(taken[i] - x) < gap && Math.abs(taken[i + 1] - y) < gap * 0.8) return false;
-  taken.push(x, y);
-  return true;
-}
-function dot(p: Pen, x: number, y: number, color: string, halo: boolean) {
-  p.path.start();
-  p.path.bow(x, y, 2.4 * p.k, 0, 7);
-  if (halo) p.path.stroke(C.halo, 2.4 * p.k);
-  p.path.fill(color);
-}
 export function drawMapUnits(p: Pen, s: GameSession, m: MapView, mine: VehicleState | null, team: Team, { notes, nuke }: Pick<Feeds, 'notes' | 'nuke'>, unit: number): void {
-  const { c, k } = p, w = s.world, night = m.style === 'night', per = m.size / (2 * m.half);
-  taken.length = 0;
-  if (mine) taken.push(toMapX(m, mine.pos.x), toMapY(m, mine.pos.z));
+  const { c, k } = p, w = s.world, per = m.size / (2 * m.half);
   for (const z of w.zones) {
     p.path.start();
     p.path.bow(toMapX(m, z.x), toMapY(m, z.z), z.radius * per, 0, 7);
-    p.path.stroke(mapTeam(m.style, z.owner), 1.4 * k);
+    p.path.stroke(mapTeam(m.style, z.owner), 1.2 * k);
   }
   for (const n of notes) if (n.kind === 'artillery') drawStrike(p, m, n, s.map.zones);
   for (let i = notes.length - 1; i >= 0; i--) {
-    const n = notes[i], x = toMapX(m, n.x), y = toMapY(m, n.z), col = mapTeam(m.style, n.team);
+    const n = notes[i], x = toMapX(m, n.x), y = toMapY(m, n.z);
     if (!n.foe) continue;
     c.globalAlpha = noteAlpha(n);
-    if (room(x, y, unit * 0.8)) foeArrow(p, x, y, unit * 0.72, col, n.kind === 'hit', night); else dot(p, x, y, col, night);
+    unitMark(p, x, y, unit * 0.62, n.team);
     c.globalAlpha = 1;
   }
   for (const v of w.vehicles.values()) {
     if (!v.alive || v === mine || (v.team !== team && v.id !== nuke?.vehicleId)) continue;
-    const x = toMapX(m, v.pos.x), y = toMapY(m, v.pos.z), col = mapTeam(m.style, v.team);
+    const x = toMapX(m, v.pos.x), y = toMapY(m, v.pos.z);
     if (x < m.x || y < m.y || x > m.x + m.size || y > m.y + m.size) continue;
-    if (!room(x, y, unit)) { dot(p, x, y, col, night); continue; }
-    const a = -heading(v) + Math.PI / 2, r = unit * 0.6;
-    p.path.start();
-    p.path.move(x + Math.cos(a) * r, y + Math.sin(a) * r);
-    p.path.to(x + Math.cos(a) * (r + unit * 0.32), y + Math.sin(a) * (r + unit * 0.32));
-    p.path.stroke(col, 1.4 * k);
-    drawMark(p, getDef(v.defId).cls, x, y, unit, col, night);
+    unitMark(p, x, y, unit * 0.62, v.team);
   }
 }
 export function drawMapName(p: Pen, s: GameSession, m: MapView, mine: VehicleState | null, team: Team, notes: readonly MapNote[], px: number, py: number): void {
@@ -154,15 +115,15 @@ export function drawMapName(p: Pen, s: GameSession, m: MapView, mine: VehicleSta
   for (const v of s.world.vehicles.values()) if (v.alive && v !== mine && v.team === team) look(v.pos.x, v.pos.z, 12 * k, () => `${v.name}, ${getDef(v.defId).short}`);
   for (const n of notes) if (n.foe) look(n.x, n.z, 16 * k, () => `${getDef(n.foe!.def).short}, ${Math.round(n.age)} s ago`);
   if (!name) return;
-  const half = p.width(name, 15) / 2 + 4 * k;
-  mapText(p, m, name, clamp(x, m.x + half, m.x + m.size - half), Math.max(y, m.y + 16 * k), 15);
+  const half = p.width(name, T.t6) / 2 + 4 * k;
+  mapText(p, m, name, clamp(x, m.x + half, m.x + m.size - half), Math.max(y, m.y + 20 * k), T.t6);
 }
 export function drawMapSelf(p: Pen, m: MapView, v: VehicleState, viewX: number, viewZ: number, fov: number, size: number, open = 9): void {
   const { k } = p, x = clamp(toMapX(m, v.pos.x), m.x + 4, m.x + m.size - 4), y = clamp(toMapY(m, v.pos.z), m.y + 4, m.y + m.size - 4), night = m.style === 'night';
   const look = Math.atan2(viewZ, viewX), len = m.size * 0.24;
   p.path.start();
   p.path.bow(x, y, len / 2, look - fov / 2, look + fov / 2);
-  p.path.stroke(night ? 'rgba(240,234,219,.13)' : 'rgba(38,35,29,.12)', len);
+  p.path.stroke(night ? 'rgba(244,241,234,.2)' : 'rgba(38,35,29,.12)', len);
   if (open < 1.2) {
     p.path.start();
     p.path.bow(x, y, (14 + 60 * (1 - open / 1.2)) * k, 0, 7);
@@ -170,10 +131,10 @@ export function drawMapSelf(p: Pen, m: MapView, v: VehicleState, viewX: number, 
   }
   p.path.start(x, y, -heading(v) + Math.PI / 2);
   p.path.move(size, 0);
-  p.path.to(-size * 0.72, size * 0.66);
-  p.path.to(-size * 0.36, 0);
-  p.path.to(-size * 0.72, -size * 0.66);
+  p.path.to(-size * 0.84, size * 0.74);
+  p.path.to(-size * 0.4, 0);
+  p.path.to(-size * 0.84, -size * 0.74);
   p.path.close();
   p.path.stroke(C.ink, 3 * k);
-  p.path.fill(C.signal);
+  p.path.fill('#ffffff');
 }

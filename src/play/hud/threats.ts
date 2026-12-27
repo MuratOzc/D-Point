@@ -43,24 +43,24 @@ export class Threats {
   clear() { this.list.length = 0; }
 }
 
-const HALF = [0.055, 0.1, 0.18] as const, SPIKE = [0, 8, 19] as const, BODY = [3.2, 3, 4] as const, ALPHA = [0.62, 0.85, 1] as const;
+const HALF = [0.07, 0.14, 0.245] as const, THICK = [0.5, 0.9, 1.5] as const, ALPHA = [0.7, 0.9, 1] as const;
 export interface Dial { x: number; y: number; r: number; turn: number; scale: number; spread: number; }
 export function lookDial(p: Pen, f: HudFrame): Dial {
   const e = f.camera.matrixWorld.elements;
-  return { x: p.w / 2, y: p.h / 2, r: Math.min(p.w, p.h) * 0.3, turn: f.view === 'bombsight' ? Math.atan2(e[4], -e[6]) : Math.atan2(-e[8], e[10]), scale: 1, spread: 1 };
+  return { x: p.w / 2, y: p.h / 2, r: Math.min(p.w, p.h) * (p.h <= 520 ? 0.205 : 0.168), turn: f.view === 'bombsight' ? Math.atan2(e[4], -e[6]) : Math.atan2(-e[8], e[10]), scale: 1, spread: 1 };
+}
+export function drawFrom(p: Pen, bearing: number, d: Dial, wide: number): void {
+  const a = bearing - d.turn - Math.PI / 2, half = HALF[2] * d.spread * wide, r = d.r * 1.1, rim = 2 * p.k;
+  p.arc(d.x, d.y, r, a - half - rim / r, a + half + rim / r, C.ink, (THICK[2] * p.r * d.scale) / p.k + 2.4, 0);
+  p.arc(d.x, d.y, r, a - half, a + half, C.red, (THICK[2] * p.r * d.scale) / p.k, 0);
 }
 export function drawThreats(p: Pen, list: readonly Threat[], now: number, d: Dial): void {
-  const { c } = p, k = p.k * d.scale;
+  const { c } = p;
   for (let i = list.length - 1; i >= 0; i--) {
-    const t = list[i], a = (t.bearing * Math.PI) / 180 - d.turn - Math.PI / 2, age = now - t.at, fresh = clamp(1 - (now - t.bornAt) * 4, 0, 1), wide = HALF[t.weight] * d.spread * (1 + 0.35 * fresh), body = BODY[t.weight] * k, spike = SPIKE[t.weight] * k;
+    const t = list[i], a = (t.bearing * Math.PI) / 180 - d.turn - Math.PI / 2, age = now - t.at, fresh = clamp(1 - (now - t.bornAt) * 4, 0, 1), half = HALF[t.weight] * d.spread * (1 + 0.35 * fresh), thick = (THICK[t.weight] * p.r * d.scale) / p.k, rim = (1.4 * p.k * d.scale) / d.r;
     c.globalAlpha = ALPHA[t.weight] * clamp((LIFE_S[t.weight] - age) / (LIFE_S[t.weight] * 0.4), 0, 1);
-    p.path.start();
-    p.path.bend(d.x, d.y, d.r, a - wide, a + wide);
-    for (let n = 8; n >= -8; n--) { const q = n / 8, o = d.r + body + spike * (1 - Math.abs(q)) ** 2.2; p.path.to(d.x + Math.cos(a + q * wide) * o, d.y + Math.sin(a + q * wide) * o); }
-    p.path.close();
-    p.path.stroke(C.halo, (t.weight ? 3 : 2) * k);
-    p.path.fill(C.red);
-    if (fresh > 0 && t.weight === 2) { c.globalAlpha *= fresh * 0.7; p.path.fill('#ffffff'); }
+    p.arc(d.x, d.y, d.r, a - half - rim, a + half + rim, C.ink, thick + 2.4 * d.scale, 0);
+    p.arc(d.x, d.y, d.r, a - half, a + half, C.red, thick, 0);
     c.globalAlpha = 1;
   }
 }

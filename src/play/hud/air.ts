@@ -9,7 +9,10 @@ import { windDrift, type Drift } from './drift.ts';
 import type { HudFrame } from './frame.ts';
 import { BAR_HIGH } from './bar.ts';
 import { C } from '../../view/colours.ts';
+import { cross } from './chase.ts';
+import { alarm, glow } from './marks.ts';
 import type { Pen } from './pen.ts';
+import { drawFrom, lookDial } from './threats.ts';
 import { spot, toScreen } from './project.ts';
 import { keyLabel } from '../input/keys.ts';
 import { touching } from '../input/touching.ts';
@@ -29,36 +32,44 @@ function readAttitude(v: VehicleState) {
   att.roll = Math.atan2(2 * (q.x * q.y + q.w * q.z), 1 - 2 * (q.x * q.x + q.z * q.z));
 }
 
+const MISSILE_LEAST = 60;
+function missileOn(f: HudFrame, v: VehicleState): { s: number; x: number; z: number } | null {
+  let near: { s: number; x: number; z: number } | null = null;
+  for (const q of f.session.world.shells.values()) {
+    if (q.targetId !== v.id || !q.def.guidance) continue;
+    const x = q.pos.x - v.pos.x, y = q.pos.y - v.pos.y, z = q.pos.z - v.pos.z, far = Math.hypot(x, y, z) || 1, closing = -((q.vel.x - v.vel.x) * x + (q.vel.y - v.vel.y) * y + (q.vel.z - v.vel.z) * z) / far, s = far / Math.max(MISSILE_LEAST, closing);
+    if (!near || s < near.s) near = { s, x, z };
+  }
+  return near;
+}
+
 export class AirHud {
-  private readonly still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private blink = 0;
   private drift: Drift | null = null;
   private driftAt = 0;
 
-  draw(p: Pen, f: HudFrame, landing: boolean, below = 0) {
+  /** Where the first red board goes, and after drawing where the next one may. */
+  top = 0;
+
+  draw(p: Pen, f: HudFrame, landing: boolean) {
     const v = f.vehicle!, def = f.def as AirDef, agl = v.pos.y - f.session.map.height(v.pos.x, v.pos.z);
     readAttitude(v);
     this.blink += f.dt;
     const glass = f.view === 'cockpit' && def.era === 'modern', col = glass ? C.phosphor : p.mark;
     if (glass) this.collimated(p, f, v, def, agl);
     else {
-      if (!touching.on) {
-        this.columns(p, f, v, def, agl);
-        headingTape(p, compass(nose), p.w / 2, 104 * p.k, 150 * p.k, C.paper, 'text');
-        p.back(p.w / 2 - 160 * p.k, 80 * p.k, 320 * p.k, 43 * p.k);
-      }
-      if (f.view === 'cockpit') this.reflector(p, f);
-      else { this.gunMark(p, f); if (!touching.on) this.horizon(p); }
+      this.columns(p, f, v, def, agl);
+      if (f.view === 'cockpit') this.reflector(p, f); else this.gunMark(p, f);
     }
     if (!landing) this.weaponCue(p, f, v, def, col);
     this.lock(p, f, v, def, col);
     this.steer(p, f, col);
-    this.warnings(p, f, v, def, agl, landing, below);
+    this.warnings(p, f, v, def, agl, landing);
   }
   drawAway(p: Pen, f: HudFrame) {
     const v = f.vehicle!, def = f.def as AirDef;
     this.blink += f.dt;
-    this.warnings(p, f, v, def, v.pos.y - f.session.map.height(v.pos.x, v.pos.z), false, 0);
+    this.warnings(p, f, v, def, v.pos.y - f.session.map.height(v.pos.x, v.pos.z), false);
   }
   private steer(p: Pen, f: HudFrame, col: string) {
     if (!f.aim.visible) return;
@@ -71,14 +82,7 @@ export class AirHud {
     const g = f.pipper ?? f.bore;
     if (!g.visible) return;
     const { k } = p, { x, y } = g;
-    p.path.start();
-    p.path.move(x - 20 * k, y); p.path.to(x - 7 * k, y);
-    p.path.move(x + 7 * k, y); p.path.to(x + 20 * k, y);
-    p.path.move(x, y - 7 * k); p.path.to(x, y - 14 * k);
-    p.ink(p.mark, 2, 2.2);
-    p.path.start();
-    p.path.bow(x, y, 1.7 * k, 0, 7);
-    p.path.fill(p.mark);
+    cross(p, x, y, 14.6 * k);
   }
   private reflector(p: Pen, f: HudFrame) {
     const o = f.pipper ?? f.bore;
@@ -95,50 +99,16 @@ export class AirHud {
     p.path.fill(C.amber);
   }
   private columns(p: Pen, f: HudFrame, v: VehicleState, def: AirDef, agl: number) {
-    const { k, w, h } = p, off = Math.min(330 * k, w * 0.26), y = h * 0.47, l = w / 2 - off, r = w / 2 + off, kmh = Math.round((def.rotor ? Math.hypot(v.vel.x, v.vel.z) : v.vel.length()) * 3.6);
-    p.text(thousands(kmh), l, y, 36, kmh > def.vne * 3.6 * 0.93 ? C.red : C.paper, 1, 'head', 3.2);
-    p.text('km/h', l + 7 * k, y, 14, C.dim);
-    if (def.rotor) this.rotorLines(p, v, l, y);
-    else {
-      p.text(v.throttle > 1 ? (def.thrust.prop ? 'Emergency power' : 'Afterburner') : `Throttle ${Math.round(v.throttle * 100)} %`, l, y + 22 * k, 15, C.paper, 1);
-      p.text(`${v.gLoad.toFixed(1)} g`, l, y + 42 * k, 15, v.gLoad > def.gLimit[1] * 0.9 || v.gLoad < def.gLimit[0] * 0.9 ? C.red : C.paper, 1);
-    }
-    const alt = thousands(Math.max(0, Math.round((v.pos.y - f.session.map.waterLevel) / 10) * 10));
-    p.text(alt, r, y, 36, C.paper, -1, 'head', 3.2);
-    p.text('m', r + p.width(alt, 36, 'head') + 7 * k, y, 14, C.dim);
-    const climb = Math.round(v.vel.y);
-    p.text(climb === 0 ? 'Level' : `${climb > 0 ? 'Climbing' : 'Sinking'} ${Math.abs(climb)} m/s`, r, y + 22 * k, 15, C.paper);
-    if (agl < 500) p.text(`${Math.max(0, Math.round(def.rotor ? agl - def.gearHeight : agl))} m above ground`, r, y + 42 * k, 15, C.paper);
-    p.back(l - 122 * k, y - 32 * k, 168 * k, 82 * k);
-    p.back(r - 10 * k, y - 32 * k, 176 * k, (agl < 500 ? 82 : 62) * k);
-  }
-  private rotorLines(p: Pen, v: VehicleState, l: number, y: number) {
-    const { k } = p, r = heliReadout(v), turns = Math.round(r.turns * 100);
-    p.text(`Power ${Math.round(r.torque * 100)} %`, l, y + 22 * k, 15, r.torque > 0.985 ? C.amber : C.paper, 1);
-    p.text(r.hover ? 'Hover on' : `Rotor ${turns} %`, l, y + 42 * k, 15, turns < 88 && !v.grounded ? C.red : r.hover ? C.signal : C.paper, 1);
-  }
-  private horizon(p: Pen) {
-    const { k, h, c } = p, x = 268 * k, y = h - 78 * k, r = 46 * k, deg = 0.85 * k;
-    p.path.start();
-    p.path.bow(x, y, r, 0, 7);
-    p.path.fill('rgba(12,16,14,.5)');
-    const o = clamp((att.pitch / DEG) * deg, -r * 0.86, r * 0.86), low = Math.asin(o / r), half = (at: number) => Math.sqrt(Math.max(0, r * r - at * at));
-    p.path.start();
-    p.path.bow(x, y, r, low - att.roll, Math.PI - low - att.roll);
-    p.path.fill('rgba(240,234,219,.26)');
-    c.save();
-    c.translate(x, y);
-    c.rotate(-att.roll);
-    c.fillStyle = C.paper;
-    c.fillRect(-half(o), o - 0.75 * k, half(o) * 2, 1.5 * k);
-    for (const d of [-20, 20]) { const reach = Math.min(10 * k, half(o + d * deg)); if (reach > 0) c.fillRect(-reach, o + d * deg, reach * 2, k); }
-    c.restore();
-    p.path.start();
-    p.path.bow(x, y, r, 0, 7);
-    p.ink(C.dim, 1.4, 1.6);
-    p.path.start();
-    p.path.move(x - 22 * k, y); p.path.to(x - 7 * k, y); p.path.to(x, y + 6 * k); p.path.to(x + 7 * k, y); p.path.to(x + 22 * k, y);
-    p.ink(C.paper, 2.2, 2);
+    const { r, w, h } = p, small = touching.on, u = small ? 10 : r, px = (rem: number) => (rem * u) / p.k, off = Math.min((small ? 18 : 42) * u, w * 0.26), y = h * (small ? 0.33 : 0.36), kmh = Math.round((def.rotor ? Math.hypot(v.vel.x, v.vel.z) : v.vel.length()) * 3.6), near = agl < 500, high = Math.max(0, Math.round((near ? (def.rotor ? agl - def.gearHeight : agl) : (v.pos.y - f.session.map.waterLevel) / 10) * (near ? 1 : 10)));
+    const cell = (x: number, value: string, line: string, more: string, hot: boolean, warn = false) => {
+      glow(p, x, y + 0.8 * u, (small ? 12 : 21) * u, (small ? 8 : 13) * u);
+      p.text(value, x, y, px(small ? 2.6 : 6), hot ? C.red : C.paper, 0, 'head', 2);
+      p.text(line, x, y + (small ? 1.8 : 3) * u, px(small ? 1.4 : 2.4), C.paper, 0);
+      if (more) p.text(more, x, y + (small ? 3.4 : 5.6) * u, px(small ? 1.35 : 2), warn ? C.red : C.dim, 0);
+    };
+    const climb = Math.round(v.vel.y), strain = v.gLoad > def.gLimit[1] * 0.9 || v.gLoad < def.gLimit[0] * 0.9, turns = def.rotor ? Math.round(heliReadout(v).turns * 100) : 100, slow = !!def.rotor && turns < 88 && !v.grounded;
+    cell(w / 2 - off, thousands(kmh), 'km/h', slow ? `Rotor ${turns} %` : strain ? `${v.gLoad.toFixed(1)} g` : '', kmh > def.vne * 3.6 * 0.93, slow || strain);
+    cell(w / 2 + off, thousands(high), near ? 'm above ground' : 'm high', Math.abs(climb) < 3 ? '' : `${climb > 0 ? 'Climbing' : 'Sinking'} ${Math.abs(climb)} m/s`, false);
   }
   private weaponCue(p: Pen, f: HudFrame, v: VehicleState, def: AirDef, col: string) {
     const wd = def.weapons[v.activeWeapon];
@@ -207,34 +177,34 @@ export class AirHud {
     }
     p.ink(done ? C.signal : col, done ? 2.6 : 1.8, 2.2);
     const glass = f.view === 'cockpit' && def.era === 'modern';
-    p.text(!done ? 'Locking' : touching.on ? 'Locked' : `Locked, ${keyLabel('drop', 'air')} to launch`, glass ? f.bore.x : at.x, glass ? f.bore.y + 176 * k : at.y + r + 20 * k, 15, done ? C.signal : col, 0);
+    p.text(!done ? 'Locking' : touching.on ? 'Locked' : `Locked, ${keyLabel('drop', 'air')} to launch`, glass ? f.bore.x : at.x, glass ? f.bore.y + 176 * k : at.y + r + 22 * k, 16.6, done ? C.signal : col, 0);
   }
-  private warnings(p: Pen, f: HudFrame, v: VehicleState, def: AirDef, agl: number, landing: boolean, below: number) {
-    const { k, w, h } = p, sp = v.vel.length(), map = f.session.map;
-    let y = Math.max(h * 0.34, below), n = 0;
-    const say = (s: string) => { if (n++ < 2 && (this.still || this.blink % 0.5 < 0.36)) p.text(s, w / 2, y, 32, C.red, 0, 'head', 4); y += 32 * k; };
-    let missile = false;
-    for (const s of f.session.world.shells.values()) if (s.targetId === v.id && s.def.guidance) { missile = true; break; }
-    if (missile) say(v.flares > 0 ? touching.on ? 'Missile: drop flares' : `Missile: ${keyLabel('flares', 'air')} for flares` : 'Missile: turn hard');
+  private warnings(p: Pen, f: HudFrame, v: VehicleState, def: AirDef, agl: number, landing: boolean) {
+    const sp = v.vel.length(), map = f.session.map, away = missileOn(f, v);
+    let n = 0;
+    const say = (head: string, line = '') => { if (n++ < 2) this.top = alarm(p, this.top, head, line); };
+    if (away) {
+      say(`Missile ${Math.max(1, Math.ceil(away.s))} s`, v.flares > 0 ? (touching.on ? 'Flares' : `[${keyLabel('flares', 'air')}] Flares`) : 'Turn hard');
+      drawFrom(p, Math.atan2(away.x, -away.z), lookDial(p, f), 1);
+    }
     if (def.rotor) {
       const r = heliReadout(v);
       if (agl > def.gearHeight + 1.5 && r.turns < 0.8) say('Rotor too slow');
-      else if (r.gliding) say('Engines out: ring level, let it glide');
-      else if (r.ring > 0.45) say('Falling in your own wind: fly ahead');
+      else if (r.gliding) say('Engines out', 'Ring level, let it glide');
+      else if (r.ring > 0.45) say('Falling in your own wind', 'Fly ahead');
     }
     let ground = false;
     for (let t = 1; t <= 5 && !v.gearDown; t += 2) if (v.pos.y + v.vel.y * t < map.height(v.pos.x + v.vel.x * t, v.pos.z + v.vel.z * t) + 4) ground = true;
     if (ground && agl > 3) say('Pull up');
-    if (flapStrain(v, def) > 0.93) say(touching.on ? 'Too fast for the flaps' : `Too fast for the flaps: ${keyLabel('flaps', 'air')}`);
-    if (!landing && !def.rotor && agl > 6 && (sp < stallNow(v, def) * 1.08 || Math.abs(v.aoa) > (def.aero.clMax / def.aero.clAlpha) * 1.12)) say('Stall: nose down');
-    if (sp > def.vne * 0.93) say('Too fast: airframe will break');
-    if (Math.max(Math.abs(v.pos.x), Math.abs(v.pos.z)) > map.airHalf * 0.94) say('Turn back to the battle');
+    if (flapStrain(v, def) > 0.93) say('Too fast for the flaps', touching.on ? '' : `[${keyLabel('flaps', 'air')}] Flaps up`);
+    if (!landing && !def.rotor && agl > 6 && (sp < stallNow(v, def) * 1.08 || Math.abs(v.aoa) > (def.aero.clMax / def.aero.clAlpha) * 1.12)) say('Stall', 'Nose down');
+    if (sp > def.vne * 0.93) say('Too fast', 'The airframe will break');
   }
   private collimated(p: Pen, f: HudFrame, v: VehicleState, def: AirDef, agl: number) {
     const { k, c, w, h } = p, cam = f.camera, o = cam.position, bx = f.bore.x, by = f.bore.y, col = C.phosphor, bw = 252 * k, bh = 218 * k;
     if (bx < -bw || bx > w + bw || by < -bh || by > h + bh) return;
     c.save();
-    for (const fill of [`rgba(12,20,16,${(p.veil * 0.72).toFixed(2)})`, 'rgba(120,190,130,.045)']) p.round(bx - bw, by - bh * 0.92, bw * 2, bh * 2, 46 * k, fill);
+    for (const fill of [`rgba(12,20,16,${(0.45 * p.glare).toFixed(2)})`, 'rgba(120,190,130,.045)']) p.round(bx - bw, by - bh * 0.92, bw * 2, bh * 2, 46 * k, fill);
     p.clip(bx - bw, by - bh * 0.92, bw * 2, bh * 2);
     const az = Math.atan2(nose.x, nose.z), far = 4000, first = Math.round(att.pitch / DEG / 5) * 5;
     for (let d = first - 15; d <= first + 15; d += 5) {

@@ -14,14 +14,13 @@ import { needOf } from './approach.ts';
 import type { Feeds } from './feeds.ts';
 import type { HudFrame } from './frame.ts';
 import { C } from '../../view/colours.ts';
-import type { Pen } from './pen.ts';
+import { REM, T, type Pen } from './pen.ts';
 import { Pictures, gunArt, roundArt, storeArt, type ArtId } from './pictures.ts';
 import { roundSlots, storeSlots } from './slots.ts';
 import { SHELL_KIND, isLow } from './status.ts';
 
 export const FLAP_NAME = ['Up', 'Combat', 'Take-off', 'Landing'] as const;
-const SIDE = 56, STRIP = 16, GAP = 4, ROW = 22, FOOT = 14, NOTE_S = 2.8;
-export const BAR_HIGH = FOOT + SIDE + STRIP + GAP + ROW + 6;
+export const BAR_HIGH = 16.8 * REM;
 const sum = (s: WeaponState) => s.ammo.reduce((a, b) => a + b, 0);
 
 export interface Slot {
@@ -93,6 +92,10 @@ export function airSlots(v: VehicleState, def: AirDef, taken: readonly boolean[]
   return out;
 }
 
+const LONE = new Set(['repair', 'tow', 'service']), FUEL_LOW = /^[12]?\d %$/;
+/** What cannot be used now and needs no watching stays out of the bar. */
+export const needed = (s: Slot): boolean => (s.id === 'flaps' ? s.amount !== 'Auto' : !LONE.has(s.id) || s.lit || s.on === true || s.progress !== undefined || (s.id === 'service' && FUEL_LOW.test(s.amount)));
+
 interface Caption { text: string; share: number | null; }
 const REPAIR = { none: '', repair: 'Repairing', extinguish: 'Putting out the fire', crew: 'Crew changing seats' };
 
@@ -100,8 +103,6 @@ export class ActionBar {
   id = -1;
   full: number[][] = [];
   readonly pictures = new Pictures();
-  private pick = '';
-  private note = { text: '', left: 0 };
   private readonly pressed = new Map<ActionId, number>();
   private asked: ActionId[] = [];
   private shown: Slot[] = [];
@@ -123,22 +124,22 @@ export class ActionBar {
     const v = f.vehicle!, def = f.def!;
     this.clock += f.dt;
     this.realm = def.kind;
-    this.follow(v, def, f.dt);
+    this.follow(v);
     return def.kind === 'ground' ? groundSlots(f, v, def, this.full) : airSlots(v, def, this.full.map((x) => x.some((n) => n > 0)));
   }
   draw(p: Pen, f: HudFrame, fd: Feeds, bail: number) {
-    const v = f.vehicle!, def = f.def!, { k, w, h } = p, slots = this.read(f), side = p.snap(SIDE * k), strip = p.snap(STRIP * k), gap = p.snap(GAP * k);
-    if (store.get().mapMode === 'off') for (const id of this.asked) this.answer(id, slots, fd);
+    const v = f.vehicle!, def = f.def!, { r, w, h } = p, all = this.read(f), slots = all.filter(needed), wide = p.snap(7.8 * r), high = p.snap(9.4 * r), gap = p.snap(0.5 * r), apart = p.snap(1.6 * r);
+    if (store.get().mapMode === 'off') for (const id of this.asked) this.answer(id, all, fd);
     this.asked.length = 0;
-    this.shown = slots;
-    let wide = -gap;
-    slots.forEach((s, i) => { wide += side + gap + (i && s.group !== slots[i - 1].group ? gap : 0); });
-    const x0 = p.snap((w - wide) / 2), y = p.snap(h - FOOT * k - side - strip);
-    let x = x0;
-    slots.forEach((s, i) => { if (i && s.group !== slots[i - 1].group) x += gap; this.slot(p, s, x, y, side, strip); x += side + gap; });
-    const row = p.snap(ROW * k), at = this.guns(p, v, def, x0, y - gap, row), q = this.words(f, v, bail);
-    if (q) this.caption(p, q, at, y - gap - row, row);
-    return y - gap - row - 6 * k;
+    this.shown = all;
+    let full = -gap;
+    slots.forEach((s, i) => { full += wide + gap + (i && s.group !== slots[i - 1].group ? apart : 0); });
+    const y = p.snap(h - 2.4 * r - high);
+    let x = p.snap((w - full) / 2);
+    const x0 = x;
+    slots.forEach((s, i) => { if (i && s.group !== slots[i - 1].group) x += apart; this.slot(p, s, x, y, wide, high); x += wide + gap; });
+    this.head(p, f, v, def, x0, full, y - gap, bail);
+    return y - gap - 3.8 * r - 0.7 * r;
   }
 
   private answer(id: ActionId, now: readonly Slot[], fd: Feeds) {
@@ -148,125 +149,88 @@ export class ActionBar {
     this.onPress(!was.lit ? 'switchNo' : was.on && !now.find((q) => q.id === was.id)?.on ? 'switchOff' : 'switchOn');
   }
 
-  private follow(v: VehicleState, def: VehicleDef, dt: number) {
-    if (v.id !== this.id) { this.id = v.id; this.full = v.weapons.map(() => []); this.pick = ''; }
+  private follow(v: VehicleState) {
+    if (v.id !== this.id) { this.id = v.id; this.full = v.weapons.map(() => []); }
     v.weapons.forEach((s, i) => s.ammo.forEach((n, t) => { this.full[i][t] = Math.max(this.full[i][t] ?? 0, n); }));
-    const s = v.weapons[v.activeWeapon], w = def.weapons[v.activeWeapon], shell = w?.ammo[s?.next ?? 0]?.shell;
-    this.note.left = Math.max(0, this.note.left - dt);
-    if (!s || !w || !shell) return;
-    const pick = `${v.activeWeapon}.${s.next}.${def.kind === 'air' ? salvoOf(w, s) : 0}`;
-    if (pick === this.pick) return;
-    this.pick = pick;
-    this.note = { text: def.kind === 'air' ? `${w.name}${salvoOf(w, s) > 1 ? `, ${salvoOf(w, s)} at once` : ''}` : shell.name.includes(SHELL_KIND[shell.type]) ? shell.name : `${shell.name}, ${SHELL_KIND[shell.type]}`, left: NOTE_S };
   }
 
-  private ground(p: Pen, y: number, h: number) {
-    const g = p.c.createLinearGradient(0, y, 0, y + h);
-    g.addColorStop(0, 'rgba(100,109,99,.94)');
-    g.addColorStop(1, 'rgba(40,46,41,.94)');
-    return g;
-  }
   private art(p: Pen, id: ArtId, x: number, y: number, w: number, dim: boolean) {
     const a = this.pictures.at(id, Math.round(w * p.dpr), dim);
     if (a) p.c.drawImage(a, p.snap(x), p.snap(y), a.width / p.dpr, a.height / p.dpr);
   }
 
-  private slot(p: Pen, s: Slot, x: number, top: number, side: number, strip: number) {
-    const { k, c } = p, y = top + strip, moving = s.progress !== undefined, touched = s.key ? this.clock - (this.pressed.get(s.key) ?? -9) : 9, hot = touched < 0.14;
-    p.plate(x, top, side, strip, s.on ? C.paper : s.alarm ? C.red : hot ? '#59605a' : 'rgba(12,16,14,.86)');
-    p.plate(x, y, side, side, this.ground(p, y, side));
-    if (!s.key) p.text('Fuel', x + side / 2, top + strip / 2 + 4.6 * k, 13, C.dim, 0, 'text', 0);
-    else this.keycap(p, s.key, x + side / 2, top + strip * 0.5, side - 4 * k, s.on || s.alarm ? C.ink : s.next ? C.signal : s.lit ? C.paper : C.faint);
-    this.art(p, s.picture, x, y, side, !s.lit || moving);
-    if (moving) {
-      const cut = p.snap(side * (1 - clamp(s.progress!, 0, 1)));
-      p.rect(x, y + cut, side, side - cut, 'rgba(240,234,219,.15)');
-      c.save();
-      c.beginPath();
-      c.rect(x, y + cut, side, side - cut);
-      c.clip();
-      this.art(p, s.picture, x, y, side, false);
-      p.restore();
-      p.text(s.clock!, x + side / 2, y + side * 0.42 + 4 * k, 21, C.paper, 0, 'head', 4.6);
-    }
-    const small = s.tone === 'small' || /[a-z%]/i.test(s.amount), ink = s.tone === 'none' ? C.red : s.tone === 'low' ? C.signal : s.lit || moving ? C.paper : C.dim;
-    if (s.amount) p.text(s.amount, x + side - 3.5 * k, y + side - 4 * k, small ? 14 : 21, ink, 1, small ? 'text' : 'head', small ? 3 : 3.4);
-    if (s.name) this.squeezed(p, s.name, x + side / 2, y + 12 * k, 12, side - 6 * k, s.lit ? C.paper : C.dim, 2.6);
-    if (s.tag) p.text(s.tag, x + 4 * k, y + 16 * k, 16, C.signal, -1, 'head', 3.4);
-    if (s.next) { p.path.start(); p.path.move(x + side / 2 - 6 * k, y); p.path.to(x + side / 2 + 6 * k, y); p.path.to(x + side / 2, y + 6 * k); p.path.close(); p.path.fill(C.signal); }
-    if (s.on || s.alarm) { c.strokeStyle = s.on ? C.paper : C.red; c.lineWidth = 2 * k; c.strokeRect(x + k, y + k, side - 2 * k, side - 2 * k); }
+  private slot(p: Pen, s: Slot, x: number, y: number, w: number, h: number) {
+    const { k, r } = p, moving = s.progress !== undefined, hot = s.alarm || (s.id === 'repair' && s.lit), touched = s.key ? this.clock - (this.pressed.get(s.key) ?? -9) : 9, lit = s.on || hot, ink = lit ? C.ink : s.lit || moving ? C.paper : C.faint, art = 5.8 * r;
+    p.plate(x, y, w, h, hot ? C.amber : s.on ? C.paper : touched < 0.14 ? 'rgba(96,103,103,.86)' : 'rgba(20,26,28,.74)');
+    if (moving) { const q = p.snap(h * clamp(s.progress!, 0, 1)); p.rect(x, y + h - q, w, q, lit ? 'rgba(14,17,19,.2)' : 'rgba(244,241,234,.24)'); }
+    this.art(p, s.picture, x + (w - art) / 2, y + 1.3 * r, art, !s.lit && !moving);
+    if (s.key) this.keycap(p, s.key, x + 0.7 * r, y + 2.2 * r, 3.4 * r, ink); else p.text('Fuel', x + 0.7 * r, y + 2.2 * r, 14, ink, -1, 'text', 0);
+    const tag = s.tag ?? s.name;
+    if (tag) this.squeezed(p, tag, x + w - 0.6 * r, y + 2.1 * r, 14, 4 * r, ink, 1);
+    const amount = moving ? s.clock! : s.amount, small = !moving && /[a-z%]/i.test(amount);
+    if (amount) this.squeezed(p, amount, x + w / 2, y + h - (small ? 0.9 : 0.8) * r, small ? T.t6 : 21.6, w - 0.8 * r, !lit && s.tone === 'none' ? C.red : !lit && s.tone === 'low' ? C.amber : ink, 0);
+    if (s.next) p.rect(x, y + h - 3 * k, w, 3 * k, C.signal);
   }
 
-  private keycap(p: Pen, id: ActionId, x: number, y: number, room: number, ink: string) {
+  private keycap(p: Pen, id: ActionId, x: number, base: number, room: number, ink: string) {
     const { k } = p, code = codeNow(id, this.realm) ?? '', button = /^Mouse([0-2])$/.exec(code);
     if (button) {
-      const w = 9 * k, h = 13 * k, b = Number(button[1]);
-      p.path.fixed(`mouse${b}${ink}`, x - w / 2, y - h / 2, [-k, -k, w + k, h + k], (c) => {
+      const w = 11 * k, h = 15 * k, b = Number(button[1]);
+      p.path.fixed(`mouse${b}${ink}`, x, base - h + k, [-k, -k, w + k, h + k], (c) => {
         c.beginPath();
         c.roundRect(0, 0, w, h, w / 2);
         c.strokeStyle = c.fillStyle = ink;
-        c.lineWidth = 1.3 * k;
+        c.lineWidth = 1.5 * k;
         c.stroke();
         c.clip();
         if (b === 1) c.fillRect(w * 0.34, h * 0.08, w * 0.32, h * 0.36); else c.fillRect(b ? w * 0.54 : 0, 0, w * 0.46, h * 0.44);
       });
       return w;
     }
-    const label = keyLabel(id, this.realm), sign = isSign(label);
-    return this.squeezed(p, label, x, y + (sign ? 5.4 : 4.8) * k, sign ? 15.5 : 14, room, ink, 0);
+    const label = keyLabel(id, this.realm);
+    return this.squeezed(p, label, x, base, isSign(label) ? 19 : 16, room, ink, -1);
   }
-  private squeezed(p: Pen, text: string, x: number, y: number, size: number, room: number, ink: string, halo: number) {
+  private squeezed(p: Pen, text: string, x: number, y: number, size: number, room: number, ink: string, align: -1 | 0 | 1) {
     const { c } = p, wide = p.width(text, size), fit = Math.min(1, room / wide);
+    if (fit === 1) { p.text(text, x, y, size, ink, align, 'text', 0); return wide; }
     c.save();
     c.translate(x, y);
     c.scale(fit, 1);
-    p.text(text, 0, 0, size, ink, 0, 'text', halo);
+    p.text(text, 0, 0, size, ink, align, 'text', 0);
     p.restore();
     return wide * fit;
   }
 
-  private guns(p: Pen, v: VehicleState, def: VehicleDef, x0: number, bottom: number, high: number) {
-    const { k } = p, list = def.weapons.map((w, i) => ({ w, i })).filter(({ w, i }) => (w.kind === 'mg' || w.kind === 'autocannon') && (def.kind === 'ground' || w.mount === 'fixed') && (this.full[i]?.some((n) => n > 0) ?? false));
-    const y = bottom - high;
-    let x = x0;
-    for (const { w, i } of list) {
-      const s = v.weapons[i], total = sum(s), most = this.full[i].reduce((a, b) => a + b, 0), key: ActionId = def.kind === 'ground' && isSecondary(def, w) ? 'mg' : 'fire', busy = reloading(s), share = busy ? 1 - s.reload / s.reloadTotal : w.magazine ? s.magazine / w.magazine : total / most;
-      const label = codeNow(key, this.realm)?.startsWith('Mouse') ? 9 * k : Math.min(40 * k, p.width(keyLabel(key, this.realm), 14)), belt = 52 * k, digits = String(total), cell = label + 73 * k + belt + p.width(digits, 16, 'head') + 34 * k;
-      p.plate(x, y, p.snap(cell), high, `rgba(12,16,14,${Math.max(0.8, p.veil).toFixed(2)})`);
-      let q = x + 7 * k;
-      this.keycap(p, key, q + label / 2, y + high / 2, 40 * k, C.dim);
-      q += label + 7 * k;
-      p.rect(p.snap(q - 3 * k), y, p.snap(70 * k), high, 'rgba(158,164,150,.95)');
-      this.art(p, gunArt(w), q, y + (high - 16 * k) / 2, 64 * k, total === 0);
-      q += 74 * k;
-      this.belt(p, q, y + high / 2 - 4.5 * k, belt, 9 * k, clamp(share, 0, 1), busy);
-      q += belt + 7 * k;
-      p.text(digits, q, y + high / 2 + 5.4 * k, 16, total === 0 ? C.red : isLow(total, most) ? C.signal : C.paper, -1, 'head', 0);
-      x += p.snap(cell) + p.snap(GAP * k);
+  private head(p: Pen, f: HudFrame, v: VehicleState, def: VehicleDef, x0: number, full: number, bottom: number, bail: number) {
+    const { k, r } = p, guns = def.weapons.map((w, i) => ({ w, i })).filter(({ w, i }) => (w.kind === 'mg' || w.kind === 'autocannon') && (def.kind === 'ground' ? isSecondary(def, w) : w.mount === 'fixed') && (this.full[i]?.some((n) => n > 0) ?? false)), high = p.snap(3.8 * r), y = p.snap(bottom - high), base = y + 2.65 * r, said = this.words(f, v, bail) ?? { text: this.held(v, def), share: null };
+    const art = 6.6 * r, cells = guns.map(({ w, i }) => { const s = v.weapons[i], total = sum(s), most = this.full[i].reduce((a, b) => a + b, 0), key: ActionId = def.kind === 'ground' ? 'mg' : 'fire'; return { w, s, total, most, key, wide: (codeNow(key, this.realm)?.startsWith('Mouse') ? 11 * k : Math.min(5 * r, p.width(keyLabel(key, this.realm), 16))) + art + p.width(String(total), T.t5) + 2.4 * r }; });
+    const store = def.kind === 'air' && said.share === null && this.held(v, def) !== '', drop = store ? Math.min(5 * r, p.width(keyLabel('drop', 'air'), 16)) + r : 0, wide = Math.max(full, p.width(said.text, T.t5) + drop + 2 * r + cells.reduce((a, q) => a + q.wide, 0)), x = p.snap(x0 + full / 2 - wide / 2);
+    if (!said.text && !cells.length) return;
+    p.plate(x, y, wide, high, 'rgba(20,26,28,.74)');
+    if (said.share !== null) p.rect(x, y + high - 3 * k, wide * clamp(said.share, 0, 1), 3 * k, C.signal);
+    if (store) this.keycap(p, 'drop', x + r, base - k, 5 * r, C.dim);
+    p.text(said.text, x + r + drop, base, T.t5, C.paper, -1, 'text', 0);
+    let q = x + wide;
+    for (const { s, w, total, most, key, wide: cell } of cells) {
+      q -= cell;
+      const busy = reloading(s), at = q + this.keycap(p, key, q + 0.4 * r, base - k, 5 * r, C.dim) + 1.1 * r;
+      this.art(p, gunArt(w), at, y + high / 2 - art / 8, art, total === 0);
+      p.text(String(total), at + art + 0.6 * r, base, T.t5, total === 0 ? C.red : isLow(total, most) ? C.amber : busy ? C.faint : C.paper, -1, 'text', 0);
     }
-    return x;
   }
-  private belt(p: Pen, x: number, y: number, w: number, h: number, share: number, busy: boolean) {
-    const n = 13, step = w / n, lit = share * n, ink = busy ? C.dim : C.paper;
-    for (let i = 0; i < n; i++) {
-      const t = clamp(lit - i, 0, 1);
-      p.rect(x + i * step, y, step * 0.62, h, 'rgba(240,234,219,.2)');
-      if (t > 0) p.rect(x + i * step, y + h * (1 - t), step * 0.62, h * t, ink);
-    }
+  private held(v: VehicleState, def: VehicleDef) {
+    const s = v.weapons[v.activeWeapon], w = def.weapons[v.activeWeapon], shell = w?.ammo[s?.next ?? 0]?.shell;
+    if (!s || !w || !shell) return '';
+    if (def.kind === 'air') return this.full[v.activeWeapon]?.some((n) => n > 0) && w.mount !== 'fixed' ? `${w.name}${salvoOf(w, s) > 1 ? `, ${salvoOf(w, s)} at once` : ''}` : '';
+    return shell.name.includes(SHELL_KIND[shell.type]) ? shell.name : `${shell.name}, ${SHELL_KIND[shell.type]}`;
   }
 
   private words(f: HudFrame, v: VehicleState, bail: number): Caption | null {
     const safe = v.invulnerableUntil - f.session.world.time, r = v.repair;
     if (bail > 0) return { text: 'Leaving the vehicle', share: bail };
-    if (r.kind !== 'none' && r.total > 0) return { text: r.kind === 'crew' ? `${REPAIR.crew}, ${seconds(r.left)} s` : REPAIR[r.kind], share: r.kind === 'crew' ? 1 - r.left / r.total : null };
+    if (r.kind !== 'none' && r.total > 0) return { text: `${REPAIR[r.kind]}, ${seconds(r.left)} s`, share: 1 - r.left / r.total };
     if (safe > 0) return { text: `Safe until you fire, ${seconds(safe)} s`, share: safe / SPAWN_PROTECT_S };
-    return this.note.left > 0 ? { text: this.note.text, share: null } : null;
-  }
-  private caption(p: Pen, q: Caption, x: number, y: number, high: number) {
-    const { k } = p, wide = p.snap(p.width(q.text, 15) + 16 * k);
-    p.plate(x, y, wide, high, `rgba(12,16,14,${Math.max(0.72, p.veil).toFixed(2)})`);
-    if (q.share !== null) p.rect(x, y + high - 2.5 * k, wide * clamp(q.share, 0, 1), 2.5 * k, C.paper);
-    p.text(q.text, x + 8 * k, y + high / 2 + (q.share === null ? 5 : 3.8) * k, 15, C.paper, -1, 'text', 0);
+    return null;
   }
 }
 const WATCHED: readonly ActionId[] = ['round1', 'round2', 'round3', 'round4', 'smoke', 'artillery', 'repair', 'extinguish', 'tow', 'thermal', 'store1', 'store2', 'store3', 'store4', 'store5', 'flares', 'flaps', 'landingGear'];
