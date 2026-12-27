@@ -184,6 +184,10 @@ export const GROUND_TRAITS: Record<GroundId, GroundTraits> = {
     livery: 'nato', muzzleBrake: false, recoilM: 0.03, crownM: 3.32, burst: burst(1.9, 3, 0.14, 1.1, 0.16, 0.07, 0.7, 0.2), exhaust: [[-0.99, 2.02, 1.12]], fuel: 'diesel', engine: 'vee',
     voice: { motor: { ...DIESEL, pitch: 1.16, quiet: -34, loud: -28 }, run: 'pad', turret: 'turret_electric' }, gunLoop: null, flanker: true, decal: [at('hull', 1.465, 0.42, 0.56)],
   },
+  m901: {
+    livery: 'nato', muzzleBrake: false, recoilM: 0, crownM: 3.45, burst: burst(0.6, 3, 0.1, 1, 0, 0, 0.3, 0.1), exhaust: [[-1.0, 1.95, 1.42]], fuel: 'diesel', engine: 'vee',
+    voice: { motor: { ...DIESEL, pitch: 1.3, quiet: -34, loud: -28 }, run: 'pad', turret: 'turret_hydraulic' }, gunLoop: null, flanker: true, decal: [at('hull', 1.5, -1.6, 0.5)],
+  },
   centauro: {
     livery: 'nato', muzzleBrake: true, recoilM: 0.71, crownM: 3.52, burst: burst(3.26, 4, 0.34, 1.25, 0.04, -0.03, 0.9, 0.1), exhaust: 'tail', fuel: 'diesel', engine: 'vee',
     voice: { motor: { ...DIESEL, pitch: 1.22, quiet: -34, loud: -28 }, run: 'tyre', turret: 'turret_electric' }, gunLoop: null, flanker: true, decal: [at('turret', 2.145, -1.14, 0.56)],

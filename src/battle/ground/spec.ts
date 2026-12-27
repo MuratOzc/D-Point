@@ -48,7 +48,7 @@ export function groundSpec(def: GroundDef): GroundSpec {
   }
   const main = contacts.filter((p) => p.main);
   const w = 2 * Math.PI * (def.wheeled ? 1.45 : modern ? 1.35 : 1.2), zeta = modern ? 0.42 : 0.3;
-  const cg = clamp(def.dims[1] * 0.4, 0.8, 1.3), h2 = (def.dims[1] * 0.6) ** 2;
+  const cg = r.cgM ?? clamp(def.dims[1] * 0.4, 0.8, 1.3), h2 = (def.dims[1] * 0.6) ** 2;
   const spec: GroundSpec = {
     mass, power, fwd, rev,
     shiftS: modern ? 0.28 : def.neutralSteer ? 0.45 : 0.65, shiftTorque: modern ? 0.45 : 0,

@@ -1,5 +1,6 @@
 import type { GroundDef } from '../../core/types/vehicles.ts';
 import { altay } from './nato/altay.ts';
+import { m901 } from './nato/m901.ts';
 import { bmp2m } from './russia/bmp2m.ts';
 import { centauro } from './nato/centauro.ts';
 import { challenger2 } from './nato/challenger2.ts';
@@ -13,4 +14,4 @@ import { t72b3m } from './russia/t72b3m.ts';
 import { t80bvm } from './russia/t80bvm.ts';
 import { t90m } from './russia/t90m.ts';
 
-export const MODERN_GROUND: GroundDef[] = [m1a2, leopard2a7, t90m, challenger2, bmp2m, m2a3, centauro, sprutsd, gepard, tunguska, t80bvm, t72b3m, altay];
+export const MODERN_GROUND: GroundDef[] = [m1a2, leopard2a7, t90m, challenger2, bmp2m, m2a3, centauro, sprutsd, gepard, tunguska, t80bvm, t72b3m, altay, m901];

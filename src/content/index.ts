@@ -8,7 +8,7 @@ import { WW2_GROUND } from './ww2/index.ts';
 
 export const GROUND_IDS: Record<Era, GroundId[]> = {
   ww2: ['t34_85', 'sherman76', 'panther_g', 'tiger1', 'panzer4h', 'kv2', 'jagdpanther', 'm18', 'wirbelwind', 'm24', 'su100', 'stug3g', 'puma', 'is1', 'm19', 'brummbar', 'm26', 'nkl26', 'nkl42'],
-  modern: ['m1a2', 'leopard2a7', 't90m', 'challenger2', 'bmp2m', 'm2a3', 'centauro', 'sprutsd', 'gepard', 'tunguska', 't80bvm', 't72b3m', 'altay'],
+  modern: ['m1a2', 'leopard2a7', 't90m', 'challenger2', 'bmp2m', 'm2a3', 'centauro', 'sprutsd', 'gepard', 'tunguska', 't80bvm', 't72b3m', 'altay', 'm901'],
 };
 export const AIR_IDS: Record<Era, AirId[]> = {
   ww2: ['p51d', 'bf109k', 'fw190a8', 'la7', 'il2m', 'hs129', 'b29', 'he177'],

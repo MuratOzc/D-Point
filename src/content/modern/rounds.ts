@@ -46,6 +46,12 @@ export const SHELLS = {
     motor: { accel: 95, burnS: 24, topSpeed: 285 },
     guidance: { kind: 'laser', turnDegS: 18, maxG: 11, rangeM: 5500, lifeS: 24 },
   },
+  tow2a: {
+    id: 'bgm71e', name: 'TOW 2A Tandem HEAT', type: 'ATGM', caliberMm: 152, massKg: 22.6, velocity: 67, drag: 0.00006,
+    pen: [[0, 900]], tntKg: 4.2, tandem: true, ricochet: [80, 85, 89], tracer: true, tracerColor: 0xffd9a0,
+    motor: { accel: 130, burnS: 18, topSpeed: 278 },
+    guidance: { kind: 'laser', turnDegS: 18, maxG: 11, rangeM: 3750, lifeS: 18 },
+  },
   vt35: {
     id: '35_hevt', name: '35 mm HE-VT', type: 'HEVT', caliberMm: 35, massKg: 0.55, velocity: 1175, drag: 0.00027,
     pen: [[0, 8]], tntKg: 0.11, ricochet: [74, 79, 84], tracer: true, tracerColor: NATO, proximityM: 1.5,

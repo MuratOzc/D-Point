@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
-import { clamp, groupPose, type GroupPose } from '../../core/math.ts';
+import { clamp, groupPose, type GroupPose, type Mount } from '../../core/math.ts';
+import { mountOf } from '../../core/mount.ts';
 import type { ArmorMaterial, ArmorPlate, ModuleType, PartVolume } from '../../core/types/armour.ts';
 import type { V3 } from '../../core/types/ids.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
@@ -41,7 +42,7 @@ export interface Compiled {
   groups: [CGroup, CGroup, CGroup];
   plates: CPlate[];
   parts: CPart[];
-  mount: { turret: V3; gun: V3 } | null;
+  mount: Mount | null;
   center: V3;
   radius: number;
 }
@@ -96,7 +97,7 @@ const cache = new WeakMap<VehicleDef, Compiled>();
 export function compile(def: VehicleDef): Compiled {
   const hit = cache.get(def);
   if (hit) return hit;
-  const ground = def.kind === 'ground', mount = ground ? { turret: def.turret.pivot, gun: def.gun.pivot } : null;
+  const ground = def.kind === 'ground', mount = mountOf(def);
   const plates = def.plates.map((p, i) => compilePlate(p, i, !ground || !!def.airscrew));
   const parts = [
     ...def.crew.map((c, i) => compilePart(def, c, 'crew', i, c.name, 'crew')),

@@ -78,7 +78,7 @@ test('rifle bullets never push out the hole of a shell', () => {
   assert.ok(Math.abs(l.data.value[3] - 0.3) < 1e-6);
 });
 
-for (const id of ALL) test(`${id}: a broken barrel is torn, shorter and whole again after repair`, () => {
+for (const id of ALL.filter((id) => barrelModules(getDef(id) as GroundDef).length)) test(`${id}: a broken barrel is torn, shorter and whole again after repair`, () => {
   const def = getDef(id) as GroundDef, model = getModel(id), mods = barrelModules(def), whole = model.groups.get('barrel')!.get('paint')!, rig = new Rig(def, model), s = stateOf(def);
   const g = tornBarrels(def, model, mods)!.get('paint')!, P = g.getAttribute('position'), N = g.getAttribute('normal'), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
   let z = -Infinity, wrong = 0;

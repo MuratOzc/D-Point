@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { Quaternion, Vector3 } from 'three';
 import { groupPose } from '../../src/core/math.ts';
+import { groundMount } from '../../src/core/mount.ts';
 import type { BattleMap, MapProp, PropHit, PropKind } from '../../src/world/types.ts';
 import type { ControlInput, SpawnOptions } from '../../src/core/types/input.ts';
 import type { Era, V3, VehicleId } from '../../src/core/types/ids.ts';
@@ -121,7 +122,7 @@ export const of = <T extends SimEvent['t']>(ev: SimEvent[], t: T): Extract<SimEv
 const pose = { pos: new Vector3(), quat: new Quaternion() }, eye = new Vector3(), mark = new Vector3();
 export function aimAt(sim: MatchSim, v: VehicleState, at: Vector3, up = 0): void {
   const d = getDef(v.defId) as GroundDef;
-  groupPose(v, { turret: d.turret.pivot, gun: d.gun.pivot }, 'gun', pose);
+  groupPose(v, groundMount(d), 'gun', pose);
   const aim = inputOf(sim, v.playerId).aim.copy(at).sub(pose.pos).normalize();
   aim.y += up;
   aim.normalize();

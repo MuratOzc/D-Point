@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { groupPose, type GroupPose } from '../../src/core/math.ts';
+import { groundMount } from '../../src/core/mount.ts';
 import type { Crater, VehicleState } from '../../src/core/types/state.ts';
 import type { Era, MapId } from '../../src/core/types/ids.ts';
 import type { SimEvent } from '../../src/core/types/events.ts';
@@ -121,7 +122,7 @@ export class Bot {
   sees(o: Bot) { const id = o.me?.id; return id === undefined ? undefined : this.session!.world.vehicles.get(id); }
   aimAt(p: Vector3) {
     const v = this.me, def = v && getDef(v.defId);
-    if (v && def) this.input.aim.copy(p).sub(def.kind === 'ground' ? groupPose(v, { turret: def.turret.pivot, gun: def.gun.pivot }, 'gun', this.gun).pos : v.pos).normalize();
+    if (v && def) this.input.aim.copy(p).sub(def.kind === 'ground' ? groupPose(v, groundMount(def), 'gun', this.gun).pos : v.pos).normalize();
   }
   async stop() {
     if (this.timer) clearInterval(this.timer);

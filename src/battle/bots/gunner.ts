@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import { DEG, clamp, damp, groupPose, lerp } from '../../core/math.ts';
 import type { GroundDef, VehicleDef } from '../../core/types/vehicles.ts';
+import { mountOf } from '../../core/mount.ts';
 import type { PartGroup } from '../../core/types/armour.ts';
 import type { ShellDef, WeaponDef } from '../../core/types/weapons.ts';
 import type { V3 } from '../../core/types/ids.ts';
@@ -20,7 +21,6 @@ const THINK_LAG_S = 0.025;
 interface AimPoint { group: PartGroup; at: V3; worth: number; man: number; }
 export interface GunPlan { weapon: number; ammo: number; point: AimPoint; kill: number; }
 
-const mountOf = (def: VehicleDef) => (def.kind === 'ground' ? { turret: def.turret.pivot, gun: def.gun.pivot } : null);
 const WORTH: Partial<Record<string, number>> = {
   ammo: 1, breech: 0.5, engine: 0.45, fuel: 0.6, autoloader: 0.55, transmission: 0.3, gunner: 0.75, driver: 0.55, commander: 0.6, loader: 0.55, radar: 0.4,
 };

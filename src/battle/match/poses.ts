@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { DEG, clamp, damp } from '../../core/math.ts';
+import { pitchLimit } from '../../core/mount.ts';
 import type { BattleMap } from '../../world/types.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
 import type { VehicleState } from '../../core/types/state.ts';
@@ -98,7 +99,7 @@ export function acceptPose(rt: VehRt, map: BattleMap, p: ClientPose, now: number
   if (def.kind === 'ground') {
     const lim = def.turret.yawLimit;
     v.turretYaw = num(p.turretYaw, lim ? lim[0] * DEG : -7, lim ? lim[1] * DEG : 7, v.turretYaw);
-    v.gunPitch = num(p.gunPitch, def.gun.elevMin * DEG, def.gun.elevMax * DEG, v.gunPitch);
+    v.gunPitch = num(p.gunPitch, def.gun.elevMin * DEG, pitchLimit(def), v.gunPitch);
   }
   return true;
 }

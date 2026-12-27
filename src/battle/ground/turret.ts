@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
-import { DEG, approach, clamp, damp, lerp, smooth, wrapPi } from '../../core/math.ts';
+import { DEG, FOLD_SPAN, approach, clamp, damp, lerp, smooth, wrapPi } from '../../core/math.ts';
+import { folded, pitchLimit } from '../../core/mount.ts';
 import type { ControlInput } from '../../core/types/input.ts';
 import type { GroundDef } from '../../core/types/vehicles.ts';
 import type { VehicleState } from '../../core/types/state.ts';
@@ -13,6 +14,11 @@ const servo = (err: number, max: number, acc: number, gain: number) => {
   const e = Math.abs(err);
   return Math.sign(err) * Math.min(max, gain * e, Math.sqrt(1.6 * acc * e));
 };
+
+/** m/s: faster than the first folds a launcher, slower than the second raises it. */
+const STOW_MS = 2.8, RAISE_MS = 1.4;
+/** The arm must be up this far before the launcher can swing clear of the roof. */
+const CLEAR = 0.5;
 
 export const traverseGain = (def: GroundDef): number => (def.era === 'modern' || def.gun.byHand ? 9 : 6);
 
@@ -38,6 +44,8 @@ export function aimTurret(v: VehicleState, def: GroundDef, input: ControlInput, 
     pitch = lerp(slowPitch, Math.asin(clamp(b.y, -1, 1)), holdPitch);
   }
 
+  const down = folded(def, v.gunPitch), astern = !!def.gun.fold && (m.stowing = speed > STOW_MS || (m.stowing && speed > RAISE_MS)) || down > CLEAR;
+  if (astern) yaw = Math.PI;
   const lim = def.turret.yawLimit, w = v.angVel;
   const maxYaw = def.turret.traverseDegS * DEG * fit.traverse, accYaw = maxYaw / (modern || def.gun.byHand ? 0.35 : 0.55) + 1e-6;
   let err: number;
@@ -52,6 +60,14 @@ export function aimTurret(v: VehicleState, def: GroundDef, input: ControlInput, 
     v.turretYaw = clamp(v.turretYaw + yawStep, lim[0] * DEG, lim[1] * DEG);
   } else v.turretYaw = wrapPi(v.turretYaw + yawStep);
 
+  if (down > 0 || (astern && Math.abs(wrapPi(Math.PI - v.turretYaw)) < 1.5 * DEG && v.gunPitch > def.gun.elevMax * DEG - 1e-4)) {
+    const step = (FOLD_SPAN / def.gun.fold!.seconds) * fit.elevate * dt;
+    m.pitchRate = 0;
+    v.gunPitch = clamp(v.gunPitch + (m.stowing ? step : -step), 0, pitchLimit(def));
+    v.spread = settleSpread(def, v.spread, bloomOf(def, fit, speed, Math.abs(w.y), 1, 0), dt);
+    return;
+  }
+  if (astern) pitch = Math.PI / 2;
   const maxPitch = def.gun.elevDegS * DEG * fit.elevate, accPitch = maxPitch / (modern ? 0.25 : 0.4) + 1e-6;
   const floor = gunFloor(def, v.turretYaw), ceil = def.gun.elevMax * DEG;
   m.pitchRate = approach(m.pitchRate, servo(clamp(pitch + elevation, floor, ceil) - v.gunPitch, maxPitch, accPitch, modern ? 10 : 7), accPitch * dt);

@@ -43,13 +43,27 @@ export class Rng {
   }
 }
 
+/** An arm that lets the gun down: its pitch past `from` radians, up to FOLD_SPAN more, says how far the arm has swung. */
+export interface Fold { hinge: V3; swing: number; from: number; }
+export interface Mount { turret: V3; gun: V3; fold?: Fold; }
+export const FOLD_SPAN = 1;
+export const foldedBy = (fold: Fold | undefined, pitch: number): number => (fold ? clamp((pitch - fold.from) / FOLD_SPAN, 0, 1) : 0);
+/** Where the trunnion is in turret space, and the pitch of the gun itself. */
+export function layGun({ gun, fold }: Mount, pitch: number, at: Vector3): number {
+  const k = foldedBy(fold, pitch);
+  if (!fold || k === 0) { at.set(gun[0], gun[1], gun[2]); return pitch; }
+  const { hinge: h, swing, from } = fold, a = k * swing, c = Math.cos(a), s = Math.sin(a), y = gun[1] - h[1], z = gun[2] - h[2];
+  at.set(gun[0], h[1] + y * c - z * s, h[2] + y * s + z * c);
+  return from * (1 - k);
+}
+
 export interface GroupPose { pos: Vector3; quat: Quaternion; }
 const Y = new Vector3(0, 1, 0);
 const X = new Vector3(1, 0, 0);
 const q = new Quaternion();
 export function groupPose(
   v: { pos: Vector3; quat: Quaternion; turretYaw: number; gunPitch: number },
-  mount: { turret: V3; gun: V3 } | null,
+  mount: Mount | null,
   group: 'hull' | 'turret' | 'gun',
   out: GroupPose,
 ): GroupPose {
@@ -60,8 +74,8 @@ export function groupPose(
   out.pos.add(t);
   out.quat.multiply(q.setFromAxisAngle(Y, v.turretYaw));
   if (group === 'turret') return out;
-  t.set(mount.gun[0], mount.gun[1], mount.gun[2]).applyQuaternion(out.quat);
-  out.pos.add(t);
-  out.quat.multiply(q.setFromAxisAngle(X, -v.gunPitch));
+  const pitch = layGun(mount, v.gunPitch, t);
+  out.pos.add(t.applyQuaternion(out.quat));
+  out.quat.multiply(q.setFromAxisAngle(X, -pitch));
   return out;
 }

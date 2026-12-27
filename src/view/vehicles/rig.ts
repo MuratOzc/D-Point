@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { groundTraits } from '../../content/traits.ts';
+import { layGun } from '../../core/math.ts';
+import { groundMount } from '../../core/mount.ts';
 import type { V3 } from '../../core/types/ids.ts';
 import type { VehicleLook, VehicleState } from '../../core/types/state.ts';
 import type { GroundDef, VehicleDef } from '../../core/types/vehicles.ts';
@@ -166,12 +168,13 @@ export class Rig implements VehicleRig {
       this.coats.weather(s, dt);
       if (this.model.reactive) this.coats.shedTiles(s, this.model.reactive);
       this.tear(this.def, s);
+      if (this.wreck && !this.fall.slump) layGun(groundMount(this.def), s.gunPitch, this.gun.position);
       if (this.wreck && !this.fall.slump) { const at = this.fall.settle(s, this.def, this.wreck); this.running?.rest(at.hull, at.wheel); }
       if (this.wreck && this.model.charred && this.wreck !== 'drowned') this.coats.smoulder(dt);
       if (this.fall.flying) this.fall.fly(dt, s, this.def, height);
       else if (!this.fall.slump) {
         this.turret.rotation.y = s.turretYaw;
-        this.gun.rotation.x = -s.gunPitch;
+        this.gun.rotation.x = -layGun(groundMount(this.def), s.gunPitch, this.gun.position);
       }
       if (this.running) {
         this.running.broken[0] = !!this.fall.slump?.tracks[0] || (this.trackLIdx >= 0 && (s.modules[this.trackLIdx]?.hp ?? 1) <= 0);

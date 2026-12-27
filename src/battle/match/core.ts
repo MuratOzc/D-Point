@@ -128,8 +128,7 @@ export function may(c: Core, id: string, what: Spam): boolean {
 export const inputOf = (c: Core, v: VehicleState): ControlInput | undefined => c.inputs.get(v.playerId);
 export const playerOf = (c: Core, v: VehicleState): PlayerState | undefined => c.world.players.get(v.playerId);
 export const blameOf = (v: VehicleState, weapon: string): Blame => ({ playerId: v.playerId, vehicleId: v.id, name: v.name, team: v.team, defId: v.defId, weapon });
-export const mountOf = (def: VehicleDef): { turret: GroundDef['turret']['pivot']; gun: GroundDef['gun']['pivot'] } | null =>
-  def.kind === 'ground' ? { turret: def.turret.pivot, gun: def.gun.pivot } : null;
+export { mountOf } from '../../core/mount.ts';
 export const isAir = (def: VehicleDef): def is AirDef => def.kind === 'air';
 export const kmh = (v: VehicleState): number => v.vel.length() * 3.6;
 export type { GroupPose, Quaternion, ShellDef };

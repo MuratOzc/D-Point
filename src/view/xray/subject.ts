@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { layGun } from '../../core/math.ts';
+import { groundMount } from '../../core/mount.ts';
 import type { ArmorPlate, PartGroup } from '../../core/types/armour.ts';
 import type { V3, VehicleId } from '../../core/types/ids.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
@@ -144,7 +146,7 @@ export class Subject {
         t.position.set(x + toss * 0.12, y + toss, z - toss * 0.1);
         t.rotation.set(-toss * 0.16, turretYaw + toss * 0.14, toss * 0.2);
       }
-      frames.gun.rotation.x = -gunPitch;
+      frames.gun.rotation.x = -layGun(groundMount(def), gunPitch, frames.gun.position);
     }
     this.shell.updateMatrixWorld(true);
     this.inner.updateMatrixWorld(true);

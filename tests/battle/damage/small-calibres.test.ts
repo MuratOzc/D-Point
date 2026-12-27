@@ -10,7 +10,7 @@ test('autocannon and machine-gun fire wears a tank down instead of deleting it',
   assert.equal(volley(medium, MG50, 90, { x: [-2.4, 2.4], y: [0.6, 1.5] }).pens, 0);
 });
 
-const THIN: VehicleId[] = ['m18', 'centauro', 'sprutsd'];
+const THIN: VehicleId[] = ['m18', 'centauro', 'sprutsd', 'm901'];
 const PZ4: VehicleId[] = ['panzer4h', 'brummbar'];
 const TANKS = [...GROUND_IDS.ww2, ...GROUND_IDS.modern].filter((id) => ['medium', 'heavy', 'mbt', 'td'].includes(getDef(id).cls) && !THIN.includes(id));
 const round = (id: VehicleId, weapon: number, type = 0) => getDef(id).weapons[weapon].ammo[type].shell;
@@ -19,7 +19,7 @@ const FROM: [string, number, number][] = [['front', 0, 0], ['side', 90, 0], ['re
 test('300 rifle-calibre hits do nothing at all to a closed tank', () => {
   for (const shell of [round('tiger1', 1), round('il2m', 1), round('leopard2a7', 1)]) {
     assert.ok(shell.caliberMm < 8);
-    for (const id of TANKS) for (const [name, yaw, elev] of FROM) {
+    for (const id of [...TANKS, 'm901' as const]) for (const [name, yaw, elev] of FROM) {
       const r = hail(getDef(id), shell, yaw, elev, 300, 1);
       assert.equal(r.hits, 300);
       assert.deepEqual([...r.worn].filter(([, w]) => w > 0), [], `${shell.name} on ${id}, ${name}`);

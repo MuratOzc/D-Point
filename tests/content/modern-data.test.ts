@@ -87,7 +87,7 @@ for (const d of MODERN_GROUND) {
     const rounds = d.modules.reduce((s, m) => s + (m.type === 'ammo' ? m.rounds ?? 0 : 0), 0);
     assert.equal(rounds, main.ammo.reduce((s, a) => s + a.count, 0), 'rack rounds match load');
     assert.ok(d.cost >= 110 && d.cost <= 300);
-    for (const t of ['engine', 'transmission', 'fuel', 'ammo', 'breech', 'barrel', 'traverse', 'elevation', 'optics', 'track_l', 'track_r'] as const) assert.ok(d.modules.some((m) => m.type === t), t);
+    for (const t of ['engine', 'transmission', 'fuel', 'ammo', 'breech', main.kind === 'atgm' ? 'launcher' : 'barrel', 'traverse', 'elevation', 'optics', 'track_l', 'track_r'] as const) assert.ok(d.modules.some((m) => m.type === t), t);
     for (const w of d.weapons) for (const { shell } of w.ammo) {
       assert.ok(shell.pen.every((p, i, a) => !i || (p[0] > a[i - 1]![0] && p[1] < a[i - 1]![1])), shell.id);
     }

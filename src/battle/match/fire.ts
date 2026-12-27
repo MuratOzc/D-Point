@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { G, clamp, groupPose, v3, type GroupPose } from '../../core/math.ts';
+import { folded } from '../../core/mount.ts';
 import type { AirDef, VehicleDef } from '../../core/types/vehicles.ts';
 import type { ControlInput } from '../../core/types/input.ts';
 import type { ShellDef, WeaponDef } from '../../core/types/weapons.ts';
@@ -113,9 +114,10 @@ export function stepWeapons(c: Core, rt: VehRt, input: ControlInput, dt: number)
 }
 
 function shoot(c: Core, rt: VehRt, i: number, w: WeaponDef, st: WeaponState, edge: boolean, dt: number) {
-  const { v, fit } = rt, turreted = w.mount === 'gun' || w.mount === 'coax';
+  const { v, def, fit } = rt, turreted = w.mount === 'gun' || w.mount === 'coax';
   if (turreted && w.mount === 'gun' && !w.byHandS && fit.aim > 0 && barrelHp(rt) <= 0) { if (edge && st.reload <= 0 && st.ammo[st.loaded] > 0) burstBarrel(c, rt, st, w); return; }
   if (turreted && !fit.canFire) { if (edge) notice(c, v.playerId, 'The gun cannot fire', 'bad'); return; }
+  if (turreted && folded(def, v.gunPitch) > 0) { if (edge) notice(c, v.playerId, 'The launcher is folded. Stop and it comes up', 'bad'); return; }
   if (w.kind === 'nuke') { if (edge) releaseNuke(c, rt); return; }
   if (st.reload > 0) return;
   if (st.ammo[st.loaded] <= 0) {

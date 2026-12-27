@@ -3,7 +3,7 @@ import type { ShellDef } from '../../../core/types/weapons.ts';
 import type { V3 } from '../../../core/types/ids.ts';
 import { boxPlates, plate, type PlateSpec } from '../../blueprint.ts';
 import { at, bothSides, carve, clip, crew, hullShell, mod, punch, sidePanel, solid, tracks, turretRing } from '../build.ts';
-import { coax } from '../rounds.ts';
+import { coax, SHELLS } from '../rounds.ts';
 
 const steel = (mm: number, name?: string): PlateSpec => ({ mm, name });
 const RING: V3 = [-0.27, 1.98, -0.42];
@@ -56,12 +56,6 @@ const m919: ShellDef = {
 const m792: ShellDef = {
   id: 'm792', name: 'M792 HEI', type: 'HE', caliberMm: 25, massKg: 0.185, velocity: 1100, drag: 0.00046,
   pen: [[0, 4]], tntKg: 0.045, ricochet: [74, 79, 84], tracer: true, tracerColor: NATO,
-};
-const tow2a: ShellDef = {
-  id: 'bgm71e', name: 'TOW 2A Tandem HEAT', type: 'ATGM', caliberMm: 152, massKg: 22.6, velocity: 67, drag: 0.00006,
-  pen: [[0, 900]], tntKg: 4.2, tandem: true, ricochet: [80, 85, 89], tracer: true, tracerColor: 0xffd9a0,
-  motor: { accel: 130, burnS: 18, topSpeed: 278 },
-  guidance: { kind: 'laser', turnDegS: 18, maxG: 11, rangeM: 3750, lifeS: 18 },
 };
 
 export const m2a3: GroundDef = {
@@ -116,7 +110,7 @@ export const m2a3: GroundDef = {
   ],
   weapons: [
     { id: 'main', name: '25 mm M242', kind: 'autocannon', mount: 'gun', muzzles: [[0, 0, 2.36]], ammo: [{ shell: m919, count: 360 }, { shell: m792, count: 540 }], reloadS: 6, rpm: 200, magazine: 150, dispersionMrad: 0.5 },
-    { id: 'atgm', name: 'TOW launcher', kind: 'atgm', mount: 'gun', muzzles: [[1.31, 0.16, 0], [1.31, -0.12, 0]], ammo: [{ shell: tow2a, count: 7 }], reloadS: 35, rpm: 8, magazine: 2, dispersionMrad: 0.4, maxFireKmh: 5 },
+    { id: 'atgm', name: 'TOW launcher', kind: 'atgm', mount: 'gun', muzzles: [[1.31, 0.16, 0], [1.31, -0.12, 0]], ammo: [{ shell: SHELLS.tow2a, count: 7 }], reloadS: 35, rpm: 8, magazine: 2, dispersionMrad: 0.4, maxFireKmh: 5 },
     coax('7.62 mm M240C', [-0.32, 0.02, 0.62], 2200),
   ],
   massT: 30.4, powerHp: 600, topKmh: 61, reverseKmh: 18, hullTraverseDegS: 44, neutralSteer: true,

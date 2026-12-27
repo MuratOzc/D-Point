@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
-import { DEG, clamp, damp, groupPose, smooth, type GroupPose } from '../../core/math.ts';
+import { DEG, clamp, damp, groupPose, layGun, smooth, type GroupPose } from '../../core/math.ts';
+import { folded, groundMount } from '../../core/mount.ts';
 import { GROUND_TRAITS } from '../../content/traits.ts';
 import type { GroundDef } from '../../core/types/vehicles.ts';
 import type { VehicleState } from '../../core/types/state.ts';
@@ -17,14 +18,15 @@ const HALF_TURN = new Quaternion().setFromAxisAngle(UP, Math.PI);
 const OPTIC = new Vector3(0, 0, 0.55);
 const FAR_M = 4000, LOB_M = 600, NEAR_M = 6, STALL_S = 0.7, WALL_M = 0.7;
 const OVER_M = 0.6, SKIM_M = 0.34, TOUCH_M = 0.3, BARREL_M = 0.5;
+const DRIVING_MS = 2, ALIGNED = 1.5 * DEG;
 const FEELERS = [0, -0.14, 0.14];
-const eye = new Vector3(), line = new Vector3(), goal = new Vector3(), q = new Quaternion();
+const trunnion = new Vector3(), eye = new Vector3(), line = new Vector3(), goal = new Vector3(), q = new Quaternion();
 const pose: GroupPose = { pos: new Vector3(), quat: new Quaternion() };
 
 export const GLASSES_ZOOM = 6;
 export const sightFov = (zoom: number): number => 2 * Math.atan(Math.tan(32 * DEG) / zoom) / DEG;
 type Layed = Pick<VehicleState, 'pos' | 'quat' | 'turretYaw' | 'gunPitch'>;
-export const gunPose = (v: Layed, def: GroundDef): GroupPose => groupPose(v, { turret: def.turret.pivot, gun: def.gun.pivot }, 'gun', pose);
+export const gunPose = (v: Layed, def: GroundDef): GroupPose => groupPose(v, groundMount(def), 'gun', pose);
 
 const direct = (out: Vector3, yaw: number, pitch: number) => out.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
 const pitchOf = (d: Vector3) => Math.asin(clamp(d.y, -1, 1));
@@ -32,7 +34,8 @@ export const reachOf = (def: GroundDef): { near: number; far: number } => { cons
 const crownOf = (def: GroundDef) => GROUND_TRAITS[def.id].crownM + SKIM_M;
 const commanderOf = (def: GroundDef) => def.crew.find((c) => c.role === 'commander') ?? def.crew.find((c) => c.role === 'gunner')!;
 
-const overBarrel = ({ turretYaw, gunPitch }: Layed, { turret: { pivot: t }, gun: { pivot: g, barrelLength } }: GroundDef, { x, z }: Vector3) => {
+const overBarrel = ({ turretYaw, gunPitch: laid }: Layed, def: GroundDef, { x, z }: Vector3) => {
+  const { turret: { pivot: t }, gun: { barrelLength } } = def, gunPitch = layGun(groundMount(def), laid, trunnion), g = trunnion.toArray();
   const c = Math.cos(turretYaw), s = Math.sin(turretYaw), along = (x - t[0]) * s + (z - t[2]) * c - g[2], aside = Math.abs((x - t[0]) * c - (z - t[2]) * s - g[0]), reach = barrelLength * Math.cos(gunPitch);
   if (along < 0) return 0;
   return (t[1] + g[1] + Math.min(along, reach) * Math.tan(gunPitch) + BARREL_M) * (1 - smooth(BARREL_M, BARREL_M * 3, Math.hypot(aside, Math.max(0, along - reach))));
@@ -60,12 +63,15 @@ export class GroundView {
   private spent = false;
   private held: Vector3 | null = null;
   private lead = 0;
+  /** The launcher is folded or on its way up: the sight looks where the player does until the launcher points there too. */
+  private loose = false;
   private stall = 0;
 
   constructor(look: Vector3, aim: Vector3, rays: Rays) { this.look = look; this.aim = aim; this.rays = rays; }
 
   reset(v: VehicleState, def: GroundDef, laid = false) {
     this.glasses = this.held = null;
+    this.loose = false;
     this.zeroM = this.lobM = this.lead = this.stall = 0;
     if (laid) this.sightDir(v, def, this.look); else this.look.set(0, 0, 1).applyQuaternion(v.quat);
     this.aim.copy(this.look);
@@ -83,9 +89,10 @@ export class GroundView {
     return this.laidM > 0 && sh ? dropAngle(sh, this.laidM) : 0;
   }
   sightDir(v: VehicleState, def: GroundDef, out: Vector3) {
+    if (this.loose) return out.copy(this.look);
     return out.set(0, 0, 1).applyAxisAngle(RIGHT, this.elevation(v, def)).applyQuaternion(gunPose(v, def).quat);
   }
-  private opticOf(v: Layed, def: GroundDef, out: Vector3) { const p = gunPose(v, def); return out.copy(OPTIC).applyQuaternion(p.quat).add(p.pos); }
+  private opticOf(v: Layed, def: GroundDef, out: Vector3) { const p = gunPose(v, def); return (this.loose ? out.copy(this.look).multiplyScalar(OPTIC.z) : out.copy(OPTIC).applyQuaternion(p.quat)).add(p.pos); }
   private hub(v: VehicleState, def: GroundDef, out: Vector3) {
     const { far } = reachOf(def), k = 1 - smooth(0, far * 0.8, this.wish), { center: [x, , z], group } = commanderOf(def);
     out.set(x, 0, z);
@@ -193,8 +200,16 @@ export class GroundView {
     this.settle(v, def);
     return 'sight';
   }
+  private follow(v: VehicleState, def: GroundDef) {
+    if (!def.gun.fold) return;
+    if (folded(def, v.gunPitch) > 0 || v.vel.length() > DRIVING_MS) { this.loose = true; return; }
+    if (!this.loose) return;
+    this.loose = false;
+    this.loose = this.sightDir(v, def, line).angleTo(this.look) > ALIGNED;
+  }
   turn(seat: Seat, dx: number, dy: number, zoom: number, v: VehicleState, def: GroundDef, dt: number) {
     const { look } = this;
+    this.follow(v, def);
     const yaw = Math.atan2(look.x, look.z) + dx, pitch = clamp(pitchOf(look) + dy, -0.9, 1.2);
     const sight = seat === 'sight', lim = sightFov(zoom) * DEG * 0.42;
     if (sight) {
@@ -250,12 +265,12 @@ export class GroundView {
   }
   place(seat: Seat, v: VehicleState, def: GroundDef, zoom: number, pos: Vector3, quat: Quaternion) {
     this.eyeOf(seat, v, def, pos);
-    if (seat === 'sight') {
+    if (seat === 'sight' && !this.loose) {
       quat.copy(gunPose(v, def).quat).multiply(HALF_TURN).multiply(q.setFromAxisAngle(RIGHT, -this.elevation(v, def)));
       return sightFov(zoom);
     }
     const dir = this.look;
     quat.setFromAxisAngle(UP, Math.atan2(-dir.x, -dir.z)).multiply(q.setFromAxisAngle(RIGHT, pitchOf(dir)));
-    return seat === 'binocular' ? sightFov(GLASSES_ZOOM) : 0;
+    return seat === 'binocular' ? sightFov(GLASSES_ZOOM) : seat === 'sight' ? sightFov(zoom) : 0;
   }
 }

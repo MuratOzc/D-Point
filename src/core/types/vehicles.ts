@@ -39,6 +39,8 @@ export interface GroundDef extends VehicleDefBase {
     wheelRadius: number;
     wheelCount: number;
     clearance: number;
+    /** Height of the centre of gravity, where the overall height misleads. */
+    cgM?: number;
   };
   turret: {
     /** Turret ring centre in hull space. Turret space = hull space translated here, rotated about Y. */
@@ -56,6 +58,8 @@ export interface GroundDef extends VehicleDefBase {
     barrelRadius: number;
     stabilizer: 'none' | 'vertical' | 'full';
   byHand?: boolean;
+    /** An arm on the turret that carries the gun. It lies down behind the turned turret while driving; `hinge` in turret space. */
+    fold?: { hinge: V3; swingDeg: number; seconds: number };
   };
   optics: { zooms: [number, number]; lrf: boolean; thermal: 0 | 1 | 2 | 3; commander: boolean };
   smokeSalvos: number;

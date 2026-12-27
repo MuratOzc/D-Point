@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { VehicleState } from '../../core/types/state.ts';
 import type { GroundDef } from '../../core/types/vehicles.ts';
 import { groupPose } from '../../core/math.ts';
+import { groundMount } from '../../core/mount.ts';
 import { glow, scrap, sparks } from './blasts.ts';
 import { rand, srand } from './common.ts';
 import { LIT } from './sprites.ts';
@@ -22,7 +23,7 @@ export class BarrelSmoke {
       if (!out) { this.reek[k] = -1; return; }
       if (was === undefined) { this.reek[k] = 0; return; }
       if (was === 0 || d > 1200) { this.reek[k] = Math.max(0, was); return; }
-      groupPose(v, { turret: def.turret.pivot, gun: def.gun.pivot }, 'gun', gunPose);
+      groupPose(v, groundMount(def), 'gun', gunPose);
       _u.set(0, 0, 1).applyQuaternion(gunPose.quat);
       const c = Math.max(0.3, def.weapons[0].ammo[0].shell.caliberMm / 100), left = was < 0 ? REEK_S : Math.max(0, was - dt);
       this.reek[k] = left;
