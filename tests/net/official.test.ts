@@ -39,7 +39,7 @@ describe('the six official battles', () => {
     await a.join('official-5');
     assert.equal(a.session!.world.groundOnly, true);
     assert.equal(a.session!.world.places, 6);
-    assert.equal(a.session!.map.groundHalf, SMALL[a.session!.map.id]?.half ?? a.session!.map.landHalf);
+    assert.equal(a.session!.map.groundHalf, SMALL[a.session!.map.id].half);
     await until('the choice', () => a.session!.world.players.get(a.session!.localPlayerId)?.choosing);
     assert.equal(a.session!.chooseSide('red'), null);
     await until('the side', () => a.team === 'red' && !a.session!.world.players.get(a.session!.localPlayerId)!.choosing);
@@ -131,5 +131,5 @@ test('a page with the big valley is sent away from six a side, one with the smal
   r.message(1, { t: 'ready', match: 1, map: map.print!.split('-')[0]! });
   r.message(2, { t: 'ready', match: 1, map: map.print! });
   assert.deepEqual(dropped, [1]);
-  assert.deepEqual(r.sim!.world.zones.map((z) => z.x), SMALL.valley!.zones.map((z) => z.x));
+  assert.deepEqual(r.sim!.world.zones.map((z) => z.x), SMALL.valley.zones.map((z) => z.x));
 });

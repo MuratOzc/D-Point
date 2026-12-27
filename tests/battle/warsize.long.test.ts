@@ -115,7 +115,7 @@ test('tickets follow the size of the war', () => {
     const t = (own: number, foes: number) => stakesFor(id, own, foes).tickets;
     assert.equal(t(10, 10), mapInfo(id).tickets);
     assert.equal(t(1, 1), 150);
-    if (SMALL[id]) assert.equal(t(6, 6), SMALL[id].tickets);
+    assert.equal(t(6, 6), SMALL[id].tickets);
     assert.equal(t(5, 0), 0);
     assert.ok(t(32, 32) > t(10, 10) * 3 && t(4, 4) < t(10, 10) / 2 && t(1, 32) < t(10, 10));
   }

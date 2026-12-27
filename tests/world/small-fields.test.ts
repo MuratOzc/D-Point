@@ -14,7 +14,7 @@ import { NONE, TEAMS, fairWays } from '../helpers/survey.ts';
 const eye = (m: GameMap, p: { x: number; z: number }) => new Vector3(p.x, m.height(p.x, p.z) + 2.4, p.z);
 
 for (const id of Object.keys(SMALL) as MapId[]) describe(`${id} for six a side`, () => {
-  const field = SMALL[id]!;
+  const field = SMALL[id];
   let big: GameMap, m: GameMap;
   before(async () => { big = await createMap(id); m = await openMap(id, field); });
 

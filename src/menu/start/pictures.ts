@@ -33,6 +33,10 @@ export const SITES: Record<MapId, Marks> = {
   city: [['A', 'Ironworks', -0.5474, -0.006], ['B', 'Tram Square', 0.0186, 0.004], ['D', 'Central Station', 0.5441, 0]],
   coast: [['A', 'Harbour', -0.474, -0.01], ['B', 'Piazza', -0.0864, 0], ['D', 'Monastery', 0.506, 0.048]],
 };
-export const SMALL_SITES: Partial<Record<MapId, Marks>> = {
+export const SMALL_SITES: Record<MapId, Marks> = {
   valley: [['A', 'West Road', -0.2155, 0.018], ['B', 'Saint-Orme', -0.006, 0.022], ['D', 'East Road', 0.2128, 0.018]],
+  desert: [['A', 'Caravan Road', -0.174, -0.017], ['B', 'Old Town', 0.0695, 0], ['D', 'East Road', 0.255, -0.008]],
+  snow: [['A', 'Mine Road', -0.2837, 0.005], ['B', 'Hvitdal', -0.0784, 0.005], ['D', 'Lake Shore', 0.1173, -0.005]],
+  city: [['A', 'West Bank', -0.316, 0], ['B', 'Tram Square', 0.0186, 0.004], ['D', 'Station Road', 0.355, 0]],
+  coast: [['A', 'Harbour Street', -0.2795, -0.005], ['B', 'Piazza', -0.0864, 0], ['D', 'Upper Town', 0.1228, 0.01]],
 };

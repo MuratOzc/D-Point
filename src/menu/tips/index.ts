@@ -16,7 +16,7 @@ function craftTips(era: Era, def: VehicleDef): readonly Tip[] {
 /** Hints for a loading screen in the order to show them: the place, then the kind of vehicle, the vehicle itself, then the battle. */
 export function tipsFor(map: MapId, era: Era, def: VehicleDef, random: () => number = Math.random, small = false): string[] {
   const own = def.era === era ? def.tips.filter((t) => !t.startsWith('Against it')).map((t) => `${def.name}: ${t}`) : [];
-  const decks = [[...((small && SMALL_TIPS[map]) || MAP_TIPS[map]), mapInfo(map).blurb], craftTips(era, def), own, EVERYONE].map((d) => shuffled<Tip>(d, random)), out: Tip[] = [];
+  const decks = [[...(small ? SMALL_TIPS : MAP_TIPS)[map], mapInfo(map).blurb], craftTips(era, def), own, EVERYONE].map((d) => shuffled<Tip>(d, random)), out: Tip[] = [];
   for (let i = 0; decks.some((d) => i < d.length); i++) for (const d of decks) if (i < d.length) out.push(d[i]!);
   return out.map((t) => (typeof t === 'string' ? t : t()));
 }

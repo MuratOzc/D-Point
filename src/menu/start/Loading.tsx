@@ -26,7 +26,7 @@ export function Loading({ game, rider }: { game: Game; rider: VehicleId }) {
     <>
       <Picture src={loadPicture(map.id)} silent />
       <Screen name="loading" shades="b t" back={() => { if (lobby) game.lobby.disconnect(); game.leave(); }}>
-        {((small && SMALL_SITES[map.id]) || SITES[map.id]).map(([letter, name, x, y]) => <div key={letter} className="site sh hold" style={{ left: `calc(50% + ${x} * ${high})`, top: `calc(50% - ${y} * ${high})` }}>{name}<Pin of={letter} /></div>)}
+        {(small ? SMALL_SITES : SITES)[map.id].map(([letter, name, x, y]) => <div key={letter} className="site sh hold" style={{ left: `calc(50% + ${x} * ${high})`, top: `calc(50% - ${y} * ${high})` }}>{name}<Pin of={letter} /></div>)}
         <Back aside>Leave</Back>
         {eased && <p className="eased sh">{eased}</p>}
         <div className="lo sh"><h1>{map.name}</h1><p>{[ERA_NAME[era], size].filter(Boolean).join(', ')}</p></div>
