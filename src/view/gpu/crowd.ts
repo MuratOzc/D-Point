@@ -13,6 +13,29 @@ interface Inner {
 interface Balls { at: Float32Array; of: Int32Array; }
 const _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _s = new THREE.Sphere(), _b = new THREE.Box3(), _sz = new THREE.Vector2(), planes = new Float64Array(24), grouped = new Copies();
 
+function boundsOf(at: ArrayLike<number>, index: ArrayLike<number> | null, from: number, to: number) {
+  const boundingBox = new THREE.Box3(), { min, max } = boundingBox, boundingSphere = new THREE.Sphere();
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity, most = 0;
+  for (let i = from; i < to; i++) {
+    const o = (index ? index[i] : i) * 3, x = at[o], y = at[o + 1], z = at[o + 2];
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+    if (z < z0) z0 = z;
+    if (z > z1) z1 = z;
+  }
+  min.set(x0, y0, z0);
+  max.set(x1, y1, z1);
+  const { x: cx, y: cy, z: cz } = boundingBox.getCenter(boundingSphere.center);
+  for (let i = from; i < to; i++) {
+    const o = (index ? index[i] : i) * 3, dx = cx - at[o], dy = cy - at[o + 1], dz = cz - at[o + 2], d = dx * dx + dy * dy + dz * dz;
+    if (d > most) most = d;
+  }
+  boundingSphere.radius = Math.sqrt(most);
+  return { boundingBox, boundingSphere };
+}
+
 /** A BatchedMesh for thousands of things of which few move: it keeps their bounds, draws the near ones first and sends only what has changed. Its own matrix must stay the identity. */
 export class Crowd extends THREE.BatchedMesh {
   private readonly shown: Int32Array;
@@ -78,7 +101,7 @@ export class Crowd extends THREE.BatchedMesh {
   seal() {
     const { index, attributes } = this.geometry;
     this.wide = index?.array.BYTES_PER_ELEMENT ?? 1;
-    for (let i = 0; i < this.inner._geometryCount; i++) { this.getBoundingBoxAt(i, _b); this.getBoundingSphereAt(i, _s); }
+    for (const shape of this.inner._geometryInfo) Object.assign(shape, boundsOf(attributes.position.array, index?.array ?? null, shape.start, shape.start + shape.count));
     if (this.sides.length) this.widen();
     for (const a of [...Object.values(attributes), index]) if (a) giveBack(a as THREE.BufferAttribute);
     return this;

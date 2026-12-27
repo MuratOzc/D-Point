@@ -143,21 +143,31 @@ function sheetsOf(kind: PropKind) {
 }
 
 const _v = new THREE.Vector3();
+function numbers(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): Float32Array | Float64Array {
+  const inner = a instanceof THREE.InterleavedBufferAttribute ? a.data : null, from = a.array as Float32Array, n = a.itemSize, step = inner?.stride ?? n, first = inner ? (a as THREE.InterleavedBufferAttribute).offset : 0, full = a.normalized ? THREE.MathUtils.normalize(1, from) : 1;
+  if (step === n && full === 1) return from;
+  const out = new Float64Array(a.count * n);
+  for (let i = 0, o = 0; i < a.count; i++) for (let k = 0; k < n; k++, o++) out[o] = from[first + i * step + k];
+  if (full !== 1) for (let o = 0; o < out.length; o++) out[o] = Math.max(out[o] / full, -1);
+  return out;
+}
 function shape(part: Part, surfaces: readonly Surface[]) {
   const turn = new THREE.Matrix3().getNormalMatrix(part.matrix), count = surfaces.reduce((n, s) => n + s.geometry.getAttribute('position').count, 0);
-  const pos = new Float32Array(count * 3), nrm = new Int8Array(count * 4), idx: number[] = [], out = new THREE.BufferGeometry();
-  let at = 0;
+  const pos = new Float32Array(count * 3), nrm = new Int8Array(count * 4), idx = new Uint32Array(surfaces.reduce((n, s) => n + s.geometry.index!.count, 0)), out = new THREE.BufferGeometry();
+  let at = 0, end = 0;
   for (const { geometry: g } of surfaces) {
-    const p = g.getAttribute('position'), n = g.getAttribute('normal'), ix = g.index!;
-    for (let i = 0; i < ix.count; i++) idx.push(ix.getX(i) + at);
-    for (let i = 0; i < p.count; i++, at++) {
-      _v.fromBufferAttribute(p, i).applyMatrix4(part.matrix).toArray(pos, at * 3);
-      _v.fromBufferAttribute(n, i).applyMatrix3(turn).normalize().multiplyScalar(127).round().toArray(nrm, at * 4);
+    const p = numbers(g.getAttribute('position')), n = numbers(g.getAttribute('normal')), { array: ix, count: corners } = g.index!, wide = g.getAttribute('normal').itemSize, points = p.length / 3;
+    for (let i = 0; i < corners; i++) idx[end++] = ix[i] + at;
+    for (let i = 0; i < points; i++, at++) {
+      _v.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).applyMatrix4(part.matrix);
+      pos[at * 3] = _v.x; pos[at * 3 + 1] = _v.y; pos[at * 3 + 2] = _v.z;
+      _v.set(n[i * wide], n[i * wide + 1], n[i * wide + 2]).applyMatrix3(turn).normalize().multiplyScalar(127).round();
+      nrm[at * 4] = _v.x; nrm[at * 4 + 1] = _v.y; nrm[at * 4 + 2] = _v.z;
     }
   }
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   out.setAttribute('normal', new THREE.BufferAttribute(nrm, 4, true));
-  out.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
+  out.setIndex(new THREE.BufferAttribute(idx, 1));
   out.computeBoundingBox();
   out.computeBoundingSphere();
   return out;
@@ -167,14 +177,15 @@ function solid(where: string, part: Part, surfaces: readonly Surface[], layer: (
   const tan = new Int8Array(count * 4), uv = new Float32Array(count * 2), tone = new Uint8Array(count * 4).fill(255);
   let at = 0;
   for (const { geometry: g, material } of surfaces) {
-    const t = g.getAttribute('tangent'), u = g.getAttribute('uv'), c = g.getAttribute('color'), sheet = layer(material.name);
+    const sheet = layer(material.name), [t, u, c] = ['tangent', 'uv', 'color'].map((k) => (g.hasAttribute(k) ? numbers(g.getAttribute(k)) : null)), own = c && g.getAttribute('color').itemSize;
     if (!t || !u) throw new Error(`${where} has no ${u ? 'tangents' : 'UVs'}, export it with dpkit.prop`);
-    for (let i = 0; i < t.count; i++, at++) {
-      _v.set(t.getX(i), t.getY(i), t.getZ(i)).applyMatrix3(turn).normalize().multiplyScalar(127).round().toArray(tan, at * 4);
-      tan[at * 4 + 3] = (sheet + 1) * (t.getW(i) < 0 ? -1 : 1);
-      uv[at * 2] = u.getX(i);
-      uv[at * 2 + 1] = u.getY(i);
-      for (let k = 0; c && k < 3; k++) tone[at * 4 + k] = Math.round(Math.sqrt(Math.min(1, Math.max(0, c.getComponent(i, k)))) * 255);
+    for (let i = 0; i < t.length / 4; i++, at++) {
+      _v.set(t[i * 4], t[i * 4 + 1], t[i * 4 + 2]).applyMatrix3(turn).normalize().multiplyScalar(127).round();
+      tan[at * 4] = _v.x; tan[at * 4 + 1] = _v.y; tan[at * 4 + 2] = _v.z;
+      tan[at * 4 + 3] = (sheet + 1) * (t[i * 4 + 3] < 0 ? -1 : 1);
+      uv[at * 2] = u[i * 2];
+      uv[at * 2 + 1] = u[i * 2 + 1];
+      for (let k = 0; c && own && k < 3; k++) tone[at * 4 + k] = Math.round(Math.sqrt(Math.min(1, Math.max(0, c[i * own + k]))) * 255);
       tone[at * 4 + 3] = detail;
     }
   }
