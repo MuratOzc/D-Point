@@ -132,7 +132,6 @@ The maps and the vehicles are made ahead of time and sent as finished files. The
 | --- | --- |
 | `src` | The game: battle rules, vehicles, maps, picture, sound and menus |
 | `server` | The server for online battles |
-| `host` | Packs the game for a Windows web server |
 | `public` | Models, pictures, sounds and fonts the page loads |
 | `art` | Scripts and sources the models and pictures are made from |
 | `tools` | Helpers for development, tests and pictures |
