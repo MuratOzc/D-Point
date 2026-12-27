@@ -67,6 +67,12 @@ test('a Leopard or Altay with no more rounds than the bustle holds leaves the hu
   }
 });
 
+test('a T-90M fills the carousel, then the vented bustle box, then the front hull rack', () => {
+  const d = getDef('t90m') as GroundDef;
+  assert.deepEqual(racksOf(d).map((r) => [r.risk, r.def.rounds]), [['low', 22], ['vented', 10], ['exposed', 8]]);
+  assert.deepEqual(rackFill(d, [20, 0, 12]), [22, 10, 0]);
+});
+
 test('a remembered load that no longer suits the vehicle is forgotten', () => {
   const d = getDef('tiger1'), n = d.weapons[mainGun(d)].ammo.length;
   for (const bad of [null, 'x', [], Array(n).fill(0), Array(n + 1).fill(1), Array(n).fill(1.5), Array(n).fill(-1), Array(n).fill(9999)]) assert.equal(cleanMix(d, bad), null, JSON.stringify(bad));
