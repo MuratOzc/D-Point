@@ -10,7 +10,7 @@ import { verdictOf } from '../../play/verdict.ts';
 import { mapInfo } from '../../world/maps/list.ts';
 import { Back, Board, Field, Icon, Screen, Sure } from '../look/parts.tsx';
 import { uiSound, useStore, useTick, useWait } from '../parts.tsx';
-import { tilePicture } from '../start/pictures.ts';
+import { holdPicture, tilePicture } from '../start/pictures.ts';
 import { battleKey } from './keys.ts';
 import { clockOf } from './Score.tsx';
 import { Tables, ranked } from './Tables.tsx';
@@ -45,6 +45,7 @@ function Ended({ game, s, me }: { game: Game; s: GameSession; me: PlayerState })
   useTick(4);
   const { ballot } = useStore(), wait = useWait('vote'), w = s.world, [word, setWord] = useState(true), [picked, setPick] = useState<MapId | null>(null), [leaving, setLeaving] = useState(false);
   useParade(game, s, w.endReason !== 'nuke');
+  useEffect(() => { ballot?.maps.forEach(holdPicture); }, [ballot]);
   useEffect(() => { const t = setTimeout(() => setWord(false), WORD_MS); return () => clearTimeout(t); }, []);
   const { title } = verdictOf(w, me.team), mates = ranked(w, me.team), place = mates.findIndex((p) => p === me) + 1, pick = picked ?? ballot?.mine ?? ballot?.maps[0] ?? null, voted = ballot !== null && ballot.mine === pick;
   const skip = () => { if (word) { setWord(false); return true; } return false; };

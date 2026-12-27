@@ -32,7 +32,7 @@ export function Online({ game }: { game: Game }) {
   useTick(1);
   const s = useStore(), ph = usePhone(), wait = useWait('join'), rename = useWait('name'), [picked, setPicked] = useState<string | null>(null), [busy, setBusy] = useState(false);
   useEffect(() => { const t = setInterval(() => game.lobby.refresh(), LIST_MS); return () => clearInterval(t); }, [game]);
-  useEffect(() => { for (const b of s.lobbies) if (b.official && b.map) holdPicture(b.map); }, [s.lobbies]);
+  useEffect(() => { for (const b of s.lobbies) if (b.official) holdPicture(b.playing); }, [s.lobbies]);
   const live = s.netStatus === 'online', list = live ? s.lobbies.filter((b) => b.official && b.size && SIZES.includes(b.size)) : [], best = quickest(list), own = list.find((b) => b.id === picked && !isFull(b)), at = own ?? best;
   const join = () => { if (!at || busy || wait) return; setBusy(true); void game.joinLobby(at.id).finally(() => setBusy(false)); };
   const back = () => { game.lobby.disconnect(); store.set({ screen: 'menu' }); };
