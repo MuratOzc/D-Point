@@ -16,6 +16,7 @@ import type { PostParams } from '../view/post/index.ts';
 import { ahead } from '../view/prepare/ahead.ts';
 import { HitCam, type Use } from '../view/scenes/hitcam.ts';
 import { Muster } from '../view/scenes/muster.ts';
+import { shelterUnder } from '../view/env/sky/hulls.ts';
 import { Overlook } from '../view/scenes/overlook.ts';
 import { thermalUniform } from '../view/vehicles/kit.ts';
 import { hush, whenIdle } from '../view/xray/gpu.ts';
@@ -198,6 +199,7 @@ export class Game {
     st.sky.haze = view === 'bombsight' ? 0.3 : 1;
     st.sky.pace = film.pace;
     guard(() => {
+      shelterUnder(world.vehicles.values(), camera.position);
       st.sky.update(camera, dt, queue.depth);
       st.terrain.update(camera, dt);
       st.terrain.ice?.update(camera, flow, world.vehicles.values());

@@ -64,7 +64,7 @@ export class Underlay {
       // Set before the passes are built: the library would link them anew in the first frame of the battle.
       if (back) ao.configuration.depthBufferType = DepthType.Reverse;
       ao.setQualityMode(q.levels.ao === 'high' ? 'Medium' : 'Performance');
-      Object.assign(ao.configuration, { halfRes: true, aoRadius: 2.2, distanceFalloff: 0.6, intensity: 2.6, denoiseRadius: 10, renderMode: 1, gammaCorrection: false });
+      Object.assign(ao.configuration, { halfRes: true, aoRadius: 2.6, distanceFalloff: 0.6, intensity: 4, denoiseRadius: 10, renderMode: 1, gammaCorrection: false });
       if (back) ao.configureDenoisePass(DepthType.Reverse, false);
       ao.renderToScreen = false;
     }

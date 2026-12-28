@@ -3,6 +3,7 @@ import { COPY_GLSL } from '../../gpu/copies.ts';
 import { atmo } from '../air.ts';
 import { FOG_FRAGMENT, FOG_PARS_FRAGMENT, FOG_PARS_VERTEX, FOG_VERTEX } from './fogGlsl.ts';
 import { OPEN_HERE, OPEN_LIGHT, openBox, openMap } from './skylight.ts';
+import { HULL_LIGHT, hullBoxes } from './hulls.ts';
 import { CSM_LEGACY, CSM_PARS, csm, lightBox, lightMap, lightPlane, sunShadowMap } from './sunlight.ts';
 import { WET, WET_PARS } from './wetGlsl.ts';
 
@@ -85,7 +86,7 @@ export function installChunks(): void {
 		#else
 			radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );
 		#endif`);
-  c.lights_fragment_maps += OPEN_LIGHT;
+  c.lights_fragment_maps += OPEN_LIGHT + HULL_LIGHT;
   c.clipping_planes_fragment += OPEN_HERE;
   c.lights_physical_fragment = `${WET}\n${c.lights_physical_fragment}`;
   c.lights_physical_pars_fragment = `${WET_PARS}\n${c.lights_physical_pars_fragment}\n${LITE}`;
@@ -126,7 +127,7 @@ export function adoptMaterial(m: THREE.Material, taps: number, snow: boolean, li
     const compile = m.onBeforeCompile, key = Object.hasOwn(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null;
     m.onBeforeCompile = (s, r) => {
       compile.call(m, s, r);
-      Object.assign(s.uniforms, { hdSunMap: sunShadowMap, hdLightMap: lightMap, hdLightBox: lightBox, hdLightPlane: lightPlane, hdOpenMap: openMap, uOpen: { value: openBox } });
+      Object.assign(s.uniforms, { hdSunMap: sunShadowMap, hdLightMap: lightMap, hdLightBox: lightBox, hdLightPlane: lightPlane, hdOpenMap: openMap, uOpen: { value: openBox }, uHull: { value: hullBoxes } });
     };
     m.customProgramCacheKey = () => `${key ? key.call(m) : compile.toString()}|hd`;
   }

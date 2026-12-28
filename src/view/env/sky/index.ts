@@ -18,7 +18,7 @@ import { EnvMap } from './envmap.ts';
 import { Fall } from './fall.ts';
 import { Reader } from './reader.ts';
 import { LightMap, type Relief } from './lightmap.ts';
-import { blankLook, lookAt } from './look.ts';
+import { blankLook, lookAt, type Look } from './look.ts';
 import { L, PROBE_H, PROBE_W, readLight, writeFog } from './probe.ts';
 
 installChunks();
@@ -28,8 +28,8 @@ HEAT.coefficients[0].setScalar(3.9);
 HEAT.coefficients[1].setScalar(0.7);
 export const isLite = (q: Quality): boolean => q.levels.textures === 'low';
 export const sunTaps = (t: QualityTier): number => (t === 'low' ? 0 : t === 'medium' ? 1 : 2);
-const AMBIENT = 1.3;
-const CLOUD_SHADE_SUN = 0.2, BROKEN_SKY_FILL = 0.4;
+const CLOUD_SHADE_SUN = 0.2;
+const ambient = (l: Look) => lerp(1.3, 0.95, l.day), brokenFill = (l: Look) => 1 + lerp(0.4, 0.1, l.day) * l.broken;
 const CYCLE_S = 0.7;
 const CUT_M = 150;
 const _v = new THREE.Vector3();
@@ -175,7 +175,7 @@ export class SkyView {
     u.sunAt.value.set((eye.x + this.sunDir.x * k) / PERIOD, (eye.z + this.sunDir.z * k) / PERIOD, 1 / PERIOD);
     this.sky.capture(this.renderer, this.shot);
   }
-  private digest(eyeY: number) { readLight(this.pixels, this.sunDir, this.look, this.now.dust, this.snowy ? Math.max(0.6, this.now.cover) : this.now.cover, smooth(0.62, 0.92, this.now.clouds), AMBIENT, eyeY, this.goal); }
+  private digest(eyeY: number) { readLight(this.pixels, this.sunDir, this.look, this.now.dust, this.snowy ? Math.max(0.6, this.now.cover) : this.now.cover, smooth(0.62, 0.92, this.now.clouds), ambient(this.look), eyeY, this.goal); }
   private shine() {
     const s = this.light, gain = s[L.gain], u = this.sky.uniforms, c = this.clouds.light, set = (o: THREE.Color, at: number, k = gain) => o.setRGB(s[at] * k, s[at + 1] * k, s[at + 2] * k);
     writeFog(s, gain);
@@ -190,7 +190,7 @@ export class SkyView {
     this.fog.density = Math.sqrt(3) * (atmo[0] + atmo[2]) * 0.6;
   }
   private publish() {
-    const w = this.now, s = this.light, k = s[L.gain], a = 0.886 * k * AMBIENT, seen = lerp(0.015, 1, s[L.seen]);
+    const w = this.now, s = this.light, k = s[L.gain], a = 0.886 * k * ambient(this.look), seen = lerp(0.015, 1, s[L.seen]);
     air.wind.set(w.wind[0], w.wind[1]);
     air.drift.set(w.drift[0], w.drift[1]);
     air.sunDir.copy(this.sunDir);
@@ -280,7 +280,7 @@ export class SkyView {
     if (this.envSteps > 0) { this.env.advance(r, this.sky); this.envSteps--; }
   }
   private lamps(camera: THREE.PerspectiveCamera) {
-    const hot = thermalUniform.value > 0, glow = AMBIENT * (1 + this.bolt.land * 1.6) * (1 + BROKEN_SKY_FILL * this.look.broken), l = this.sun.light, gain = this.light[L.gain], peak = Math.max(this.sunLight.r, this.sunLight.g, this.sunLight.b, 1e-6);
+    const hot = thermalUniform.value > 0, glow = ambient(this.look) * (1 + this.bolt.land * 1.6) * brokenFill(this.look), l = this.sun.light, gain = this.light[L.gain], peak = Math.max(this.sunLight.r, this.sunLight.g, this.sunLight.b, 1e-6);
     l.color.copy(this.sunLight).multiplyScalar(1 / peak);
     l.intensity = hot ? 1.5 : peak;
     this.probe.sh = hot ? HEAT : this.ambient;

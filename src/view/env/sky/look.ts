@@ -11,9 +11,10 @@ export interface Look {
   white: number;
   shafts: number;
   cirrus: number;
+  day: number;
   grade: Grade;
 }
-export const blankLook = (): Look => ({ turbidity: 1, haze: [1e-4, 1e-3], mist: [0, 0.01], deck: 0, broken: 0, white: 0, shafts: 0, cirrus: 0, grade: { slope: 1.04, power: 1.24, sat: 1.2, warm: 0, tint: [1, 1, 1] } });
+export const blankLook = (): Look => ({ turbidity: 1, haze: [1e-4, 1e-3], mist: [0, 0.01], deck: 0, broken: 0, white: 0, shafts: 0, cirrus: 0, day: 1, grade: { slope: 1.04, power: 1.24, sat: 1.2, warm: 0, tint: [1, 1, 1] } });
 
 export const brokenClouds = (w: WeatherNow): number => smooth(0.27, 0.4, w.clouds) * (1 - smooth(0.6, 0.8, w.clouds)) * (1 - smooth(0.3, 0.95, w.storm)) * (1 - smooth(0.05, 0.4, Math.max(w.rain, w.snow))) * (1 - smooth(0.4, 0.75, w.fog)) * (1 - smooth(0.05, 0.4, w.dust));
 export function lookAt(w: WeatherNow, o: Look): Look {
@@ -28,9 +29,10 @@ export function lookAt(w: WeatherNow, o: Look): Look {
   o.shafts = open * (0.35 + 0.75 * low) + 0.6 * smooth(0.3, 0.7, w.fog) * open;
   o.white = Math.max(smooth(0.4, 0.8, w.fog) * (1 - w.rain), smooth(0, 0.6, w.snow), smooth(0, 0.2, w.dust));
   o.cirrus = clamp(0.5 + 0.35 * w.storm + 0.25 * low - 0.2 * w.dust, 0, 1);
+  const day = (o.day = smooth(2, 16, w.sunElevDeg));
   const g = o.grade, gold = low * open * (1 - w.dust);
   g.slope = 1.03 + 0.02 * open;
-  g.power = 1.24 + 0.06 * smooth(0.4, 1, w.storm) * deck;
+  g.power = 1.24 + 0.14 * day + 0.06 * smooth(0.4, 1, w.storm) * deck;
   g.sat = lerp(1.24, 1.12, deck) + 0.06 * gold - 0.08 * wet;
   g.warm = 0.012 * open + 0.035 * gold - 0.012 * deck - 0.012 * wet + 0.03 * w.dust;
   g.tint[0] = 1 + 0.025 * gold - 0.015 * deck;

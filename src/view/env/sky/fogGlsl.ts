@@ -1,5 +1,6 @@
 import { AIR_GLSL } from '../air.ts';
 import { OPEN_GLSL } from './skylight.ts';
+import { HULL_GLSL } from './hulls.ts';
 
 export const FOG_PARS_VERTEX = /* glsl */ `
 #ifdef USE_FOG
@@ -36,6 +37,7 @@ export const FOG_PARS_FRAGMENT = /* glsl */ `
   ${AIR_GLSL}
   #ifdef HD_SUN
     ${OPEN_GLSL}
+    ${HULL_GLSL}
     vec4 hdOpen = vec4( 1.0, 0.0, 0.0, 1.0 );
     #undef airWet
     #undef airPuddles
