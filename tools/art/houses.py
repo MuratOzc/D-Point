@@ -5,7 +5,7 @@ from PIL import Image, ImageChops, ImageEnhance
 
 SRC, OLD, OUT = sys.argv[1] if len(sys.argv) > 1 else '', 'public/assets/buildings', 'public/assets/houses'
 SETS = {
-    'plaster': ('plaster_cream', 1.25), 'plaster_worn': ('plaster_grey', 1.15), 'stucco': ('plaster_white', 1.3), 'brick': ('brick_wall', 1.1), 'brick_dark': ('brick_worn', 1.0), 'ashlar': ('ashlar_wall', 1.25),
+    'plaster': ('plaster_cream', 1.25), 'plaster_worn': ('plaster_grey', 1.15), 'stucco': ('plaster_white', 1.3), 'brick': ('brick_wall', 1.1), 'brick_dark': ('brick_worn', 1.0),
     'fieldstone': ('field_wall', 1.05), 'stone': ('rubble_wall', 1.1), 'trim': ('stone_trim', 1.25), 'inside': ('plaster_in', 1.35), 'adobe': ('plaster_core', 1.3), 'concrete': ('concrete', 1.25),
     'thatch': ('hay', 0.95), 'boards': ('planks', 1.45), 'timber': ('beam_old', 1.5), 'paint': ('paint_white', 1.4), 'corrugated': ('corrugated', 1.0), 'corrugated_rust': ('corrugated_rust', 1.3), 'zinc': ('zinc', 1.4), 'rubble': ('rubble', 1.0),
     'floor': ('farm_floor', 1.4),
