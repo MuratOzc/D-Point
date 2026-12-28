@@ -52,8 +52,8 @@ void main(){
   float cell=worley(vec3(x.x*17.,mids*.6,x.y*17.),17,5);
   vec3 s=vec3(x.x,(y-time*2.6)/C_PERIOD,x.y);
   float lump=worley(s*30.,30,6)*.5+worley(s*64.,64,7)*.31+worley(s*137.,137,8)*.19;
-  float apart=b.w,n=.5+big*mix(.6,.1,apart)+mid*mix(.3,.45,apart)+(cell-.45)*mix(.34,.8,apart)-.03*apart,m=(n-1.+cover)/.2,k=1.-min(m,1.),dome=m<0.?m*2.:1.-k*k;
-  float grow=tower*smoothstep(.1,1.7,m+big*1.4),H=depth*(1.+grow*3.7),h=up/H;
+  float apart=b.w,n=.5+big*mix(.6,.26,apart)+mid*mix(.3,.45,apart)+(cell-.45)*mix(.34,.8,apart)-.075*apart,m=(n-1.+cover)/.2,k=1.-min(m,1.),dome=m<0.?m*2.:1.-k*k;
+  float grow=tower*smoothstep(.1,1.7,m+big*1.4),H=depth*(1.+grow*3.7)*mix(1.,.5+.95*smoothstep(-.2,.5,big+mid*.3),apart),h=up/H;
   float d=0.;
   if(dome>-.6&&h<1.6){
     float peak=worley(vec3(x.x*36.,mids*.8,x.y*36.),36,10);
@@ -220,7 +220,7 @@ export class Cloudscape {
       d.set([c.cover, c.sheet, c.tower, c.rain], i * 4);
       d.set([c.base, c.depth, c.density, c.apart], (LUT + i) * 4);
       k.base = Math.min(k.base, c.base - 90 - 330 * c.sheet);
-      k.top = Math.max(k.top, c.tower > 0.01 ? FLOOR + SPAN : c.base + c.depth * 1.45);
+      k.top = Math.max(k.top, c.tower > 0.01 ? FLOOR + SPAN : c.base + c.depth * lerp(1.45, 2.1, c.apart));
     }
     k.base = Math.max(FLOOR, k.base);
     this.lut.needsUpdate = true;
