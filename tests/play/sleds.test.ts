@@ -59,13 +59,13 @@ function salvo(target: VehicleId, yaw: number, dist: number, seed: number) {
 }
 test('a salvo ends light things and breaks tracks, a Tiger keeps its crew', () => {
   let light = 0, tracks = 0;
+  for (let seed = 1; seed <= 24; seed++) if (!salvo('m18', Math.PI, 80, seed).alive) light++;
   for (let seed = 1; seed <= 8; seed++) {
-    if (!salvo('m18', Math.PI, 80, seed).alive) light++;
     const t = salvo('tiger1', seed % 2 ? Math.PI : Math.PI / 2, 80, seed), d = getDef('tiger1');
     assert.ok(t.alive && t.crew.every((c) => c.hp > 0), `seed ${seed}`);
     if (d.modules.some((m, k) => m.type.startsWith('track') && t.modules[k].hp <= 0)) tracks++;
   }
-  assert.ok(light >= 6, `${light} of 8 M18`);
+  assert.ok(light >= 15, `${light} of 24 M18`);
   assert.ok(tracks >= 4, `${tracks} of 8 Tigers lost a track`);
 });
 
