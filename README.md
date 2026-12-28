@@ -7,10 +7,10 @@ A War Thunder inspired battle game that runs right in your browser. Tanks, plane
 ![A Tiger on a hill road fires its gun and the flash lights up the dusk](.github/readme/battle.jpg)
 
 <p>
-  <img src=".github/readme/plane.jpg" alt="A Mustang banks low over the beach with an enemy fighter behind it" width="49%">
-  <img src=".github/readme/snow.jpg" alt="Two T-34-85 in winter paint drive through a snowy village" width="49%">
+  <img src=".github/readme/altay.jpg" alt="An Altay rolls across the dry desert floor at sunset, a tank burning behind it" width="49%">
+  <img src=".github/readme/plane.jpg" alt="A Mustang banks towards the camera with its guns firing, an enemy fighter in flames behind it over the evening sea" width="49%">
   <img src=".github/readme/storm.jpg" alt="A Gepard fires into a stormy sky while lightning strikes and a jet falls burning" width="49%">
-  <img src=".github/readme/city.jpg" alt="A T-34-85 and a Sherman in the ruined city beside a burning tank" width="49%">
+  <img src=".github/readme/snow.jpg" alt="A T-34-85 in winter paint fires its gun in the snow below high mountains" width="49%">
 </p>
 
 ## The game
