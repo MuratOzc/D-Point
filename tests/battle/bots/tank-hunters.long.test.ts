@@ -103,13 +103,13 @@ test('a fighter puts his bombs next to a tank on the move', async (t) => {
 
 test('a beginner hurts tanks far less than a veteran', async (t) => {
   const kills = { cook: 0, recruit: 0, veteran: 0 };
-  for (const level of ['cook', 'recruit', 'veteran'] as const) for (let seed = 1; seed <= 4; seed++) {
+  for (const level of ['cook', 'recruit', 'veteran'] as const) for (let seed = 1; seed <= 8; seed++) {
     const a = await range('hs129', 't34_85', [[0, 0], [70, 30], [-60, 50]], { seed, level });
     a.run(150);
     kills[level] += a.kills();
   }
   t.diagnostic(JSON.stringify(kills));
-  assert.ok(kills.cook <= 1 && kills.recruit < kills.veteran && kills.veteran >= 5);
+  assert.ok(kills.cook <= 2 && 2 * kills.recruit < kills.veteran && kills.veteran >= 8);
 });
 
 test('an attack plane goes to its friends when it sees a fighter coming', async () => {

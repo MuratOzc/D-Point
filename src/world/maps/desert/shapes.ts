@@ -1,30 +1,37 @@
 import { defineBuilding, type BuildingShape, type BuildingSpec, type Skin } from '../../structures/index.ts';
 
 const make = (name: string, spec: Omit<BuildingSpec, 'name'>) => defineBuilding({ name: `q_${name}`, grain: 'coarse', rooms: false, ...spec });
-const MUD = 0xf0f2fa, small = { window: 'small', bay: 3.4, skip: 0.3 } as const, blind = { window: 'none' } as const;
-const side = { ...small, skip: 0.6, ground: { window: 'small', bay: 4.4, sill: 1.5, skip: 0.2 } } as const;
+const MUD = 0xf0f2fa, small = { window: 'small', bay: 2.9, skip: 0.2 } as const, blind = { window: 'none' } as const;
+const side = { ...small, skip: 0.35, ground: { window: 'small', bay: 3.9, sill: 1.5, skip: 0.2 } } as const;
 type Extra = Partial<Omit<BuildingSpec, 'name' | 'size'>>;
 type Blocks = NonNullable<BuildingSpec['blocks']>;
 const poles = (w: number, d: number, top: number, n: number): Blocks => Array.from({ length: n }, (_, i) => ({ look: 'beam', at: [((i + 0.5) / n - 0.5) * (w - 1), top, d / 2 + 0.18], size: [0.17, 0.17, 1.1] }));
-const cloth = (x: number, d: number, tint: number, w = 2.8): Blocks[number] => ({ look: 'awning', at: [x, 2.25, d / 2 + 0.75], size: [w, 1, 1.5], tint });
+const cloth = (x: number, d: number, tint: number, w = 2.8): Blocks[number] => ({ look: 'awning', at: [x, 2.6, d / 2 + 0.75], size: [w, 1, 1.5], tint });
 
 const house = (name: string, w: number, d: number, storeys: number, door: number, o: Extra = {}) => make(name, {
   size: [w, d], storeys, storey: 3, ground: 3.3, wall: 'adobe', floors: storeys > 1 ? 'timber' : false, roof: { type: 'flat', cover: 'adobe', parapet: 0.8 },
-  front: { ...small, doors: [{ kind: 'door', at: door }], ground: { window: 'slit', bay: 4.2 } }, back: { ...small, ground: blind }, left: side, right: { ...small, skip: 0.6, ground: blind },
-  style: { wall: MUD, trim: 0xfff2dc, paint: 0x4d8088, plinth: 0, gutters: false, cornice: false }, ...o,
+  front: { ...small, doors: [{ kind: 'door', at: door }], ground: { window: 'slit', bay: 4.2 } }, back: { ...small, ground: blind }, left: side, right: { ...small, skip: 0.35, ground: blind },
+  style: { wall: MUD, trim: 0xfff2dc, paint: 0x4d8088, plinth: 0, gutters: false, cornice: false, lived: true }, ...o,
 });
-const roomOnTop = (w: number, d: number, x: number, z: number, base: number, wall: 'adobe' | 'mud' = 'adobe'): NonNullable<BuildingSpec['wings']>[number] => ({ at: [x, z], base, size: [w, d], storey: 2.5, wall, floors: false, rooms: false, facade: { window: 'small', bay: 3 }, front: { window: 'arch', bay: 2.6, h: 1.5, sill: 0.6 }, roof: { type: 'flat', cover: 'adobe', parapet: 0.45 } });
+const plaster = { grain: 'bulk', wall: 'limewash', style: { wall: 0xfff8ea, trim: 0xf4ead2, paint: 0x35606e, plinth: 0.5, cornice: false, gutters: false, lived: true } } as const satisfies Extra;
+const roomOnTop = (w: number, d: number, x: number, z: number, base: number, wall: 'adobe' | 'limewash' = 'adobe'): NonNullable<BuildingSpec['wings']>[number] => ({ at: [x, z], base, size: [w, d], storey: 2.5, wall, floors: false, rooms: false, facade: { window: 'small', bay: 3 }, front: { window: 'arch', bay: 2.6, h: 1.5, sill: 0.6 }, roof: { type: 'flat', cover: 'adobe', parapet: 0.45 } });
 
 export const HOUSES: readonly BuildingShape[] = [
   house('h0', 8, 8, 1, 0.3, { blocks: poles(8, 8, 3.3, 3) }),
   house('h1', 8, 10, 2, 0.5, { blocks: [...poles(8, 10, 6.3, 3), cloth(0, 10, 0x5b7a94)] }),
   house('h2', 10, 8, 2, 0.3, { wings: [roomOnTop(5, 4.5, 2.2, -1.4, 6.3)], blocks: poles(10, 8, 6.3, 4) }),
-  house('h3', 10, 10, 2, 0.7, { wall: 'mud_worn', style: { wall: 0xffe6c0, trim: 0xfff2dc, paint: 0x4f7f8a, plinth: 0, cornice: false, gutters: false }, blocks: [cloth(-2, 10, 0xa8552f, 3.4)] }),
+  house('h3', 10, 10, 2, 0.7, { wall: 'mud_worn', style: { wall: 0xffe6c0, trim: 0xfff2dc, paint: 0x4f7f8a, plinth: 0, cornice: false, gutters: false, lived: true }, blocks: [cloth(-2, 10, 0xa8552f, 3.4)] }),
   house('h4', 12, 8, 1, 0.5, { wings: [roomOnTop(6, 6, -2.6, -0.6, 3.3)] }),
   house('h5', 12, 10, 2, 0.35, { front: { window: 'arch', bay: 3, h: 1.6, doors: [{ kind: 'double', at: 0.5 }], ground: blind }, blocks: poles(12, 10, 6.3, 4) }),
   house('h6', 14, 10, 2, 0.6, { wings: [roomOnTop(5, 5, 4.2, 2, 6.3)], blocks: [cloth(-1.4, 10, 0xb98a3c, 4)] }),
   house('h7', 10, 12, 3, 0.4, { storey: 2.8 }),
-  house('h8', 8, 12, 2, 0.6, { wall: 'mud', style: { wall: 0xfff8ea, trim: 0xfff2dc, paint: 0x35606e, plinth: 0, cornice: false, gutters: false }, blocks: poles(8, 12, 6.3, 3) }),
+  house('h8', 8, 12, 2, 0.6, { ...plaster, blocks: poles(8, 12, 6.3, 3) }),
+  house('h9', 10, 10, 2, 0.5, { ...plaster, front: { window: 'arch', bay: 2.4, w: 1.1, h: 1.7, balcony: 0.5, doors: [{ kind: 'double', at: 0.5 }], ground: { window: 'small', bay: 3, sill: 1.4 } }, wings: [roomOnTop(4, 4, -2.6, -2.4, 6.3, 'limewash')] }),
+  house('h10', 12, 10, 2, 0.4, { ...plaster, front: { window: 'openarch', bay: 2.9, w: 1.9, h: 2.1, sill: 0.4, doors: [{ kind: 'double', at: 0.5 }], ground: { window: 'small', bay: 3.4, sill: 1.4 } }, blocks: [cloth(3.6, 10, 0x4f7f6a, 3)] }),
+  house('h11', 8, 10, 3, 0.5, { ...plaster, storey: 2.8, front: { window: 'screen', bay: 2.4, w: 1.2, h: 1.5, sill: 0.8, doors: [{ kind: 'door', at: 0.5 }], ground: { window: 'slit', bay: 3 } } }),
+  house('h12', 10, 8, 1, 0.3, { ...plaster, front: { window: 'arch', bay: 2.8, h: 1.5, doors: [{ kind: 'door', at: 0.3 }] }, blocks: [cloth(2.2, 8, 0xa8552f, 3.2)] }),
+  house('h13', 12, 12, 2, 0.6, { ...plaster, front: { window: 'screen', bay: 3, w: 1.3, h: 1.6, sill: 0.8, balcony: 0.3, doors: [{ kind: 'double', at: 0.5 }], ground: { window: 'small', bay: 3.6, sill: 1.5 } }, wings: [{ at: [-3.8, -3.8], base: 6.3, size: [4.2, 4.2], storeys: 1, storey: 3.4, wall: 'limewash', floors: false, rooms: false, facade: { window: 'arch', bay: 2.4, h: 1.6 }, roof: { type: 'dome', cover: 'plaster', rise: 1.7 } }] }),
+  house('h14', 14, 12, 2, 0.5, { ...plaster, front: { window: 'arch', bay: 2.6, h: 1.8, balcony: 0.3, doors: [{ kind: 'portal', at: 0.5 }], ground: { window: 'openarch', bay: 4.4, w: 2.2, h: 2.6 } }, roof: { type: 'flat', cover: 'plaster', parapet: 0.9, battlements: true } }),
 ];
 export const RUINS: readonly BuildingShape[] = [house('r0', 10, 8, 2, 0.4, { ruin: 0.5 }), house('r1', 12, 10, 1, 0.5, { ruin: 0.55 }), house('r2', 8, 10, 2, 0.5, { ruin: 0.62 })];
 export const SHOPS: readonly BuildingShape[] = [0, 1, 2].map((k) => make(`s${k}`, {
@@ -70,8 +77,8 @@ export const WATCH = make('watch', { size: [6.4, 6.4], round: 10, taper: 0.84, s
 export const HANGAR = make('hangar', { ...plate, size: [32, 26], storey: 5.6, wall: 'sheet', roof: { type: 'barrel', cover: 'sheet', axis: 'z', rise: 6 }, facade: { window: 'strip', bay: 13, sill: 2.8, h: 1.1 }, front: { window: 'none', doors: [{ kind: 'hangar', w: 20, h: 5.2 }] }, kind: 'hangar' });
 
 const WALLS = [0xffffff, 0xf0ebe0, 0xe0dad0, 0xfff8ec, 0xd6ccbc, 0xf8e2ca, 0xe8e2d6] as const, PAINT = [0x4d8088, 0x6b8f86, 0x7a4a32, 0x5d6f4e, 0x8a6a42, 0x35606e] as const;
-const PLASTERED: ReadonlySet<BuildingShape> = new Set([HOUSES[3], HOUSES[8], ...SHOPS]);
+const PLASTERED: ReadonlySet<BuildingShape> = new Set([HOUSES[3], ...HOUSES.slice(8), ...SHOPS]), LIME = [0xf6f1e6, 0xf3e8d2, 0xe9bfa0, 0xecca8a, 0xa9c6dc, 0xf6f1e6, 0xd9967a, 0xf0dcb4, 0xbcd0c0] as const;
 export const mudSkin = (seed: number, shape: BuildingShape, mud = MUD): Skin => {
-  const k = (Math.imul(seed + 3, 2654435761) >>> 0) % 100003, w = WALLS[k % 7], base = PLASTERED.has(shape) ? 0xffeacb : mud, f = (sh: number) => Math.round((((base >> sh) & 255) * ((w >> sh) & 255)) / 255);
+  const k = (Math.imul(seed + 3, 2654435761) >>> 0) % 100003, w = WALLS[k % 7], base = PLASTERED.has(shape) ? LIME[(k >> 3) % LIME.length] : mud, f = (sh: number) => Math.round((((base >> sh) & 255) * ((w >> sh) & 255)) / 255);
   return { wall: (f(16) << 16) | (f(8) << 8) | f(0), roof: 0xfff2dc, paint: PAINT[(k >> 4) % 6] };
 };

@@ -9,6 +9,7 @@ import { Panels } from './panels.ts';
 import { Roofs } from './roofs.ts';
 import { LOST, type Shell } from './shell.ts';
 import { Site, type Detail } from './site.ts';
+import { terraces } from './terrace.ts';
 import { Walls } from './walls.ts';
 
 function draw(shape: BuildingShape, detail: Detail, step: number, lean: boolean, clean: boolean): Shell {
@@ -28,6 +29,7 @@ function draw(shape: BuildingShape, detail: Detail, step: number, lean: boolean,
     else if (f.t === 'balcony') { if (!lean) openings.balcony(id, shape.walls[f.wall], shape.walls[f.wall].openings[f.opening]); }
     else if (f.t === 'block') { k.pen(id); drawBlock(k, cell, f, fine); }
   }
+  if (fine && !lean && shape.style.lived && !shape.lost.length) terraces(site);
   drawGround(site);
   if (!lean) fit(k, shape, detail);
   return k;

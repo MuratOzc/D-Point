@@ -15,7 +15,7 @@ interface Alley { a: Pt; b: Pt; width: number; }
 const RING: readonly Pt[] = [[-142, -102], [-60, -107], [62, -105], [142, -98], [145, -42], [143, 50], [132, 103], [60, 109], [-52, 107], [-142, 102], [-145, 44], [-145, -46]].map(([x, z]) => ({ x: x, z: z }));
 const SIDES: readonly { gate?: number; breach?: number }[] = [{}, { gate: 52 }, { breach: 20 }, { breach: 24 }, { gate: 42 }, {}, {}, { gate: 52 }, { breach: 20 }, { breach: 24 }, { gate: 42 }, {}];
 const GATE = 11, STEP = 14;
-const PICKS = [0, 0, 0, 0, 0, 1, 1, 1, 1, 3, 3, 3, 8, 8, 8, 5, 5, 7, 2, 4, 6] as const;
+const PICKS = [0, 0, 0, 1, 1, 1, 2, 3, 3, 4, 5, 6, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 12, 13, 13, 14, 14] as const;
 
 export class Town {
   readonly lots: Lot[] = [];
@@ -61,7 +61,7 @@ export class Town {
     this.strip([51, 127, -25, -8], { south: true, souk: [51, 90] });
     this.strip([38, 126, 3, 25], { north: true, south: true, souk: [38, 72] });
     this.strip([16.5, 126.5, 30, 56], { north: true, south: true, souk: [16, 30] });
-    this.strip([12, 126, 61.5, 91], { north: true, south: true, wide: true });
+    this.strip([14, 126, 62.5, 91], { north: true, south: true, wide: true });
     this.strip([-126, -32, 7.5, 24.5], { north: true, souk: [-90, -32] });
     this.strip([-126, 6, 29.5, 56], { north: true, south: true, souk: [-24, 6] });
     this.strip([-126, 1, 61, 91], { north: true, south: true });
