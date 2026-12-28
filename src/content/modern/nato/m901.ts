@@ -6,8 +6,8 @@ import { coax, SHELLS } from '../rounds.ts';
 
 const alloy = (mm: number, name?: string): PlateSpec => ({ mm, name });
 const RING = 0.46, CUPOLA_Z = -0.02;
-export const HINGE: V3 = [0, 0.325, 0.5];
-export const NOSE: readonly (readonly [x: number, y: number])[] = [[0.2, 0.31], [0.42, 0.21], [0.7, -0.01], [0.73, -0.09]];
+export const HINGE: V3 = [0, 0.275, 0.5];
+export const NOSE: readonly (readonly [x: number, y: number])[] = [[0.18, 0.335], [0.42, 0.215], [0.7, -0.05], [0.73, -0.145]];
 export const NOSE_Z = [0.9, 0.95] as const;
 export const TUBE = { x: 0.34, y: 0.03 } as const;
 
@@ -28,7 +28,7 @@ const hull = (() => {
   return carve(p, 'hull_deck_2', 'hatch_cargo', alloy(12, 'Cargo hatch'), { x: [-0.62, 0.62], z: [-1.78, -0.76] });
 })();
 const cupola = (() => {
-  const p = frustum('cupola', 'turret', [0, 0.03, 0], 0.58, 0.47, 0.24, 12, () => alloy(18, 'Cupola'), alloy(14, "Gunner's hatch"), alloy(8, 'Cupola underside'));
+  const p = frustum('cupola', 'turret', [0, 0.03, 0], 0.58, 0.49, 0.2, 12, () => alloy(18, 'Cupola'), alloy(14, "Gunner's hatch"), alloy(8, 'Cupola underside'));
   return punch(p, 'cupola_floor', 0, 0, RING);
 })();
 const armor = alloy(12), box: PlateSpec = { mm: 8, mat: 'structural', name: 'Launcher nose', hidden: true };
@@ -45,7 +45,7 @@ export const m901: GroundDef = {
   dims: [2.69, 3.41, 4.86], paint: { base: 0x4f5a3c, camo: [0x2b2c28, 0x5e4a35], roughness: 0.82, metal: 0.05 },
   crew: [
     crew('driver', 'Driver', 'hull', [0.62, 1.24, 1.0], [0.48, 1.05, 0.68]),
-    crew('gunner', 'Gunner', 'turret', [0, -0.34, 0], [0.46, 1.1, 0.5]),
+    crew('gunner', 'Gunner', 'turret', [0, -0.38, 0], [0.46, 1.1, 0.5]),
     crew('commander', 'Squad leader', 'hull', [0.62, 1.2, 0.2], [0.46, 1.15, 0.5]),
     crew('loader', 'Loader', 'hull', [0.1, 1.0, -1.25], [0.5, 1.05, 0.55]),
   ],
@@ -57,8 +57,8 @@ export const m901: GroundDef = {
     mod('ammo_hull', 'ammo', 'Missile racks', 'hull', [-0.9, 1.45, -1.3], [0.62, 0.62, 1.3], 40, { rounds: 10, order: 0 }),
     mod('breech', 'breech', 'Launch electronics', 'gun', [0, 0.27, -0.27], [0.5, 0.16, 0.3], 35),
     ...pair('launcher', 'launcher', 'launch tube', 'gun', [TUBE.x, TUBE.y, 0.37], [0.2, 0.2, 1.02], 25, { shape: 'cylZ' }),
-    mod('traverse', 'traverse', 'Cupola drive', 'turret', [-0.24, 0.12, 0.14], [0.16, 0.14, 0.2], 30),
-    mod('elevation', 'elevation', 'Launcher drive', 'turret', [0.24, 0.12, 0.14], [0.16, 0.14, 0.2], 30),
+    mod('traverse', 'traverse', 'Cupola drive', 'turret', [-0.24, 0.105, 0.14], [0.16, 0.14, 0.2], 30),
+    mod('elevation', 'elevation', 'Launcher drive', 'turret', [0.24, 0.105, 0.14], [0.16, 0.14, 0.2], 30),
     mod('optics', 'optics', "Gunner's sight", 'gun', [0, 0.1, 0.72], [0.24, 0.36, 0.36], 25),
     mod('radio', 'radio', 'Radio set', 'hull', [1.08, 1.5, 0.2], [0.24, 0.3, 0.5], 25),
     ...tracks(2.16, 0.381, 0.86, 4.5, 0.05),
@@ -69,20 +69,20 @@ export const m901: GroundDef = {
     ...solid('head', 'gun', [0, 0.18, 0.3], [
       { id: 'front', at: at(2, NOSE_Z[0]), ...armor, name: 'Launcher front' },
       { id: 'side', sym: true, at: at(0, 0.5), ...armor, name: 'Left launcher side' },
-      { id: 'slope', sym: true, at: [[0.5, 0.19, 0.9], [0.5, 0.25, -0.16], [0.38, 0.31, 0.9]], ...armor, name: 'Left launcher shoulder' },
-      { id: 'top', at: [[0, 0.31, 0.9], [1, 0.31, 0.9], [0, 0.41, -0.16]], ...armor, name: 'Launcher roof' },
+      { id: 'slope', sym: true, at: [[0.5, 0.13, 0.9], [0.5, 0.13, 0.1], [0.2, 0.32, 0.9]], ...armor, name: 'Left launcher shoulder' },
+      { id: 'top', at: at(1, 0.32), ...armor, name: 'Launcher roof' },
       { id: 'under', at: at(1, -0.08), ...armor, name: 'Launcher underside' },
-      { id: 'back', at: at(2, -0.16), ...armor, name: 'Launcher rear' },
+      { id: 'back', at: at(2, 0.1), ...armor, name: 'Launcher rear' },
     ]),
-    ...solid('hood', 'gun', [0, 0.25, -0.3], [
-      { id: 'front', at: at(2, -0.16), ...armor, name: 'Rear hood' },
-      { id: 'side', sym: true, at: at(0, 0.53), ...armor, name: 'Left rear hood' },
+    ...solid('hood', 'gun', [0, 0.2, -0.2], [
+      { id: 'front', at: at(2, 0.1), ...armor, name: 'Rear hood' },
+      { id: 'side', sym: true, at: at(0, 0.5), ...armor, name: 'Left rear hood' },
       { id: 'top', at: at(1, 0.43), ...armor, name: 'Rear hood, top' },
-      { id: 'under', at: at(1, 0.02), ...armor, name: 'Rear hood, underside' },
+      { id: 'under', at: at(1, -0.08), ...armor, name: 'Rear hood, underside' },
       { id: 'back', at: at(2, -0.47), ...armor, name: 'Rear hood, blast opening' },
     ]),
-    ...boxPlates('nose', 'gun', [0, -0.03, 0.925], [1.44, 0.12, 0.05], [box, box, box, box, box, box]),
-    ...sidePanel('skirt', 1.32, [[1.9, 1.05], [1.9, 0.66], [-1.92, 0.66], [-1.92, 1.05]], { mm: 3, name: 'Left rubber skirt' }),
+    ...boxPlates('nose', 'gun', [0, -0.085, 0.925], [1.44, 0.12, 0.05], [box, box, box, box, box, box]),
+    ...sidePanel('skirt', 1.32, [[1.9, 1.05], [1.9, 0.77], [-1.92, 0.77], [-1.92, 1.05]], { mm: 3, name: 'Left rubber skirt' }),
   ],
   weapons: [
     { id: 'main', name: 'TOW launcher', kind: 'atgm', mount: 'gun', muzzles: [[TUBE.x, TUBE.y, NOSE_Z[1]], [-TUBE.x, TUBE.y, NOSE_Z[1]]], ammo: [{ shell: SHELLS.tow2a, count: 12 }], reloadS: 40, rpm: 8, magazine: 2, dispersionMrad: 0.4, maxFireKmh: 5 },
