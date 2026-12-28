@@ -1,5 +1,6 @@
 import { clamp, lerp } from '../../../core/math.ts';
 import type { V3 } from '../../../core/types/ids.ts';
+import { near } from '../../../world/structures/rules.ts';
 import type { Cell, Plane } from '../../../world/structures/types.ts';
 import { picture, type Pic } from './face.ts';
 import { CUT, LOST, NONE, SOLID, unit } from './shell.ts';
@@ -8,6 +9,7 @@ import { BEAM, COVER_LOOK, WALL_LOOK, WHITE, surf, type Surf } from './surfaces.
 import { dice, gap, torn, type P2 } from './torn.ts';
 
 const GLASS = surf('zinc', { glass: true });
+const CHARRED = surf('timber', { k: 0.42 });
 const PANE = surf('inside', { hex: 0xa9c0c4, k: 1.9 });
 const IRONWORK = surf('zinc', { hex: 0x4a3d34, k: 0.5 });
 const GUTTER = surf('zinc', { k: 0.5 });
@@ -41,6 +43,17 @@ export class Roofs {
     const k = this.site.k.pen(id), N = unit([p.n[0] * p.rise, p.run, p.n[1] * p.rise]), pos = (s: number, q: number, up: number): V3 => this.onPlane(p, s, q, up);
     k.beam(pos(r.s, r.q0, -0.215), pos(r.s, r.q1, -0.215), 0.24, 0.46, N, IRONWORK);
     if (r.bay) k.beam(pos(r.s, r.q0, -0.11), pos(r.s + r.bay, r.q0, -0.11), 0.16, 0.26, N, IRONWORK);
+  }
+  stubs(r: Extract<Cell['form'], { t: 'roof' }>, p: Plane): void {
+    if (r.q0 > 1e-6 || p.run < 0.4 || p.lined || !COVER_LOOK[p.cover].wood) return;
+    const { shape } = this.site, N = unit([p.n[0] * p.rise, p.run, p.n[1] * p.rise]), slant = Math.hypot(p.run, p.rise), rnd = dice(r.plane, Math.round(r.f0 * 97), shape.seed);
+    for (let s = Math.ceil((r.f0 * p.length) / 0.8) * 0.8 + 0.1; s < r.f1 * p.length; s += 0.8) {
+      const t = rnd(), long = 0.5 + 3.4 * rnd() ** 2, tilt = (rnd() - 0.5) * 0.5, foot = this.onPlane(p, s, 0, -0.1), q = Math.min(0.8, long / slant);
+      if (t < 0.35 || s < p.in0 * q || s > p.length - p.in1 * q) continue;
+      const wall = shape.cells.findIndex((c) => c.form.t === 'panel' && near(c, [foot[0] - p.n[0] * 0.15, foot[1] - 0.15, foot[2] - p.n[1] * 0.15]));
+      if (wall < 0) continue;
+      this.site.k.pen(wall).beam(foot, this.onPlane(p, s + tilt, q, -0.1 - 0.12 * long * rnd()), 0.11, 0.16, N, CHARRED, { ao: 0.8 });
+    }
   }
   tile(id: number, r: Extract<Cell['form'], { t: 'roof' }>, p: Plane) {
     if (p.cover === 'glass') { this.glazing(id, r, p); return; }

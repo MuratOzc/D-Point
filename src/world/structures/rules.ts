@@ -17,7 +17,7 @@ function grains({ c, h, yaw, slope }: Cell): Float64Array {
   for (let i = -a; i <= a; i++) for (let j = -b; j <= b; j++) for (let k = -d; k <= d; k++) { const x = (i / a) * h[0], z = (k / d) * h[2]; out[n++] = c[0] + x * cs + z * sn; out[n++] = c[1] + (j / b) * h[1] + slope * z; out[n++] = c[2] - x * sn + z * cs; }
   return out;
 }
-const near = ({ c, h, yaw, slope }: Cell, points: Float64Array) => {
+export const near = ({ c, h, yaw, slope }: Pick<Cell, 'c' | 'h' | 'yaw' | 'slope'>, points: ArrayLike<number>): boolean => {
   const cs = Math.cos(yaw), sn = Math.sin(yaw);
   for (let i = 0; i < points.length; i += 3) {
     const dx = points[i] - c[0], dz = points[i + 2] - c[2], u = Math.abs(dx * cs - dz * sn) - h[0], v = dx * sn + dz * cs, w = Math.abs(v) - h[2];

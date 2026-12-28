@@ -100,15 +100,22 @@ const FRAG = /* glsl */`
     #ifdef HD_LITE
     float edge = spall * 1.3;
     #else
-    float lost = worn ? 0.46 + 3.2 * ( vn( vOp * vec3( 0.42, 0.6, 0.42 ) + vRo.y ) * 0.74 + vn( vOp * 2.1 + vRo.y ) * 0.2 + vn( vOp * 9.0 ) * 0.06 - 0.86 + 0.3 * vRo.x + 0.1 * exp( - max( vOp.y, 0.0 ) * 1.1 ) ) : 0.0;
+    float lost = worn ? 0.46 + 3.0 * ( vn( vOp * vec3( 0.5, 0.7, 0.5 ) + vRo.y ) * 0.58 + vn( vOp * 1.7 + vRo.y ) * 0.28 + vn( vOp * 6.3 ) * 0.10 + vn( vOp * 19.0 ) * 0.04 - 0.90 + 0.27 * vRo.x + 0.20 * exp( - max( vOp.y, 0.0 ) * 0.9 ) ) : 0.0;
     float edge = max( lost, spall * 1.3 + smoothstep( 0.0, 0.25, spall ) * ( ( vn( vOp * 2.3 ) - 0.5 ) * 0.75 + ( vn( vOp * 7.0 ) - 0.5 ) * 0.28 + ( vn( vOp * 21.0 ) - 0.5 ) * 0.10 ) );
     #endif
     bare = smoothstep( 0.47, 0.50, edge );
-    rimmed = smoothstep( 0.36, 0.47, edge ) * ( 1.0 - bare );
+    rimmed = ( worn ? smoothstep( 0.27, 0.31, edge ) : smoothstep( 0.36, 0.47, edge ) ) * ( 1.0 - bare );
     if ( bare > 0.0 && under != sl ) {
       Sur co = flat3( under, vSuv.xy + 0.37 );
       sco = mix( sco * vSc, co.c.rgb * mix( 0.62, 1.0, smoothstep( 0.50, 0.66, edge ) ), bare ); sn = mix( sn, co.n, bare );
     } else sco *= vSc * mix( 1.0, 0.82, bare );
+    #ifndef HD_LITE
+    if ( worn ) {
+      sco = mix( sco, mix( sco, vec3( 0.19, 0.17, 0.14 ), 0.7 ) * ( 0.7 + 0.6 * vn( vOp * 13.0 ) ), rimmed * 0.8 );
+      sco *= 1.0 - 0.45 * bare * ( 1.0 - smoothstep( 0.50, 0.58, edge ) );
+      relief -= 0.012 * rimmed + 0.035 * bare;
+    } else
+    #endif
     sco = mix( sco, sco * 1.18 + 0.02, rimmed );
   } else sco *= vSc;
   #ifndef HD_LITE

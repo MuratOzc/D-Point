@@ -27,18 +27,20 @@ export const surf = (layer: Layer, o: { slot?: Slot; hex?: number; k?: number; t
 
 export type Tear = 'block' | 'crack' | 'splinter' | 'none';
 export interface WallLook { out: Surf; core: Surf; inside: Surf; tear: Tear; tooth: readonly [number, number]; trim: Surf; }
-const plastered = (l: Layer, core: Layer): WallLook => ({ out: surf(l, { slot: 'wall', core }), core: surf(core, { tri: true, k: 0.72 }), inside: surf('wallpaper', { slot: 'room', core }), tear: 'block', tooth: [0.3, 0.13], trim: surf('trim', { slot: 'trim' }) });
+/** Takes the yellow out of the pictures, so that a wall gets the colour of its house. */
+const PALE: Partial<Record<Layer, Surf['c']>> = { plaster: [1.12, 1.18, 1.38], stucco: [1.14, 1.2, 1.38], plaster_moss: [1.1, 1.06, 1.06] };
+const plastered = (l: Layer, core: Layer): WallLook => ({ out: { ...surf(l, { slot: 'wall', core }), c: PALE[l] ?? [1, 1, 1] }, core: surf(core, { tri: true, k: 0.72 }), inside: surf('wallpaper', { slot: 'room', core }), tear: 'block', tooth: [0.3, 0.13], trim: surf('trim', { slot: 'trim' }) });
 const bare = (l: Layer, core: Layer, tooth: readonly [number, number]): WallLook => ({ out: surf(l, { slot: 'wall' }), core: surf(core, { tri: true, k: 0.72 }), inside: surf('inside', { slot: 'room', core }), tear: 'block', tooth, trim: surf('trim', { slot: 'trim' }) });
-const clay = (l: Layer): WallLook => ({ ...plastered(l, 'mudbrick'), inside: surf(l, { slot: 'wall', core: 'mudbrick', k: 0.9 }) });
+const clay = (l: Layer): WallLook => ({ ...plastered(l, 'mudbrick'), out: surf(l, { slot: 'wall', core: 'mudbrick' }), inside: surf(l, { slot: 'wall', core: 'mudbrick', k: 0.9 }) });
 export const WALL_LOOK: Record<WallId, WallLook> = {
-  plaster: plastered('plaster', 'stone'), plaster_worn: plastered('plaster_worn', 'brick'), plaster_moss: plastered('plaster_moss', 'stone'), stucco: plastered('stucco', 'brick_dark'),
+  plaster: plastered('plaster', 'stone'), plaster_worn: plastered('plaster_worn', 'brick'), plaster_moss: plastered('plaster_moss', 'stone'), stucco: plastered('stucco', 'brick'),
   limewash: { ...plastered('stucco', 'stone'), out: { ...surf('stucco', { slot: 'wall', core: 'stone' }), c: [1.57, 1.78, 2.3] } },
-  stone: bare('stone', 'stone', [0.24, 0.16]), ashlar: bare('ashlar', 'stone', [0.4, 0.2]), fieldstone: bare('fieldstone', 'stone', [0.3, 0.17]), brick: bare('brick', 'brick_dark', [0.24, 0.13]), brick_dark: bare('brick_dark', 'brick_dark', [0.24, 0.13]),
+  stone: bare('stone', 'stone', [0.24, 0.16]), ashlar: bare('ashlar', 'stone', [0.4, 0.2]), fieldstone: bare('fieldstone', 'stone', [0.3, 0.17]), brick: bare('brick', 'brick_dark', [0.24, 0.13]), brick_dark: { ...bare('brick', 'brick_dark', [0.24, 0.13]), out: surf('brick', { slot: 'wall', hex: 0xd8c8c4, k: 0.8 }) },
   mud: clay('stucco'), mud_worn: clay('plaster_worn'),
   adobe: { ...clay('adobe'), tear: 'crack', tooth: [0.4, 0.13] },
   planks: { out: surf('boards', { slot: 'wall' }), core: surf('timber', { tri: true, k: 1.6 }), inside: surf('boards', { k: 0.8 }), tear: 'splinter', tooth: [0.2, 0.24], trim: surf('timber', { k: 1.2 }) },
   log: { out: surf('timber', { slot: 'wall', k: 1.3 }), core: surf('timber', { tri: true, k: 1.8 }), inside: surf('timber', { k: 1.1 }), tear: 'splinter', tooth: [0.25, 0.2], trim: surf('timber') },
-  halftimber: { ...plastered('plaster', 'brick_dark'), trim: surf('timber', { k: 0.9 }) },
+  halftimber: { ...plastered('plaster', 'brick'), trim: surf('timber', { k: 0.9 }) },
   sheet: { out: surf('corrugated', { slot: 'wall' }), core: surf('zinc', { k: 0.6 }), inside: surf('corrugated', { k: 0.6 }), tear: 'crack', tooth: [0.5, 0.14], trim: surf('zinc') },
   sheet_rust: { out: surf('corrugated_rust', { slot: 'wall' }), core: surf('zinc', { k: 0.6 }), inside: surf('corrugated_rust', { k: 0.6 }), tear: 'crack', tooth: [0.5, 0.14], trim: surf('zinc') },
   concrete: { out: surf('concrete', { slot: 'wall' }), core: surf('rubble', { tri: true }), inside: surf('concrete', { k: 0.85 }), tear: 'crack', tooth: [0.3, 0.12], trim: surf('concrete', { k: 0.9 }) },

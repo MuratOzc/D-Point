@@ -16,8 +16,8 @@ function draw(shape: BuildingShape, detail: Detail, step: number, lean: boolean,
   shape.walls.forEach((_, i) => walls.draw(i));
   for (const { id, cell } of cells) {
     if (!lean && (!clean || id === LOST)) drawHeap(site, cell, id);
-    if (id === LOST) continue;
     const f = cell.form;
+    if (id === LOST) { if (f.t === 'roof' && !lean) roofs.stubs(f, shape.planes[f.plane]); continue; }
     if (f.t === 'pane') openings.window(id, shape.walls[f.wall], shape.walls[f.wall].openings[f.opening]);
     else if (f.t === 'leaf') openings.leaf(id, shape.walls[f.wall], shape.walls[f.wall].openings[f.opening], f.part, f.parts);
     else if (f.t === 'roof') roofs.tile(id, f, shape.planes[f.plane]);
