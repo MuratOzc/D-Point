@@ -169,8 +169,8 @@ export const GROUND_TRAITS: Record<GroundId, GroundTraits> = {
     voice: { motor: V2, run: 'steel', turret: 'turret_electric', autoloader: true }, gunLoop: null, flanker: false, decal: [at('hull', 1.05, 0.35, 0.5)],
   },
   challenger2: {
-    livery: 'british', muzzleBrake: false, recoilM: 0.37, crownM: 3.4, burst: burst(4.42, 4, 0.36, 1.25, 0.04, 0.02, 1, 0.1), exhaust: 'tail', fuel: 'diesel', engine: 'vee',
-    voice: { motor: { ...DIESEL, pitch: 0.95 }, run: 'pad', turret: 'turret_electric' }, gunLoop: null, flanker: false, decal: [at('turret', 1.95, 0.77, 0.8)],
+    livery: 'british', muzzleBrake: false, recoilM: 0.37, crownM: 3.4, burst: burst(4.6, 4, 0.36, 1.25, 0.04, 0.02, 1, 0.1), exhaust: 'tail', fuel: 'diesel', engine: 'vee',
+    voice: { motor: { ...DIESEL, pitch: 0.95 }, run: 'pad', turret: 'turret_electric' }, gunLoop: null, flanker: false, decal: [at('turret', 2.04, 0.05, 0.6)],
   },
   altay: {
     livery: 'nato', muzzleBrake: false, recoilM: 0.32, crownM: 3.5, burst: burst(4.2, 4, 0.4, 1.15, 0.04, 0.02, 1, 0.1), exhaust: [[1.05, 1.36, -3.8], [-1.05, 1.36, -3.8]], fuel: 'diesel', engine: 'vee',
