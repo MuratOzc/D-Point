@@ -5,6 +5,7 @@ import type { Road } from '../../design/plan.ts';
 import type { Frame, Scatter } from '../../design/scatter.ts';
 import { URBAN, type UrbanKind } from '../../props/urban.ts';
 import type { Town } from './build.ts';
+import type { Plots } from './plots.ts';
 import { inPark } from './cover.ts';
 import { H } from './houses.ts';
 import { COPING, PARK, SQUARE, STATION, WORKS, type Layout } from './layout.ts';
@@ -15,8 +16,9 @@ export class Dresser {
   private readonly s: Scatter;
   private readonly L: Layout;
   private readonly town: Town;
+  private readonly plots: Plots;
   private readonly rng = new Rng(815);
-  constructor(s: Scatter, L: Layout, town: Town) { this.s = s; this.L = L; this.town = town; }
+  constructor(s: Scatter, L: Layout, town: Town, plots: Plots) { this.s = s; this.L = L; this.town = town; this.plots = plots; }
   run() {
     this.lots();
     this.squares();
@@ -26,6 +28,7 @@ export class Dresser {
     this.canal();
     this.streets();
     this.park();
+    this.plots.dress();
     this.yards();
     this.spawns();
   }
@@ -55,7 +58,7 @@ export class Dresser {
     return { ...p, yaw };
   }
   private traffic(): void {
-    const { rng } = this, q = this.L.streets, trams: Pt[] = [], free = (p: Pt, d: number): boolean => trams.every((t) => Math.hypot(t.x - p.x, t.z - p.z) > d);
+    const { rng } = this, q = this.L.streets, trams: Pt[] = [], lorries: Pt[] = [], free = (p: Pt, d: number): boolean => trams.every((t) => Math.hypot(t.x - p.x, t.z - p.z) > d);
     for (const [r, f, off, turn, v] of [[q.alleeS, 0.2, 0, 0, 0], [q.alleeS, 0.46, 0, 0.05, 2], [q.alleeS, 0.485, 1.6, 0.5, 3], [q.alleeS, 0.83, 0, 0, 1], [q.alleeN, 0.2, 0, -0.04, 1], [q.alleeN, 0.5, 0, 0, 2], [q.alleeN, 0.53, -1.7, -0.45, 3], [q.alleeN, 0.8, 0, 0, 0], [q.bahnE, 0.42, 0, 0.03, 0], [q.bahnE, 0.47, 0, 0, 2], [q.bahnW, 0.14, 0, 0, 1], [q.bahnW, 0.82, 0.4, 0.2, 3]] as const) {
       const p = this.at(r, f, off);
       this.urban('tram', p.x, p.z, p.yaw + turn, { variant: v, margin: 0.4 });
@@ -64,12 +67,13 @@ export class Dresser {
     for (const r of Object.values(q)) this.s.beside(r, { off: -1.25, gap: 31, put: (x, z, yaw) => {
       const k = rng.next();
       if (!free({ x, z }, 17)) return true;
-      if (k < 0.34) this.thing('car', x, z, yaw + rng.range(-0.25, 0.25) + (rng.chance(0.5) ? Math.PI : 0)); else if (k < 0.4) this.thing('lorry', x, z, yaw + rng.range(-0.1, 0.1)); else if (k < 0.45) this.thing('cart', x, z, yaw + rng.range(-0.6, 0.6)); else return k < 0.7;
+      if (k < 0.34) this.thing('car', x, z, yaw + rng.range(-0.25, 0.25) + (rng.chance(0.5) ? Math.PI : 0)); else if (k < 0.4) { this.thing('lorry', x, z, yaw + rng.range(-0.1, 0.1)); lorries.push({ x, z }); } else if (k < 0.45) this.thing('cart', x, z, yaw + rng.range(-0.6, 0.6)); else return k < 0.7;
       return true;
     } });
     for (const [r, f] of [[q.alleeS, 0.3], [q.alleeS, 0.67], [q.alleeN, 0.34], [q.alleeN, 0.7], [q.bahnE, 0.7], [q.bahnW, 0.25], [q.buch, 0.5], [q.huetten, 0.3], [q.huetten, 0.7], [q.ring, 0.3], [q.ring, 0.7], [q.crossS, 0.72], [q.crossN, 0.72], [q.parkN, 0.4], [q.gerber, 0.6], [q.gerberN, 0.4]] as const) {
       const side = rng.chance(0.5) ? 1 : -1, w = r.width / 2;
-      if (!free(this.at(r, f, 0), 24)) continue;
+      const c = this.at(r, f, 0);
+      if (!free(c, 24) || lorries.some((t) => Math.hypot(t.x - c.x, t.z - c.z) < 16)) continue;
       for (let k = 0; k < 2; k++) { const p = this.at(r, f, side * (w - 1.6 - k * 4.2)); if (Math.abs(w - 1.6 - k * 4.2) > 0 && k * 4.2 < w) this.thing(k ? 'sandbags' : 'barricade', p.x, p.z, p.yaw + Math.PI / 2 + rng.range(-0.15, 0.15)); }
       const h = this.at(r, f + 0.012, side * (w - 0.6));
       this.s.put({ kind: 'hedgehog', x: h.x, z: h.z, yaw: rng.range(0, 3), half: [0.75, 0.65, 0.75], crushT: 46, hp: 2.5 }, { gap: ANYWHERE });
@@ -160,7 +164,7 @@ export class Dresser {
     for (const b of stands) {
       look = 0;
       const h = H[b.id].half, P = (u: number, v: number) => local(b.x, b.z, b.yaw, u, v), deep = rng.range(9, 20);
-      if (h[1] < 3 || rng.chance(0.25)) continue;
+      if (h[1] < 3 || this.plots.has(b) || rng.chance(0.25)) continue;
       const e = rng.chance(0.5) ? 1 : -1;
       this.s.run([P(e * h[0], -h[2] - 0.6), P(e * h[0], -h[2] - deep)], { piece: 4.5, depth: 0.25, keep: 0.82, gap: 2.6, shore: 2, put: brickwall });
       if (rng.chance(0.5)) this.s.run([P(e * h[0], -h[2] - deep), P(-e * h[0], -h[2] - deep)], { piece: 4.5, depth: 0.25, keep: 0.75, gap: 2.6, shore: 2, put: brickwall });
@@ -173,7 +177,7 @@ export class Dresser {
       const px = x + rng.range(-5, 5), pz = z + rng.range(-5, 5), k = rng.next();
       if (this.s.t.edge(px, pz) < 11.5 || inPark(px, pz) > 0.1 || this.s.taken(px, pz) || Math.abs(px - WORKS.x) < 100 && Math.abs(pz - WORKS.z) < 110 || Math.abs(px - 492) < 72 && Math.abs(pz) < 330) continue;
       const yaw = rng.range(0, 6);
-      if (k < 0.2) { if (this.s.claim(px, pz, 0, 0.7, 0.7, { margin: 1 })) this.s.plant(rng.chance(0.8) ? 'baretree' : 'deadtree', px, pz, { scale: rng.range(0.55, 1) }); } else if (k < 0.3) this.wall(px, pz, yaw, rng.chance(0.4), rng.chance(0.5)); else if (k < 0.42) this.thing('spoil', px, pz); else if (k < 0.5) this.urban('rebar', px, pz, yaw); else if (k < 0.62) { if (Math.hypot(px - SQUARE.x, pz - SQUARE.z) > 60) this.s.plant('scrub', px, pz); } else if (k < 0.66) this.thing('car', px, pz, yaw, 4 + rng.int(2)); else if (k < 0.69) this.thing('hulk', px, pz, yaw); else if (k < 0.74) this.thing('woodpile', px, pz);
+      if (k < 0.2) { if (this.s.claim(px, pz, 0, 0.7, 0.7, { margin: 1 })) this.s.plant(rng.chance(0.8) ? 'baretree' : 'deadtree', px, pz, { scale: rng.range(0.55, 1) }); } else if (k < 0.3) this.wall(px, pz, yaw, rng.chance(0.4), rng.chance(0.5)); else if (k < 0.42) this.thing('spoil', px, pz); else if (k < 0.5) this.urban('rebar', px, pz, yaw); else if (k < 0.64) { if (Math.hypot(px - SQUARE.x, pz - SQUARE.z) > 60) for (let i = 0, m = 1 + rng.int(4); i < m; i++) { const bx = px + rng.range(-3, 3), bz = pz + rng.range(-3, 3); if (!this.s.taken(bx, bz) && this.s.t.edge(bx, bz) > 3) this.s.plant('scrub', bx, bz, { scale: rng.range(0.6, 1.2) }); } } else if (k < 0.66) this.thing('car', px, pz, yaw, 4 + rng.int(2)); else if (k < 0.69) this.thing('hulk', px, pz, yaw); else if (k < 0.74) this.thing('woodpile', px, pz);
     }
   }
   private spawns() {

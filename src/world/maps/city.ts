@@ -6,6 +6,7 @@ import { camps } from './camps.ts';
 import { Town } from './city/build.ts';
 import { cover } from './city/cover.ts';
 import { Dresser } from './city/dress.ts';
+import { Plots } from './city/plots.ts';
 import { wideOf } from './city/wide.ts';
 import { BED, Layout, QUAY, STRIP, TAG, WATER, riverOf } from './city/layout.ts';
 
@@ -19,7 +20,7 @@ export const recipe: MapRecipe = {
   size: SIZE,
   water: WATER,
   design(plan) {
-    const n = new Noise(plan.seed), L = new Layout(plan), { canal } = L, town = { it: null as Town | null };
+    const n = new Noise(plan.seed), L = new Layout(plan), { canal } = L, town = { it: null as Town | null, plots: null as Plots | null };
     const river = riverOf(canal);
     const relief = (x: number, z: number): number => {
       const r = Math.hypot(x, z), d = Math.max(0, river(x, z)), flat = QUAY + 7.5 * smooth(40, 520, d) * (0.8 + 0.4 * n.n(x / 330, z / 330)), out = smooth(700, 5200, r);
@@ -64,13 +65,13 @@ export const recipe: MapRecipe = {
       },
       shore: river,
       wide: wideOf(n, canal, plan.seed, relief),
-      build: (s) => { town.it = new Town(s, L); town.it.build(); },
+      build: (s) => { town.it = new Town(s, L); town.it.build(); town.plots = new Plots(s, L); town.plots.lay(town.it); },
       cover: (c) => cover(c, L, n),
       woodFar: (x, z, y) => {
         const out = smooth(1500, 2100, Math.hypot(x, z)), low = 1 - smooth(420, 620, y), dry = out && low && smooth(10, 80, river(x, z));
         return dry && smooth(0.08, 0.35, n.fbm(x / 900, z / 900, 4)) * out * low * dry;
       },
-      dress: (s) => { new Dresser(s, L, town.it!).run(); camps(s); live(s, LIVED); },
+      dress: (s) => { new Dresser(s, L, town.it!, town.plots!).run(); camps(s); live(s, LIVED); },
       scenery: { kinds: ['baretree', 'deadtree'], half: 3000, step: 24, pick: (x, z, _y, r) => (Math.hypot(x, z) > 1500 && r < 0.6 ? (r < 0.52 ? 0 : 1) : -1) },
     };
   },

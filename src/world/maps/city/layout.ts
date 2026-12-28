@@ -2,7 +2,7 @@ import type { Team } from '../../../core/types/ids.ts';
 import { clamp, local, smooth, type Pt } from '../../terrain/grid.ts';
 import type { Plan, Road, RoadKind, Runway, Spawns } from '../../design/plan.ts';
 
-export const TAG = { rubble: 1, coal: 2, slag: 3, crater: 4 } as const;
+export const TAG = { rubble: 1, coal: 2, slag: 3, crater: 4, bed: 5, dug: 6, lawn: 7, court: 8 } as const;
 export const WATER = 0, QUAY = 4.8, BED = -0.75, DECK = 5.7;
 export const STRIP = { z: 4300, length: 1300, width: 40, y: 22 };
 export const STATION = { x: 440, z: 10 }, WORKS = { x: -425, z: 5 }, SQUARE = { x: 25, z: -10 };
