@@ -57,13 +57,18 @@ if(painted){
     float along=abs(oN.x)>abs(oN.z)?vObj.z:vObj.x, col=along*8.+.5*sk.mud; ridge=vObj.y*44.+.55*sk.grunge+.5*step(.5,fract(col*.5));
     paste=(1.-smoothstep(.2,.65,fwidth(vObj.y*44.)))*side; pc*=1.-.2*paste*(.5+.5*sin(ridge*6.2832+1.4)); pc*=1.-.12*paste*smoothstep(.9,1.,abs(fract(col)*2.-1.)); rough+=.1;
   }
-  rough+=camo.w*.15+(sk.grunge-.5)*.24-tone*.1-sk.scratch*.12+white*.1;
-  float e=max(vEdge*vEdge*vEdge,sid==15?.5:0.), k=wear*(.006+e*.5*smoothstep(.32,.66,macro+.22*(sk.grunge-.5))+.085*smoothstep(.6,.78,macro)*(.35+.65*up));
+  rough=rough*.68+camo.w*.3+(sk.grunge-.5)*.4+(macro-.5)*.16-tone*.1-sk.scratch*.2+white*.25;
+  float e=max(vEdge*vEdge*vEdge,sid==15?.5:0.), k=wear*(.012+e*.72*smoothstep(.26,.6,macro+.22*(sk.grunge-.5))+.11*smoothstep(.56,.76,macro)*(.35+.65*up));
 #ifdef INK
   k*=1.-.8*ink.a;
 #endif
   chip=smoothstep(1.-k-.02,1.-k+.01,sk.chip); under=smoothstep(1.-k*1.8-.03,1.-k*1.8+.01,sk.chip);
-  pc=mix(pc,pc*1.45+.02,sk.scratch*wear*.5*smoothstep(.42,.68,macro));
+  float rubbed=wear*smoothstep(.54,.84,vEdge*.75+(sk.chip-.5)*.7+(macro-.5)*.7+sk.scratch*.25);
+#ifdef INK
+  rubbed*=1.-.8*ink.a;
+#endif
+  chip=max(chip,min(1.,rubbed*1.5)); under=max(under,rubbed*.6);
+  pc=mix(pc,pc*1.7+.045,sk.scratch*wear*.75*smoothstep(.36,.64,macro)); pc*=1.+.35*vEdge*vEdge*wear;
   float rst=smoothstep(.45,.75,sk.rust);
   if(sid==24||sid==28){
     float grain=vn(vec3(vObj.x*9.,vObj.y*62.,vObj.z*2.2)+seed), rub=smoothstep(.3,.75,vEdge), bald=wear*(.006+rub*(.045+.27*smoothstep(.42,.74,macro))), fine=skinAt(vObj*2.7+seed,oN,1.4).chip;
@@ -72,9 +77,9 @@ if(painted){
     chip=smoothstep(1.-bald-.02,1.-bald+.01,sk.chip);
     pc=mix(pc,sid==24?vec3(.30,.195,.085)*(.55+.8*grain):vec3(.07,.055,.045)*(.6+.9*sk.grunge),chip); rough=mix(rough,.88,chip); metal=0.; chip=0.;
   }else{
-  pc=mix(pc,vec3(.13,.042,.024)*(.7+.6*sk.grunge),under);
-  pc=mix(pc,mix(vec3(.16,.152,.14),vec3(.1,.047,.025),rst),chip);
-  rough=mix(rough,.56+.3*rst,chip); metal=mix(metal,.55*(1.-rst),chip);
+  pc=mix(pc,vec3(.095,.045,.028)*(.7+.6*sk.grunge),under);
+  pc=mix(pc,mix(vec3(.46,.45,.43)*(.7+.5*sk.scratch),vec3(.12,.055,.028),rst),chip);
+  rough=mix(rough,.36+.45*rst,chip); metal=mix(metal,.85*(1.-rst),chip);
   }
 }else{
   rough=SM[sid].x; metal=SM[sid].y;
@@ -98,12 +103,12 @@ for(int i=4;i<6;i++) if(stains[i].w>0.) soot=max(soot,blob(vHull,stains[i])*(.95
 soot=clamp(soot,0.,.94);
 pc=mix(pc,pc*.4,oil*.8); rough=mix(rough,.34,oil*.7);
 pc=mix(pc,vec3(.014,.0125,.0115),soot); rough=mix(rough,.95,soot); metal*=1.-soot;
-float hold=glassy?.12:sid==3?.55:1., dust=clamp(life.y*dirt*1.7*hold*(up*(.12+.8*sk.grunge)*.7+haze*.75*(.3+sk.grunge)+cav*.4+mud*.8+st*.25),0.,.86)*(1.-.75*chip)*(1.-.55*camo.w);
+float hold=glassy?.12:sid==3?.55:1., dust=clamp(life.y*dirt*1.25*hold*(up*(.12+.8*sk.grunge)*.7+haze*.75*(.3+sk.grunge)+cav*.4+mud*.8+st*.25),0.,.86)*(1.-.75*chip)*(1.-.55*camo.w);
 float cake=clamp(life.x*dirt*1.55*hold*(low*low*1.05+mud*1.1)-(sid==7?.45*vEdge:.12*vEdge),0.,.95), lay=sk.mud*.62+sk.grunge*.18+macro*.2;
 float splash=cake>.01?smoothstep(.92-cake*1.15,1.12-cake*.75,lay)*.72:0., clod=cake>.01?smoothstep(.84-cake*.52,1.06-cake*.5,lay):0.;
 vec3 earth=mix(cMud,cDust,.18+.5*smoothstep(.35,.95,sk.grunge));
 pc=mix(pc,earth*(.72+.35*sk.grunge),splash); rough=mix(rough,.94,splash); metal*=1.-splash;
-pc=mix(pc,cDust*(.62+.6*sk.grunge),dust); rough=mix(rough,.97,dust); metal*=1.-dust;
+pc=mix(pc,cDust*(.62+.6*sk.grunge),dust); rough=mix(rough,.92,dust*dust*.6+dust*.4); metal*=1.-dust;
 pc=mix(pc,mix(earth,cMud,.35)*(.58+.6*sk.mud*sk.mud+.2*sk.rust),clod*.92); rough=mix(rough,.93,clod); metal*=1.-clod;
 if(burnt>0.){
   float mott=sk.grunge*.6+sk.chip*.4;
@@ -145,7 +150,7 @@ diffuseColor.rgb=pc;`;
 
 export const PAINT_NORMAL = /* glsl */ `
 {
-  vec3 b=sid==1?sk.iron*.6:sid==24||sid==28?sk.plate*.16:painted?sk.plate*.34:sid==7||sid==8?sk.iron*1.1:sid==4||sid==6?sk.iron*.35:sid==5||(sid>15&&sid<19)?sk.iron*.5+sk.crust*(sid==18?2.2:.35):vec3(0.);
+  vec3 b=sid==1?sk.iron*.6:sid==24||sid==28?sk.plate*.16:painted?sk.plate*.6:sid==7||sid==8?sk.iron*1.1:sid==4||sid==6?sk.iron*.35:sid==5||(sid>15&&sid<19)?sk.iron*.5+sk.crust*(sid==18?2.2:.35):vec3(0.);
   if(sid==14) b+=sk.iron*1.5; if(sid==15) b+=sk.iron*.45; if(paste>0.) b.y+=paste*.42*cos(ridge*6.2832);
   if(sid==5||sid==16||sid==17){vec3 q=vObj*1500.; float f=1.-smoothstep(.4,1.6,length(fwidth(q))); if(f>0.) b+=.28*f*vec3(sin(q.x+q.z*.5),sin(q.y),sin(q.z-q.x*.5));}
   b=mix(b+(sk.iron*.5)*chip,sk.crust*1.5,clod)*(glassy?0.:1.)+burnt*sk.crust*.5+charred.w*sk.crust*.9;

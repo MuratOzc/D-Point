@@ -69,7 +69,7 @@ export function paintMaterial(o: PaintOptions): THREE.MeshStandardMaterial {
     aoT: { value: ao.tex }, aoMin: { value: ao.min }, aoInv: { value: ao.inv }, aoOn: { value: o.ao ? 1 : 0 }, spent: { value: o.spent ?? new THREE.Vector2() }, scars: { value: (o.scars ?? noScars).scars.value }, scarSet: { value: (o.scars ?? noScars).scarSet.value },
   };
   Object.assign(m.userData, { uniforms: u, dry: true });
-  m.customProgramCacheKey = () => 'vehicle-paint-11';
+  m.customProgramCacheKey = () => 'vehicle-paint-14';
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { thermal: thermalUniform, tGrain: grainMap, tSkin: skinMap, uAtmo: airUniform, cMud: soil.mud, cDust: soil.dust });
     const put = (stage: 'vertexShader' | 'fragmentShader', chunk: string, text: string) => {
