@@ -1,7 +1,8 @@
 # Working on D Point
 
 - One job, one branch, one pull request. Never push to master. Merge with rebase, once the checks are green.
-- One job, one result. Merge the change when it works; whatever is left over becomes a job of its own. If a job takes twice its planned time, stop and report.
+- Push a branch and open its pull request only after the owner says to merge. Until then the work stays on this computer.
+- One job, one result. Report the change when it works; whatever is left over becomes a job of its own. If a job takes twice its planned time, stop and report.
 - Every agent works in its own copy of the repository.
 - Anything players can see, hear or feel is merged only after the owner's yes, with pictures before and after on Low and High.
 - If a decision about the game is missing, ask the owner.
