@@ -10,7 +10,7 @@ export const REPORT_ENDS = ['over', 'left', 'cut', 'loading', 'menu'] as const;
 const STEPS = ['phone', 'low', 'medium', 'high', 'ultra'] as const, CHOICES = ['auto', 'set', 'custom'] as const, MODES = ['solo', 'online', 'drill'] as const;
 export const FAULTS_MAX = 4, FAULT_LEN = 200;
 
-export interface Device { card: string; browser: (typeof BROWSERS)[number]; system: (typeof SYSTEMS)[number]; phone: boolean; }
+export interface Device { card: string; browser: (typeof BROWSERS)[number]; system: (typeof SYSTEMS)[number]; phone: boolean; threads: number | null; }
 /** How well the game ran for somebody. It must never say who that was. */
 export interface Report extends Device {
   version: string;
@@ -46,7 +46,7 @@ export function cleanReport(raw: unknown): Report | null {
   if (typeof raw !== 'object' || !raw || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>, words = (v: unknown, like: RegExp) => (typeof v === 'string' && like.test(v) ? v : undefined);
   const out: { [K in keyof Report]: Report[K] | undefined } = {
-    version: words(r.version, /^[\w .+-]{1,40}$/), card: words(r.card, /^[\w -]{2,30}$/), browser: oneOf(BROWSERS, r.browser), system: oneOf(SYSTEMS, r.system), phone: typeof r.phone === 'boolean' ? r.phone : undefined,
+    version: words(r.version, /^[\w .+-]{1,40}$/), card: words(r.card, /^[\w -]{2,40}$/), browser: oneOf(BROWSERS, r.browser), system: oneOf(SYSTEMS, r.system), phone: typeof r.phone === 'boolean' ? r.phone : undefined, threads: orNull(r.threads ?? null, (v) => number(v, 1024)),
     end: oneOf(REPORT_ENDS, r.end), map: orNull(r.map, (v) => (isMapId(v) ? v : undefined)), mode: orNull(r.mode, (v) => oneOf(MODES, v)), weather: orNull(r.weather, (v) => (isWeatherKind(v) ? v : undefined)), vehicles: orNull(r.vehicles, (v) => number(v, 200)),
     quality: oneOf(STEPS, r.quality), choice: oneOf(CHOICES, r.choice), cap: number(r.cap, 1000), window: number(r.window, 100, 1), drawn: number(r.drawn, 100, 1),
     minutes: number(r.minutes, 1440), fps: orNull(r.fps, (v) => number(v, 1000)), low: orNull(r.low, (v) => number(v, 1000)), freezes: number(r.freezes, 1e5), workMs: orNull(r.workMs, (v) => number(v, 5000, 1)), gpuMs: orNull(r.gpuMs, (v) => number(v, 5000, 1)), loadS: orNull(r.loadS, (v) => number(v, 3600)),

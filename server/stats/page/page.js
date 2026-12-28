@@ -134,6 +134,7 @@ async function speed() {
   ], empty);
   rows('speed-worst', 'Card, map and setting', v.worst, 'Not enough reports yet: a combination counts from three on.');
   rows('speed-cards', 'Card', v.cards);
+  rows('speed-threads', 'CPU threads', v.threads, 'No report in this period tells the number of threads.');
   rows('speed-maps', 'Map', v.maps);
   rows('speed-settings', 'Setting', v.settings);
   rows('speed-devices', 'System and browser', v.devices);

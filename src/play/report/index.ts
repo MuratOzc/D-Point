@@ -31,7 +31,7 @@ export class Reporter {
 
   constructor(o: ReporterParts) { this.o = o; }
 
-  private get on() { return store.get().settings.reports === 'on' && !this.o.battle.autoplay; }
+  private get on() { return store.get().settings.reports === 'yes' && !this.o.battle.autoplay; }
   frame(now: number, workMs: number, gpuMs: number, fighting: boolean): void {
     const { tally } = this;
     if (!tally || tally.session !== this.o.battle.session) return;
@@ -107,8 +107,8 @@ export class Reporter {
 }
 
 export function watchReports(battle: Battle, picture: Picture): Reporter {
-  const { userAgent, maxTouchPoints } = navigator, canvas = picture.renderer.domElement;
-  const r = new Reporter({ battle, picture, keep: localStorage, send: (text) => { if (import.meta.env.PROD) navigator.sendBeacon('/report', text); }, device: { card: cardOf(picture.adviser.card), browser: browserOf(userAgent), system: systemOf(userAgent, maxTouchPoints), phone: handheld() } });
+  const { userAgent, maxTouchPoints, hardwareConcurrency } = navigator, canvas = picture.renderer.domElement;
+  const r = new Reporter({ battle, picture, keep: localStorage, send: (text) => { if (import.meta.env.PROD) navigator.sendBeacon('/report', text); }, device: { card: cardOf(picture.adviser.card), browser: browserOf(userAgent), system: systemOf(userAgent, maxTouchPoints), phone: handheld(), threads: hardwareConcurrency || null } });
   addEventListener('error', (e) => { if (e.error || e.message) r.fault(e.error ?? e.message); });
   addEventListener('unhandledrejection', (e) => r.fault(e.reason));
   canvas.addEventListener('webglcontextlost', () => { if (!document.hidden) r.loss(); });

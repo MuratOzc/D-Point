@@ -9,7 +9,7 @@ export interface SpeedRow { name: string; reports: number; fps: number; low: num
 export interface Speed {
   reports: number; measured: number; battles: number; cut: number; lost: number; gaveUp: number;
   fps: number | null; low: number | null; slow: number | null; loadS: number | null;
-  worst: SpeedRow[]; cards: SpeedRow[]; maps: SpeedRow[]; settings: SpeedRow[]; devices: SpeedRow[]; versions: SpeedRow[];
+  worst: SpeedRow[]; cards: SpeedRow[]; threads: SpeedRow[]; maps: SpeedRow[]; settings: SpeedRow[]; devices: SpeedRow[]; versions: SpeedRow[];
   faults: { text: string; times: number; version: string; devices: string[] }[];
 }
 
@@ -41,7 +41,7 @@ export function speedOf(all: readonly Report[]): Speed {
     reports: all.length, measured: good.length, battles: battles.length, cut: battles.filter((r) => r.end === 'cut').length, lost: battles.filter((r) => r.lost > 0).length, gaveUp: all.filter((r) => r.end === 'loading').length,
     fps: middle(good.map((r) => r.fps)), low: middle(good.map((r) => r.low)), slow: good.length ? good.filter((r) => r.fps < SLOW_FPS).length / good.length : null, loadS: middle(present(battles.map((r) => r.loadS))),
     worst: rows(good, (r) => `${r.card}, ${r.map && mapName(r.map)}, ${word(r.quality)}`).filter((r) => r.reports >= ENOUGH).sort((a, b) => a.fps - b.fps || a.low - b.low).slice(0, WORST),
-    cards: most(rows(good, (r) => r.card)), maps: most(rows(good, (r) => r.map && mapName(r.map))), settings: most(rows(good, setting)), devices: most(rows(good, deviceOf)),
+    cards: most(rows(good, (r) => r.card)), threads: most(rows(good, (r) => r.threads === null ? null : `${r.threads} ${r.threads === 1 ? 'thread' : 'threads'}`)), maps: most(rows(good, (r) => r.map && mapName(r.map))), settings: most(rows(good, setting)), devices: most(rows(good, deviceOf)),
     versions: rows(good, (r) => r.version).reverse().slice(0, ROWS),
     faults: [...faults].map(([text, f]) => ({ text, times: f.times, version: f.version, devices: [...f.devices].slice(0, 4) })).sort((a, b) => b.times - a.times).slice(0, FAULTS),
   };

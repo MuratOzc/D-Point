@@ -17,7 +17,7 @@ import { Ledger } from '../../server/stats/ledger.ts';
 import type { Fighter, Happening, Line } from '../../server/stats/lines.ts';
 import { Shelf } from '../../server/stats/reader.ts';
 import { speedOf, type Speed } from '../../server/stats/speed.ts';
-import type { Report } from '../../src/net/report.ts';
+import { cleanReport, type Report } from '../../src/net/report.ts';
 import { duel, field } from '../helpers/match-range.ts';
 import { printOf } from '../helpers/maps.ts';
 import { sleep, until } from '../helpers/netkit.ts';
@@ -220,7 +220,7 @@ describe('the door', () => {
   });
 });
 
-const report = (more: Partial<Report> = {}): Report => ({ version: '2.5.0 2026-12-28 abc1234', card: 'Intel UHD', browser: 'edge', system: 'windows', phone: false, end: 'over', map: 'city', mode: 'solo', weather: 'rain', vehicles: 24, quality: 'low', choice: 'auto', cap: 0, window: 2.1, drawn: 0.9, minutes: 12, fps: 30, low: 15, freezes: 3, workMs: 9.4, gpuMs: null, loadS: 22, lost: 0, faults: [], ...more });
+const report = (more: Partial<Report> = {}): Report => ({ version: '2.5.0 2026-12-28 abc1234', card: 'Intel UHD', browser: 'edge', system: 'windows', phone: false, threads: 8, end: 'over', map: 'city', mode: 'solo', weather: 'rain', vehicles: 24, quality: 'low', choice: 'auto', cap: 0, window: 2.1, drawn: 0.9, minutes: 12, fps: 30, low: 15, freezes: 3, workMs: 9.4, gpuMs: null, loadS: 22, lost: 0, faults: [], ...more });
 describe('the speed', () => {
   test('the slowest combination leads, but only with enough reports behind it', () => {
     const v = speedOf([
@@ -231,6 +231,12 @@ describe('the speed', () => {
     assert.deepEqual([v.reports, v.measured, v.battles, v.cut, v.lost, v.gaveUp, v.loadS, v.fps], [9, 7, 8, 1, 1, 1, 22, 90]);
     assert.deepEqual(v.cards.map((r) => [r.name, r.gpuMs]), [['Intel UHD', null], ['NVIDIA RTX 30', 6], ['Mali', null]]);
     assert.deepEqual(v.faults[0], { text: 'Error: a', times: 2, version: '2.5.0 2026-12-28 abc1234', devices: ['Windows, Edge', 'iPhone or iPad, Safari'] });
+  });
+  test('a report from before the threads were told still counts', () => {
+    const { threads: _, ...old } = report(), read = cleanReport(old)!;
+    assert.equal(read.threads, null);
+    assert.deepEqual(speedOf([read, report(), report()]).threads.map((r) => [r.name, r.reports]), [['8 threads', 2]]);
+    assert.equal(speedOf([read]).cards[0]!.reports, 1);
   });
   test('without reports there is an empty answer', () => {
     const v = speedOf([]);

@@ -36,7 +36,7 @@ export interface Settings {
   reverse: 'nose' | 'car';
   cleanWords: boolean;
   /** Whether reports on how the game runs may be sent. 'ask' until the player has chosen. */
-  reports: 'ask' | 'on' | 'off';
+  reports: 'ask' | 'yes' | 'off';
   padSensitivity: number; padSightSensitivity: number; padInvert: boolean; padInvertPitch: boolean; rumble: number;
   padKeys: KeyChoice; padGrasps: GraspChoice;
 }
@@ -89,7 +89,8 @@ const defaults: ClientState = {
   loads: {},
 };
 const LIMITS: Partial<Record<keyof Settings, readonly [number, number]>> = { master: [0, 1], engines: [0, 1], combat: [0, 1], ui: [0, 1], sensitivity: [0.2, 3], sightSensitivity: [0.2, 3], fov: [50, 90], shake: [0, 1], padSensitivity: [0.2, 3], padSightSensitivity: [0.2, 3], rumble: [0, 1] };
-const CHOICES: Partial<Record<keyof Settings, readonly string[]>> = { teamColours: ['standard', 'wide'], radioVoices: ['all', 'team', 'off'], reverse: ['nose', 'car'], reports: ['ask', 'on', 'off'] };
+/** 'on' must not come back for reports: browsers still hold it from players who agreed to send less. */
+const CHOICES: Partial<Record<keyof Settings, readonly string[]>> = { teamColours: ['standard', 'wide'], radioVoices: ['all', 'team', 'off'], reverse: ['nose', 'car'], reports: ['ask', 'yes', 'off'] };
 export function cleanSettings(raw: unknown): Settings {
   const s = (typeof raw === 'object' && raw ? raw : {}) as Record<string, unknown>, out: Record<string, unknown> = { ...defaults.settings };
   for (const key of Object.keys(out) as (keyof Settings)[]) {
