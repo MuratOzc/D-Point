@@ -25,7 +25,7 @@ export function t90m(def: GroundDef): VehicleModel {
     d.slab('paint', [up(t, a, 0), up(t, b, 0), up(t + 0.042, b, 0), up(t + 0.042, a, 0)], 0.03 + (i % 2) * 0.012, 0.004);
   }
   noseWork(d, { y: 0.865, z: 3.05, half: 0.88 });
-  snout(d, { deck: 1.42 });
+  snout(d, { deck: 1.42, outer: 1.772 });
   gloomLamp(d, [-0.77, 1.17, 2.86], 0.095, true); gloomLamp(d, [0.77, 1.17, 2.86], 0.095, false);
   deck72(d);
   d.both(() => {

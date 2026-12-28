@@ -21,8 +21,8 @@ const turret = (() => {
   p = carve(p, 'turret_roof', 'hatch_commander', steel(25, "Commander's hatch"), { x: [-0.95, -0.35], z: [-1.02, -0.44] });
   return carve(p, 'turret_roof', 'hatch_gunner', steel(25, "Gunner's hatch"), { x: [0.3, 0.86], z: [-1.2, -0.66] });
 })();
-export const BRIM: Edge = [[0.45, 0.47, 1.5], [1.83, 0.47, 0.3]], FOLD: Edge = [[0.5, 0.72, 0.82], [1.62, 0.72, -0.15]], CREST: Edge = [[0.5, 0.86, 0.22], [1.24, 0.86, -0.44]], FOOT: Edge = [[0.45, 0.06, 1.18], [1.42, 0.06, 0.02]];
-export const LIP: Edge = [BRIM[1], [1.72, 0.49, -2.35]], WALL: Edge = [FOLD[1], [1.503, 0.77, -2.35]], SIDES = 3;
+export const BRIM: Edge = [[0.45, 0.47, 1.5], [1.84, 0.48, 0.41]], FOLD: Edge = [[0.5, 0.72, 0.82], [1.62, 0.72, -0.15]], CREST: Edge = [[0.5, 0.86, 0.22], [1.24, 0.86, -0.44]], FOOT: Edge = [[0.45, 0.06, 1.18], [1.42, 0.06, 0.02]];
+export const LIP: Edge = [BRIM[1], [1.72, 0.49, -2.35]], WALL: Edge = [FOLD[1], [1.4898, 0.77, -2.35]], SIDES = 3;
 const spec: PlateSpec = { mm: 24, mat: 'era', ke: 4.2, ce: 16 }, inside: V3 = [0.6, 0.35, 0.3];
 const mix = ([a, b]: Edge, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const eraTurret = [
@@ -30,7 +30,7 @@ const eraTurret = [
   ...[0, 1].flatMap((i) => bothSides(`era_top_${i}`, 'turret', [mix(FOLD, i / 2), mix(FOLD, (i + 1) / 2), mix(CREST, (i + 1) / 2), mix(CREST, i / 2)], { ...spec, ke: 2, ce: 12, hidden: true, name: 'Left roof reactive armour' }, [0, 0, 0])),
   ...Array.from({ length: SIDES }, (_, i) => bothSides(`era_side_${i}`, 'turret', [mix(LIP, i / SIDES), mix(LIP, (i + 1) / SIDES), mix(WALL, (i + 1) / SIDES), mix(WALL, i / SIDES)], { ...spec, ke: 2, ce: 12, hidden: true, name: 'Left side reactive armour' }, [0, 0.4, 0])).flat(),
   ...bothSides('era_in', 'turret', [BRIM[0], FOLD[0], FOOT[0]], { mm: 8, mat: 'spaced', name: 'Left module end plate' }, inside),
-  ...bothSides('under', 'turret', [LIP[0], LIP[1], [1.343, 0.1, -2.35], FOOT[1]], { mm: 8, mat: 'spaced', hidden: true, name: 'Left turret apron' }, [0, 0.7, -1]),
+  ...bothSides('under', 'turret', [LIP[0], LIP[1], [1.347, 0.1, -2.35], FOOT[1]], { mm: 8, mat: 'spaced', hidden: true, name: 'Left turret apron' }, [0, 0.7, -1]),
 ];
 const shield = solid('mantlet', 'gun', [0, 0, 0.5], [
   { id: 'front', at: [[0, -0.24, 0.8], [1, -0.24, 0.8], [0, 0.26, 0.78]], mm: 180, mat: 'cast', name: 'Gun shield' },
