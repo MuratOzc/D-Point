@@ -2,6 +2,7 @@ import { clamp, lerp } from '../../../core/math.ts';
 import type { V3 } from '../../../core/types/ids.ts';
 import { near } from '../../../world/structures/rules.ts';
 import type { Cell, Plane } from '../../../world/structures/types.ts';
+import { eaveTiles, ridgeCaps } from './courses.ts';
 import { picture, type Pic } from './face.ts';
 import { CUT, LOST, NONE, SOLID, unit } from './shell.ts';
 import type { Site } from './site.ts';
@@ -21,7 +22,12 @@ export class Roofs {
   constructor(site: Site) { this.site = site; }
   private onPlane(p: Plane, s: number, q: number, up: number): V3 {
     const l = Math.hypot(p.run, p.rise), nx = p.n[0] * p.rise, nz = p.n[1] * p.rise;
+    up -= this.sag(p) * Math.sin(Math.PI * clamp(s / p.length, 0, 1)) * clamp(q, 0, 1);
     return [p.o[0] + p.u[0] * s - p.n[0] * p.run * q + (nx / l) * up, p.o[1] + p.rise * q + (p.run / l) * up, p.o[2] + p.u[1] * s - p.n[1] * p.run * q + (nz / l) * up];
+  }
+  private sag(p: Plane) {
+    if (!this.site.fine || !p.ridge || p.in0 || p.in1 || p.length < 5 || !COVER_LOOK[p.cover].wood) return 0;
+    return Math.min(p.length * 0.011, 0.11, p.thick * 0.8) * (0.3 + 0.7 * dice(this.site.shape.seed, 3)());
   }
   private roofCell(plane: number, q: number, f: number) {
     for (const { id, cell } of this.site.cells) { const r = cell.form; if (r.t === 'roof' && r.plane === plane && q > r.q0 && q < r.q1 && f > r.f0 && f < r.f1) return id; }
@@ -102,7 +108,11 @@ export class Roofs {
       }
     }
     k.pen(id);
-    if (p.ridge && r.q1 > 1 - 1e-6 && gap(c[2]!, c[3]!) > 0.05) {
+    const laid = look.top.layer === 'tile' || look.top.layer === 'tile_dark' || look.top.layer === 'slate';
+    if (this.site.jagged && low && p.run > 0.4 && !this.site.shape.style.snow) eaveTiles(k, p.cover, { pos, N, along, slope }, c[0][0], c[1][0], c[0][1], T, look.top, look.edge);
+    if (this.site.jagged && laid && p.ridge && r.q1 > 1 - 1e-6 && gap(c[2], c[3]) > 0.05) {
+      ridgeCaps(k, (s, o, y) => { const q = pos([s, c[2][1]], 0); return [q[0] + p.n[0] * o, q[1] + y, q[2] + p.n[1] * o]; }, [p.n[0], 0, p.n[1]], along, c[3][0], c[2][0], (T * slant) / p.run, p.rise / p.run, look.edge);
+    } else if (p.ridge && r.q1 > 1 - 1e-6 && gap(c[2]!, c[3]!) > 0.05) {
       const top = (T * slant) / p.run, out = (T * p.rise + 0.2 * p.run) / slant, foot = top - (out * p.rise) / p.run - 0.01, [a, b] = [pos(c[3]!, 0), pos(c[2]!, 0)], at = (q: V3, o: number, y: number): V3 => [q[0] + p.n[0] * o, q[1] + y, q[2] + p.n[1] * o];
       const g = look.top.layer === 'tile' || look.top.layer === 'tile_dark' ? picture({ p: 'ridge', slot: 'roof', run: 0, part: [0, 0, 1, 0.5] }) : null, x0 = c[3]![0], x1 = c[2]![0];
       k.poly([at(a, out, foot), at(b, out, foot), at(b, 0, top + 0.06), at(a, 0, top + 0.06)], g ? g.sf : look.edge, { face: [p.n[0], 1.4, p.n[1]], uv: g ? [g.uv(x0, 0), g.uv(x1, 0), g.uv(x1, 1), g.uv(x0, 1)] : undefined });
@@ -121,8 +131,8 @@ export class Roofs {
     if (low && this.site.shape.style.gutters && p.run > 0.4 && p.over > 0.1) {
       const y = pos([0, c[0][1]], 0), g = (s: number): V3 => { const q = pos([s, c[0][1]], 0); return [q[0] + p.n[0] * 0.07, y[1] - 0.03, q[2] + p.n[1] * 0.07]; };
       const q = picture({ p: 'gutter', slot: 'none', run: 0 }), a = g(c[0][0]), b = g(c[1]![0]), lift = (v: V3, y: number, o: number): V3 => [v[0] + p.n[0] * o, v[1] + y, v[2] + p.n[1] * o], n: V3 = [p.n[0], 0, p.n[1]];
-      k.poly([lift(a, -0.05, 0.065), lift(b, -0.05, 0.065), lift(b, 0.05, 0.065), lift(a, 0.05, 0.065)], q.sf, { face: n, uv: [q.uv(c[0]![0], 0), q.uv(c[1]![0], 0), q.uv(c[1]![0], 1), q.uv(c[0]![0], 1)] });
-      k.poly([lift(a, -0.05, -0.065), lift(b, -0.05, -0.065), lift(b, -0.05, 0.065), lift(a, -0.05, 0.065)], GUTTER, { face: [0, -1, 0], ao: 0.6 });
+      const bow = [1.35, 0.75, 0, -0.75, -1.57].map((g) => ({ y: 0.045 - 0.095 * Math.cos(g * 0.99), o: 0.075 * Math.sin(g), n: [n[0] * Math.sin(g), -Math.cos(g), n[2] * Math.sin(g)] as V3 })), turn = (o: number) => [a, b].map((e) => lift(e, bow[o]!.y, bow[o]!.o));
+      for (let i = 0; i + 1 < bow.length; i++) k.band(turn(i), turn(i + 1), i < 2 ? q.sf : GUTTER, { uv: i < 2 ? [q.uv(c[0][0], 1 - i / 2), q.uv(c[1][0], 1 - i / 2), q.uv(c[0][0], 0.5 - i / 2), q.uv(c[1][0], 0.5 - i / 2)] : [[c[0][0], 0], [c[1][0], 0], [c[0][0], 0.1], [c[1][0], 0.1]], n: [bow[i]!.n, bow[i]!.n, bow[i + 1]!.n, bow[i + 1]!.n], face: unit([bow[i]!.n[0] + bow[i + 1]!.n[0], bow[i]!.n[1] + bow[i + 1]!.n[1], bow[i]!.n[2] + bow[i + 1]!.n[2]]), ao: i < 2 ? 1 : 0.7 });
       k.poly([lift(a, 0.03, -0.065), lift(b, 0.03, -0.065), lift(b, 0.03, 0.065), lift(a, 0.03, 0.065)], IRONWORK, { face: [0, 1, 0], ao: 0.4 });
     }
   }

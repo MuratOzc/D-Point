@@ -35,7 +35,7 @@ import { layerOf, linear } from './surfaces.ts';
 import type { TearDone, TearJob } from './tear.worker.ts';
 
 const GONE = 0, STANDS = 1, POSES = 1024;
-const REACH = { low: [18, 60], medium: [35, 140], high: [60, 320], ultra: [90, 450] } as const;
+const REACH = { low: [30, 60], medium: [35, 140], high: [60, 320], ultra: [90, 450] } as const;
 const CALM_S = 10, FADE_S = 0.8, HOLD = 0.03, TWINS = 96;
 const AHEAD = 170;
 const CAST_M = { low: 0, medium: 25, high: 45, ultra: 60 } as const;
@@ -44,11 +44,12 @@ const DECK_M = 1.35;
 const BESIDE_M = 4;
 const HULLS_M = 200;
 const STRAY_M = 14;
+const INTACT = 0.6, INTACT_M = 30;
 const LOOSE = { low: 160, medium: 900, high: 2400, ultra: 3600 } as const, RIMS = { low: 120, medium: 550, high: 1400, ultra: 2200 } as const, RUBBLE = { low: 400, medium: 2800, high: 8000, ultra: 12000 } as const, RICH = { low: 0.25, medium: 0.55, high: 1, ultra: 1.25 } as const;
 
 interface House { b: Building; base: number; hurt: number; row: number; lod: Detail; twin: number; other: Detail; fade: number; r: number; matrix: THREE.Matrix4; nearCast: boolean; dressedHurt: number; distant: boolean; }
 interface Shapes { all: number; clean: number; distant: number; shade: number; }
-interface Torn { mesh: THREE.InstancedMesh; ids: number[]; which: THREE.InstancedBufferAttribute; }
+interface Torn { mesh: THREE.InstancedMesh; ids: number[]; which: THREE.InstancedBufferAttribute; sound: number; }
 
 function geometryOf(p: Packed, keep: boolean) {
   const g = new THREE.BufferGeometry();
@@ -192,19 +193,19 @@ export class Houses {
     this.asked.add(shape);
     if (!this.worker) {
       this.worker = new Worker(new URL('./tear.worker.ts', import.meta.url), { type: 'module' });
-      this.worker.onmessage = ({ data }: MessageEvent<TearDone>) => { this.waiting--; this.tear(this.shapes[data.key], data.packed); };
+      this.worker.onmessage = ({ data }: MessageEvent<TearDone>) => { this.waiting--; this.tear(this.shapes[data.key], data); };
     }
     this.waiting++;
     this.calm = 0;
     this.worker.postMessage({ key: this.shapes.indexOf(shape), shape, fittings: fittingsOf(shape) } satisfies TearJob);
   }
-  private tear(shape: BuildingShape, packed: Packed) {
+  private tear(shape: BuildingShape, { packed, sound }: TearDone) {
     const n = Math.min(this.count.get(shape)! * 2, this.count.get(shape)! + TWINS), g = geometryOf(packed, false), which = new THREE.InstancedBufferAttribute(new Float32Array(n), 1), mesh = new THREE.InstancedMesh(g, this.tornMat, n), [x, y, z] = shape.half;
     g.setAttribute('aHouse', which);
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, y, 0), Math.hypot(x, y, z) + STRAY_M);
     Object.assign(mesh, { count: 0, visible: false, castShadow: this.castM > 0, receiveShadow: true, customDepthMaterial: this.depth });
     this.group.add(mesh);
-    this.torn.set(shape, { mesh, ids: [], which });
+    this.torn.set(shape, { mesh, ids: [], which, sound });
     this.stats.houseVerts += packed.position.length / 3;
   }
   private show(h: House, row: number, lod: Detail, on: boolean) {
@@ -332,10 +333,12 @@ export class Houses {
     this.rubble.update(cam.position, dt);
     this.rims.update(cam.position);
     for (const c of this.pieces) c.done();
-    const kz = Math.tan((cam.fov * DEG) / 2) / Math.tan(31 * DEG), { x, y, z } = cam.position, [lim0, lim1] = [this.levels[0][1], this.levels[1][1]];
+    const kz = Math.tan((cam.fov * DEG) / 2) / Math.tan(31 * DEG), { x, y, z } = cam.position, [broken, lim1] = [this.levels[0][1], this.levels[1][1]];
+    for (const { mesh, sound } of this.torn.values()) mesh.geometry.setDrawRange(0, sound);
     let shown = 0, torn = 0, next: BuildingShape | null = null, best = AHEAD;
     for (const h of this.houses) {
-      const { b } = h, d = Math.hypot(b.x - x, b.y - y, b.z - z) - h.r, seen = d * kz, hurt = (h.hurt > 0 || b.shape.lost.length > 0) && seen < AHEAD, near = hurt && this.torn.has(b.shape);
+      const { b } = h, d = Math.hypot(b.x - x, b.y - y, b.z - z) - h.r, seen = d * kz, hurt = (h.hurt > 0 || b.shape.lost.length > 0) && seen < AHEAD, tear = this.torn.get(b.shape), near = tear !== undefined, lim0 = hurt ? broken : Math.max(INTACT_M, broken * INTACT);
+      if (tear && hurt && h.lod === 'broken') tear.mesh.geometry.setDrawRange(0, Infinity);
       if (hurt) { torn++; this.ask(b.shape); }
       if (d < best && !this.asked.has(b.shape)) { best = d; next = b.shape; }
       const was = h.lod === 'broken' ? 0 : h.lod === 'whole' ? 1 : 2;

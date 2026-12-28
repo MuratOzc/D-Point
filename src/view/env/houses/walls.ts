@@ -2,6 +2,7 @@ import { clamp, lerp } from '../../../core/math.ts';
 import type { V3 } from '../../../core/types/ids.ts';
 import { isHole } from '../../../world/structures/define.ts';
 import type { Opening, Wall } from '../../../world/structures/types.ts';
+import { Wear, dressed, quoins } from './corners.ts';
 import { depthOf, lookAt, onWall, outward, picture, roomOf, type Face, type Pic } from './face.ts';
 import { KIT } from './kit.ts';
 import { arched, type Openings } from './openings.ts';
@@ -48,6 +49,7 @@ export class Walls {
       const front = d < T / 2, order = front ? pts : [...pts].reverse(), sp = spall && (front ? spall : [...spall].reverse());
       k.poly(order.map(([s, y]) => onWall(w, s, y, d)), sf, { uv: order.map(([s, y]) => [front ? u0 + s : -u0 - s, sf === inside ? y - floor : y]), n: w.bend ? order.map(([s]) => outward(w, s, front ? 1 : -1)) : undefined, face: outward(w, w.length / 2, front ? 1 : -1), spall: sp, ao });
     };
+    const wear = this.site.jagged ? new Wear(w, look) : null;
     const holes = p.holes.map((h) => w.openings[h]), sides = corners.map((a, i) => this.panels.segments(p, a, corners[(i + 1) % corners.length])), size = Math.min(...[0, 1].map((x) => Math.max(...corners.map((c) => c[x as 0 | 1])) - Math.min(...corners.map((c) => c[x as 0 | 1]))));
     const flat = this.site.fine || w.inner ? [] : this.flat(p, w, look, corners);
     let simple = this.site.clean && !this.site.jagged;
@@ -82,12 +84,13 @@ export class Walls {
         const b = corners[(i + 1) % corners.length]!, ia = inner[i]!, ib = inner[(i + 1) % corners.length]!, len = gap(a, b);
         for (const g of sides[i]) {
           const mg = mix(g.a, g.b, 0.5), end = g.nbr === NONE && !w.inner && Math.abs(a[1] - b[1]) > 0.01 ? (mg[0] < w.trim + 0.02 ? -1 : mg[0] > w.length - w.trim - 0.02 ? 1 : 0) : 0, nbr = end ? this.panels.beside(p.wall, mg[0], mg[1], end) : g.nbr;
-          const free = nbr === NONE, line = free || end || !this.site.jagged ? [g.a, g.b] : torn(g.a, g.b, look.tear, [look.tooth[0] * this.site.step, look.tooth[1]], Math.min(size, this.panels.width(p, g.nbr, g)) * 0.22, p.wall + 1), into = (q: P2): P2 => mix(ia, ib, clamp(((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / (len * len), 0, 1));
+          const free = nbr === NONE, line = end && wear ? wear.line(g.a, g.b) : free || end || !this.site.jagged || this.alien(p, w, g.nbr) ? [g.a, g.b] : torn(g.a, g.b, look.tear, [look.tooth[0] * this.site.step, look.tooth[1]], Math.min(size, this.panels.width(p, g.nbr, g)) * 0.22, p.wall + 1), into = (q: P2): P2 => mix(ia, ib, clamp(((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / (len * len), 0, 1));
           const rail = line.map(into);
           ring.push(...rail.slice(0, -1));
           k.pen(p.id, SOLID, nbr);
           if (flat.length) this.border(corners, i, g, inset, flat, (q, bare) => face(q, 0, out, free ? undefined : bare));
-          for (const [d, sf, ao, dir] of [[0, out, 1, 1], [T, inside, 0.72, -1]] as const) if ((d === 0 && !flat.length) || (d !== 0 && !this.site.closed)) k.band(line.map(([s, y]) => onWall(w, s, y, d)), rail.map(([s, y]) => onWall(w, s, y, d)), sf, { uv: [...line, ...rail].map(([s, y]) => [(u0 + s) * dir, sf === inside ? y - floor : y]), n: w.bend ? [...line, ...rail].map(([s]) => outward(w, s, dir)) : undefined, face: outward(w, w.length / 2, dir), spall: !free, ao });
+          for (const [d, sf, ao, dir] of [[0, out, 1, 1], [T, inside, 0.72, -1]] as const) if ((d === 0 && !flat.length) || (d !== 0 && !this.site.closed)) k.band(line.map((q) => { const [s, y] = d || !wear ? q : wear.front(q); return onWall(w, s, y, d); }), rail.map(([s, y]) => onWall(w, s, y, d)), sf, { uv: [...line, ...rail].map(([s, y]) => [(u0 + s) * dir, sf === inside ? y - floor : y]), n: w.bend ? [...line, ...rail].map(([s]) => outward(w, s, dir)) : undefined, face: outward(w, w.length / 2, dir), spall: !free, ao });
+          if (end && wear?.round(k, line, end, u0, T, out, !free)) continue;
           for (let j = 0; j < line.length - 1; j++) {
             const s = line[j], e = line[j + 1];
             k.pen(p.id, SOLID, nbr);
@@ -113,6 +116,11 @@ export class Walls {
     }
     if (!w.bend && !this.site.closed) for (const back of w.inner ? [false, true] : [false]) this.furnish(p, w, back);
     for (const h of holes) if (!isHole(h.kind)) this.openings.window(p.id, w, h);
+  }
+  /** Two looks break along different teeth, which would leave holes between them. */
+  private alien(p: Panel, w: Wall, nbr: number) {
+    const o = w.upper === w.look ? undefined : this.panels.of[p.wall].find((q) => q.id === nbr), up = (q: Panel) => q.q[0][1] > w.levels[1] - 0.1;
+    return o !== undefined && up(o) !== up(p);
   }
   private shrink(c: readonly P2[], d: number, mid: P2): P2[] {
     const n = c.length;
@@ -242,7 +250,8 @@ export class Walls {
     }
     if (st.cornice && !w.bend && rect && y1 > base + 1) {
       if (Math.abs(y1 - eave) < 0.02 && p.cell.part !== 'gable') {
-        for (const [deep, a, b, v0, v1] of [[0.17, y1 - 0.18, y1 + 0.02, 0.5, 1], [0.05, y1 - 0.38, y1 - 0.18, 0, 0.5]] as const) this.course(p, w, s0, s1, u0 - (end0 ? deep : 0), u1 + (end1 ? deep : 0), a, b, deep, look.trim, { p: 'cornice', slot: 'trim', run, part: [0, v0, 1, v1] });
+        const under = Math.max(-0.02, ...this.site.shape.planes.map((q) => (q.run > 0.05 && Math.abs(q.o[1] - eave) < 0.3 ? (0.17 * q.rise) / q.run : -0.02)));
+        for (const [deep, a, b, v0, v1] of [[0.17, y1 - 0.2 - under, y1 - under, 0.5, 1], [0.05, y1 - 0.4 - under, y1 - 0.2 - under, 0, 0.5]] as const) this.course(p, w, s0, s1, u0 - (end0 ? deep : 0), u1 + (end1 ? deep : 0), a, b, deep, look.trim, { p: 'cornice', slot: 'trim', run, part: [0, v0, 1, v1] });
       }
     }
     if (rect) for (const { form: f } of this.site.shape.cells) if (f.t === 'floor' && f.cover === 'adobe' && f.wing === w.wing && f.y > y0 + 0.4 && f.y < y1 + 0.3 && Math.abs(f.joists === 'x' ? w.n[0] : w.n[1]) > 0.9) {
@@ -251,20 +260,14 @@ export class Walls {
     }
     const line = w.levels[1];
     if (st.cornice && !w.bend && rect && w.levels.length > 2 && y0 < line + 0.02 && y1 > line + 0.16) this.course(p, w, s0, s1, u0 - (end0 ? 0.03 : 0), u1 + (end1 ? 0.03 : 0), line, line + 0.14, 0.07, look.trim, { p: 'band', slot: 'trim', run });
-    if (st.quoins && rect && !w.bend) for (const [on, side] of [[end0, 0], [end1, 1]] as const) if (on && s1 - s0 > 0.4) {
-      const H = KIT.quoin_a[2], e = side ? w.length + (w.trim ? 0 : 0.03) : w.trim ? 0 : -0.03, shift = w.trim ? H / 6 : 0;
-      for (let y = Math.max(y0, base + st.plinth); y < y1 - 0.05;) { const v = ((y + shift) / H) % 1, top = Math.min(y1, y + H * (1 - v)), l = Math.min(0.5, s1 - s0), at = [p.wall, side ? s1 : s0, (y + top) / 2, side ? 1 : -1] as const, alone = w.trim > 0 && this.panels.open(...at), cut = w.trim ? Math.min(1, (w.trim + 0.02) / l) : 0;
-        for (const [a, b] of cut ? [[0, cut], [cut, 1]] as const : [[0, 1]] as const) {
-          if (a === b) continue;
-          if (cut && !a) { if (alone) continue; this.site.k.pen(p.id, WHOLE, this.panels.beside(...at)); }
-          this.face.card(w, { p: 'quoin_a', slot: 'trim', cut: true, flip: side === 1, part: side ? [1 - b, v, 1 - a, v + (top - y) / H] : [a, v, b, v + (top - y) / H] }, side ? e - l * b : e + l * a, side ? e - l * a : e + l * b, y, top, -0.03);
-          this.site.k.pen(p.id);
-        }
-        y = top + 1e-4;
-      }
+    if (rect && !w.bend && !w.trim && dressed(look, st.quoins)) for (const [on, s, z] of [[end0, s0, -1], [end1, s1, 1]] as const) if (on) {
+      const near = Math.min(s1 - s0, ...w.openings.filter((q) => q.y0 < y1 && q.y1 > y0).map((q) => (z < 0 ? q.s0 : w.length - q.s1) - (q.shutters ? 0.8 : 0.2))), from = Math.max(y0, base < 0.05 ? st.plinth : 0), n = this.panels.beside(p.wall, s, ym, z);
+      if (n !== NONE) this.site.k.pen(p.id, WHOLE, n);
+      quoins(this.site.k, w, z, from, y1 - (st.cornice && Math.abs(y1 - eave) < 0.02 ? 0.38 : 0), near, this.site.jagged);
+      this.site.k.pen(p.id);
     }
     if (look.tear === 'block' && rect && !w.bend && !p.holes.length && y0 < 0.05 && base < 0.05 && s1 - s0 > 0.8 && y1 - y0 > 1 && dice(p.id, w.o[0])() < 0.22) { const m = (s0 + s1) / 2, y = st.plinth + 0.12; this.face.card(w, { p: 'vent', slot: 'none' }, m - 0.18, m + 0.18, y, y + 0.26, -0.02); }
-    if (st.gutters && rect && !w.bend && end1 && !w.trim && s1 - s0 > 0.6 && !w.openings.some((q) => q.s1 > w.length - 0.55 && q.y0 < y1 && q.y1 > y0) && this.site.shape.planes.some((q) => q.n[0] * w.n[0] + q.n[1] * w.n[1] > 0.9 && q.over > 0.1)) this.site.k.beam(onWall(w, w.length - 0.3, y0, -0.1), onWall(w, w.length - 0.3, y1, -0.1), 0.09, 0.09, [w.n[0], 0, w.n[1]], GUTTER, { caps: false, open: 'bottom' });
+    if (st.gutters && rect && !w.bend && end1 && !w.trim && s1 - s0 > 0.6 && !w.openings.some((q) => q.s1 > w.length - 0.55 && q.y0 < y1 && q.y1 > y0) && this.site.shape.planes.some((q) => q.n[0] * w.n[0] + q.n[1] * w.n[1] > 0.9 && q.over > 0.1)) { const [x, , z] = onWall(w, w.length - 0.3, y0, -0.1), clip = y1 - 0.5; this.site.k.lathe(x, z, [[y0, 0.045], [clip, 0.045], [clip, 0.062], [clip + 0.07, 0.062], [clip + 0.07, 0.045], [y1, 0.045]], 8, GUTTER, { lid: false }); }
     if (half === 'planks' && rect) for (let s = Math.ceil(s0 / 1.6) * 1.6; s < s1; s += 1.6) if (y1 - y0 > 1.5) this.face.strip(w, s - 0.05, s + 0.05, y0, y1, 0.025, surf('timber'));
   }
 }

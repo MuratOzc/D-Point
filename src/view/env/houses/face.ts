@@ -32,13 +32,27 @@ export function picture(f: Pic): { sf: Surf; uv: (x: number, y: number) => P2 } 
 
 export class Face {
   private readonly k: Shell;
-  constructor(k: Shell) { this.k = k; }
+  private readonly soft: boolean;
+  constructor(k: Shell, soft = false) { this.k = k; this.soft = soft; }
   card(w: Wall, f: Pic, s0: number, s1: number, y0: number, y1: number, d: number, o: { ao?: number; back?: boolean; room?: P2 } = {}): void {
     const c: P2[] = [[s0, y0], [s1, y0], [s1, y1], [s0, y1]], q = o.back ? c.reverse() : c, z = o.back ? -1 : 1, { sf, uv } = picture(f);
     this.k.poly(q.map(([s, y]) => onWall(w, s, y, d)), sf, { face: outward(w, w.length / 2, z), n: w.bend ? q.map(([s]) => outward(w, s, z)) : undefined, ao: o.ao, uv: q.map(([s, y]) => uv(f.run === undefined ? (s - s0) / (s1 - s0) : s, (y - y0) / (y1 - y0))), room: o.room && q.map(([s, y]) => [s - o.room![0], y - o.room![1]]) });
   }
+  private worn(w: Wall, s0: number, s1: number, y0: number, y1: number, proud: number, s: Surf, back: number, front: Pic | undefined, ends: number, flat: boolean) {
+    const b = Math.min(0.022, proud * 0.6, (y1 - y0) * 0.25, (s1 - s0) * 0.25), b0 = ends & 1 ? b : 0, b1 = ends & 2 ? b : 0, by = flat ? 0 : b, n: V3 = [w.n[0], 0, w.n[1]], u: V3 = [w.u[0], 0, w.u[1]], pic = front && picture(front), sf = pic?.sf ?? s;
+    const at = (x: number, y: number, d: number): V3 => onWall(w, x, y, d), uv = (x: number, y: number): P2 => (pic ? pic.uv(front!.run === undefined ? (x - s0) / (s1 - s0) : x, 0.04 + (0.92 * (y - y0)) / (y1 - y0)) : s1 - s0 > y1 - y0 ? [y, x] : [x, y]);
+    const q: P2[] = [[s0 + b0, y0 + by], [s1 - b1, y0 + by], [s1 - b1, y1 - by], [s0 + b0, y1 - by]], r: P2[] = [[s0, y0], [s1, y0], [s1, y1], [s0, y1]], lip = b - proud;
+    this.k.poly(q.map(([x, y]) => at(x, y, -proud)), sf, { face: n, uv: q.map(([x, y]) => uv(x, y)) });
+    for (const [i, on] of [!flat, (ends & 2) > 0, !flat, (ends & 1) > 0].entries()) {
+      if (!on) continue;
+      const j = (i + 1) % 4, side: V3 = i % 2 ? [u[0] * (2 - i), 0, u[2] * (2 - i)] : [0, i - 1, 0], m = unit([n[0] + side[0], side[1], n[2] + side[2]]), ao = i ? 1 : 0.6;
+      this.k.poly([at(...q[i]!, -proud), at(...q[j]!, -proud), at(...r[j]!, lip), at(...r[i]!, lip)], sf, { face: m, n: [n, n, m, m], uv: [uv(...q[i]!), uv(...q[j]!), uv(...r[j]!), uv(...r[i]!)], ao });
+      this.k.poly([at(...r[i]!, lip), at(...r[j]!, lip), at(...r[j]!, back), at(...r[i]!, back)], s, { face: side, along: i % 2 ? undefined : u, ao });
+    }
+  }
   strip(w: Wall, s0: number, s1: number, y0: number, y1: number, proud: number, s: Surf, back = 0, o: { front?: Pic; ends?: number; flat?: boolean } = {}) {
     const a = (x: number, y: number, d: number): V3 => onWall(w, x, y, d), n: V3 = [w.n[0], 0, w.n[1]], u: V3 = [w.u[0], 0, w.u[1]], k = this.k, uv = (p: readonly (readonly [number, number])[]) => p, sn = w.bend ? [outward(w, s0), outward(w, s1), outward(w, s1), outward(w, s0)] : undefined, long = s1 - s0 > y1 - y0, ends = o.ends ?? 3;
+    if (this.soft && !w.bend && proud > 0.015) { this.worn(w, s0, s1, y0, y1, proud, s, back, o.front, ends, o.flat ?? false); return; }
     if (o.front) this.card(w, o.front, s0, s1, y0, y1, -proud); else k.poly([a(s0, y0, -proud), a(s1, y0, -proud), a(s1, y1, -proud), a(s0, y1, -proud)], s, { face: n, n: sn, along: long ? u : undefined });
     if (!o.flat) {
       k.poly([a(s0, y1, -proud), a(s1, y1, -proud), a(s1, y1, back), a(s0, y1, back)], s, { face: [0, 1, 0], along: long ? u : undefined, uv: uv([[s0, 0], [s1, 0], [s1, proud], [s0, proud]]) });

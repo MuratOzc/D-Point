@@ -12,7 +12,7 @@ import { Site, type Detail } from './site.ts';
 import { Walls } from './walls.ts';
 
 function draw(shape: BuildingShape, detail: Detail, step: number, lean: boolean, clean: boolean): Shell {
-  const site = new Site(shape, detail, step, lean, clean), { k, cells, closed, fine } = site, panels = new Panels(shape, cells), face = new Face(k), openings = new Openings(site, panels, face), walls = new Walls(site, panels, face, openings), roofs = new Roofs(site), floors = new Floors(site);
+  const site = new Site(shape, detail, step, lean, clean), { k, cells, closed, fine } = site, panels = new Panels(shape, cells), face = new Face(k, site.jagged), openings = new Openings(site, panels, face), walls = new Walls(site, panels, face, openings), roofs = new Roofs(site), floors = new Floors(site);
   shape.walls.forEach((_, i) => walls.draw(i));
   for (const { id, cell } of cells) {
     if (!lean && (!clean || id === LOST)) drawHeap(site, cell, id);

@@ -52,7 +52,15 @@ export class Openings {
       else this.face.edge(w, side === 2 ? [q.s0, q.y0] : [q.s1, q.y1], side === 2 ? [q.s0, q.y1] : [q.s1, q.y0], sunk, look.out, 0.7);
     }
     if ((q.kind === 'door' || q.kind === 'double') && look.tear === 'block' && right !== LOST && dice(w.o[0], w.o[1], q.s0, 12)() < 0.5 && this.panels.panelAt(wi, q.s1 + wide + 0.4, 1.85) === right) { k.pen(right); this.face.card(w, { p: 'plaque', slot: 'number' }, q.s1 + wide + 0.1, q.s1 + wide + 0.34, 1.78, 1.95, -0.02); }
-    if (q.shutters && !arch) for (const [i, a, b] of this.leaves(q)) { const id = i ? right : left; if (id !== LOST) { k.pen(id); this.face.strip(w, a, b, q.y0, q.y1, 0.055 + lift, PAINT, 0, { front: this.shutter(w, q, i), ends: i ? 2 : 1 }); } }
+    if (q.shutters && !arch) for (const [i, a, b] of this.leaves(q)) { const id = i ? right : left; if (id !== LOST) { k.pen(id); this.hung(w, q, i, a, b, lift); } }
+  }
+  private hung(w: Wall, q: Opening, i: 0 | 1, a: number, b: number, lift: number) {
+    const rnd = dice(w.o[0], w.o[1], q.s0, q.y0, i, 5), z = i ? 1 : -1, wide = b - a, g = rnd() < 0.8 ? 0.04 + 0.14 * rnd() : 0.25 + 0.3 * rnd(), c = Math.cos(g), e = Math.sin(g), hinge = i ? a : b, drop = (rnd() - 0.5) * 0.012, thick = 0.035, n: V3 = [w.n[0], 0, w.n[1]], u: V3 = [w.u[0] * z, 0, w.u[1] * z];
+    const at = (x: number, y: number, o: number): V3 => onWall(w, hinge + z * (x * c - o * e), y + (x * drop) / wide, -(0.02 + lift + x * e + o * c)), dir = (x: number, o: number): V3 => [u[0] * (x * c - o * e) + n[0] * (x * e + o * c), 0, u[2] * (x * c - o * e) + n[2] * (x * e + o * c)], { sf, uv } = picture(this.shutter(w, q, i)), k = this.site.k, across: readonly [number, number] = i ? [0, 1] : [1, 0];
+    const leaf = (o: number, f: V3, ao: number): void => k.poly([at(0, q.y0, o), at(wide, q.y0, o), at(wide, q.y1, o), at(0, q.y1, o)], sf, { face: f, uv: [uv(across[0], 0), uv(across[1], 0), uv(across[1], 1), uv(across[0], 1)], ao });
+    leaf(thick, dir(0, 1), 1); leaf(0, dir(0, -1), 0.8);
+    k.poly([at(wide, q.y0, 0), at(wide, q.y0, thick), at(wide, q.y1, thick), at(wide, q.y1, 0)], PAINT, { face: dir(1, 0) });
+    for (const [y, f] of [[q.y0, -1], [q.y1, 1]] as const) k.poly([at(0, y, 0), at(wide, y, 0), at(wide, y, thick), at(0, y, thick)], PAINT, { face: [0, f, 0], ao: f > 0 ? 1 : 0.6 });
   }
   steps(w: Wall, q: Opening) {
     if ((q.kind !== 'door' && q.kind !== 'double' && q.kind !== 'portal') || q.y0 > 0.05 || w.bend || fittingsOf(this.site.shape).length) return;
