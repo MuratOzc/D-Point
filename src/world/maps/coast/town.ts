@@ -19,12 +19,12 @@ export function set(s: Scatter, kind: Seaside, x: number, z: number, yaw: number
 }
 const BACK = 5.2;
 const SQUARE = { u0: -214, u1: -141, z: 50 } as const;
-const FRONT = ['albergo', 'portico', 'bottega', 'palazzo', 'casa3', 'loggia', 'duo', 'tetto', 'bottega', 'albergo', 'arco', 'portico', 'palazzo', 'casa3'] as const;
-const MIDDLE = ['trio', 'casa', 'duo', 'casa3', 'arco', 'tetto', 'rovina', 'scala', 'casa', 'loggia', 'duo', 'casa3', 'rovina2', 'arco', 'trio', 'tetto', 'bottega', 'casa'] as const;
-const HIGH = ['casa', 'tetto', 'scala', 'casa', 'duo', 'arco', 'rovina', 'casa', 'loggia', 'bottega', 'tetto'] as const;
-const CLIMB = ['casa3', 'portico', 'tetto', 'bottega', 'arco', 'casa3', 'loggia', 'tetto', 'palazzo', 'casa'] as const;
-const STEEP = ['casa', 'tetto', 'arco', 'casa3', 'rovina', 'casa', 'tetto'] as const;
-const SMALL = ['casa', 'arco', 'casa', 'tetto', 'rovina', 'arco'] as const;
+const FRONT = ['albergo', 'corallo', 'torre', 'portico', 'altana', 'palazzo', 'vicolo', 'corallo', 'bottega', 'torre', 'duo', 'altana', 'portico', 'vicolo', 'loggia', 'corallo', 'casa3', 'torre'] as const;
+const MIDDLE = ['trio', 'vicolo', 'nonna', 'altana', 'terrazza', 'torre', 'rovina', 'scala', 'corallo', 'casa', 'duo', 'vicolo', 'loggia', 'arco', 'torre', 'rovina2', 'casa3', 'nonna', 'tetto', 'altana', 'bottega', 'terrazza'] as const;
+const HIGH = ['nonna', 'tetto', 'terrazza', 'casa', 'torre', 'scala', 'duo', 'rovina', 'arco', 'vicolo', 'loggia', 'bottega', 'nonna'] as const;
+const CLIMB = ['corallo', 'vicolo', 'portico', 'torre', 'bottega', 'nonna', 'altana', 'loggia', 'terrazza', 'palazzo', 'casa'] as const;
+const STEEP = ['vicolo', 'casa', 'torre', 'nonna', 'casa3', 'rovina', 'tetto'] as const;
+const SMALL = ['casa', 'tetto', 'arco', 'torre', 'vicolo', 'rovina'] as const;
 
 interface Spot { x: number; z: number; yaw: number; nx: number; nz: number; g: number; }
 
@@ -83,7 +83,7 @@ export class Town {
       const p = this.spot(r.u, m, half + PAVEMENT + 0.35 + shape.half[2]);
       if (z + w > end + 4 || !this.put(shape, p.x, p.z, p.yaw)) { z += 2.5; if (rng.chance(0.3)) k++; continue; }
       k++;
-      const free = rng.next(), gap = free < 0.5 ? 0.3 : free < 0.74 ? rng.range(3.4, 5.5) : rng.range(9, 17);
+      const free = rng.next(), gap = free < 0.66 ? 0.3 : free < 0.84 ? rng.range(3.4, 5.5) : rng.range(9, 17);
       if (gap > 8) { const q = this.spot(r.u, z + w + gap / 2 / g, half + PAVEMENT + 1.2); this.yards.push({ x: q.x, z: q.z, yaw: q.yaw, w: gap }); }
       z += w + gap / g;
     }
@@ -97,7 +97,7 @@ export class Town {
       for (const u of wide > 20 ? [a.u + 9, b.u - 9] : [(a.u + b.u) / 2 + 0.6]) for (let z = -outer + rng.range(0, 14); z < outer;) {
         const shape = house(rng.pick(SMALL)), p = this.spot(u, z + shape.half[0]);
         if (Math.abs(p.z) < SQUARE.z && a.u > -220 && a.u < -100) { z += 6; continue; }
-        z += rng.chance(0.1) && this.put(shape, p.x, p.z, p.yaw, { gap: 2.2, soft: 0, margin: 0.5 }) ? 2 * shape.half[0] + rng.range(0.4, 18) : rng.range(5, 12);
+        z += rng.chance(0.22) && this.put(shape, p.x, p.z, p.yaw, { gap: 2.2, soft: 0, margin: 0.5 }) ? 2 * shape.half[0] + rng.range(0.4, 18) : rng.range(5, 12);
       }
     }
   }
@@ -154,8 +154,8 @@ export class Town {
     if (s.claim(x, z, yaw, q, q, { gap, margin: 0.3 })) s.add({ kind: 'crate', x, z, yaw, half: [q, q, q], crushT: 4, hp: 0.45, variant: s.rng.int(4) });
   }
   private tree(kind: 'palm' | 'cypress' | 'apple' | 'olive' | 'stonepine', x: number, z: number, scale: number, gap = 1.2) {
-    const { s } = this;
-    if (!s.free(x, z, 0, 0.7, 0.7, gap)) return false;
+    const { s } = this, h = (a: number, b: number) => s.t.height(x + a, z + b);
+    if (!s.free(x, z, 0, 0.7, 0.7, gap) || Math.hypot(h(1, 0) - h(-1, 0), h(0, 1) - h(0, -1)) > 1) return false;
     s.plant(kind, x, z, { scale });
     s.mark(x, z, 0, 0.7, 0.7);
     return true;
@@ -172,7 +172,7 @@ export class Town {
       const c = along(rng.range(-0.3, 0.3) * y.w, 6);
       this.clutter(rng.pick(['well', 'cart', 'woodpile', 'bench', 'trough'] as const), c.x, c.z, y.yaw + rng.range(-0.3, 0.3));
     }
-    for (let k = 0; k < 2600; k++) {
+    for (let k = 0; k < 4200; k++) {
       const u = rng.range(ROWS[0].u + 14, 104), z = rng.range(-TOWN_Z - 4, TOWN_Z + 4), x = u - L.bend(z);
       if ((u > SQUARE.u0 && u < SQUARE.u1 && Math.abs(z) < SQUARE.z) || L.town(x, z) < 0.9 || s.t.edge(x, z) < 1.4 || s.taken(x, z)) continue;
       const q = rng.next();

@@ -59,7 +59,7 @@ const DEFAULT_STYLE = { wall: 0xffffff, roof: 0xffffff, trim: 0xe6ddca, paint: 0
 /** Turns a description into the cells the simulation breaks and the shapes the renderer draws. Pure: same spec, same result. */
 export function defineBuilding(spec: BuildingSpec): BuildingShape {
   const seed = spec.seed ?? hash(spec.name), look = spec.wall ?? 'plaster', masonry = !['sheet', 'sheet_rust', 'planks', 'log', 'adobe', 'concrete'].includes(look);
-  const style: Style = { ...DEFAULT_STYLE, quoins: false, cornice: masonry, plinth: look === 'adobe' || look === 'sheet' || look === 'sheet_rust' ? 0 : 0.35, gutters: masonry, snow: 0, lit: 0, ...spec.style };
+  const style: Style = { ...DEFAULT_STYLE, quoins: false, cornice: masonry, plinth: look === 'adobe' || look === 'sheet' || look === 'sheet_rust' ? 0 : 0.35, gutters: masonry, snow: 0, lit: 0, lived: false, ...spec.style };
   const d = new Draft(seed), grounds: Ground[] = [], coarse = spec.grain === 'coarse' || spec.grain === 'bulk', grain: Grain = { coarse, step: spec.grain === 'bulk' ? 9 : 5, wide: spec.grain === 'bulk' ? 9.5 : coarse ? 5.6 : 2.7 };
   for (const b of spec.blocks ?? []) if (b.at[1] < 0.3) addBlock(d, b, spec.name);
   [spec, ...(spec.wings ?? [])].forEach((w, i) => addWing(d, grain, grounds, w, i));

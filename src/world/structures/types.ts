@@ -94,6 +94,7 @@ export interface StyleSpec {
   gutters?: boolean;
   snow?: number;
   lit?: number;
+  lived?: boolean;
 }
 export interface BuildingSpec extends WingSpec {
   name: string;
@@ -171,7 +172,7 @@ export interface Cell {
   form: Form;
 }
 export interface Topple { base: readonly number[]; load: readonly number[]; above: number; need: number; }
-export interface Style { wall: number; roof: number; trim: number; paint: number; quoins: boolean; cornice: boolean; plinth: number; gutters: boolean; snow: number; lit: number; }
+export interface Style { wall: number; roof: number; trim: number; paint: number; quoins: boolean; cornice: boolean; plinth: number; gutters: boolean; snow: number; lit: number; lived: boolean; }
 export interface BuildingShape {
   readonly name: string;
   readonly kind: PropKind;

@@ -1,15 +1,15 @@
 import { classic, defineBuilding, legs, type BlockSpec, type BuildingShape, type BuildingSpec, type Skin } from '../../structures/index.ts';
 
 const LIME = 0xf4f0e6, STONE = 0xd8ccb2, SEA_BLUE = 0x2f6b8f;
-const lime = { wall: LIME, trim: 0xe9e2d2, paint: SEA_BLUE, plinth: 0.5, gutters: false } as const;
+const lime = { wall: LIME, trim: 0xe9e2d2, paint: SEA_BLUE, plinth: 0.5, gutters: false, lived: true } as const;
 const terraceRoof = { type: 'flat', cover: 'plaster', parapet: 0.8 } as const, tiled = { type: 'gable', cover: 'tile', pitch: 19, over: 0.35, chimneys: 1 } as const;
-const small = { window: 'casement', bay: 3.2, w: 0.95, h: 1.35, skip: 0.18, shutters: true } as const, blind = { window: 'small', bay: 4.2, skip: 0.8 } as const;
+const small = { window: 'casement', bay: 3.2, w: 0.95, h: 1.35, skip: 0.18, shutters: true } as const, blind = { window: 'casement', bay: 3.4, w: 0.85, h: 1.2, skip: 0.74, shutters: true } as const;
 const base = { wall: 'limewash', grain: 'coarse', rooms: false, floors: 'concrete' } as const;
 
 const HOUSES: Record<string, BuildingSpec> = {
-  casa: { ...base, name: 'casa', size: [9, 8.6], storeys: 2, storey: 2.9, roof: terraceRoof, facade: blind, front: { ...small, doors: [{ kind: 'door', at: 0.3 }], balcony: 0.4 }, style: lime },
-  casa3: { ...base, name: 'casa3', size: [9.6, 8.6], storeys: 3, storey: 2.8, roof: terraceRoof, facade: blind, front: { ...small, balcony: 0.6, doors: [{ kind: 'double', at: 0.7 }] }, style: lime },
-  tetto: { ...base, name: 'tetto', size: [10, 8.6], storeys: 2, storey: 2.9, roof: tiled, facade: blind, front: { ...small, doors: ['door'] }, style: lime },
+  casa: { ...base, grain: 'bulk', name: 'casa', size: [9, 8.6], storeys: 2, storey: 2.9, roof: terraceRoof, facade: blind, front: { ...small, doors: [{ kind: 'door', at: 0.3 }], balcony: 0.4 }, style: lime },
+  casa3: { ...base, grain: 'bulk', name: 'casa3', size: [9.6, 8.6], storeys: 3, storey: 2.8, roof: terraceRoof, facade: blind, front: { ...small, balcony: 0.6, doors: [{ kind: 'double', at: 0.7 }] }, style: lime },
+  tetto: { ...base, grain: 'bulk', name: 'tetto', size: [10, 8.6], storeys: 2, storey: 2.9, roof: tiled, facade: blind, front: { ...small, doors: ['door'] }, style: lime },
   arco: { ...base, name: 'arco', size: [10.5, 8.8], storeys: 2, storey: 2.9, ground: 3.2, roof: terraceRoof, facade: blind, front: { ...small, window: 'arch', bay: 3.4, shutters: false, ground: { window: 'openarch', bay: 3.4, w: 2.3 } }, style: lime },
   duo: {
     ...base, name: 'duo', size: [9, 8.6], at: [-4.4, 0], storeys: 2, storey: 2.9, roof: terraceRoof, facade: blind, front: { ...small, doors: [{ kind: 'door', at: 0.35 }], balcony: 0.4 }, left: { window: 'none' }, style: lime,
@@ -37,6 +37,21 @@ const HOUSES: Record<string, BuildingSpec> = {
     blocks: [-1, 0, 1].map((k) => ({ at: [k * 8.4, 2.7, 6.2], size: [7, 0.7, 1.4], look: 'awning', mat: 'timber', tint: 0x2f6b8f }) satisfies BlockSpec),
   },
   bottega: { ...base, name: 'bottega', size: [12, 9], storeys: 2, storey: 2.9, ground: 3.5, roof: tiled, facade: blind, front: { ...small, ground: { window: 'shop', bay: 3.8 }, doors: [{ kind: 'double', at: 0.5 }] }, style: { ...lime, paint: 0x7c3a2c }, blocks: [{ at: [-3.4, 2.6, 5.1], size: [3.6, 0.7, 1.3], look: 'awning', mat: 'timber', tint: 0xb5452f }, { at: [3.4, 2.6, 5.1], size: [3.6, 0.7, 1.3], look: 'awning', mat: 'timber', tint: 0xe0d6bc }] },
+  torre: { ...base, grain: 'bulk', name: 'torre', size: [6.8, 8.8], storeys: 4, storey: 2.8, wall: 'stucco', roof: tiled, facade: blind, front: { ...small, bay: 2.6, skip: 0, balcony: 0.3, doors: [{ kind: 'door', at: 0.25 }] }, style: { ...lime, cornice: true } },
+  altana: {
+    ...base, grain: 'bulk', name: 'altana', size: [9.4, 8.8], storeys: 3, storey: 2.8, ground: 3.2, roof: terraceRoof, facade: blind, front: { ...small, window: 'tall', bay: 2.9, skip: 0.08, balcony: 0.45, doors: [{ kind: 'double', at: 0.5 }] }, style: { ...lime, cornice: true },
+    wings: [{ at: [1.4, -1.2], base: 8.8, size: [5.4, 5], storeys: 1, storey: 2.7, wall: 'limewash', roof: { type: 'pyramid', cover: 'tile', rise: 1.3 }, facade: { window: 'openarch', bay: 2.5, w: 1.5, h: 2 }, floors: false, rooms: false }],
+  },
+  vicolo: { ...base, grain: 'bulk', name: 'vicolo', size: [7.6, 9], storeys: 3, storey: 2.9, ground: 3.4, wall: 'plaster_worn', roof: { type: 'gable', cover: 'tile', axis: 'z', pitch: 21, over: 0.4 }, facade: blind, front: { ...small, bay: 2.7, skip: 0, balcony: 0.5, doors: [{ kind: 'door', at: 0.8 }], ground: { window: 'shop', bay: 4, w: 2.3 } }, style: lime, blocks: [{ at: [-1.2, 2.75, 5.15], size: [3.2, 0.7, 1.4], look: 'awning', mat: 'timber', tint: 0xc8a24a }] },
+  corallo: { ...base, grain: 'bulk', name: 'corallo', size: [12.5, 9.2], storeys: 4, storey: 2.9, ground: 3.6, wall: 'stucco', roof: { type: 'hip', cover: 'tile', pitch: 20, over: 0.5, chimneys: 2 }, facade: { ...small, skip: 0.5 }, front: { ...small, window: 'tall', bay: 2.9, skip: 0.05, balcony: 0.55, doors: [{ kind: 'double', at: 0.35 }], ground: { window: 'arch', bay: 3.6, w: 1.7 } }, style: { ...lime, cornice: true, quoins: true } },
+  nonna: {
+    ...base, grain: 'bulk', name: 'nonna', size: [10.4, 8.4], storeys: 2, storey: 2.8, wall: 'fieldstone', upper: 'plaster_worn', roof: { ...tiled, pitch: 22 }, facade: blind, front: { ...small, bay: 2.8, skip: 0.1, doors: [{ kind: 'gate', at: 0.75, w: 2.3, h: 2.3 }] }, style: { ...lime, trim: STONE },
+    wings: [{ at: [6.9, 0.8], size: [3.6, 6.2], storeys: 3, storey: 2.7, wall: 'plaster', roof: { type: 'shed', cover: 'tile', pitch: 14, over: 0.3 }, facade: blind, left: { window: 'none' }, front: { ...small, bay: 2.6, skip: 0 }, floors: 'concrete', rooms: false }],
+  },
+  terrazza: {
+    ...base, grain: 'bulk', name: 'terrazza', size: [11.4, 9], storeys: 2, storey: 2.9, ground: 3.4, wall: 'plaster', roof: terraceRoof, facade: blind, front: { ...small, bay: 2.8, balcony: 0.3, doors: [{ kind: 'double', at: 0.3 }], ground: { window: 'openarch', bay: 3.6, w: 2.4 } }, style: lime,
+    blocks: [...[-4.6, 0, 4.6].flatMap((x) => [-0.4, 3.6].map((z) => ({ at: [x, 6.5, z], size: [0.16, 2.3, 0.16], look: 'column', mat: 'timber' }) satisfies BlockSpec)), ...[-4.6, -2.3, 0, 2.3, 4.6].map((x) => ({ at: [x, 8.8, 1.6], size: [0.14, 0.14, 5.2], look: 'beam', mat: 'timber' }) satisfies BlockSpec)],
+  },
   rovina: { ...base, name: 'rovina', size: [11, 9], storeys: 3, storey: 2.9, roof: tiled, facade: blind, front: { ...small, doors: ['door'], balcony: 0.4 }, style: { ...lime, wall: 0xe6dcc8 }, ruin: 0.55 },
   rovina2: { ...base, name: 'rovina2', size: [15, 9], storeys: 2, storey: 3, roof: terraceRoof, facade: blind, front: { ...small, doors: ['double'] }, style: { ...lime, wall: 0xe9dfd0 }, ruin: 0.6 },
 };
@@ -83,7 +98,7 @@ const WORKS: Record<string, BuildingSpec> = {
   },
   cantina: { name: 'cantina', kind: 'barn', size: [19, 10], storey: 4.6, wall: 'fieldstone', grain: 'coarse', rooms: false, floors: false, roof: { type: 'gable', cover: 'tile', pitch: 22, chimneys: 1 }, facade: { window: 'small', bay: 4.4, sill: 2 }, front: { window: 'small', bay: 4.4, sill: 2, doors: ['gate'] }, style: { trim: STONE, paint: 0x5a3d2a, quoins: true } },
   masseria: {
-    name: 'masseria', size: [14, 9], storeys: 2, storey: 2.9, wall: 'fieldstone', upper: 'limewash', grain: 'coarse', rooms: false, floors: 'timber', roof: tiled, facade: { window: 'small', bay: 3.6, skip: 0.2 }, front: { ...small, doors: [{ kind: 'double', at: 0.4 }] }, style: { wall: 0xf0e4cc, trim: STONE, paint: 0x5b6b4a },
+    name: 'masseria', size: [14, 9], storeys: 2, storey: 2.9, wall: 'fieldstone', upper: 'limewash', grain: 'bulk', rooms: false, floors: 'timber', roof: tiled, facade: { window: 'small', bay: 3.6, skip: 0.2 }, front: { ...small, doors: [{ kind: 'double', at: 0.4 }] }, style: { wall: 0xf0e4cc, trim: STONE, paint: 0x5b6b4a },
     wings: [{ at: [10.4, -0.8], size: [7, 7.4], storey: 3, wall: 'fieldstone', roof: tiled, facade: { window: 'small', bay: 3.8 }, right: false, front: { window: 'none', doors: [{ kind: 'gate', w: 2.8, h: 2.5 }] }, floors: false, rooms: false }],
   },
   pagliara: { name: 'pagliara', kind: 'barn', size: [6.4, 5.2], storey: 2.6, wall: 'fieldstone', grain: 'coarse', rooms: false, floors: false, roof: { type: 'gable', cover: 'tile', pitch: 22, chimneys: 0 }, facade: { window: 'none' }, front: { window: 'none', doors: ['door'] }, style: { trim: STONE } },
@@ -122,8 +137,8 @@ export const landmark = { church: () => make(CHURCH), abbey: () => make(ABBEY), 
 export const bunker = (): BuildingShape => classic('bunker', 0, [4.6, 1.4, 3.6]);
 export const airfield = { hangar: (v: number) => classic('hangar', v, [17, 6.5, 14]), tower: () => classic('tower', 0, [4, 9, 4]), hut: () => classic('barn', 2, [12, 3.2, 5]), tank: () => classic('silo', 2, [3.4, 3.6, 3.4]) };
 
-const WALLS = [0xfaf7ef, 0xf6f2e8, 0xf4f0e6, 0xfbf8f2, 0xf3ecdc, 0xf7f4ee, 0xf1dfc0, 0xf0cfb4, 0xeabf9c, 0xe9dcc0, 0xf5e6c0] as const, ROOFS = [0xffffff, 0xf0dccb, 0xe0cbbb, 0xf6e6d6] as const, PAINTS = [0x2f6b8f, 0x3b7f9c, 0x4d6b52, 0x6b4a35, 0x3f6a58, 0x7c3a2c, 0x8b8472] as const;
+const WALLS = [0xf3ede0, 0xf1e9d8, 0xf6f0e4, 0xe9c380, 0xe4aa85, 0xebb9a1, 0xefd5a2, 0xd5947e, 0xefcfb8, 0xf0deac, 0xc7cfc7, 0xe0b882, 0xe7b194, 0xcaceaf, 0xedca96] as const, ROOFS = [0xffffff, 0xf0dccb, 0xe0cbbb, 0xf6e6d6] as const, PAINTS = [0x2f6b8f, 0x3f6a58, 0x2f5f46, 0x6b4a35, 0x4d7a5c, 0x7c3a2c, 0x5a7f8c] as const;
 export function skin(seed: number): Skin {
-  const k = (Math.imul(seed + 7, 2654435761) >>> 0) % 100003, w = k % 100;
-  return { wall: WALLS[w < 74 ? w % 6 : 6 + (w % 5)], roof: ROOFS[(k >> 4) % 4], paint: PAINTS[(k >> 6) % 7] };
+  const k = (Math.imul(seed + 7, 2654435761) >>> 0) % 100003;
+  return { wall: WALLS[(seed * 4 + Math.floor(seed / 15)) % WALLS.length], roof: ROOFS[(k >> 4) % 4], paint: PAINTS[(k >> 6) % 7] };
 }

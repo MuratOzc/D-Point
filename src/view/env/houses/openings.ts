@@ -3,6 +3,7 @@ import type { V3 } from '../../../core/types/ids.ts';
 import type { Opening, Wall } from '../../../world/structures/types.ts';
 import { depthOf, lookAt, onWall, picture, roomOf, type Face, type Pic } from './face.ts';
 import { fittingsOf } from './fit.ts';
+import { lived } from './life.ts';
 import { KIT, type Piece } from './kit.ts';
 import type { Panels } from './panels.ts';
 import { CUT, LOST, NONE } from './shell.ts';
@@ -52,6 +53,7 @@ export class Openings {
       else this.face.edge(w, side === 2 ? [q.s0, q.y0] : [q.s1, q.y1], side === 2 ? [q.s0, q.y1] : [q.s1, q.y0], sunk, look.out, 0.7);
     }
     if ((q.kind === 'door' || q.kind === 'double') && look.tear === 'block' && right !== LOST && dice(w.o[0], w.o[1], q.s0, 12)() < 0.5 && this.panels.panelAt(wi, q.s1 + wide + 0.4, 1.85) === right) { k.pen(right); this.face.card(w, { p: 'plaque', slot: 'number' }, q.s1 + wide + 0.1, q.s1 + wide + 0.34, 1.78, 1.95, -0.02); }
+    if (this.site.shape.style.lived && !this.site.shape.lost.length) { const id = below !== LOST && !door ? below : right; if (id !== LOST) lived(k.pen(id), w, q); }
     if (q.shutters && !arch) for (const [i, a, b] of this.leaves(q)) { const id = i ? right : left; if (id !== LOST) { k.pen(id); this.hung(w, q, i, a, b, lift); } }
   }
   private hung(w: Wall, q: Opening, i: 0 | 1, a: number, b: number, lift: number) {
