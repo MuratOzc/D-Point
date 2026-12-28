@@ -177,8 +177,8 @@ export const GROUND_TRAITS: Record<GroundId, GroundTraits> = {
     voice: { motor: { ...DIESEL, pitch: 1.03 }, run: 'pad', turret: 'turret_electric' }, gunLoop: null, flanker: false, decal: [at('hull', 1.3, 0.77, 0.6)],
   },
   bmp2m: {
-    livery: 'russian', muzzleBrake: false, recoilM: 0.04, crownM: 2.52, burst: burst(1.92, 3, 0.14, 1.1, 0.17, -0.08, 0.7, 0.2), exhaust: [[-1.4, 1.6, 0.6]], fuel: 'diesel', engine: 'vee',
-    voice: { motor: { ...V2, pitch: 1.24, quiet: -34, loud: -28 }, run: 'steel', turret: 'turret_electric' }, gunLoop: null, flanker: true, decal: [at('hull', 1.285, 0.05, 0.5)],
+    livery: 'russian', muzzleBrake: false, recoilM: 0.04, crownM: 2.62, burst: burst(1.92, 3, 0.14, 1.1, 0.17, -0.08, 0.7, 0.2), exhaust: [[-1.06, 1.68, 0.72]], fuel: 'diesel', engine: 'vee',
+    voice: { motor: { ...V2, pitch: 1.24, quiet: -34, loud: -28 }, run: 'steel', turret: 'turret_electric' }, gunLoop: null, flanker: true, decal: [at('hull', 1.43, -0.75, 0.32)],
   },
   m2a3: {
     livery: 'nato', muzzleBrake: false, recoilM: 0.03, crownM: 3.32, burst: burst(1.44, 3, 0.14, 1.1, 0.16, 0.07, 0.7, 0.2), exhaust: [[-1.2, 2.06, 1.24]], fuel: 'diesel', engine: 'vee',
