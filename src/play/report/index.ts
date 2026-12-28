@@ -1,4 +1,5 @@
 import type { GameSession } from '../../battle/session.ts';
+import { VERSION } from '../../core/version.ts';
 import { handheld } from '../../core/handheld.ts';
 import { FAULTS_MAX, plainFault, type Device, type Report } from '../../net/report.ts';
 import { randomId } from '../../net/person.ts';
@@ -8,8 +9,6 @@ import type { Battle } from '../session/battle.ts';
 import { browserOf, cardOf, systemOf } from './device.ts';
 import { Meter } from './meter.ts';
 
-declare const GAME_VERSION: string;
-const version = typeof GAME_VERSION === 'undefined' ? 'development' : GAME_VERSION;
 const KEY = 'hulldown.report', LOOK_MS = 1000, SAVE_EVERY = 10, DEAD_MS = 25_000, LEAST_S = 20;
 
 interface Tally { session: GameSession; time: number; meter: Meter; vehicles: number; loadS: number | null; }
@@ -97,7 +96,7 @@ export class Reporter {
   private report(end: Report['end'], loadS: number | null): Report {
     const { tally: t } = this, { picture, device } = this.o, { settings: { graphics: g }, battlefield } = store.get(), s = t?.session, m = t?.meter, { drawn, window } = picture.size, mega = ([w, h]: [number, number]) => Math.round((w * h) / 1e5) / 10;
     return {
-      ...device, version, end, map: s ? s.world.mapId : end === 'loading' ? battlefield : null, mode: s ? (s.drill ? 'drill' : s.mode) : null, weather: s ? s.world.weather.kind : null, vehicles: t ? t.vehicles : null,
+      ...device, version: VERSION, end, map: s ? s.world.mapId : end === 'loading' ? battlefield : null, mode: s ? (s.drill ? 'drill' : s.mode) : null, weather: s ? s.world.weather.kind : null, vehicles: t ? t.vehicles : null,
       quality: picture.quality.phone ? 'phone' : picture.quality.tier, choice: g.preset === 'auto' || g.preset === 'custom' ? g.preset : 'set', cap: g.cap, window: mega(window), drawn: mega(drawn),
       minutes: Math.round((m?.seconds ?? 0) / 60), fps: m?.fps ?? null, low: m?.low ?? null, freezes: m?.freezes ?? 0, workMs: m?.workMs ?? null, gpuMs: m?.gpuMs ?? null, loadS, lost: this.lost, faults: this.faults,
     };

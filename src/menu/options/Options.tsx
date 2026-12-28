@@ -5,10 +5,11 @@ import type { Game } from '../../play/Game.ts';
 import type { Realm } from '../../play/input/keys.ts';
 import { Opt, Picture, Screen, Tabs, Top, useHand } from '../look/parts.tsx';
 import { useStore } from '../parts.tsx';
+import { About } from './About.tsx';
 import { ControllerPage } from './Controller.tsx';
 import { GraphicsForm } from './Graphics.tsx';
 import { KeysPage, type Tab as KeysTab } from './Keys.tsx';
-import { About, GameForm, MouseForm, SoundForm } from './Settings.tsx';
+import { GameForm, MouseForm, SoundForm } from './Settings.tsx';
 
 const TABS = [{ id: 'graphics', name: 'Graphics' }, { id: 'sound', name: 'Sound' }, { id: 'controls', name: 'Controls' }, { id: 'game', name: 'Game' }, { id: 'about', name: 'About' }] as const;
 type Tab = (typeof TABS)[number]['id'];
