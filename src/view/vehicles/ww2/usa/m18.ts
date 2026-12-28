@@ -1,144 +1,137 @@
+import * as THREE from 'three';
 import type { Seat } from '../../../men/man.ts';
 import { rightOnGun } from '../../../men/seats.ts';
 import type { GroundDef } from '../../../../core/types/vehicles.ts';
 import type { V3 } from '../../../../core/types/ids.ts';
-import { M18_MANTLET, M18_TURRET, m18HalfW } from '../../../../content/ww2/usa/m18.ts';
+import { M18_TURRET } from '../../../../content/ww2/usa/m18.ts';
+import { plate } from '../../../../content/blueprint.ts';
 import { ringOf } from '../../../../content/ww2/shape.ts';
-import type { VehicleModel } from '../../kit.ts';
-import { baggage, guardedLamp, m2 } from '../american.ts';
-import { brake } from '../german.ts';
-import { digits, stamp, star } from '../marks.ts';
-import { row, sprocket, steelLink, swingArm, twinWheel } from '../running.ts';
-import { castSkin, openTop, shieldSkin, Shop } from '../shop.ts';
-import { rolled } from '../stow.ts';
+import { plateGeometry, type VehicleModel } from '../../kit.ts';
+import { m2 } from '../american.ts';
+import { digits, stamp } from '../marks.ts';
+import { castSkin, Shop, smoothRing } from '../shop.ts';
+import { m18Running } from './m18gear.ts';
+import { m18Body } from './m18hull.ts';
 
-const D = 1.46, GLACIS = 0.4523, WALL = -1.169, w = m18HalfW;
+const HALF = Math.PI / 2, RIM = 0.69, N = 6;
 
-function hull(s: Shop) {
-  s.weld([-1.32, 1.12, 2.193], [1.32, 1.12, 2.193], 0.012).weld([-1.17, D, 1.495], [1.17, D, 1.495], 0.011).weld([-1.4, 0.93, 2.344], [1.4, 0.93, 2.344], 0.012);
-  s.at([0, 1.29, 1.84], [GLACIS, 0, 0], () => {
-    s.slab('paint', [0, 0.012, 0.0], [0.86, 0.026, 0.62], 0.01).bolts([-0.4, 0.026, 0.28], [0.4, 0.026, 0.28], 7, [0, 1, 0]).bolts([-0.4, 0.026, -0.28], [0.4, 0.026, -0.28], 7, [0, 1, 0]);
-    s.turn('cast', [[0.14, 0.02], [0.135, 0.05], [0.1, 0.075], [0, 0.085]], 20, [0, 0, -0.02]).handle([-0.3, 0.026, 0], [-0.3, 0.026, 0.16], [0, 1, 0], 0.035).handle([0.3, 0.026, 0], [0.3, 0.026, 0.16], [0, 1, 0], 0.035);
-  });
-  s.both((k) => {
-    guardedLamp(s, [0.86, 1.2, 2.03], GLACIS, k < 0);
-    s.at([0.56, D, 1.225], () => {
-      s.slab('paint', [0, 0.012, 0], [0.62, 0.026, 0.46], 0.012).scope([-0.02, 0.022, 0.06], 0, [0.19, 0.08, 0.12]).handle([-0.2, 0.024, -0.12], [-0.02, 0.024, -0.12], [0, 1, 0], 0.03);
-      for (const z of [-0.12, 0.12]) s.rod('paint', [0.32, 0.026, z - 0.05], [0.32, 0.026, z + 0.05], 0.022, 7);
-    });
-    s.weld([w(1.12), 1.12, 2.193], [w(D), D, 1.493], 0.012).weld([w(D), D, 1.49], [w(D), D, -0.95], 0.011).weld([w(D), D, -0.95], [w(1.4), 1.4, -2.52], 0.011).weld([1.4, 0.93, -2.624], [w(1.4), 1.4, -2.524], 0.012);
-    s.shackle([0.62, 0.78, 2.29], [0.3, 0, 0], 1.05).slab('cast', [0.62, 0.78, 2.275], [0.12, 0.13, 0.05], [0.4, 0, 0], 0.02);
-    s.guard('paint', [[2.2, 0.945], [2.42, 0.93], [2.56, 0.86], [2.63, 0.75], [2.64, 0.68]], 1.02, 1.42, 0.05);
-    s.slab('rubber', [1.24, 0.84, -2.66], [0.36, 0.2, 0.012], [0.12, 0, 0]);
-    s.slab('paint', [1.405, 0.9, -0.12], [0.012, 0.07, 4.9]).bolts([1.412, 0.905, 2.2], [1.412, 0.905, -2.5], 14, [1, 0, 0], 0.012);
-    for (let i = 0; i < 5; i++) s.at([0.96, 0.5, 1.475 - i * 0.7375], () => {
-      if (i !== 2) s.rod('base', [0.07, 0.1, -0.26], [0.07, 0.34, -0.08], 0.032, 9).rod('steel', [0.07, 0.02, -0.32], [0.07, 0.12, -0.25], 0.018, 7);
-    });
-    s.spin('cast', [[0.25, 0], [0.24, 0.05], [0.16, 0.09], [0, 0.09]], 22, [0.955, 0.6, 2.0]);
-    for (const z of [1.25, 0.45, -0.4, -1.25]) s.slab('base', [1.0, 0.72, z], [0.1, 0.07, 0.08], 0.015);
-  });
-  const shoes = () => {
-    for (let i = 0; i < 5; i++) s.at([0.0, 0.03, 1.3 - i * 0.34], [0, 0.03 * Math.sin(i * 3), 0], () => { shoe(s); });
-    s.slab('paint', [0, 0.07, 0.62], [0.03, 0.012, 1.7]);
-  };
-  s.at([w(1.2), 1.2, 0], [0, 0, WALL], () => {
-    shoes();
-    s.tool('shovel', [0.0, 0.03, -1.3]).tool('axe', [-0.12, 0.03, -1.15]);
-    s.cable([[0.12, 0.03, 1.5], [0.15, 0.03, 0.4], [0.12, 0.03, -0.9], [0.14, 0.03, -2.2]], 0.013);
-  });
-  s.at([-w(1.2), 1.2, 0], [0, 0, -WALL], () => {
-    shoes();
-    s.tool('bar', [0.02, 0.03, -1.3]).tool('sledge', [0.12, 0.03, -1.2]).tool('pick', [-0.12, 0.03, -1.0]);
-  });
-  s.at([0, 1.43, -1.735], [-0.0382, 0, 0], () => {
-    s.slab('paint', [0, 0.014, 0], [1.72, 0.03, 1.12], 0.012);
-    s.both(() => { s.louvres([0.4, 0.045, 0.02], 0.68, 0.86, 10, [0, 0, 0], 'paint', 0.5); s.handle([0.8, 0.03, -0.2], [0.8, 0.03, 0.2], [0, 1, 0], 0.035).turn('paint', [[0.08, 0], [0.08, 0.03], [0, 0.036]], 16, [1.0, 0, 0.62]); });
-    s.bolts([-0.82, 0.028, 0.52], [0.82, 0.028, 0.52], 12, [0, 1, 0]).bolts([-0.82, 0.028, -0.52], [0.82, 0.028, -0.52], 12, [0, 1, 0]);
-  });
-  s.at([0, 1.16, -2.575], [0.2094, Math.PI, 0], () => {
-    s.slab('paint', [0, 0, 0.012], [1.2, 0.34, 0.03], 0.01).bolts([-0.56, 0.14, 0.028], [0.56, 0.14, 0.028], 9, [0, 0, 1]).bolts([-0.56, -0.14, 0.028], [0.56, -0.14, 0.028], 9, [0, 0, 1]);
-    s.both(() => { s.lamp([1.08, 0.12, 0.05], 0.042, [0, 0, 0]).path('paint', [[0.98, 0.04, 0.0], [0.98, 0.12, 0.12], [1.18, 0.12, 0.12], [1.18, 0.04, 0]], 0.008, 5, 0.1, 2); });
-    s.slab('steel', [0, -0.3, 0.02], [0.16, 0.12, 0.12], 0.02).rod('steel', [0, -0.4, 0.09], [0, -0.2, 0.09], 0.02, 8);
-    s.path('paint', [[-0.95, 0.16, 0], [-0.95, 0.18, 0.34], [0.95, 0.18, 0.34], [0.95, 0.16, 0]], 0.012, 6, 0.02, 3).path('paint', [[-0.95, 0.2, 0.0], [-0.95, 0.4, 0.34], [0.95, 0.4, 0.34], [0.95, 0.2, 0]], 0.012, 6, 0.02, 3);
-    for (const x of [-0.6, 0, 0.6]) s.rod('paint', [x, 0.18, 0], [x, 0.18, 0.34], 0.01, 5).rod('paint', [x, 0.18, 0.34], [x, 0.4, 0.34], 0.01, 5);
-    baggage(s, [0.05, 0.18, 0.17], 1.5, 5);
-  });
-  s.at([-0.8, 1.435, -2.36], () => { s.jerry([0, 0, 0], [0, Math.PI / 2, 0]).jerry([0.36, 0, 0], [0, Math.PI / 2, 0]); });
-  for (const k of [1, -1]) stamp(s, 'white', star(0.15), [k * w(1.2), 1.2, -2.2], [k * 0.92, 0.39, 0], [0, 0, -k]);
-  rolled(s, [0.75, 1.54, -2.36], 0.62, 0.095, [0, 0, 0], 'net', 2);
+function shell(s: Shop): THREE.BufferGeometry {
+  const STEPS = 4, fine = M18_TURRET.map((r) => smoothRing(ringOf(r), STEPS, [0, N - 1, N, 2 * N - 1])), n = fine[0]!.length, top = fine.at(-1)!, upper = castSkin(fine.slice(2), 1, 1);
+  s.add('turret', 'paint', castSkin(fine.slice(0, 2), 1, 1)).add('turret', 'paint', castSkin(fine.slice(1, 3), 1, 1)).add('turret', 'paint', upper);
+  const other = (i: number) => top[(2 * N - 1) * STEPS - i]!;
+  for (let i = 0; i < (N - 1) * STEPS; i++) {
+    const [p, q] = [top[i]!, top[i + 1]!];
+    if (q[2] < 0.4 && p[2] > -0.93) continue;
+    const quad = [p, q, other(i + 1), other(i)], under = quad.map((v): V3 => [v[0], v[1] - 0.02, v[2]]);
+    s.add('turret', 'paint', plateGeometry([plate('', 'turret', quad, { mm: 0 }, [0, 0, p[2]]), plate('', 'turret', under, { mm: 0 }, [0, 2, p[2]])], 0));
+  }
+  for (let i = 0; i < n; i++) s.rod('paint', top[i]!, top[(i + 1) % n]!, 0.014, 5);
+  for (const j of [0, 5 * STEPS, 6 * STEPS, 11 * STEPS]) s.weld(fine[2]![j]!, top[j]!, 0.01);
+  const half = (y: number, pts: [number, number][]) => ringOf({ y, pts });
+  const inner = [half(0.034, [[0.52, 0.9], [0.78, 0.67], [0.97, 0.14], [0.95, -0.4], [0.76, -0.93]]), half(RIM - 0.01, [[0.47, 0.73], [0.68, 0.55], [0.825, 0.09], [0.825, -0.36], [0.72, -0.94]])].map((r) => smoothRing(r, 3, [0, 4, 5, 9]));
+  s.add('turret', 'base', castSkin(inner.map((r) => [...r].reverse()), 1, 1));
+  const r = 0.84, floor = inner[0]!;
+  s.add('turret', 'base', castSkin([floor, floor.map((p): V3 => { const l = Math.hypot(p[0], p[2]); return [(p[0] / l) * r, p[1], (p[2] / l) * r]; })], 1, 1));
+  s.turn('dark', [[r, 0.034], [r, -0.94], [0, -0.94]], 28).turn('steel', [[1.03, 0.002], [1.02, 0.02], [0.8, 0.022]], 36);
+  return upper;
 }
-function shoe(s: Shop) {
-  s.slab('track', [0, 0, 0], [0.34, 0.03, 0.12]).slab('track', [0, 0.02, 0.03], [0.32, 0.02, 0.02]).slab('track', [0, 0.02, -0.03], [0.32, 0.02, 0.02]).slab('track', [0, 0, 0.13], [0.34, 0.03, 0.12]).slab('track', [0, 0.02, 0.13], [0.32, 0.02, 0.02]);
+
+function inside(s: Shop) {
+  for (let i = 0; i < 9; i++) s.lathe('turret', 'steel', [[0, 0], [0.045, 0], [0.045, 0.42], [0.036, 0.48], [0.036, 0.6], [0.012, 0.76], [0, 0.78]], [-0.6 - 0.1 * (i % 2), 0.12 + 0.09 * Math.floor(i / 2), -0.28], [0, -0.05, 0], 9);
+  s.slab('base', [-0.68, 0.28, -0.24], [0.26, 0.42, 0.03]).slab('base', [-0.66, 0.28, 0.3], [0.26, 0.42, 0.03]);
+  for (const [x, y, z] of [[0.46, -0.32, -0.36], [0.46, -0.44, 0.24], [-0.46, -0.4, -0.35]] as const) s.turn('canvas', [[0, -0.02], [0.17, -0.02], [0.18, 0.02], [0.16, 0.05], [0, 0.06]], 14, [x, y, z]).rod('dark', [x, y - 0.5, z], [x, y, z], 0.03, 7);
+  s.slab('base', [0, 0.36, -0.85], [0.8, 0.34, 0.16], 0.02).slab('dark', [0.18, 0.4, -0.765], [0.3, 0.18, 0.012]);
+  for (const x of [-0.3, -0.2, -0.1]) s.lathe('turret', 'steel', [[0.024, 0], [0.024, 0.02], [0, 0.022]], [x, 0.42, -0.768], 10);
+  s.slab('dark', [0.72, 0.3, 0.3], [0.1, 0.2, 0.28], 0.02);
+}
+
+function basket(s: Shop) {
+  const high: V3[] = [[0.9, 0.475, -0.1], [1.07, 0.475, -0.2], [1.06, 0.475, -0.7], [0.96, 0.475, -1.2], [0.8, 0.475, -1.55], [0.62, 0.475, -1.58]], low: V3[] = [[0.93, 0.335, -0.18], [1.01, 0.335, -0.28], [1.0, 0.335, -0.72], [0.9, 0.335, -1.2], [0.76, 0.335, -1.48], [0.6, 0.335, -1.52]];
+  s.path('paint', high, 0.015, 6, 0.4, 3).path('paint', low, 0.013, 6, 0.4, 3);
+  for (let i = 1; i < 5; i++) { const [a, b] = [high[i]!, low[i]!]; s.rod('paint', a, b, 0.011, 5).rod('paint', b, [b[0] - 0.12, 0.33, b[2] + 0.02], 0.011, 5); }
 }
 
 function turret(s: Shop) {
-  const rings = M18_TURRET.map(ringOf) as [V3[], V3[]], [lo, hi] = rings, n = lo.length, skin = castSkin(rings, 1, 1);
-  openTop(s, rings, 0.035, 0.84, 0.98);
-  for (let i = 0; i < n; i++) s.weld(lo[i], hi[i], 0.011).rod('paint', hi[i], hi[(i + 1) % n], 0.018, 7);
-  s.turn('steel', [[0.88, -0.004], [0.88, 0.035]], 36);
-
-  for (let i = 0; i < 9; i++) s.lathe('turret', 'steel', [[0, 0], [0.045, 0], [0.045, 0.42], [0.036, 0.48], [0.036, 0.6], [0.012, 0.76], [0, 0.78]], [-0.62 - 0.1 * (i % 2), 0.12 + 0.09 * Math.floor(i / 2), -0.28], [0, -0.05, 0], 10);
-  s.slab('base', [-0.7, 0.28, -0.24], [0.3, 0.46, 0.03]).slab('base', [-0.7, 0.28, 0.3], [0.3, 0.46, 0.03]);
-  for (const [x, y, z] of [[0.46, -0.32, -0.36], [0.46, -0.44, 0.24], [-0.46, -0.4, -0.35]] as const) s.turn('canvas', [[0, -0.02], [0.17, -0.02], [0.18, 0.02], [0.16, 0.05], [0, 0.06]], 16, [x, y, z]).rod('dark', [x, y - 0.5, z], [x, y, z], 0.03, 7);
-  s.slab('base', [0, 0.35, -1.13], [0.86, 0.36, 0.3], 0.02).slab('dark', [0.18, 0.4, -0.975], [0.3, 0.18, 0.012]);
-  for (const x of [-0.3, -0.2, -0.1]) s.lathe('turret', 'steel', [[0.024, 0], [0.024, 0.02], [0, 0.022]], [x, 0.42, -0.98], 10);
-  s.slab('dark', [0.74, 0.3, 0.3], [0.1, 0.2, 0.3], 0.02);
-
-  s.turn('paint', [[0.2, 0.9], [0.24, 0.9], [0.24, 0.94], [0.2, 0.94], [0.2, 0.9]], 22, [0.5, 0, -0.68]);
-  for (const a of [0.3, 1.9, 3.4, 5.0]) s.rod('paint', [0.5 + Math.sin(a) * 0.22, 0.9, -0.68 + Math.cos(a) * 0.22], [0.5 + Math.sin(a) * 0.3, 0.7, -0.68 + Math.cos(a) * 0.3], 0.014, 6);
-  s.at([0.5, 1.18, -0.68], () => { m2(s, 1.0); });
+  const skin = shell(s);
+  inside(s);
+  s.at([0.53, RIM, -0.53], () => {
+    s.turn('paint', [[0.345, 0.02], [0.385, 0.02], [0.385, 0.075], [0.345, 0.075], [0.345, 0.02]], 36);
+    for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.4; s.turn('steel', [[0.026, 0.01], [0.026, 0.085], [0, 0.09]], 9, [Math.sin(a) * 0.325, 0, Math.cos(a) * 0.325]); }
+    s.slab('canvas', [0, 0.05, 0.33], [0.3, 0.06, 0.04], 0.015);
+    for (const x of [-0.055, 0.055]) s.extrude('turret', 'paint', [[0.4, 0.05], [0.28, 0.05], [0.33, 0.36], [0.39, 0.36]], 0.02, [x - 0.01, 0, 0], [0, HALF, 0], 0.003);
+  });
+  s.at([0.53, 1.12, -0.88], () => { m2(s, 1.0); });
   s.both(() => {
-    s.eye([0.72, 0.84, 0.4], [0, 0.6, 0], 0.045, 0.015).eye([0.62, 0.88, -1.24], [0, -0.4, 0], 0.045, 0.015);
-    s.at([0.88, 0.45, -0.4], [0, 0, -1.215], () => { s.handle([0.22, 0, 0.3], [0.22, 0, 0.02], [0, 1, 0], 0.05).handle([0.0, 0, 0.3], [0.0, 0, 0.02], [0, 1, 0], 0.05); });
+    basket(s);
+    s.slab('paint', [0.92, 0.245, 0.46], [0.18, 0.25, 0.56], [0, -0.55, 0], 0.012).slab('paint', [0.92, 0.375, 0.46], [0.19, 0.014, 0.57], [0, -0.55, 0], 0.004);
+    s.eye([0.635, 0.52, 0.725], [0, 0.72, 0.2], 0.075, 0.021, 'cast');
+    for (const [x, z] of [[0.875, 0.3], [0.898, 0.03], [0.9, -0.27]] as const) for (const [a, b] of [[[0, 0.63, 0.05], [0, 0.5, 0.05]], [[0, 0.5, 0.05], [0, 0.5, -0.05]], [[0, 0.5, -0.05], [0, 0.63, -0.05]]] as [V3, V3][]) s.rod('paint', [x + (0.63 - a[1]) * 0.22, a[1], z + a[2]], [x + (0.63 - b[1]) * 0.22, b[1], z + b[2]], 0.012, 5);
   });
-  s.at([0, 0.45, -1.46], () => {
-    s.path('paint', [[-0.62, -0.2, 0.06], [-0.62, -0.22, -0.3], [0.62, -0.22, -0.3], [0.62, -0.2, 0.06]], 0.011, 5, 0.02, 3).path('paint', [[-0.62, 0.06, 0.06], [-0.62, 0.06, -0.3], [0.62, 0.06, -0.3], [0.62, 0.06, 0.06]], 0.011, 5, 0.02, 3);
-    for (const x of [-0.3, 0.3]) s.rod('paint', [x, -0.22, -0.3], [x, 0.06, -0.3], 0.01, 5);
-    baggage(s, [0, -0.22, -0.13], 1.12, 11);
+  s.path('paint', [[-0.76, 0.69, 0.4], [-0.76, 0.81, 0.4], [-0.38, 0.81, 0.4], [-0.38, 0.69, 0.4]], 0.015, 6, 0.1, 3).path('paint', [[0.15, 0.69, 0.4], [0.15, 0.83, 0.4], [0.7, 0.83, 0.38], [0.8, 0.82, 0.1], [0.8, 0.69, -0.06]], 0.015, 6, 0.15, 3);
+  s.at([0, RIM, -1.28], () => { s.slab('paint', [0, 0.012, 0], [0.86, 0.024, 0.42], 0.006); for (const x of [-0.25, 0.25]) s.rod('paint', [x - 0.05, 0.025, 0.21], [x + 0.05, 0.025, 0.21], 0.018, 7); s.handle([-0.07, 0.024, -0.1], [0.07, 0.024, -0.1], [0, 1, 0], 0.03); });
+  s.at([0.36, RIM, 0.62], () => { s.scope([0, 0, 0], 0, [0.2, 0.08, 0.13], 'cast'); });
+  s.at([0, 0.5, -1.688], [-0.23, Math.PI, 0], () => {
+    for (let i = 0; i < 6; i++) s.at([-0.375 + i * 0.15, 0, 0.035], () => { s.slab('steel', [0, 0, 0], [0.125, 0.29, 0.03], 0.006).slab('steel', [0, 0, 0.035], [0.035, 0.27, 0.05], 0.008); });
+    for (const y of [-0.12, 0.12]) s.slab('paint', [0, y, 0.066], [0.96, 0.028, 0.012], 0.003);
   });
-  s.whip([-0.58, 0.88, -1.22], 1.8, 0.08);
-  for (let i = 0; i < 3; i++) s.crate([-0.28 + i * 0.19, 0.53, -1.12], [0.17, 0.18, 0.28], [0, 0.05 * (i - 1), 0]);
-  for (const k of [1, -1]) stamp(s, 'white', digits('14', 0.25), [k * 0.9, 0.4, 0.27], [k, 0.35, 0.05], [0.05, 0, -k], skin, 0.006);
+  s.whip([-0.55, RIM, -1.2], 1.8, 0.08);
+  for (const k of [1, -1]) stamp(s, 'white', digits('14', 0.17), [k * 0.8, 0.585, -1.0], [k, 0.22, -0.18], [-0.18, 0, -k], skin, 0.006);
 }
 
 const STANDING: Seat['pose']['feet'] = [[0.12, -0.8, 0.0], [-0.13, -0.8, -0.04]];
 const COMMANDER: V3 = [0.41, -0.06, -0.36];
 const MEN: readonly Seat[] = [
   { group: 'turret', tag: 'gunner', at: [0.42, -0.3, 0.22], face: 'brandt', outfit: 'americanGoggles', pose: { lean: 0.08, nod: 0.1, left: { at: [0.13, 0.26, 0.4], along: [-0.2, 0.2, 1], palm: [-0.4, -1, 0], around: 0.02 }, right: { at: [-0.16, 0.3, 0.38], along: [0.1, 0.2, 1], palm: [0.4, -1, 0], around: 0.02 }, feet: [[0.14, -0.38, 0.4], [-0.14, -0.38, 0.4]] } },
-  { group: 'turret', tag: 'commander', at: COMMANDER, yaw: 0.15, face: 'hale', outfit: 'american', pose: { look: 0.35, left: { at: [0.245, 0.95, 0.25], along: [0.9, 0.1, 0.5], palm: [0, -1, 0], around: 0.02 }, right: { at: [-0.276, 0.62, 0.42], along: [0.1, -0.35, 1], palm: [0, -1, -0.35], around: 0.009 }, feet: STANDING }, follow: rightOnGun(COMMANDER, [0, 0.42, 0.92]) },
+  { group: 'turret', tag: 'commander', at: COMMANDER, yaw: 0.15, face: 'hale', outfit: 'american', pose: { look: 0.35, left: { at: [0.217, 0.83, 0.205], along: [0.9, 0.1, 0.5], palm: [0, -1, 0], around: 0.02 }, right: { at: [-0.276, 0.62, 0.42], along: [0.1, -0.35, 1], palm: [0, -1, -0.35], around: 0.009 }, feet: STANDING }, follow: rightOnGun(COMMANDER, [0, 0.41, 0.72]) },
   { group: 'turret', tag: 'loader', at: [-0.44, -0.16, -0.02], yaw: -0.5, face: 'veit', outfit: 'americanGoggles', pose: { look: -0.3, nod: 0.2, left: { at: [0.14, 0.2, 0.34], along: [-0.4, 0.1, 1], palm: [-1, 0.2, 0], around: 0.034 }, right: { at: [-0.14, 0.2, 0.36], along: [0.4, 0.1, 1], palm: [1, 0.2, 0], around: 0.034 }, feet: STANDING } },
 ];
 
+/** The low cast shield with round shoulders: one rounded outline, drawn in and forward ring by ring. */
+function shield(): THREE.BufferGeometry {
+  const W = 0.475, T = 0.19, B = -0.275, C = 0.13, outline = (inset: number, z: number): V3[] => {
+    const c = Math.min(C - inset * 0.3, (T - B) / 2 - inset), out: V3[] = [];
+    for (const [x, y, a0] of [[W - inset - c, T - inset - c, 0], [-(W - inset - c), T - inset - c, 1], [-(W - inset - c), B + inset + c, 2], [W - inset - c, B + inset + c, 3]] as const) for (let i = 0; i <= 5; i++) { const a = (a0 + i / 5) * HALF; out.push([x + Math.cos(a) * c, y + Math.sin(a) * c, z]); }
+    return out;
+  };
+  const rows = [[0, 0.02], [0, 0.2], [0.01, 0.255], [0.035, 0.305], [0.075, 0.34], [0.13, 0.36], [0.2, 0.37]].map(([i, z]) => outline(i!, z!)), n = rows[0]!.length;
+  rows.push(rows.at(-1)!.map((): V3 => [0, (T + B) / 2, 0.373]));
+  const idx: number[] = [];
+  for (let r = 0; r + 1 < rows.length; r++) for (let i = 0; i < n; i++) { const a = r * n + i, b = r * n + ((i + 1) % n); idx.push(a, b, b + n, a, b + n, a + n); }
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(rows.flat(2), 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
 function gun(s: Shop, muzzle: number) {
   s.into('gun', () => {
-    s.add('gun', 'cast', shieldSkin(M18_MANTLET, 0.42, 0.05, 20, 12, 0.02));
-    s.lathe('gun', 'cast', [[0.24, 0.4], [0.23, 0.48], [0.17, 0.53], [0.15, 0.58], [0.14, 0.7], [0.1, 0.71]], 28);
-    s.lathe('gun', 'cast', [[0.05, 0.4], [0.048, 0.48], [0.026, 0.485], [0.024, 0.45], [0, 0.45]], [0.28, 0.04, 0], 12);
-    s.both(() => { s.slab('base', [0.2, 0, -0.55], [0.018, 0.3, 0.8], 0.006); });
-    s.slab('base', [0, -0.05, -0.96], [0.42, 0.2, 0.02]).slab('base', [0.16, 0.2, -0.05], [0.1, 0.1, 0.4], 0.02);
+    s.add('gun', 'cast', shield());
+    s.slab('cast', [0.01, -0.055, 0.36], [0.54, 0.43, 0.09], 0.03);
+    s.lathe('gun', 'cast', [[0.165, 0.38], [0.16, 0.425], [0.12, 0.44], [0.115, 0.52], [0.1, 0.535], [0.08, 0.537]], 28);
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.52; s.bolt([Math.cos(a) * 0.14, Math.sin(a) * 0.14, 0.425], [0, 0, 1], 0.024, 0.024, 'cast'); }
+    s.slab('cast', [0.235, 0.1, 0.41], [0.11, 0.12, 0.06], 0.025).slab('lens', [0.235, 0.095, 0.442], [0.055, 0.045, 0.006]).slab('cast', [0.235, 0.165, 0.43], [0.13, 0.02, 0.09], [0.15, 0, 0], 0.006);
+    s.slab('cast', [-0.13, 0.2, 0.25], [0.17, 0.05, 0.16], [0.4, 0, 0], 0.018);
+    s.both(() => { s.handle([0.385, -0.02, 0.335], [0.385, 0.08, 0.335], [0.3, 0, 0.95], 0.045, 0.014, 'cast').slab('base', [0.2, 0, -0.35], [0.018, 0.3, 0.8], 0.006); });
+    s.slab('base', [0, -0.05, -0.76], [0.42, 0.2, 0.02]).slab('base', [0.16, 0.2, -0.05], [0.1, 0.1, 0.4], 0.02);
   });
-  s.lathe('barrel', 'steel', [[0.11, -0.3], [0.11, 0.1]], 18).box('barrel', 'steel', [0, 0, -0.5], [0.27, 0.27, 0.3], 0.02).box('barrel', 'dark', [0, 0.02, -0.655], [0.14, 0.2, 0.014]);
-  s.lathe('barrel', 'paint', [[0.09, 0.62], [0.095, 1.0], [0.09, 1.05], [0.07, muzzle - 0.4], [0.07, muzzle - 0.32]], 24);
-  brake(s, muzzle, 0.084, 0.038, 0.34);
+  s.lathe('barrel', 'steel', [[0.11, -0.2], [0.11, 0.1]], 18).box('barrel', 'steel', [0, 0, -0.35], [0.27, 0.27, 0.3], 0.02).box('barrel', 'dark', [0, 0.02, -0.505], [0.14, 0.2, 0.014]);
+  s.lathe('barrel', 'paint', [[0.09, 0.5], [0.088, 1.0], [0.064, muzzle - 0.4], [0.064, muzzle - 0.33]], 24);
+  const at = (z: number) => muzzle - 0.36 + z, BORE = 0.039;
+  s.lathe('barrel', 'paint', [[0.064, at(0)], [0.084, at(0.012)], [0.094, at(0.04)], [0.1, at(0.095)], [BORE, at(0.1)]], 22).lathe('barrel', 'paint', [[BORE, at(0.255)], [0.1, at(0.26)], [0.1, at(0.32)], [0.086, muzzle], [BORE, muzzle]], 22);
+  for (const k of [1, -1]) s.box('barrel', 'paint', [0, k * 0.074, at(0.178)], [0.15, 0.052, 0.2], 0.018);
+  s.lathe('barrel', 'dark', [[BORE, muzzle - 0.001], [BORE, at(0.255)]], 14).lathe('barrel', 'dark', [[BORE, at(0.101)], [0, at(0.099)]], 14);
 }
 
 export function buildM18(def: GroundDef): VehicleModel {
   const s = new Shop();
   s.plates(def.plates);
-  hull(s);
+  m18Body(s);
   s.into('turret', () => { turret(s); });
   gun(s, def.gun.barrelLength);
   return {
     groups: s.build(),
     men: MEN,
-    stains: [[0, 1.1, -2.7, 0.5], [0, 1.88, 4.0, 0.26], [0.5, 1.48, -1.7, -0.3]],
-    running: {
-      roadWheels: row(5, 1.475, 0.7375, 0.392, 0.33), wheelGeo: twinWheel(0.33, 0.11, 0.075, { hub: 0.09, tyre: 0.05, bolts: 8, ribs: 0, cap: 0.05, seg: 28 }),
-      sprocket: { y: 0.6, z: 2.0, r: 0.24 }, sprocketGeo: sprocket({ r: 0.24, tip: 0.3, n: 13, x: 0.15, w: 0.03, hub: 0.1, holes: 6, bolts: 10, cap: 0.05, out: 0.17 }),
-      idler: { y: 0.5, z: -2.12, r: 0.25 }, idlerGeo: twinWheel(0.25, 0.1, 0.08, { hub: 0.08, tyre: 0.03, bolts: 6, ribs: 6, cap: 0.045, seg: 24 }),
-      rollers: [1.25, 0.45, -0.4, -1.25].map((z) => ({ y: 0.735, z, r: 0.09 })), rollerGeo: twinWheel(0.09, 0.08, 0.075, { hub: 0.04, tyre: 0.02, bolts: 0, cap: 0.02, seg: 16 }),
-      arms: [{ spots: row(5, 1.475, 0.7375, 0.392, 0.33, -0.19), geo: swingArm([0.13, -0.27], 0.07, 0.1, 0.07), from: [0.13, -0.27] }],
-      linkGeo: steelLink({ w: 0.36, pitch: 0.1286, horns: [0], hornH: 0.08, hornW: 0.05, bars: 'double' }), linkPitch: 0.1286, linkOffset: 0.026, sag: 0.05,
-    },
+    stains: [[0, 1.1, -2.7, 0.5], [0, 1.88, 4.2, 0.26], [0.5, 1.5, -2.3, -0.3]],
+    running: m18Running(),
   };
 }

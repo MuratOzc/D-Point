@@ -107,8 +107,8 @@ export const GROUND_TRAITS: Record<GroundId, GroundTraits> = {
     voice: { motor: { ...PETROL, pitch: 0.98 }, run: 'steel', turret: 'turret_crank' }, gunLoop: null, flanker: false, decal: [at('hull', 2.06, 0.36, 0.8)],
   },
   m18: {
-    livery: 'american', muzzleBrake: true, recoilM: 0.3, crownM: 2.77, burst: burst(2.38, 4, 0.3, 1.3, 0.02, 0.03, 0.6, 0.14), exhaust: 'tail', fuel: 'petrol', engine: 'radial',
-    voice: { motor: { ...PETROL, pitch: 1.15, top: 2400 }, run: 'steel', turret: 'turret_hydraulic' }, gunLoop: null, flanker: true, decal: [at('turret', 1.94, -0.75, 0.94)],
+    livery: 'american', muzzleBrake: true, recoilM: 0.3, crownM: 2.72, burst: burst(2.79, 4, 0.3, 1.3, 0.02, 0.03, 0.6, 0.14), exhaust: 'tail', fuel: 'petrol', engine: 'radial',
+    voice: { motor: { ...PETROL, pitch: 1.15, top: 2400 }, run: 'steel', turret: 'turret_hydraulic' }, gunLoop: null, flanker: true, decal: [at('turret', 1.73, 0.04, 0.4)],
   },
   wirbelwind: {
     livery: 'german', muzzleBrake: false, recoilM: 0.04, crownM: 2.92, burst: burst(1.18, 3, 0.1, 1.1, 0.3, 0.2, 0.55, 0.2), exhaust: [[-0.11, 1.32, -2.8]], fuel: 'petrol', engine: 'vee',
@@ -135,8 +135,8 @@ export const GROUND_TRAITS: Record<GroundId, GroundTraits> = {
     voice: { motor: { ...V2, pitch: 0.95 }, run: 'steel', turret: 'turret_electric' }, gunLoop: null, flanker: false, decal: [at('turret', 2.05, 0.25, 0.7)],
   },
   m19: {
-    livery: 'american', muzzleBrake: false, recoilM: 0.2, crownM: 2.95, burst: burst(2.1, 3, 0.18, 1.1, 0.14, 0.1, 0.8, 0.18), exhaust: [[1.5, 1.5, -0.98], [-1.5, 1.5, -0.98]], fuel: 'petrol', engine: 'vee',
-    voice: { motor: { ...PETROL, pitch: 1.18, top: 2500 }, run: 'steel', turret: 'turret_hydraulic' }, gunLoop: null, flanker: false, decal: [at('turret', 2.0, -1.72, 0.5)],
+    livery: 'american', muzzleBrake: false, recoilM: 0.2, crownM: 2.95, burst: burst(1.82, 3, 0.18, 1.1, 0.14, 0.1, 0.8, 0.18), exhaust: [[1.5, 1.5, -0.98], [-1.5, 1.5, -0.98]], fuel: 'petrol', engine: 'vee',
+    voice: { motor: { ...PETROL, pitch: 1.18, top: 2500 }, run: 'steel', turret: 'turret_hydraulic' }, gunLoop: null, flanker: false, decal: [at('turret', 2.0, -1.25, 0.5)],
   },
   brummbar: {
     livery: 'german', muzzleBrake: false, recoilM: 0.5, crownM: 2.62, burst: burst(0.87, 5, 0.22, 0.95, 0, -0.02, 0.2, 0.1), exhaust: [[0.03, 1.07, -3.05]], fuel: 'petrol', engine: 'vee',

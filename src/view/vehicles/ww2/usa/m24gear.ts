@@ -9,7 +9,7 @@ const HALF = Math.PI / 2, PITCH = 0.1397, GAP = 0.075;
 export interface M24Gear { ahead: number; step: number; rollers: number[] }
 const AXLE = 0.387, R = 0.324, PIVOT: [number, number] = [0.13, 0.33], SPROCKET = { y: 0.75, z: 2.13, r: 0.263 }, IDLER = { y: 0.71, z: -2.08, r: 0.285 }, ROLLER = 0.14;
 
-function dish(r: number, w: number, o: { tyre: number; rim: number; deep: number; flange: number; nuts: number; nut: number; seg: number; plain?: boolean }): PartGeo {
+export function dish(r: number, w: number, o: { tyre: number; rim: number; deep: number; flange: number; nuts: number; nut: number; seg: number; plain?: boolean }): PartGeo {
   return part((s) => {
     const a = GAP / 2, b = a + w, ri = r - o.tyre, floor = b - o.deep;
     s.spin('rubber', [[ri, a], [r, a], [r, b - 0.012], [r - 0.012, b], [ri, b]], o.seg);
