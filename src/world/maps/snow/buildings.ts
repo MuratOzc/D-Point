@@ -20,7 +20,7 @@ export const HOUSES = {
 
 export const TOWN = {
   church: def('church', {
-    kind: 'church', size: [13, 20], at: [0, -4], storey: 6.6, wall: 'limewash', thick: 0.75, roof: { type: 'gable', cover: 'slate', pitch: 47, chimneys: 0, over: 0.35 }, floors: false, rooms: false, facade: { window: 'arch', bay: 4, w: 1.5, h: 3.4, sill: 1.7 }, front: { window: 'none' }, back: { window: 'arch', bay: 4, w: 1.4, h: 3, sill: 2 }, style: { wall: 0xf4f4f0, plinth: 0.8, trim: 0x2f3133, quoins: true, roof: 0xd0d4d6 },
+    kind: 'church', size: [13, 20], at: [0, -4], storey: 6.6, wall: 'limewash', thick: 0.75, roof: { type: 'gable', cover: 'slate', pitch: 47, chimneys: 0, over: 0.35 }, floors: false, rooms: false, facade: { window: 'arch', bay: 4, w: 1.5, h: 3.4, sill: 1.7 }, front: { window: 'none' }, back: { window: 'arch', bay: 4, w: 1.4, h: 3, sill: 2 }, style: { wall: 0xf4f4f0, plinth: 0.8, trim: 0xb4c4dc, quoins: true, roof: 0xd0d4d6 },
     wings: [{ at: [0, 9.2], size: [7, 6.6], storeys: 3, ground: 6.2, storey: 4.7, wall: 'limewash', thick: 0.8, facade: { window: 'louvre', bay: 5, sill: 1.5, h: 2.2, ground: { window: 'small', sill: 3.4 } }, front: { window: 'louvre', bay: 5, sill: 1.5, h: 2.2, ground: { window: 'none' }, doors: ['portal'] }, back: { window: 'none', doors: ['archway'] }, floors: 'timber', rooms: false, roof: { type: 'spire', cover: 'slate', rise: 12, over: 0.35 } }],
   }),
   station: def('station', {
