@@ -8,15 +8,17 @@ import { barrel, both, crew, loftPlates, mod, panel, ringDeck, ringOf, sideName,
 const { floor, foot, roof, roofZ } = M24_BOW;
 export const M19_HULL = { ahead: 0.175, brow: 0.35, step: -0.08, deck: 1.4, tail: -2.585, split: 0.95 };
 const H = M19_HULL, A = H.ahead;
-const PIVOT: V3 = [0, H.deck, -1.55], GUN: V3 = [0, 0.6, 0.35], RING = 0.98, MUZZLE = 2.9, W = m24Half(H.deck);
-export const BOFORS_BARRELS: V3[] = [[0.16, 0, MUZZLE], [-0.16, 0, MUZZLE]];
-const SHIELD: Half = [[0.42, 1.12], [0.8, 0.88], [1.1, 0.45], [1.2, 0], [1.1, -0.47], [0.78, -0.91], [0.33, -1.15]];
+const PIVOT: V3 = [0, H.deck, -1.55], GUN: V3 = [0, 0.55, 0.35], RING = 0.98, MUZZLE = 2.62, W = m24Half(H.deck);
+export const BOFORS_BARRELS: V3[] = [[0.127, 0, MUZZLE], [-0.127, 0, MUZZLE]];
+/** The round wall of the mount: centre and radius, and how far its rim falls towards the guns. */
+export const M19_WALL = { z: 0.1, r: 1.1, low: 0.5, high: 0.84, from: 0.6, x: 0.27 };
+const SHIELD: Half = [[0.27, 1.14], [0.66, 0.98], [0.93, 0.687], [1.1, 0.1], [1.01, -0.35], [0.66, -0.78], [0.22, -0.978]];
 const BOXES: Half = [[0.42, 1.14], [0.9, 0.98], [1.34, 0.52], [1.46, 0], [1.34, -0.57], [0.95, -1.11], [0.4, -1.4]];
 export const M19_BOXES: Section[] = [{ y: 0.02, pts: BOXES }, { y: 0.36, pts: BOXES }], M19_SHIELD: Section[] = [{ y: 0.36, pts: SHIELD }, { y: 0.84, pts: SHIELD }];
 export const M19_SILL = 0.42;
-export const M19_FIN: [V3, V3, V3, V3] = [[0.31, 0.81, 1.135], [1.11, 0.81, 0.46], [0.72, 1.56, -0.02], [0.31, 1.5, 0.25]];
+export const M19_FIN: [V3, V3, V3, V3] = [[0.27, 0.5, 1.166], [0.93, 0.785, 0.687], [0.62, 1.5, 0.3], [0.28, 1.53, 0.33]];
 const h = 7, low = M19_BOXES.map(ringOf), high = M19_SHIELD.map(ringOf), IN: V3 = [0, 0.4, 0];
-const front = (y: number): number => (y < 0.361 ? 1.14 : 1.12);
+const FACE = 1.14;
 const fin = (id: string, vs: V3[]) => both([plate(id, 'turret', vs, { mm: 13, mat: 'spaced', name: 'Left front gun shield', hidden: true }, [0.3, 0.6, 0])]);
 
 const plates = [
@@ -40,17 +42,17 @@ const plates = [
   ...panel('Rear floor', 'hull', 'x', m24Edge(floor, H.tail), m24Edge(floor, 0), { mm: 9.5 }),
 
   ...turretBase(RING, 0.02, low[0], { mm: 8 }, { mm: 8 }),
-  ...loftPlates('boxes', 'turret', low, (seg) => { const { side } = wall(seg, h); return side === 'front' ? null : { mm: 8, name: side === 'rear' ? 'Rear ammunition boxes' : sideName(side, 'ammunition boxes') }; }, IN),
-  ...loftPlates('box_lids', 'turret', [low[1]!, high[0]!], () => ({ mm: 5, mat: 'structural', name: 'Lids of the ammunition boxes', hidden: true }), [0, 0.1, 0]),
+  ...loftPlates('boxes', 'turret', low, (seg) => { const { side } = wall(seg, h); return side === 'front' ? null : { mm: 8, name: side === 'rear' ? 'Rear ammunition boxes' : sideName(side, 'ammunition boxes'), hidden: true }; }, IN),
+  ...loftPlates('box_lids', 'turret', [low[1]!, high[0]!], (seg) => (wall(seg, h).side === 'front' ? null : { mm: 5, mat: 'structural', name: 'Lids of the ammunition boxes', hidden: true }), [0, 0.1, 0]),
   ...loftPlates('shield', 'turret', high, (seg) => {
     const { side, k } = wall(seg, h);
     if (side === 'front') return null;
     if (side === 'rear') return { mm: 8, name: 'Turret rear', hidden: true };
     return k === 0 ? { mm: 13, name: 'Front gun shield', hidden: true } : { mm: 8, name: sideName(side, 'turret side'), hidden: true };
   }, IN),
-  ...panel('front_sill', 'turret', 'x', { y: 0.02, o: front(0), lo: -0.42, hi: 0.42 }, { y: 0.36, o: front(0), lo: -0.42, hi: 0.42 }, { mm: 13, name: 'Front gun shield' }, [], IN),
-  ...panel('front_shield', 'turret', 'x', { y: 0.36, o: front(1), lo: -0.42, hi: 0.42 }, { y: 0.84, o: front(1), lo: -0.42, hi: 0.42 }, { mm: 13, name: 'Front gun shield', hidden: true }, [
-    { id: 'gun_slot', name: 'Gun slot', mm: 5, mat: 'structural', lo: -0.3, hi: 0.3, v0: (M19_SILL - 0.36) / 0.48, v1: 1, hidden: true },
+  ...panel('front_sill', 'turret', 'x', { y: 0.02, o: FACE, lo: -0.42, hi: 0.42 }, { y: 0.36, o: FACE, lo: -0.42, hi: 0.42 }, { mm: 13, name: 'Front gun shield', hidden: true }, [], IN),
+  ...panel('front_shield', 'turret', 'x', { y: 0.36, o: FACE, lo: -0.27, hi: 0.27 }, { y: 0.84, o: FACE, lo: -0.27, hi: 0.27 }, { mm: 13, name: 'Front gun shield', hidden: true }, [
+    { id: 'gun_slot', name: 'Gun slot', mm: 5, mat: 'structural', lo: -0.25, hi: 0.25, v0: (M19_SILL - 0.36) / 0.48, v1: 1, hidden: true },
   ], IN),
   ...fin('fin_a', [M19_FIN[0], M19_FIN[1], M19_FIN[2]]),
   ...fin('fin_b', [M19_FIN[0], M19_FIN[2], M19_FIN[3]]),

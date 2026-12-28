@@ -41,7 +41,7 @@ export function m24Shield(s: Shop, a: number, o: { ribs: number[]; seams: number
 
 const LID: [number, number][] = [[0.34, 0.04], [0.27, 0.21], [0.12, 0.275], [-0.1, 0.24], [-0.25, 0.16], [-0.345, 0.09], [-0.34, 0.03], [-0.24, -0.03], [-0.2, -0.17], [-0.09, -0.265], [0.12, -0.25], [0.28, -0.14]];
 const lid = (k: number, y: number, h: number): THREE.BufferGeometry => {
-  const shape = new THREE.Shape(new THREE.SplineCurve([...LID, LID[0]!].map(([x, z]) => new THREE.Vector2(x * k, z * k))).getPoints(26));
+  const shape = new THREE.Shape(new THREE.SplineCurve([...LID, LID[0]!].map(([x, z]) => new THREE.Vector2(x * k, z * k))).getPoints(22));
   return new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 1, curveSegments: 1 }).rotateX(HALF).translate(0, y, 0);
 };
 function hatch(s: Shop) {
@@ -56,18 +56,18 @@ function lamp(s: Shop) {
   s.path('paint', [[-w, 0.02, 0], [-w, -0.03, 0.09], [-w, 0.17, 0.1], [w, 0.17, 0.1], [w, -0.03, 0.09], [w, 0.02, 0]], 0.011, 6, 0.12, 4);
 }
 
-export function m24Front(s: Shop, ahead: number, o: { corners?: boolean; lift?: number } = {}): void {
+export function m24Front(s: Shop, ahead: number, o: { corners?: boolean; lift?: number; lampX?: number } = {}): void {
   const { edge, nose, brow, browZ, roof, apex, apexZ, roofZ } = B, z = (v: number) => v + ahead, slant = m24Slant(ahead);
   s.weld([-m24Half(edge), edge, z(nose) + 0.003], [m24Half(edge), edge, z(nose) + 0.003], 0.013).weld([-apex, roof, z(apexZ)], [apex, roof, z(apexZ)], 0.01);
   s.turn('cast', [[0.135, 0], [0.13, 0.035], [0.1, 0.055], [0, 0.062]], 24, [0, roof, z(1.36)]);
   s.both((k) => {
     s.weld([m24Half(edge), edge, z(nose)], [m24Half(brow), brow, z(browZ)], 0.012).weld([m24Half(brow), brow, z(browZ)], [apex, roof, z(apexZ)], 0.01).weld([m24Half(brow), brow, z(browZ)], [m24Half(roof), roof, z(roofZ)], 0.011);
-    const lz = z(2.17) - (o.lift ?? 0) * 1.4;
-    s.at([k > 0 ? 0.7 : 0.9, m24GlacisY(lz, ahead) , lz], () => { lamp(s); });
+    const lz = z(2.17) - (o.lift ?? 0);
+    s.at([k > 0 ? (o.lampX ?? 0.7) : 0.9, m24GlacisY(lz, ahead) , lz], () => { lamp(s); });
     s.eye([0.9, m24GlacisY(z(1.83), ahead) + 0.02, z(1.83)], [M24_GLACIS, 0, 0], 0.055, 0.017);
     s.at([0.59, 0.62, z(2.12)], [Math.PI / 4, 0, 0], () => { s.slab('cast', [0, 0, 0.03], [0.045, 0.19, 0.13], 0.02).shackle([0, -0.04, 0.07], [0, 0, 0], 1.05); });
     s.handle([0.66, 0.86, z(2.36)], [0.86, 0.86, z(2.36)], [0, -0.7, 0.7], 0.07, 0.012);
-    if (o.corners) s.at([0.86, 0.75, z(2.27)], [0.55, 0, 0], () => {
+    if (o.corners) s.at([0.81, 0.8, z(2.306)], [0.795, 0, 0], () => {
       for (const y of [0.13, 0, -0.13]) s.slab('cast', [0, y, 0.022], [0.2, 0.12, 0.045], 0.012).bolts([-0.07, y, 0.045], [0.07, y, 0.045], 3, [0, 0, 1], 0.016, 0.016);
     });
     onPlane(s, slant, 0.58, z(1.36), () => { hatch(s); });

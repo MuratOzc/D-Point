@@ -53,7 +53,7 @@ export const m24Running = (g: M24Gear): RunningGear => ({
   roadWheels: wheels(g), wheelGeo: dish(R, 0.115, { tyre: 0.042, rim: 0.03, deep: 0.095, flange: 0.15, nuts: 10, nut: 0.016, seg: 27 }),
   sprocket: { ...SPROCKET, z: SPROCKET.z + g.ahead }, sprocketGeo: drive(),
   idler: { ...IDLER, z: IDLER.z - g.ahead }, idlerGeo: dish(IDLER.r, 0.105, { tyre: 0.03, rim: 0.022, deep: 0.08, flange: 0.13, nuts: 8, nut: 0.015, seg: 23 }),
-  rollers: g.rollers.map((z) => ({ y: 0.88, z, r: ROLLER })), rollerGeo: dish(ROLLER, 0.085, { tyre: 0.026, rim: 0.004, deep: 0.036, flange: 0.055, nuts: 5, nut: 0.011, seg: 15, plain: true }),
+  rollers: g.rollers.map((z) => ({ y: 0.88, z, r: ROLLER })), rollerGeo: dish(ROLLER, 0.085, { tyre: 0.026, rim: 0.004, deep: 0.036, flange: 0.055, nuts: 5, nut: 0.011, seg: 13, plain: true }),
   arms: [{ spots: wheels(g, -0.22), geo: swingArm(PIVOT, 0.075, 0.11, 0.08), from: PIVOT }],
   linkGeo: m24Link(), linkPitch: PITCH, linkOffset: 0.026, sag: 0.03,
 });
@@ -61,10 +61,10 @@ export const m24Running = (g: M24Gear): RunningGear => ({
 export function m24Suspension(s: Shop, g: M24Gear): void {
   const at = (y: number, z: number): V3 => [m24Half(y), y, z];
   for (const [i, { z }] of wheels(g).entries()) {
-    s.spin('base', [[0.115, 0], [0.11, 0.06], [0.07, 0.08], [0, 0.08]], 16, at(AXLE + PIVOT[0], z + PIVOT[1]));
-    if (i !== 2) { const k = i < 2 ? -1 : 1; s.rod('base', [1.03, 0.62, z + k * 0.08], [1.03, 0.92, z + k * 0.27], 0.036, 9).rod('steel', [1.03, 0.5, z + k * 0.01], [1.03, 0.62, z + k * 0.08], 0.02, 7).slab('base', [1.0, 0.94, z + k * 0.28], [0.12, 0.09, 0.09], 0.015); }
-    s.slab('base', [0.98, 0.79, z + 0.03], [0.14, 0.09, 0.1], 0.015);
+    s.spin('base', [[0.115, 0], [0.11, 0.06], [0.07, 0.08], [0, 0.08]], 11, at(AXLE + PIVOT[0], z + PIVOT[1]));
+    if (i !== 2) { const k = i < 2 ? -1 : 1; s.rod('base', [1.03, 0.62, z + k * 0.08], [1.03, 0.92, z + k * 0.27], 0.036, 7).rod('steel', [1.03, 0.5, z + k * 0.01], [1.03, 0.62, z + k * 0.08], 0.02, 5).block('base', [1.0, 0.94, z + k * 0.28], [0.12, 0.09, 0.09]); }
+    s.block('base', [0.98, 0.79, z + 0.03], [0.14, 0.09, 0.1]);
   }
-  for (const z of g.rollers) s.slab('base', [1.03, 0.88, z], [0.16, 0.08, 0.09], 0.015);
-  s.spin('cast', [[0.25, 0], [0.24, 0.05], [0.16, 0.09], [0, 0.09]], 22, at(SPROCKET.y, SPROCKET.z + g.ahead)).slab('cast', [0.96, 0.66, IDLER.z - g.ahead + 0.16], [0.1, 0.12, 0.36], [0.2, 0, 0], 0.03);
+  for (const z of g.rollers) s.block('base', [1.03, 0.88, z], [0.16, 0.08, 0.09]);
+  s.spin('cast', [[0.25, 0], [0.24, 0.05], [0.16, 0.09], [0, 0.09]], 16, at(SPROCKET.y, SPROCKET.z + g.ahead)).slab('cast', [0.96, 0.66, IDLER.z - g.ahead + 0.16], [0.1, 0.12, 0.36], [0.2, 0, 0], 0.03);
 }
