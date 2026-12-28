@@ -1,122 +1,104 @@
 import type { GroundDef } from '../../../../core/types/vehicles.ts';
 import type { V3 } from '../../../../core/types/ids.ts';
-import { BRUMM, BRUMM_BALL, BRUMM_SKIRT, brummCheek, brummFront, brummRoof, brummSide, brummSkirtX } from '../../../../content/ww2/germany/brummbar.ts';
-import { PZ4_ENGINE, pz4Rear } from '../../../../content/ww2/germany/pz4.ts';
+import { BRUMM, BRUMM_BALL, BRUMM_BOX, BRUMM_SKIRT, brummBoxX, brummCheek, brummFront, brummRoof, brummSide, brummSkirtX } from '../../../../content/ww2/germany/brummbar.ts';
+import { PZ4_HULL, pz4Glacis } from '../../../../content/ww2/germany/pz4hull.ts';
 import type { VehicleModel } from '../../kit.ts';
-import { linkRack, mg34Barrel, paste } from '../german.ts';
+import { mg34Barrel, paste } from '../german.ts';
 import { crossBars, digits, stamp } from '../marks.ts';
-import { PZ4_FENDER, PZ4_SPARE, pz4EngineHatch, pz4Fenders, pz4GlacisHatches, pz4LateRunning, pz4RearEnd, pz4TowHook } from './pz4.ts';
-import { spareLink, twinWheel } from '../running.ts';
 import { Shop } from '../shop.ts';
-import { clip, rolled, ropeCoil } from '../stow.ts';
+import { clip } from '../stow.ts';
+import { pz4Running, pz4SpareWheel } from './pz4gear.ts';
+import { PZ4_FENDER, pz4Bow, pz4EngineDeck, pz4Fenders, pz4RearEnd } from './pz4hull.ts';
 
 const HALF = Math.PI / 2, FENDER = PZ4_FENDER;
-const { half: L, front, foot, eave, eaveZ, back, backZ, sill, boxL, boxR, boxTop, boxZ } = BRUMM, { wide: W, roof: DECK, ledge, tail, fire } = PZ4_ENGINE;
-const LEAN = Math.atan((front - eaveZ) / (eave - 1.17)), SIDE = Math.atan(0.325), REAR = Math.atan((backZ - fire) / (back - sill)), RISE = Math.atan((back - eave) / (brummCheek(eave) - backZ));
-
-function bow(s: Shop) {
-  s.at([0, 1.045, 2.19], [0.271, 0, 0], () => {
-    pz4GlacisHatches(s);
-    linkRack(s, [-0.2, 0.03, 0.12], [0, HALF, 0], 9, 0.124, () => { spareLink(s, PZ4_SPARE); });
-    s.bolts([-0.8, 0.002, 0.41], [0.8, 0.002, 0.41], 7, [0, 1, 0], 0.013);
-  });
-  s.weld([-L, 0.92, 2.644], [L, 0.92, 2.644], 0.013).weld([-L, 1.172, front + 0.004], [boxR, 1.172, front + 0.004], 0.011);
-  s.both(() => { pz4TowHook(s); s.weld([0.902, 0.42, 2.2], [0.902, 0.6, 2.56], 0.01).weld([0.902, 0.6, 2.56], [0.902, 0.92, 2.64], 0.01); });
-}
+const { half: L, front, foot, eave, eaveZ, back, backZ, sill } = BRUMM, { floor: F, wide: W, roof: DECK, ledge, fire } = PZ4_HULL, BOX = BRUMM_BOX;
+const FALL = (front - eaveZ) / (eave - F), LEAN = Math.atan(FALL), TILT = 0.2857, SIDE = Math.atan(TILT), REAR = Math.atan((backZ - fire) / (back - sill)), RISE = Math.atan((back - eave) / (brummCheek(eave) - backZ)), SPREAD = 1.73;
 
 function casemate(s: Shop, px: number, py: number) {
   const z = brummFront, onFront = (x: number, y: number, f: () => void) => { s.at([x, y, z(y)], [HALF - LEAN, 0, 0], f); };
-  onFront(px, py + 0.03, () => {
-    s.turn('cast', [[0.46, -0.01], [0.46, 0.028], [0.44, 0.042], [0.34, 0.046], [0.32, 0.03]], 40);
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.39; s.bolt([Math.cos(a) * 0.405, 0.042, Math.sin(a) * 0.405], [0, 1, 0], 0.024, 0.016, 'cast'); }
+  onFront(px, py + 0.106, () => {
+    s.turn('cast', [[0.46, -0.01], [0.46, 0.03], [0.442, 0.044], [0.34, 0.048], [0.324, 0.034], [0.322, -0.05]], 40);
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + HALF; s.bolt([Math.cos(a) * 0.4, 0.044, Math.sin(a) * 0.4], [0, 1, 0], 0.026, 0.02, 'cast'); }
   });
-  const mid = (boxL + boxR) / 2, lean = Math.atan((front - boxZ) / (boxTop - 1.17)), boxAt = (y: number) => boxZ + (boxTop - y) * Math.tan(lean);
-  s.at([mid, 1.42, boxAt(1.42)], [-lean, 0, 0], () => {
-    s.slab('cast', [0, 0, 0.035], [0.4, 0.17, 0.08], 0.022).slab('dark', [0, -0.012, 0.074], [0.3, 0.06, 0.012]).slab('lens', [0, -0.012, 0.08], [0.2, 0.02, 0.006]);
-    for (const x of [-0.16, 0.16]) s.rod('cast', [x - 0.03, 0.095, 0.03], [x + 0.03, 0.095, 0.03], 0.02, 8);
-    s.bolts([-0.2, -0.15, 0.002], [0.2, -0.15, 0.002], 4, [0, 0, 1], 0.016);
+  const mid = (brummBoxX('left', BOX.top) + brummBoxX('right', BOX.top)) / 2;
+  s.at([mid, BOX.top, BOX.topZ - 0.12], () => {
+    s.slab('cast', [0, 0.012, 0], [0.28, 0.024, 0.2], 0.006).slab('dark', [0, 0.068, 0], [0.2, 0.09, 0.13]).slab('cast', [0, 0.12, 0], [0.25, 0.018, 0.17], 0.005).slab('lens', [0, 0.068, 0.067], [0.18, 0.07, 0.006]);
+    for (const x of [-0.114, 0.114]) s.slab('cast', [x, 0.066, 0], [0.022, 0.1, 0.17], 0.004);
   });
-  s.at([mid, boxTop, (boxZ + z(boxTop)) / 2 + 0.02], () => { s.slab('cast', [0, 0.045, 0], [0.24, 0.09, 0.14], 0.02).slab('lens', [0, 0.05, 0.072], [0.17, 0.04, 0.006]).slab('paint', [0, 0.1, 0.02], [0.27, 0.01, 0.17], [0.1, 0, 0]); });
-  s.weld([boxR, boxTop, boxZ], [boxL, boxTop, boxZ], 0.009).weld([boxL, 1.18, front], [boxL, boxTop, boxZ], 0.01).weld([boxR, 1.18, front], [boxR, boxTop, boxZ], 0.01).weld([boxR, boxTop, z(boxTop)], [boxL, boxTop, z(boxTop)], 0.01).weld([boxL, 1.172, front], [boxL, boxTop, z(boxTop)], 0.01).weld([boxR, 1.172, front], [boxR, boxTop, z(boxTop)], 0.01);
-
-  s.weld([-L, eave, eaveZ + 0.002], [L, eave, eaveZ + 0.002], 0.012).weld([-brummSide(back), back, backZ], [brummSide(back), back, backZ], 0.011).weld([-brummSide(sill), sill, fire - 0.003], [brummSide(sill), sill, fire - 0.003], 0.01).weld([-W, DECK + 0.004, fire - 0.004], [W, DECK + 0.004, fire - 0.004], 0.009);
-  s.both((k) => {
-    const cz = brummCheek;
-    s.weld([L, 1.18, front], [L, eave, eaveZ], 0.015).weld([foot, 1.18, cz(1.18)], [brummSide(eave), eave, cz(eave)], 0.014).weld([brummSide(eave), eave, cz(eave)], [brummSide(back), back, backZ], 0.012).weld([L, eave, eaveZ], [brummSide(eave), eave, cz(eave)], 0.011).weld([brummSide(back), back, backZ], [brummSide(sill), sill, fire], 0.012).weld([brummSide(sill), sill, fire], [foot, 1.2, fire], 0.011);
-    onFront(L - 0.045, 1.88, () => { s.slab('paint', [0, 0.02, 0], [0.09, 0.05, 0.36], 0.012); });
-    for (const y of [1.36, 2.22]) onFront(L - 0.02, y, () => { s.slab('paint', [0, 0.015, 0], [0.06, 0.04, 0.24], 0.012); });
+  const low = pz4Glacis(BOX.footZ);
+  for (const side of ['left', 'right'] as const) {
+    const [xt, xb] = [brummBoxX(side, BOX.top), brummBoxX(side, low)];
+    s.weld([xb, low, BOX.footZ], [xt, BOX.top, BOX.topZ], 0.008).weld([brummBoxX(side, F), F, front], [xt, BOX.top, z(BOX.top)], 0.01);
+  }
+  s.weld([brummBoxX('right', low), low + 0.003, BOX.footZ + 0.003], [brummBoxX('left', low), low + 0.003, BOX.footZ + 0.003], 0.01).weld([brummBoxX('right', BOX.top), BOX.top, z(BOX.top)], [brummBoxX('left', BOX.top), BOX.top, z(BOX.top)], 0.01);
+  s.weld([-L, eave, eaveZ + 0.002], [L, eave, eaveZ + 0.002], 0.012).weld([-brummSide(back), back, backZ], [brummSide(back), back, backZ], 0.011).weld([-brummSide(sill), sill, fire - 0.003], [brummSide(sill), sill, fire - 0.003], 0.01);
+  s.both(() => {
+    const cz = brummCheek, cheek = (y: number, q: number, f: () => void) => { s.at([L + (z(y) - q) / SPREAD, y, q], [-Math.asin(FALL / Math.hypot(SPREAD, FALL, 1)), Math.atan(SPREAD), 0], f); };
+    const plug = () => { s.lathe('hull', 'dark', [[0.088, 0], [0.088, 0.004]], 18).lathe('hull', 'cast', [[0.08, 0], [0.08, 0.016], [0.068, 0.024], [0.02, 0.026], [0.018, 0.018], [0, 0.018]], 18); };
+    s.weld([L, F, front], [L, eave, eaveZ], 0.012).weld([foot, F, cz(F)], [brummSide(eave), eave, cz(eave)], 0.01).weld([brummSide(eave), eave, cz(eave)], [brummSide(back), back, backZ], 0.012).weld([L, eave, eaveZ], [brummSide(eave), eave, cz(eave)], 0.011).weld([brummSide(back), back, backZ], [brummSide(sill), sill, fire], 0.012).weld([brummSide(sill), sill, fire], [foot, F, fire], 0.011);
     onFront(0.72, 2.24, () => { s.eye([0, 0.01, 0], [HALF, 0, 0], 0.045, 0.014); });
-    s.at([brummSide(1.98), 1.98, 0], [0, 0, -HALF + SIDE], () => {
-      s.turn('cast', [[0.075, 0], [0.072, 0.02], [0.045, 0.045], [0, 0.05]], 16, [0, 0, -0.52]).eye([-0.36, 0.0, -0.45], [0, 0, 0], 0.04, 0.012).eye([-0.28, 0, 0.35], [0, 0, 0], 0.04, 0.012);
-      s.bolts([-0.33, 0.002, 0.3], [-0.45, 0.002, -0.62], 6, [0, 1, 0], 0.013);
-    });
-    const u: V3 = [1.17, 1.84, z(1.84) - 1.741 * 0.27];
-    s.at(u, [0, 1.05, 0], () => { s.at([0, 0, 0], [HALF - 0.42, 0, 0], () => { s.turn('cast', [[0.07, 0], [0.066, 0.018], [0.04, 0.04], [0, 0.045]], 14); }); });
-    if (k > 0) s.at([1.24, FENDER + 0.02, 1.36], [0, 0.6, 0], () => { s.turn('paint', [[0.09, 0], [0.09, 0.27], [0.1, 0.275], [0.1, 0.3], [0, 0.31]], 16); });
-    s.at([0.46, 1.86, fire - 0.002], () => { s.slab('paint', [0.12, 0, -0.02], [0.3, 0.2, 0.04], 0.01); });
-    s.at([0.2, (sill + back) / 2, (fire + backZ) / 2], [-HALF + REAR, 0, 0], () => {
-      s.slab('paint', [0, 0.014, 0], [0.38, 0.03, 0.4], 0.012).turn('cast', [[0.045, 0.02], [0.04, 0.04], [0, 0.046]], 12, [0.02, 0, 0.02]).handle([-0.12, 0.03, -0.08], [-0.12, 0.03, 0.08], [0, 1, 0], 0.03);
-      for (const q of [-0.13, 0.13]) s.slab('cast', [0.2, 0.03, q], [0.12, 0.024, 0.07], 0.006).rod('cast', [0.2, 0.042, q - 0.045], [0.2, 0.042, q + 0.045], 0.02, 7);
-    });
-    s.whip([k > 0 ? 0.92 : 0.86, back - 0.02, backZ + 0.05], k > 0 ? 1.5 : 1.7, 0.05);
+    s.at([brummSide(2.12), 2.12, -0.65], [-SIDE, HALF, 0], plug);
+    cheek(1.95, 0.95, plug);
+    for (const [y, q] of [[1.42, 0.35], [1.42, -0.6], [1.75, 0.1], [2.3, -0.1]] as const) s.at([brummSide(y), y, q], [-SIDE, HALF, 0], () => { s.slab('cast', [0, 0, 0.012], [0.06, 0.02, 0.028], 0.004); });
+    for (const [y, q] of [[1.5, 1.1], [2.22, 0.68]] as const) cheek(y, q, () => { s.slab('cast', [0, 0, 0.012], [0.06, 0.02, 0.028], 0.004); });
   });
+  s.at([-0.2, (sill + back) / 2, (fire + backZ) / 2], [-HALF + REAR, 0, 0], () => {
+    for (const k of [1, -1]) {
+      s.slab('paint', [k * 0.147, 0.012, 0], [0.288, 0.026, 0.48], 0.008);
+      for (const q of [0.16, -0.16]) s.slab('cast', [k * 0.29, 0.034, q], [0.12, 0.024, 0.085], 0.006).rod('cast', [k * 0.3, 0.044, q - 0.05], [k * 0.3, 0.044, q + 0.05], 0.022, 7);
+    }
+    s.turn('cast', [[0.07, 0.024], [0.068, 0.036], [0.02, 0.04], [0, 0.04]], 16, [0.17, 0, 0.02]).handle([-0.06, 0.026, 0.06], [-0.06, 0.026, 0.18], [0, 1, 0], 0.03);
+  });
+  for (const x of [0.62, -0.72]) s.at([x, 2.38, backZ - ((back - 2.38) * (backZ - fire)) / (back - sill)], [-HALF + REAR, 0, 0], () => { s.eye([0, 0.01, 0], [HALF, 0, 0], 0.045, 0.014); });
+  s.at([-1.0, 2.46, backZ - 0.07], () => { s.slab('cast', [0, 0, 0.01], [0.14, 0.05, 0.12], 0.01); }).whip([-1.0, 2.48, backZ - 0.07], 1.5, 0.05);
+  s.extrude('hull', 'paint', [[-0.36, 0], [0.72, 0], [0.64, 0.28], [-0.28, 0.28]], 0.24, [0, DECK, fire - 0.24], [0, 0, 0], 0).bolts([-0.24, DECK + 0.28, fire - 0.2], [0.6, DECK + 0.28, fire - 0.2], 5, [0, 1, 0], 0.012);
 }
 
 function roof(s: Shop) {
   const onRoof = (x: number, z: number, f: () => void) => { s.at([x, brummRoof(z), z], [RISE, 0, 0], f); };
   s.weld([0, eave + 0.002, brummCheek(eave)], [0, back + 0.002, backZ], 0.008).weld([-brummSide(eave), eave + 0.002, brummCheek(eave)], [brummSide(eave), eave + 0.002, brummCheek(eave)], 0.007);
-  s.both(() => {
-    s.bolts([0.97, brummRoof(0.45) + 0.002, 0.45], [0.95, brummRoof(-0.66) + 0.002, -0.66], 8, [0, 1, 0], 0.013).bolts([0.08, brummRoof(0.47) + 0.002, 0.47], [0.86, brummRoof(0.47) + 0.002, 0.47], 6, [0, 1, 0], 0.013);
-    s.bolts([0.1, brummRoof(-0.7) + 0.002, -0.7], [0.86, brummRoof(-0.7) + 0.002, -0.7], 5, [0, 1, 0], 0.013);
-  });
+  s.both(() => { s.bolts([1.06, brummRoof(0.34) + 0.002, 0.34], [1.03, brummRoof(-0.66) + 0.002, -0.66], 8, [0, 1, 0], 0.013).bolts([0.1, brummRoof(-0.7) + 0.002, -0.7], [0.92, brummRoof(-0.7) + 0.002, -0.7], 5, [0, 1, 0], 0.013); });
   onRoof(0.56, -0.38, () => {
     s.turn('cast', [[0.29, -0.01], [0.29, 0.014], [0.27, 0.022]], 28).turn('paint', [[0.265, 0.01], [0.26, 0.034], [0, 0.038]], 26).slab('dark', [0, 0.039, 0], [0.5, 0.004, 0.007]);
     for (const z of [0.28, -0.28]) s.slab('cast', [0, 0.03, z], [0.12, 0.026, 0.1], 0.006).rod('cast', [-0.06, 0.044, z], [0.06, 0.044, z], 0.02, 7);
     for (const z of [0.1, -0.1]) s.handle([-0.05, 0.036, z], [0.05, 0.036, z], [0, 1, 0], 0.028);
   });
-  onRoof(0.56, 0.17, () => { for (const k of [1, -1]) s.slab('paint', [k * 0.16, 0.025, -0.05], [0.4, 0.05, 0.022], [0, k * 0.7, 0], 0.004); });
-  onRoof(0.5, 0.42, () => {
-    s.slab('paint', [0, 0.01, 0], [0.34, 0.022, 0.42], [0, -0.62, 0], 0.006);
-    for (const d of [-0.15, 0.15]) s.slab('paint', [Math.cos(0.62) * d, 0.028, Math.sin(0.62) * d], [0.04, 0.034, 0.5], [0, -0.62, 0], 0.006);
-    s.slab('cast', [0, 0.1, 0.02], [0.13, 0.17, 0.11], 0.02).slab('lens', [0, 0.125, 0.078], [0.085, 0.06, 0.008]);
+  onRoof(0.56, 0.08, () => { for (const k of [1, -1]) s.slab('paint', [k * 0.19, 0.05, 0], [0.48, 0.11, 0.034], [0, k * 0.62, 0], 0.005); });
+  for (const [x, z, l] of [[0.4, 0.6, 0.62], [0.68, 0.42, 0.82]] as const) onRoof(x, z, () => {
+    s.slab('cast', [0, 0.022, 0], [0.06, 0.05, l], [0, 0.95, 0], 0.008);
+    s.at([0, 0.047, 0], [0, 0.95, 0], () => { s.bolts([0, 0, -l * 0.44], [0, 0, l * 0.44], 6, [0, 1, 0], 0.012); });
   });
+  onRoof(0.58, 0.54, () => { s.slab('paint', [0, 0.012, 0], [0.2, 0.024, 0.66], [0, 0.95, 0], 0.005); });
+  s.at([0.68, eave, 0.67], [0, 0.95, 0], () => { s.slab('cast', [0, 0.075, 0], [0.16, 0.13, 0.17], 0.015).slab('lens', [0.05, 0.09, 0.087], [0.05, 0.05, 0.006], [0, 0, 0]); });
   onRoof(-0.52, -0.3, () => {
-    for (const z of [-0.18, 0.18]) s.slab('paint', [0, 0.014, z], [0.7, 0.03, 0.35], 0.012);
+    for (const z of [-0.18, 0.18]) s.slab('paint', [0, 0.014, z], [0.74, 0.03, 0.35], 0.01);
     for (const x of [-0.24, 0.24]) for (const z of [-0.37, 0.37]) s.slab('cast', [x, 0.03, z * 0.92], [0.08, 0.024, 0.13], 0.006).rod('cast', [x - 0.045, 0.036, z], [x + 0.045, 0.036, z], 0.021, 7);
     s.handle([-0.06, 0.028, -0.06], [0.06, 0.028, -0.06], [0, 1, 0], 0.03).slab('paint', [0.05, 0.04, 0.06], [0.26, 0.024, 0.03]);
   });
-  onRoof(-0.24, 0.3, () => { s.turn('cast', [[0.15, -0.01], [0.15, 0.014], [0.125, 0.03], [0.1, 0.055], [0, 0.06]], 22); });
-  s.at([-0.5, brummRoof(0.2), 0.2], () => {
-    s.leaf('paint', [[-0.26, 0, 0.04], [0.24, 0, 0.04], [0.24, 0.34, -0.05], [-0.26, 0.34, -0.05]], 0.01).leaf('paint', [[-0.26, 0, 0.04], [-0.26, 0.34, -0.05], [-0.34, 0.3, -0.16], [-0.34, 0, -0.08]], 0.01).leaf('paint', [[0.24, 0, 0.04], [0.32, 0, -0.08], [0.32, 0.3, -0.16], [0.24, 0.34, -0.05]], 0.01);
-    s.slab('dark', [0, 0.2, 0.002], [0.1, 0.13, 0.02], [-0.24, 0, 0]).slab('dark', [0, 0.2, -0.14], [0.055, 0.075, 0.3], 0.01).slab('dark', [0, 0.183, -0.38], [0.04, 0.09, 0.2], [0.12, 0, 0], 0.015).rod('dark', [0, 0.16, -0.16], [0, 0.0, -0.14], 0.02, 7).turn('dark', [[0.075, 0.1], [0.075, 0.18], [0, 0.185]], 12, [0.085, 0, -0.1]);
-    mg34Barrel(s, [0, 0.2, 0.0], [0, 0, 1], 0.2);
-  });
+  onRoof(-0.2, 0.32, () => { s.turn('cast', [[0.15, -0.01], [0.15, 0.03], [0.14, 0.05], [0, 0.055]], 22); });
+  const y = 2.54;
+  s.rod('dark', [-0.5, brummRoof(0.12), 0.12], [-0.5, y - 0.03, 0.12], 0.02, 7).slab('dark', [-0.5, y, 0.05], [0.055, 0.075, 0.3], 0.01).slab('dark', [-0.5, y - 0.017, -0.19], [0.04, 0.09, 0.2], [0.12, 0, 0], 0.015).turn('dark', [[0.07, -0.05], [0.07, 0.03], [0, 0.035]], 12, [-0.42, y, 0.08]);
+  mg34Barrel(s, [-0.5, y, 0.18], [0, 0, 1], 0.22);
 }
 
 function engineDeck(s: Shop) {
-  const wheel = twinWheel(0.235, 0.09, 0.09, { hub: 0.075, tyre: 0.045, bolts: 6, cap: 0.05, seg: 14 });
-  s.both((k) => { pz4EngineHatch(s, k); s.weld([W, DECK, -2], [W, tail, pz4Rear(tail)], 0.01).weld([W, DECK, fire], [W, DECK, -2], 0.01).weld([W, ledge, fire], [W, ledge, pz4Rear(ledge)], 0.009); });
-  s.slab('paint', [0, 1.81, fire - 0.12], [1.0, 0.26, 0.24], 0.012).slab('paint', [0, 1.945, fire - 0.12], [1.05, 0.016, 0.28], [0.08, 0, 0], 0.004);
-  s.slab('paint', [0.02, DECK + 0.02, -1.9], [0.2, 0.05, 0.26]);
-  for (const x of [-0.99, -0.42, 0.42, 0.99]) s.at([x, 1.92, -2.62], () => { s.at([0, 0, 0], [0, HALF, 0], () => { for (const [m, g] of wheel) s.add('hull', m, g); }); s.rod('paint', [0, -0.3, 0], [0, 0.0, 0], 0.03, 7); });
-  s.rod('paint', [-1.2, 1.66, -2.6], [1.2, 1.66, -2.6], 0.02, 7);
-  for (const x of [-1.12, 1.12]) s.rod('paint', [x, 1.63, -2.4], [x, 1.66, -2.6], 0.02, 6);
-  rolled(s, [0, DECK + 0.1, -2.24], 1.6, 0.095, [0.02, 0, 0], 'tarp', 3);
-  ropeCoil(s, [0.95, DECK + 0.005, -2.1], 0.13);
+  const wheel = pz4SpareWheel(), y = 1.71, z = -2.59;
+  pz4EngineDeck(s);
+  s.weld([-W, DECK + 0.004, fire - 0.004], [W, DECK + 0.004, fire - 0.004], 0.009);
+  for (const x of [-1.03, -0.5, 0.5, 1.03]) s.at([x, y, z], [0, -HALF, 0], () => { for (const [m, g] of wheel) s.add('hull', m, g); });
+  s.path('paint', [[-1.03, y, z], [-0.5, y, z], [0.5, y, z], [1.03, y, z]], 0.028, 7);
+  for (const x of [-0.765, 0.765]) s.path('paint', [[x, 1.44, -2.46], [x, 1.52, -2.57], [x, y, z]], 0.026, 7);
 }
 
 function stowage(s: Shop) {
   const f = FENDER + 0.03;
-  s.at([1.34, FENDER + 0.01, -1.72], () => {
+  s.at([1.34, FENDER + 0.002, -1.72], () => {
     s.slab('wood', [0, 0.17, 0], [0.18, 0.34, 1.24], 0.01);
     for (const z of [-0.45, 0.45]) s.slab('paint', [0.0, 0.17, z], [0.195, 0.355, 0.03], 0.003);
-    s.path('paint', [[0.096, 0.32, -0.4], [0.096, 0.03, 0.4]], 0.008, 4, 0, 1).path('paint', [[0.096, 0.03, -0.4], [0.096, 0.32, 0.4]], 0.008, 4, 0, 1);
   });
-  s.tool('jack', [-1.34, f - 0.02, -2.0]).tool('shovel', [-1.35, f, -1.35]).tool('bar', [-1.42, f, 1.55]).tool('axe', [-1.15, f, 2.02], [0, HALF, 0]);
-  s.slab('wood', [-1.35, f + 0.07, -2.42], [0.16, 0.16, 0.24], 0.01);
-  s.lathe('hull', 'red', [[0, -0.2], [0.05, -0.19], [0.058, -0.15], [0.058, 0.13], [0.03, 0.18], [0, 0.18]], [-1.33, f + 0.05, 1.98], 10);
-  clip(s, [-1.33, FENDER + 0.002, 1.98], [0, 0, 0], 0.1);
-  s.cable([[-0.62, 1.2, 1.98], [-0.35, 1.18, 1.96], [-0.1, 1.17, 1.9], [0.02, 1.2, 1.86]], 0.014);
+  s.tool('jack', [-1.34, f - 0.02, -2.0]).tool('shovel', [-1.35, f, -1.45]).tool('bar', [-1.42, f, 1.5]).tool('axe', [-1.15, f, 1.9], [0, HALF, 0]);
+  s.lathe('hull', 'red', [[0, -0.2], [0.05, -0.19], [0.058, -0.15], [0.058, 0.13], [0.03, 0.18], [0, 0.18]], [1.36, f + 0.05, 1.6], 10);
+  clip(s, [1.36, FENDER + 0.002, 1.6], [0, 0, 0], 0.1);
 }
 
 function skirts(s: Shop) {
@@ -141,7 +123,7 @@ function skirts(s: Shop) {
   });
   const c = crossBars(0.3);
   for (const k of [1, -1]) {
-    const n: V3 = [k, 0.325, 0], u: V3 = [0, 0, -k], y = 2.17;
+    const n: V3 = [k, TILT, 0], u: V3 = [0, 0, -k], y = 2.17;
     stamp(s, 'white', c.white, [k * brummSide(y), y, -0.24], n, u, undefined, 0.012);
     stamp(s, 'black', c.black, [k * brummSide(y), y, -0.24], n, u, undefined, 0.012);
     stamp(s, 'white', digits('15', 0.26), [k * brummSide(y), y, 0.12], n, u, undefined, 0.012);
@@ -151,7 +133,7 @@ function skirts(s: Shop) {
 function howitzer(s: Shop, muzzle: number): void {
   s.into('gun', () => {
     const r = BRUMM_BALL;
-    s.lathe('gun', 'cast', Array.from({ length: 11 }, (_, i) => { const a = (78 - i * 5.6) * (Math.PI / 180); return [Math.sin(a) * r, Math.cos(a) * r]; }), 36);
+    s.lathe('gun', 'cast', Array.from({ length: 14 }, (_, i) => { const a = (114 - i * 6.8) * (Math.PI / 180); return [Math.sin(a) * r, Math.cos(a) * r]; }), 36);
     s.lathe('gun', 'cast', [[0.185, 0.3], [0.18, 0.345], [0.162, 0.365], [0.16, 0.38]], 30);
     s.lathe('gun', 'dark', [[0.02, 0.352], [0, 0.352]], [0.17, 0.1, -0.02], [0, 0.2, 0], 9);
   });
@@ -161,19 +143,19 @@ function howitzer(s: Shop, muzzle: number): void {
 }
 
 export function buildBrummbar(def: GroundDef): VehicleModel {
-  const s = new Shop(), run = pz4LateRunning(), muzzle = def.gun.barrelLength, [px, py, pz] = def.turret.pivot;
+  const s = new Shop(), muzzle = def.gun.barrelLength, [px, py, pz] = def.turret.pivot;
   s.plates(def.plates, paste);
-  bow(s);
+  pz4Bow(s);
   casemate(s, px, py);
   roof(s);
   pz4Fenders(s);
   engineDeck(s);
   stowage(s);
   skirts(s);
-  pz4RearEnd(s);
+  pz4RearEnd(s, { pipes: true });
   howitzer(s, muzzle);
   return {
-    groups: s.build(), running: run,
-    stains: [[-0.14, 1.27, -3.08, 0.42], [px, py, pz + muzzle, 0.34], [0.8, 1.15, -2.94, 0.2], [0.3, 1.7, -1.5, -0.3]],
+    groups: s.build(), running: pz4Running(),
+    stains: [[0.03, 1.07, -3.02, 0.42], [px, py, pz + muzzle, 0.34], [0.3, 1.7, -1.6, -0.3]],
   };
 }

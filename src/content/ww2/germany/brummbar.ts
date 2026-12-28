@@ -3,16 +3,18 @@ import type { GroundDef } from '../../../core/types/vehicles.ts';
 import type { V3 } from '../../../core/types/ids.ts';
 import { plate } from '../../blueprint.ts';
 import { cannon, IGR38, IGR39_HL, mg34 } from '../rounds.ts';
-import { PZ4_ENGINE, PZ4_RUNNING, PZ4_TUB, pz4Bow, pz4EngineRoom, pz4EngineSides, pz4Floor, pz4Sides } from './pz4.ts';
+import { PZ4_HULL, PZ4_RUNNING, PZ4_TUB, pz4EngineRoom, pz4Glacis, pz4Tub } from './pz4hull.ts';
 import { barrel, both, crew, loftPlates, mod, panel, tracks, type Edge } from '../shape.ts';
 
-const PIVOT: V3 = [-0.17, 1.86, 1], MUZZLE = 1.19, L = PZ4_TUB, AHEAD = 0.14, FLOOR = 1.17;
-const { wide: W, foot, fire, roof: DECK, ledge } = PZ4_ENGINE;
-export const BRUMM = { half: L, front: 1.74, foot: 1.44, eave: 2.36, eaveZ: 0.8, back: 2.5, backZ: -0.745, sill: 2.055, boxL: 0.6, boxR: 0.1, boxTop: 1.57, boxZ: 1.655 };
-const { front, eave, eaveZ, back, backZ, sill, boxL, boxR, boxTop, boxZ } = BRUMM;
+const PIVOT: V3 = [-0.17, 1.86, 1], MUZZLE = 1.19, L = PZ4_TUB;
+const { floor: FLOOR, wide: W, foot, fire, roof: DECK, ledge, dash } = PZ4_HULL;
+export const BRUMM = { half: L, front: dash, foot: 1.44, eave: 2.36, eaveZ: 0.8, back: 2.5, backZ: -0.745, sill: 2.03 };
+export const BRUMM_BOX = { top: 1.57, topZ: 1.9, footZ: 2, left: [0.62, 0.56], right: [0.05, 0.13] } as const;
+const { front, eave, eaveZ, back, backZ, sill } = BRUMM, { top: boxTop, topZ, footZ } = BRUMM_BOX, boxFoot = pz4Glacis(footZ);
+export const brummBoxX = (side: 'left' | 'right', y: number): number => { const [a, b] = BRUMM_BOX[side]; return a + ((b - a) * (y - FLOOR)) / (boxTop - FLOOR); };
 export const brummFront = (y: number): number => front - ((y - FLOOR) * (front - eaveZ)) / (eave - FLOOR);
-export const brummSide = (y: number): number => BRUMM.foot - (y - FLOOR) * 0.325;
-export const brummCheek = (y: number): number => brummFront(y) - 1.741 * (brummSide(y) - L);
+export const brummSide = (y: number): number => BRUMM.foot - (y - FLOOR) * 0.2857;
+export const brummCheek = (y: number): number => brummFront(y) - 1.73 * (brummSide(y) - L);
 export const brummRoof = (z: number): number => (z > brummCheek(eave) ? eave : eave + ((brummCheek(eave) - z) * (back - eave)) / (brummCheek(eave) - backZ));
 export const BRUMM_BALL = 0.36;
 export const BRUMM_SKIRT: [z: number, y: number][] = [[2.42, 0.717], [2.42, 1.71], [1.255, 1.9], [-1.69, 1.9], [-2.66, 1.66], [-2.66, 0.745], [-1.69, 0.486], [1.255, 0.486]];
@@ -21,22 +23,20 @@ export const brummSkirtX = (y: number): number => 1.55 + (y - 0.5) * 0.05;
 const e = (y: number, o: number, lo = -L, hi = L): Edge => ({ y, o, lo, hi });
 const on = (y: number, lo = -L, hi = L): Edge => e(y, brummFront(y), lo, hi);
 const step = (ys: [number, number][]): V3[] => ys.map(([x, y]): V3 => [x, y, fire]);
-const ball = [[12, 0.36], [35, 0.36], [58, 0.36], [72, 0.36]].map(([a, r]): V3[] => Array.from({ length: 10 }, (_, i): V3 => { const t = (i / 10) * Math.PI * 2, q = Math.sin((a * Math.PI) / 180) * r; return [Math.cos(t) * q, Math.sin(t) * q, Math.cos((a * Math.PI) / 180) * r]; }));
+const ball = [[12, 0.36], [35, 0.36], [58, 0.36], [84, 0.36], [110, 0.36]].map(([a, r]): V3[] => Array.from({ length: 10 }, (_, i): V3 => { const t = (i / 10) * Math.PI * 2, q = Math.sin((a * Math.PI) / 180) * r; return [Math.cos(t) * q, Math.sin(t) * q, Math.cos((a * Math.PI) / 180) * r]; }));
 const BALL = { mm: 100, mat: 'cast' as const, name: 'Ball of the howitzer', hidden: true };
 
 const plates: ArmorPlate[] = [
-  ...pz4Bow(AHEAD),
-  ...pz4Sides(AHEAD),
-  ...panel('Left foot of the front plate', 'hull', 'x', on(FLOOR, boxL, L), on(boxTop, boxL, L), { mm: 100, name: 'Sloped front plate' }),
-  ...panel('Right foot of the front plate', 'hull', 'x', on(FLOOR, -L, boxR), on(boxTop, -L, boxR), { mm: 100, name: 'Sloped front plate' }),
+  ...pz4Tub(),
+  ...panel('Left foot of the front plate', 'hull', 'x', on(FLOOR, brummBoxX('left', FLOOR), L), on(boxTop, brummBoxX('left', boxTop), L), { mm: 100, name: 'Sloped front plate' }),
+  ...panel('Right foot of the front plate', 'hull', 'x', on(FLOOR, -L, brummBoxX('right', FLOOR)), on(boxTop, -L, brummBoxX('right', boxTop)), { mm: 100, name: 'Sloped front plate' }),
   ...panel('Sloped front plate', 'hull', 'x', on(boxTop), on(eave), { mm: 100 }, [
-    { id: 'gun_collar', name: 'Collar of the howitzer', mm: 45, mat: 'cast', lo: -0.49, hi: 0.15, v0: 0.13, v1: 0.78, hidden: true },
+    { id: 'gun_collar', name: 'Collar of the howitzer', mm: 45, mat: 'cast', lo: -0.48, hi: 0.14, v0: 0.21, v1: 0.79, hidden: true },
   ]),
-  ...panel("Driver's front plate", 'hull', 'x', e(FLOOR, front, boxR, boxL), e(boxTop, boxZ, boxR, boxL), { mm: 100 }, [
-    { id: 'visor', name: "Driver's visor", mm: 80, ke: 0.9, lo: 0.17, hi: 0.53, v0: 0.4, v1: 0.85 },
-  ], [0.35, 1.3, 1]),
-  plate('box_roof', 'hull', [[boxR, boxTop, boxZ], [boxL, boxTop, boxZ], [boxL, boxTop, brummFront(boxTop)], [boxR, boxTop, brummFront(boxTop)]], { mm: 25, name: "Roof over the driver's visor" }),
-  ...[boxL, boxR].map((x, i) => plate(`box_side_${i ? 'r' : 'l'}`, 'hull', [[x, FLOOR, front], [x, boxTop, boxZ], [x, boxTop, brummFront(boxTop)]], { mm: 50, name: `${i ? 'Right' : 'Left'} side of the driver's visor` }, [0.35, 1.4, 1.6])),
+  ...panel("Driver's front plate", 'hull', 'x', e(boxFoot, footZ, brummBoxX('right', boxFoot), brummBoxX('left', boxFoot)), e(boxTop, topZ, brummBoxX('right', boxTop), brummBoxX('left', boxTop)), { mm: 100 }, [], [0.35, 1.3, 1]),
+  plate('box_roof', 'hull', ([['right', topZ], ['left', topZ], ['left', brummFront(boxTop)], ['right', brummFront(boxTop)]] as const).map(([side, z]): V3 => [brummBoxX(side, boxTop), boxTop, z]), { mm: 25, name: "Roof over the driver's front plate" }),
+  plate('box_floor', 'hull', ([['right', footZ], ['left', footZ], ['left', front], ['right', front]] as const).map(([side, z]): V3 => [brummBoxX(side, pz4Glacis(z)), pz4Glacis(z) + 0.0005, z]), { mm: 10, name: "Floor under the driver's front plate", hidden: true }, [0.35, 1.4, 1.75]),
+  ...(['left', 'right'] as const).map((side) => plate(`box_side_${side[0]}`, 'hull', ([[FLOOR, front], [boxFoot, footZ], [boxTop, topZ], [boxTop, brummFront(boxTop)]] as const).map(([y, z]): V3 => [brummBoxX(side, y), y, z]), { mm: 50, name: `${side === 'left' ? 'Left' : 'Right'} side of the driver's front plate` }, [0.35, 1.4, 1.6])),
   ...both([
     plate('cheek', 'hull', [[L, FLOOR, front], [BRUMM.foot, FLOOR, brummCheek(FLOOR)], [brummSide(eave), eave, brummCheek(eave)], [L, eave, eaveZ]], { mm: 60, name: 'Left angled front' }),
     plate('upper_side', 'hull', [[BRUMM.foot, FLOOR, brummCheek(FLOOR)], [brummSide(eave), eave, brummCheek(eave)], [brummSide(back), back, backZ], [brummSide(sill), sill, fire], [BRUMM.foot, FLOOR, fire]], { mm: 50, name: 'Left casemate side' }),
@@ -46,13 +46,11 @@ const plates: ArmorPlate[] = [
   ]),
   plate('casemate_back', 'hull', step([[-brummSide(DECK), DECK], [brummSide(DECK), DECK], [brummSide(sill), sill], [-brummSide(sill), sill]]), { mm: 30, name: 'Casemate rear' }),
   ...panel('Casemate rear', 'hull', 'x', e(sill, fire, -brummSide(sill), brummSide(sill)), e(back, backZ, -brummSide(back), brummSide(back)), { mm: 30 }, [
-    { id: 'rear_hatch', name: 'Rear hatches', mm: 30, lo: -0.4, hi: 0.4, v0: 0.1, v1: 0.9 },
+    { id: 'rear_hatch', name: 'Rear hatches', mm: 30, lo: -0.5, hi: 0.1, v0: 0.1, v1: 0.9 },
   ]),
   plate('roof_front', 'hull', [[-L, eave, eaveZ], [L, eave, eaveZ], [brummSide(eave), eave, brummCheek(eave)], [-brummSide(eave), eave, brummCheek(eave)]], { mm: 20, name: 'Casemate roof' }),
   ...panel('Casemate roof', 'hull', 'x', e(back, backZ, -brummSide(back), brummSide(back)), e(eave, brummCheek(eave), -brummSide(eave), brummSide(eave)), { mm: 20 }),
-  ...pz4EngineSides(),
   ...pz4EngineRoom(),
-  ...pz4Floor(AHEAD),
   ...both([
     plate('skirt', 'hull', BRUMM_SKIRT.map(([z, y]): V3 => [brummSkirtX(y), y, z]), { mm: 5, mat: 'spaced', name: 'Left hull skirt', hidden: true }),
   ]),
@@ -79,7 +77,7 @@ export const brummbar: GroundDef = {
   modules: [
     mod('engine', 'engine', 'Maybach HL 120 TRM', 'hull', [-0.15, 1.02, -1.72], [0.8, 0.85, 1.15], 95),
     mod('transmission', 'transmission', 'SSG 77 gearbox and steering', 'hull', [0, 0.76, 1.98], [1.4, 0.38, 0.8], 80),
-    mod('radiator', 'radiator', 'Radiators', 'hull', [0.8, 1.43, -1.85], [0.5, 0.34, 1], 35),
+    mod('radiator', 'radiator', 'Radiators', 'hull', [0.8, 1.45, -1.83], [0.46, 0.32, 1], 35),
     mod('fuel', 'fuel', 'Fuel tanks under the floor', 'hull', [0, 0.53, -0.2], [1.5, 0.22, 1.15], 55),
     mod('ammo_floor', 'ammo', 'Charges on the floor', 'hull', [0, 0.84, -0.15], [1.1, 0.34, 0.8], 55, { rounds: 12, order: 0 }),
     mod('ammo_l', 'ammo', 'Left wall rack', 'hull', [1.08, 1.52, -0.12], [0.3, 0.5, 1.3], 55, { rounds: 12, order: 1 }),
@@ -94,7 +92,7 @@ export const brummbar: GroundDef = {
   plates,
   weapons: [
     cannon('main', '15 cm StuH 43 L/12', MUZZLE, [{ shell: IGR38, count: 26 }, { shell: IGR39_HL, count: 12 }], 22, 1),
-    mg34([-0.33, 0.78, -0.62], 600, 'roof', 'MG 34 (roof)'),
+    mg34([-0.33, 0.68, -0.62], 600, 'roof', 'MG 34 (roof)'),
   ],
   massT: 28.2, powerHp: 300, topKmh: 38, reverseKmh: 8, hullTraverseDegS: 27, neutralSteer: false,
   running: PZ4_RUNNING,

@@ -139,7 +139,7 @@ export const GROUND_TRAITS: Record<GroundId, GroundTraits> = {
     voice: { motor: { ...PETROL, pitch: 1.18, top: 2500 }, run: 'steel', turret: 'turret_hydraulic' }, gunLoop: null, flanker: false, decal: [at('turret', 2.0, -1.72, 0.5)],
   },
   brummbar: {
-    livery: 'german', muzzleBrake: false, recoilM: 0.5, crownM: 2.74, burst: burst(0.87, 5, 0.22, 0.95, 0, -0.02, 0.2, 0.1), exhaust: [[-0.2, 1.3, -2.98]], fuel: 'petrol', engine: 'vee',
+    livery: 'german', muzzleBrake: false, recoilM: 0.5, crownM: 2.62, burst: burst(0.87, 5, 0.22, 0.95, 0, -0.02, 0.2, 0.1), exhaust: [[0.03, 1.07, -3.05]], fuel: 'petrol', engine: 'vee',
     voice: { motor: { ...PETROL, pitch: 1.06 }, run: 'steel', turret: 'turret_crank' }, gunLoop: null, flanker: false, decal: [at('hull', 1.2, -0.25, 0.8)],
   },
   m26: {
