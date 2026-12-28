@@ -21,7 +21,8 @@ const fin = (id: string, vs: V3[]) => both([plate(id, 'turret', vs, { mm: 13, ma
 
 const plates = [
   ...m24Bow(13, A),
-  ...m24Sides(13, H.brow, A),
+  plate('roof_front', 'hull', [[-M24_BOW.apex, roof, M24_BOW.apexZ + A], [M24_BOW.apex, roof, M24_BOW.apexZ + A], m24Wall(roof, roofZ + A), [-m24Half(roof), roof, roofZ + A]], { mm: 13, name: 'Hull roof' }),
+  ...m24Sides(13, m24Wall(roof, H.brow), A),
   ...both([
     plate('side_engine', 'hull', [m24Wall(floor, H.brow), m24Wall(roof, H.brow), m24Wall(H.deck, H.step), m24Wall(floor, H.step)], { mm: 13, name: 'Left engine side' }),
     plate('side_rear', 'hull', [m24Wall(floor, H.step), m24Wall(H.deck, H.step), m24Wall(H.deck, H.tail), m24Wall(floor, H.tail)], { mm: 13, name: 'Left hull side' }),

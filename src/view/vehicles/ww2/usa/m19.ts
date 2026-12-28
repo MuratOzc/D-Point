@@ -7,7 +7,8 @@ import { BOFORS_BARRELS, M19_BOXES, M19_FIN, M19_HULL, M19_SHIELD, M19_SILL } fr
 import { M24_BOW, m24Half } from '../../../../content/ww2/usa/m24hull.ts';
 import { ringOf } from '../../../../content/ww2/shape.ts';
 import type { VehicleModel } from '../../kit.ts';
-import { M24_GLACIS, m24Front, m24GlacisY, m24Running, m24Shield, m24Shoes, m24Suspension, type M24Gear } from './m24hull.ts';
+import { M24_GLACIS, m24Front, m24GlacisY, m24Shield, m24Shoes } from './m24hull.ts';
+import { m24Running, m24Suspension, type M24Gear } from './m24gear.ts';
 import { digits, stamp, star } from '../marks.ts';
 import { castSkin, Shop } from '../shop.ts';
 import { bag, pillow, ropeCoil } from '../stow.ts';
@@ -30,9 +31,9 @@ function front(s: Shop) {
 }
 
 function sides(s: Shop) {
-  s.both((k) => {
+  s.both(() => {
     m24Suspension(s, GEAR);
-    m24Shield(s, A, k > 0 ? [1.7, 1.12, -0.7, -1.4, -2.0] : [1.7, 1.12, -0.7, -1.4, -2.0], [1.1, -0.1, -1.2]);
+    m24Shield(s, A, { ribs: [], seams: [1.1, -0.1, -1.2] });
     s.weld([m24Half(roof), roof, roofZ + A], [m24Half(roof), roof, H.brow], 0.011).weld([m24Half(roof), roof, H.brow], [m24Half(H.deck), H.deck, H.step], 0.011).weld([m24Half(H.deck), H.deck, H.step], [m24Half(H.deck), H.deck, H.tail], 0.01);
     s.slab('paint', [1.24, 1.42, 0.62], [0.42, 0.34, 0.74], 0.012).slab('paint', [1.24, 1.597, 0.62], [0.45, 0.018, 0.77], 0.006);
     for (const z of [0.42, 0.82]) s.slab('dark', [1.457, 1.54, z], [0.012, 0.09, 0.035]);
