@@ -130,7 +130,7 @@ if ( airWet > 0.0 ) {
 }
 #ifndef HD_LITE
 vec3 calm = vec3( 0.0, 1.0, 0.0 );
-float pooled = 0.0, puddles = max( airPuddles, DAMP );
+float pooled = glaze, puddles = max( airPuddles, DAMP );
 if ( puddles > 0.0 && gDist < 420.0 ) {
   float level = smoothstep( 0.985, 0.9985, baseN.y ), bowl = q1.b * 0.42 + q0.g * 0.33 + ( 1.0 - g.h ) * 0.25;
   bowl += mix( roadCover > 0.5 ? 0.05 : -0.02, -0.07, max( s4.g, paved ) ) + 0.17 * rut;
@@ -138,7 +138,7 @@ if ( puddles > 0.0 && gDist < 420.0 ) {
   g.c *= 1.0 - 0.45 * soaked; g.r *= 1.0 - 0.5 * soaked;
   float pool = smoothstep( 0.0, 0.035, rise ) * level * mix( 1.0, 0.75, smoothstep( 15.0, 90.0, gDist ) ) * ( 1.0 - smoothstep( 240.0, 420.0, gDist ) );
   if ( pool > 0.0 ) {
-    pooled = pool;
+    pooled = max( pooled, pool );
     vec3 still = vec3( 0.0, 1.0, 0.0 );
     if ( airRain > 0.02 && gDist < 45.0 ) {
       vec2 cell = P * 2.6, ic = floor( cell );
@@ -160,5 +160,8 @@ diffuseColor.rgb = clamp( g.c, 0.0, 0.9 );
 const ground = ({ glsl }: MapLook) => `${FRAME}
 ${glsl?.before ?? ''}${LAYERS}
 ${glsl?.after ?? ''}${ICE_AND_PAVING}${WIDE_LINES}${ROADS}${RUNWAYS}${STONES_AND_WOODS}${SHADE}
+#ifndef HD_LITE
+float glaze = 0.0;
+#endif
 ${glsl?.cover ?? FALLEN}${WETNESS}`;
 export const groundShader = (look: MapLook): { pars: string; main: string } => ({ pars: `const float DAMP = ${(look.damp ?? 0).toFixed(3)};\n${SOIL_PARS}\n${WIDE_PARS}${WIDE_TILT}\n${look.glsl?.pars ?? ''}`, main: ground(look) });

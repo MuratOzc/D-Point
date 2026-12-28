@@ -21,8 +21,8 @@ export function trees(place: Placer) {
   for (const c of ranked(cand)) {
     if (left <= 0) break;
     if (s.t.slope(c.x, c.z) > 0.95) continue;
-    const y = s.t.at(c.x, c.z), r = hash2(Math.round(c.x * 8), Math.round(c.z * 8), 3), e = 0.62 + 0.62 * hash2(Math.round(c.z * 8), Math.round(c.x * 8), 5), pine = 0.5 + 0.5 * Math.sin(c.x / 190 + 2 * Math.sin(c.z / 240)), high = smooth(150, 320, y);
-    if (place.tree(c.x, c.z, r < 0.05 ? 'deadtree' : r > 0.94 - 0.1 * (1 - c.f) + 0.06 * high ? 'baretree' : r > 0.9 - 0.42 * pine ? 'pine' : 'spruce', e * (c.f < 0.55 ? 0.78 : 1) * (1 - 0.35 * high))) left--;
+    const y = s.t.at(c.x, c.z), r = hash2(Math.round(c.x * 8), Math.round(c.z * 8), 3), e = 0.9 + 0.7 * hash2(Math.round(c.z * 8), Math.round(c.x * 8), 5), pine = 0.5 + 0.5 * Math.sin(c.x / 190 + 2 * Math.sin(c.z / 240)), high = smooth(150, 320, y);
+    if (place.tree(c.x, c.z, r < 0.05 ? 'deadtree' : r > 0.94 - 0.1 * (1 - c.f) + 0.06 * high ? 'baretree' : r > 0.9 - 0.42 * pine ? 'pine' : 'spruce', e * (c.f < 0.55 ? 0.84 : 1) * (1 - 0.35 * high))) left--;
   }
 }
 

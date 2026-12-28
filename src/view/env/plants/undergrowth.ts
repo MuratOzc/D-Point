@@ -136,7 +136,7 @@ const MIX: Record<GrassLook['species'], readonly Growth[]> = {
     { kind: 'litter', where: 'wood', density: 0.4, patch: 0.3, size: [0.7, 1.2] }, { kind: 'stone', where: 'both', density: 0.05, patch: 0.6, size: [0.12, 0.5] },
   ],
   dune: [{ kind: 'dry', where: 'both', density: 0.09, patch: 0.85, size: [0.5, 1.05] }, { kind: 'stone', where: 'both', density: 0.11, patch: 0.7, size: [0.1, 0.6] }],
-  winter: [{ kind: 'dry', where: 'both', density: 0.12, patch: 0.75, size: [0.7, 1.2] }, { kind: 'scrub', where: 'both', density: 0.035, patch: 0.7, size: [0.7, 1.5] }, { kind: 'stone', where: 'both', density: 0.02, patch: 0.5, size: [0.15, 0.6] }],
+  winter: [{ kind: 'dry', where: 'both', density: 0.42, patch: 0.72, size: [0.7, 1.35] }, { kind: 'scrub', where: 'both', density: 0.09, patch: 0.84, size: [0.7, 1.8] }, { kind: 'stone', where: 'both', density: 0.02, patch: 0.5, size: [0.15, 0.6] }],
   macchia: [
     { kind: 'lavender', where: 'open', density: 0.13, patch: 0.88, size: [0.7, 1.2] }, { kind: 'dry', where: 'both', density: 0.16, patch: 0.7, size: [0.6, 1.1] }, { kind: 'poppy', where: 'open', density: 0.14, patch: 0.93, size: [0.7, 1.05] },
     { kind: 'daisy', where: 'open', density: 0.12, patch: 0.9, size: [0.6, 1] }, { kind: 'stone', where: 'both', density: 0.09, patch: 0.6, size: [0.12, 0.6] },

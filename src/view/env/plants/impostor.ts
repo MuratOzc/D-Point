@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CARD_GLSL, DITHER_GLSL, LEVEL_GLSL, TWIG_GLSL, LEAF_LIGHT_GLSL, after, before, patchMaterial } from './foliageMaterial.ts';
+import { frost, CARD_GLSL, DITHER_GLSL, LEVEL_GLSL, TWIG_GLSL, LEAF_LIGHT_GLSL, after, before, patchMaterial } from './foliageMaterial.ts';
 import { phone } from '../../gpu/phone.ts';
 import type { PlantUniforms } from './treeGeom.ts';
 
@@ -171,7 +171,8 @@ void RE_Direct_Crown( in IncidentLight directLight, const in vec3 geometryPositi
       ic.rgb *= cov;
       bool needles = abs( fract( vTile.w ) - 0.25 ) < 0.1;
       leafAo = inr.a; float bark = 1.0 - smoothstep( 0.04, 0.14, leafAo ); leafAo = mix( leafAo, 0.7, bark ); leafThin = ( needles ? 0.15 : 1.0 ) * ( 1.0 - bark );
-      diffuseColor.rgb = 0.86 * ic.rgb * ic.rgb * mix( vec3( 0.84, 0.95, 0.88 ), vec3( 1.16, 1.04, 0.86 ), vFx.y );`);
+      diffuseColor.rgb = 0.86 * ic.rgb * ic.rgb * mix( vec3( 0.84, 0.95, 0.88 ), vec3( 1.16, 1.04, 0.86 ), vFx.y );
+      ${frost('mix( 0.28, 0.72, leafAo ) * ( 1.0 - bark * 0.6 )')}`);
     f = f.replace('#include <normal_fragment_maps>', /* glsl */`
       vec3 ln = inr.xyz * 2.0 - 1.0;
       ln = vec3( ln.x * vRot.x + ln.z * vRot.y, ln.y, - ln.x * vRot.y + ln.z * vRot.x );

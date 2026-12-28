@@ -15,6 +15,14 @@ export const DITHER_GLSL = /* glsl */`
 float ign( vec2 p ) { return fract( 52.9829189 * fract( dot( p, vec2( 0.06711056, 0.00583715 ) ) ) ); }
 bool faded( float f ) { float n = ign( gl_FragCoord.xy ); return f < 1.5 ? n >= f : n < f - 2.0; }
 `;
+export const frost = (much: string): string => /* glsl */`
+#if defined( HD_SNOW ) && defined( USE_FOG )
+  if ( airCover > 0.003 ) {
+    leafThin *= 1.0 - 0.75 * smoothstep( 0.2, 0.85, airCover );
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.50, 0.58, 0.67 ) * ( 0.62 + 0.5 * smoothstep( 0.01, 0.14, diffuseColor.g ) ), smoothstep( 0.2, 0.85, airCover ) * ( ${much} ) );
+  }
+#endif
+`;
 export const TWIG_GLSL = /* glsl */`float twigCut( float level ) { return clamp( 0.45 - 0.055 * ( level - 3.0 ), 0.2, 0.45 ); }`;
 export const LEAF_LIGHT_GLSL = /* glsl */`
 void RE_Direct_Leaf( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
@@ -136,7 +144,8 @@ export function makeTreeMaterial(u: PlantUniforms = NONE, outline = false): THRE
       if ( ! leaf && vFx.w < 0.0 && ! gl_FrontFacing ) fc = vec3( 0.42, 0.28, 0.14 ) * ( 0.5 + 2.0 * fc.g );
       leafAo = vDat.w; leafThin = at.z < uNeedles - 0.5 ? 0.15 : 1.0;
       vec3 tint = leaf ? mix( vec3( 0.84, 0.95, 0.88 ), vec3( 1.16, 1.04, 0.86 ), vFx.y ) : vec3( mix( 0.85, 1.12, vFx.y ) );
-      diffuseColor.rgb = fc * tint * ( leaf ? 1.0 : mix( 0.55, 1.0, vDat.w ) );`);
+      diffuseColor.rgb = fc * tint * ( leaf ? 1.0 : mix( 0.55, 1.0, vDat.w ) );
+      ${frost('leaf ? mix( 0.28, 0.72, leafAo ) : 0.22')}`);
     f = f.replace('#include <normal_fragment_maps>', /* glsl */`
       vec3 gn = normalize( vNormal );
       {

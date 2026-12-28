@@ -28,7 +28,7 @@ export function cover(c: Cover, L: Layout): void {
   c.wet = clamp((1 - smooth(-4, 26, c.shore)) * 0.6, 0, 1);
   if (lake) c.wet = smooth(-13, -3, weak);
   c.tint = c.tag === TAG.slag || c.tag === TAG.yard ? 0.05 : c.tag === TAG.sawdust ? 0.95 : 0.5;
-  c.grass = lake ? 0 : clamp(0.5 * smooth(0.1, 0.55, 0.6 * c.n1 + 0.5 * c.n3) * (1 - Math.max(c.dirt, c.rock, c.gravel, c.litter * 0.7)), 0, 1);
+  c.grass = lake ? 0 : clamp((0.4 * smooth(0.1, 0.55, 0.6 * c.n1 + 0.5 * c.n3) + 0.55 * smooth(0.0, 0.3, 0.7 * c.n2 + 0.4 * c.n1 + 0.15 * c.n3)) * (1 - Math.max(c.dirt, c.rock, c.gravel, c.litter * 0.7)), 0, 1);
 }
 export function coverFar(c: FarCover): void {
   c.rock = smooth(0.72, 1.12, c.slope);

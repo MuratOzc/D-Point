@@ -80,7 +80,7 @@ vec3 curve( float t, vec2 bend, float stiff ) { float l = length( bend ), c = mi
         low = wheat ? vec3( 0.135, 0.098, 0.036 ) : vec3( 0.25, 0.198, 0.115 );
         tip = ( wheat ? vec3( 0.52, 0.375, 0.150 ) : vec3( 0.45, 0.372, 0.215 ) ) * ( 0.82 + 0.36 * tall ) * ( wheat ? 0.55 + 0.9 * seed : 0.7 + 0.6 * fract( seed * 17.0 ) );
       }
-      high *= mix( 0.45, 1.0, smoothstep( 0.05, 0.8, cover ) ) * ( 1.0 - 0.35 * airCover ) * ( 1.0 - smoothstep( uReach * 0.7, uReach * 0.97, dist + ( rnd - 0.5 ) * uReach * 0.12 ) );
+      high *= mix( 0.45, 1.0, smoothstep( 0.05, 0.8, cover ) ) * ( 1.0 - 0.35 * airCover * ( 1.0 - dead ) ) * ( 1.0 - smoothstep( uReach * 0.7, uReach * 0.97, dist + ( rnd - 0.5 ) * uReach * 0.12 ) );
       float on = step( 0.1 + seed * 0.84, cover ) * step( uWater + 0.06, gr.w ) * step( 0.045, high );
       float going = mix( 0.65, 0.2, keep * keep );
       wide = max( wide * pow( keep, stub ? -0.5 : -0.62 ), lod * 0.00045 ) * smoothstep( 0.0, going, 1.0 - aBlade.y / keep ) * 0.9 / ( 1.0 - going * 0.5 );
@@ -104,7 +104,7 @@ vec3 curve( float t, vec2 bend, float stiff ) { float l = length( bend ), c = mi
       vCol = mix( low, tip, t * mix( 0.8, 1.0, t ) );
       vec2 seen = normalize( toEye.xz + 1e-5 );
       vCol *= 1.0 + tr.z * ( 0.1 - 0.28 * dot( tr.xy, seen ) );
-      vCol = mix( vCol, vec3( 0.70, 0.74, 0.80 ), airCover * smoothstep( 0.25, 0.95, t + ( seed - 0.5 ) * 0.5 ) * 0.85 );
+      vCol = mix( vCol, vec3( 0.70, 0.74, 0.80 ), airCover * smoothstep( 0.25, 0.95, t + ( seed - 0.5 ) * 0.5 ) * ( 0.85 - 0.6 * dead ) );
       vCol *= mix( 1.0, 0.72, airWet );
       vLeaf = vec4( mix( smoothstep( -0.12, 0.75, t * high / ( wheat ? 1.0 : 0.3 ) ) * 0.85 + 0.15, 1.0, max( far, max( tr.z * 0.6, stub ? 0.6 : 0.0 ) ) ), aBlade.x, far, mix( 0.016, 0.07, airWet ) );
       vCol = mix( vCol, crop ? mix( low, tip, 0.45 ) : soil.rgb, far );
