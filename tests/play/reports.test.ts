@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { beforeEach, test } from 'node:test';
 import type { GameSession } from '../../src/battle/session.ts';
-import { cleanReport, plainFault, type Report } from '../../src/net/report.ts';
+import { REPORT_DAYS, cleanReport, plainFault, type Report } from '../../src/net/report.ts';
 import { browserOf, cardOf, systemOf } from '../../src/play/report/device.ts';
 import { Reporter } from '../../src/play/report/index.ts';
 import { Meter } from '../../src/play/report/meter.ts';
@@ -45,6 +46,10 @@ test('one long freeze is seen in the slowest hundredth, and hardly moves the ave
   m.frame(now, 0, 0);
   for (let i = 0; i < 4000; i++) m.frame(now += i === 7 ? 4000 : 8, 3, 0);
   assert.deepEqual([m.fps, m.low, m.freezes], [124, 71, 1]);
+});
+
+test('the privacy page names the days a report is kept', () => {
+  assert.match(readFileSync(new URL('../../public/privacy.html', import.meta.url), 'utf8'), new RegExp(`deleted after ${REPORT_DAYS} days`));
 });
 
 test('one report at the end of a battle, and a new one for the next', () => {

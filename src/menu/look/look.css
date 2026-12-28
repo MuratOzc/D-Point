@@ -94,7 +94,7 @@ html[data-pad] .scr,html[data-pad] .scr *{cursor:none}
 
 .pics{position:fixed;inset:0;overflow:hidden;background:#0e1113}.pics i{position:absolute;inset:0;background:center/cover;animation:fade .26s ease-out}.pics i.drift{animation:fade .26s ease-out,drift 24s ease-in-out infinite alternate}
 .scr.over{z-index:3}.scr.over>.shade.a{background:rgba(14,17,19,.8)}
-.sure{left:0;right:0;top:36rem;display:grid;justify-items:center;gap:2.4rem}.ph .sure{top:9rem;gap:1rem}.sure .note{width:104rem;font-size:2.8rem;line-height:1.4;text-align:center}.sure:has(.note){top:26rem}.ph .sure .note{width:66rem;font-size:var(--t5)}.ph .sure:has(.note){top:4rem}
+.sure{left:0;right:0;top:36rem;display:grid;justify-items:center;gap:2.4rem}.ph .sure{top:9rem;gap:1rem}.sure .note{width:104rem;font-size:2.8rem;line-height:1.4;text-align:center}.sure:has(.note){top:26rem}.ph .sure .note{width:66rem;font-size:var(--t5)}.ph .sure:has(.note){top:4rem}.sure .note a,.about a{color:inherit;text-underline-offset:.2em}.sure .note a:hover,.about a:hover{color:var(--acc)}
 .signs{left:var(--mx);--i:0;--h:10.8rem;--w:62rem}.ph .signs{--h:7rem;--w:31rem}
 .scr .signs{animation:in .26s var(--out) backwards}
 .signs .plate{position:absolute;left:0;top:0;width:var(--w);height:var(--h);transform:translateY(calc(var(--i)*var(--h)));transition:transform .13s var(--out);filter:drop-shadow(0 .6rem 1.6rem rgba(0,0,0,.45))}

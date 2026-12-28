@@ -54,5 +54,6 @@ export const About = () => (
     <h2>How to win</h2>
     <p>Hold more of the three sites than the enemy. Their tickets run down while you do, and each vehicle they lose costs them more. The side that reaches zero loses.</p>
     <p>Ten kills in one battle earn you a nuclear bomber. If it drops its bomb on the battle, your team wins at once.</p>
+    <p><a href="/privacy.html" target="_blank" rel="noopener">Privacy: what the game keeps about you</a></p>
   </div>
 );
