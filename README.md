@@ -15,7 +15,7 @@ A War Thunder inspired battle game that runs right in your browser. Tanks, plane
 
 ## The game
 
-- **48 vehicles**: 32 on the ground, 14 planes and 2 helicopters.
+- **49 vehicles**: 33 on the ground, 14 planes and 2 helicopters.
   - Second World War: Germany against the Allies (USA and USSR), from the Tiger I and the T-34-85 to the P-51 Mustang and the Bf 109.
   - Modern: NATO (USA, Germany, United Kingdom, Italy and Turkey) against Russia, from the M1A2 Abrams and the T-90M to the F-16C and the Ka-52.
 - **Five maps**: a green river valley with farms and hedges, a desert oil town, a winter mountain pass, a ruined city and a harbour coast.
