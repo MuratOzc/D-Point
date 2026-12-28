@@ -201,8 +201,8 @@ export const GROUND_TRAITS: Record<GroundId, GroundTraits> = {
     voice: { motor: { ...DIESEL, pitch: 1.04 }, run: 'pad', turret: 'turret_electric' }, gunLoop: { name: 'gun_gsh', rate: 0.72, lufs: -16.5, heavy: true }, flanker: false, decal: [at('gun', 2.26, -0.44, 0.5)],
   },
   tunguska: {
-    livery: 'russian', muzzleBrake: false, recoilM: 0.04, crownM: 3.24, burst: burst(1.95, 3, 0.12, 1.1, 0.15, 0.08, 0.7, 0.2), exhaust: [[-0.76, 1.46, -3.95]], fuel: 'diesel', engine: 'vee',
-    voice: { motor: { ...V2, pitch: 1.08 }, run: 'steel', turret: 'turret_hydraulic' }, gunLoop: { name: 'gun_gau8', rate: 1.05, lufs: -16.5, heavy: true }, flanker: false, decal: [at('gun', 2.4, -0.2, 0.5)],
+    livery: 'russian', muzzleBrake: false, recoilM: 0.04, crownM: 3.46, burst: burst(2.45, 3, 0.12, 1.1, 0.15, 0.08, 0.7, 0.2), exhaust: [[-0.9, 1.42, -4.02]], fuel: 'diesel', engine: 'vee',
+    voice: { motor: { ...V2, pitch: 1.08 }, run: 'steel', turret: 'turret_hydraulic' }, gunLoop: { name: 'gun_gau8', rate: 1.05, lufs: -16.5, heavy: true }, flanker: false, decal: [at('gun', 2.435, -0.02, 0.42)],
   },
 };
 
