@@ -87,14 +87,14 @@ export class PostFX {
     s.sun = ahead ? _v.multiplyScalar(0.5).addScalar(0.5) : null;
     const src = (this.composer as unknown as { inputBuffer: THREE.WebGLRenderTarget }).inputBuffer;
     lensOf(cam, reversed(this.renderer, src), s.lens);
-    if (this.under) { this.under.target = src; this.under.thermal = p.thermal > 0; }
+    if (this.under) { this.under.target = src; this.under.thermal = p.thermal > 0; this.under.mirror.open(p.thermal === 0); }
     this.grade.tune = this.finish.tune = this.tune;
     this.main.needsDepthBlit = !this.under && (p.thermal > 0 || p.glass > 0.004 || this.tune.shafts);
     const skipFinish = !this.hasAA && this.tune.sharpen <= 0 && this.tune.grain <= 0;
     this.finish.enabled = !skipFinish;
     this.grade.renderToScreen = skipFinish;
     this.composer.render(dt);
-    if (this.under) this.under.target = mainView.depth = null;
+    if (this.under) { this.under.target = mainView.depth = null; this.under.mirror.open(false); }
     this.renderer.setRenderTarget(null);
   }
   private fitNear(cabin: boolean) {

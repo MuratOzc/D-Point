@@ -4,6 +4,7 @@ import { DEPTH_GLSL, lensOf, reversed } from '../gpu/depth.ts';
 import type { Clouds } from '../env/sky/clouds.ts';
 import { FS_VERT, FULLSCREEN } from '../env/sky/gpu.ts';
 import type { Quality } from '../gpu/quality.ts';
+import { Mirror } from '../gpu/mirror.ts';
 import { mainView } from '../fx/common.ts';
 
 const FRAG = /* glsl */ `${DEPTH_GLSL}
@@ -38,6 +39,7 @@ export class Underlay {
   target: THREE.WebGLRenderTarget | null = null;
   thermal = false;
   readonly ao: N8AOPostPass | null = null;
+  readonly mirror = new Mirror();
   private readonly depth: THREE.WebGLRenderTarget;
   private readonly clouds: Clouds | null;
   private readonly mat: THREE.ShaderMaterial;
@@ -74,7 +76,7 @@ export class Underlay {
     this.group.renderOrder = -1e6;
     this.group.add(mesh);
   }
-  setSize(w: number, h: number) { this.ao?.setSize(w, h); this.clouds?.setSize(w, h); }
+  setSize(w: number, h: number) { this.mirror.setSize(w, h); this.ao?.setSize(w, h); this.clouds?.setSize(w, h); }
   private prepare(r: THREE.WebGLRenderer, cam: THREE.PerspectiveCamera) {
     const u = this.mat.uniforms, src = this.target;
     u.useAo.value = u.useClouds.value = 0;
@@ -82,6 +84,7 @@ export class Underlay {
     blitDepth(r, src, this.depth);
     const depth = mainView.depth = this.depth.depthTexture!, back = reversed(r, src), lens = lensOf(cam, back, u.lens.value as THREE.Vector2);
     u.depthTex.value = depth;
+    this.mirror.keep(r, cam, src.texture, depth, lens);
     if (this.ao && !this.thermal) {
       this.look(cam, back);
       this.ao.setDepthTexture(depth);
@@ -111,6 +114,7 @@ export class Underlay {
     this.group.removeFromParent();
     this.mat.dispose();
     this.dummy.dispose();
+    this.mirror.dispose();
     if (!this.ao) return;
     for (const v of Object.values(this.ao)) if (v && typeof v === 'object' && v !== this.aoScene && 'dispose' in v && typeof v.dispose === 'function') v.dispose();
   }

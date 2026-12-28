@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MIRROR_GLSL, mirror } from '../../gpu/mirror.ts';
 import { ORDER } from '../order.ts';
 import type { V3 } from '../../../core/types/ids.ts';
 import type { GameMap } from '../../../world/map.ts';
@@ -163,6 +164,9 @@ vec3 toEye = normalize( cameraPosition - vWp );
 float fres = 0.02 + 0.98 * pow( 1.0 - clamp( dot( waterN, toEye ), 0.0, 1.0 ), 5.0 );
 float murk = 1.0 - exp( - depth * 2.3 / uWaterK.x );
 vec3 body = mix( uShallow, uDeep, smoothstep( 0.12, 1.3, depth / uWaterK.x ) );
+#ifdef HD_LITE
+if ( uSwell.z > 0.0 ) body *= vec3( 0.9, 1.5, 2.4 );
+#endif
 float lace = r0.a * 0.55 + r1.a * 0.45;
 float foam = smoothstep( 0.62, 0.80, lace + 0.34 * ( 1.0 - smoothstep( 0.02, 0.30 * uWaterK.z, depth ) ) ) * ( 1.0 - smoothstep( 0.25 * uWaterK.z, 0.75 * uWaterK.z, depth ) );
 foam = max( foam, riffle * smoothstep( 0.70, 0.84, r0.b * 0.5 + r1.b * 0.3 + r0.a * 0.25 ) * smoothstep( 0.18, 0.4, depth ) * 0.8 );
@@ -176,20 +180,32 @@ diffuseColor.a = mix( diffuseColor.a, 1.0, smoothstep( 700.0, 1500.0, wDist ) ) 
 if ( diffuseColor.a < 0.004 ) discard;
 `;
 
+const SEEN = /* glsl */ `
+#ifndef HD_LITE
+if ( foam < 0.9 && wDist < 4000.0 ) {
+  vec3 ray = reflect( - toEye, normalize( vec3( wn.x * 0.7, 1.0, wn.y * 0.7 ) ) );
+  ray.y = max( ray.y, 0.015 );
+  vec4 seen = mirrorAt( vWp, normalize( ray ), wDist );
+  reflectedLight.indirectSpecular = mix( reflectedLight.indirectSpecular, seen.rgb * fres, seen.a * ( 1.0 - foam ) );
+}
+#else
+reflectedLight.indirectSpecular += airSky * vec3( 0.55, 0.85, 1.15 ) * fres * 0.26 * ( 1.0 - foam );
+#endif`;
+
 export function waterMaterial(u: Record<string, THREE.IUniform>, map: Pick<Layout, 'core' | 'splat'> | null = null): THREE.MeshStandardMaterial {
   // Not `transparent`: clouds are composited ahead of transparent objects, so water drawn there would cover them.
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, metalness: 0, blending: THREE.CustomBlending, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 });
   m.userData.dry = true;
   Object.assign((m.defines ??= {}), gridDefines(map));
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u);
+    Object.assign(s.uniforms, u, mirror);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${VERTEX}`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );').replace('#include <begin_vertex>', 'vec3 transformed = waterPoint();\nvWp = transformed;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${PARS}`)
+      .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${PARS}\n#ifndef HD_LITE\n${MIRROR_GLSL}\n#endif`)
       .replace('#include <map_fragment>', SURFACE)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix( mix( 0.045, 0.20, smoothstep( 40.0, 1400.0, wDist ) ), 0.7, foam );\nroughnessFactor = min( sqrt( roughnessFactor * roughnessFactor + sqrt( lost ) * 0.35 ), 0.8 );')
       .replace('#include <normal_fragment_maps>', 'normal = normalize( ( viewMatrix * vec4( waterN, 0.0 ) ).xyz );')
-      .replace('#include <aomap_fragment>', 'float bankR = smoothstep( 0.34, 0.03, reflect( - toEye, waterN ).y ) * ( uSwell.z > 0.0 ? 0.35 : 1.0 );\nreflectedLight.indirectSpecular *= mix( vec3( 1.0 ), vec3( 0.34, 0.38, 0.30 ), bankR * 0.75 * ( 1.0 - smoothstep( 600.0, 2500.0, wDist ) * 0.6 ) );\nreflectedLight.directSpecular = min( reflectedLight.directSpecular, vec3( 400.0 ) );');
+      .replace('#include <aomap_fragment>', `float bankR = smoothstep( 0.34, 0.03, reflect( - toEye, waterN ).y ) * ( uSwell.z > 0.0 ? 0.35 : 1.0 );\nreflectedLight.indirectSpecular *= mix( vec3( 1.0 ), vec3( 0.34, 0.38, 0.30 ), bankR * 0.75 * ( 1.0 - smoothstep( 600.0, 2500.0, wDist ) * 0.6 ) );\n${SEEN}\nreflectedLight.directSpecular = min( reflectedLight.directSpecular, vec3( 400.0 ) );`);
   };
   m.customProgramCacheKey = () => 'terrain-water';
   return m;

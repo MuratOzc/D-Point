@@ -6,7 +6,7 @@ import type { MapLook } from './index.ts';
 
 const smooth = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const lee = (x: number, z: number) => 0.86 * smooth(-1115, -1060, x) * smooth(-285, -235, z) * (1 - smooth(120, 235, z - 0.35 * (x + 900)));
-const WATER = { shallow: [0.10, 0.33, 0.32], deep: [0.008, 0.055, 0.105], clarity: 6.5, swell: 0.5, swellDir: [0.97, 0.24], chop: 0.8, foam: 1, storm: 4.2, lee } satisfies Partial<WaterLook>;
+const WATER = { shallow: [0.040, 0.092, 0.074], deep: [0.007, 0.020, 0.020], clarity: 4, swell: 0.5, swellDir: [0.97, 0.24], chop: 0.8, foam: 1, storm: 4.2, lee } satisfies Partial<WaterLook>;
 const BEYOND = /* glsl */ `
 if ( beyond > 0.0 && wd.a > 0.02 ) {
   Plot o = plotAt( P );
