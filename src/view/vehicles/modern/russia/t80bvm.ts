@@ -7,7 +7,8 @@ import type { VehicleModel } from '../../kit.ts';
 import { model, opened, type Detailer } from '../detail.ts';
 import { headlamp, hatch, hinge, launchers, scope, towRope } from '../fittings.ts';
 import { gear80 } from './gear.ts';
-import { lipguard, screen } from './hull72.ts';
+import { screen } from './hull72.ts';
+import { guard80 } from './mudguards.ts';
 import { barrel2a46, facets, gloomLamp, line3, rack, sawSkirt, stepMast, whip } from './parts.ts';
 import { castDome, drawWedges } from './shared.ts';
 import { nsvt, ringCage, rowBox, sleeve, sosnaShut } from './t72turret.ts';
@@ -27,13 +28,13 @@ function front(d: Detailer, of: Plates) {
   d.wire('paint', [[-0.03, 0.92, 3.26], [-0.03, 0.96, 3.3], [0.03, 0.96, 3.3], [0.03, 0.92, 3.26]], 0.012, 5);
   d.both(() => {
     facets(d, [[[0, 0.86, 3.2], [0.95, 0.86, 3.2]], [[0, 0.87, 3.3], [0.96, 0.87, 3.3]], [[0, 0.83, 3.38], [0.97, 0.835, 3.37]]]);
-    facets(d, [[[0.008, 0.78, 3.2], [1.0, 0.78, 3.2]], [[0.008, 0.55, 3.14], [1.02, 0.56, 3.13]], [[0.008, 0.31, 3.02], [1.03, 0.33, 3.01]]]);
+    facets(d, [[[0.008, 0.78, 3.2], [1.0, 0.78, 3.2]], [[0.008, 0.31, 3.02], [1.03, 0.33, 3.01]]]);
     d.bar('paint', [0.02, 0.77, 3.22], [1.0, 0.77, 3.22], 0.02, 0.07).bolts([0.1, 0.8, 3.22], [0.92, 0.8, 3.22], 5, 0.013);
     for (const x of [0.15, 0.5, 0.85]) d.bar('paint', [x, 0.8, 3.02], [x, 0.79, 3.2], 0.05, 0.03);
     gloomLamp(d, [0.92, 1.38, 1.86], 0.03, true);
   });
   gloomLamp(d, [-0.77, 1.16, 2.93], 0.095, true); gloomLamp(d, [0.77, 1.16, 2.93], 0.095, false);
-  lipguard(d);
+  guard80(d);
 }
 function deck(d: Detailer) {
   d.both(() => {
