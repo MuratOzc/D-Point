@@ -23,6 +23,20 @@ function pressed(d: Detailer, ribs: readonly [Rib, Rib, Rib, Rib, Rib]): void {
   facets(d, [back, back.map(([x, , z]): V3 => [x, a.low, z])]);
   d.wire('paint', [[ribs[4].foot[0], ribs[4].foot[1], ribs[4].z + ribs[4].foot[2]], ...end], 0.009, 5);
 }
+export function guard72(d: Detailer): void {
+  d.both(() => {
+    pressed(d, [
+      { z: 1.9, y: 1.4, xi: 1.09, xo: 1.79, r: 0.11, drop: 0.08, sweep: 0, low: 1.1, back: 0, foot: [1.09, 1.3, 0] },
+      { z: 2.66, y: 1.31, xi: 1.09, xo: 1.805, r: 0.13, drop: 0.11, sweep: 0, low: 0.94, back: 0, foot: [0.97, 1.02, 0] },
+      { z: 2.95, y: 1.275, xi: 1.08, xo: 1.81, r: 0.16, drop: 0.14, sweep: 0, low: 0.88, back: 0, foot: [0.92, 0.96, 0] },
+      { z: 3.46, y: 1.16, xi: 1.08, xo: 1.815, r: 0.24, drop: 0.13, sweep: -0.2, low: 0.82, back: -0.28, foot: [0.88, 0.9, -0.04] },
+      { z: 3.46, y: 0.885, xi: 1.12, xo: 1.805, r: 0.34, drop: 0.06, sweep: -0.3, low: 0.8, back: -0.36, foot: [0.96, 0.885, -0.07] },
+    ]);
+    d.stand([0, 1.186, 3.17], [0, 0.924, 0.382], () => { d.block('paint', [1.375, 0, 0], [0.55, 0.012, 0.05], { ch: 0.004 }).bolts([1.14, 0.012, 0], [1.61, 0.012, 0], 7, 0.012); });
+    d.bx('paint', [1.375, 1.312, 2.66], [0.55, 0.012, 0.03]);
+    d.stand([0, 1.295, 2.76], [0, 0.99, 0.14], () => { d.bolts([1.18, 0, 0], [1.59, 0, 0], 3, 0.015); });
+  });
+}
 export function guard80(d: Detailer): void {
   d.both(() => {
     pressed(d, [

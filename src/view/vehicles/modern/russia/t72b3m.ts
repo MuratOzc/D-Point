@@ -8,7 +8,8 @@ import type { VehicleModel } from '../../kit.ts';
 import { model, type Detailer } from '../detail.ts';
 import { hatch, launchers, tailLamp, towRope } from '../fittings.ts';
 import { gear72 } from './gear.ts';
-import { cut72, deck72, screen, snout, tailguard } from './hull72.ts';
+import { cut72, deck72, screen, tailguard } from './hull72.ts';
+import { guard72 } from './mudguards.ts';
 import { barrel2a46, facets, gloomLamp, hood, lids, noseWork, rack, sawSkirt, stepMast, whip } from './parts.ts';
 import { castDome, drawWedges } from './shared.ts';
 import { nsvt, ringCage, rowBox, sleeve, sosnaShut } from './t72turret.ts';
@@ -31,7 +32,7 @@ function hull(d: Detailer, of: Plates) {
   d.on('hull');
   glacis(d, of);
   noseWork(d, { y: 0.845, z: 3.02, half: 0.98 });
-  snout(d, { deck: 1.4, outer: 1.79, seam: true });
+  guard72(d);
   deck72(d);
   d.both(() => {
     d.block('paint', [1.425, 1.06, -0.42], [0.68, 0.34, 4.66], { ch: 0.03 });
