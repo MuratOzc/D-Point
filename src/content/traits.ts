@@ -197,8 +197,8 @@ export const GROUND_TRAITS: Record<GroundId, GroundTraits> = {
     voice: { motor: { ...V2, pitch: 1.18, quiet: -34, loud: -28 }, run: 'steel', turret: 'turret_electric', autoloader: true }, gunLoop: null, flanker: true, decal: [at('hull', 1.45, -0.32, 0.46)],
   },
   gepard: {
-    livery: 'nato', muzzleBrake: false, recoilM: 0.06, crownM: 3.56, burst: burst(3.02, 3, 0.16, 1.1, 0.14, 0.07, 1, 0.18), exhaust: 'tail', fuel: 'diesel', engine: 'vee',
-    voice: { motor: { ...DIESEL, pitch: 1.04 }, run: 'pad', turret: 'turret_electric' }, gunLoop: { name: 'gun_gsh', rate: 0.72, lufs: -16.5, heavy: true }, flanker: false, decal: [at('gun', 2.12, -0.2, 0.66)],
+    livery: 'nato', muzzleBrake: false, recoilM: 0.06, crownM: 4.1, burst: burst(3.02, 3, 0.16, 1.1, 0.14, 0.07, 1, 0.18), exhaust: 'tail', fuel: 'diesel', engine: 'vee',
+    voice: { motor: { ...DIESEL, pitch: 1.04 }, run: 'pad', turret: 'turret_electric' }, gunLoop: { name: 'gun_gsh', rate: 0.72, lufs: -16.5, heavy: true }, flanker: false, decal: [at('gun', 2.26, -0.44, 0.5)],
   },
   tunguska: {
     livery: 'russian', muzzleBrake: false, recoilM: 0.04, crownM: 3.24, burst: burst(1.95, 3, 0.12, 1.1, 0.15, 0.08, 0.7, 0.2), exhaust: [[-0.76, 1.46, -3.95]], fuel: 'diesel', engine: 'vee',
