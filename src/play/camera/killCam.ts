@@ -16,6 +16,7 @@ const LOOKS = 72, LOOKS_AT_ONCE = 9, ROUND = 9, MARGIN_M = 0.6, OVER_M = 0.5, EA
 const LIFTS = [0, 1.6, 4, 7, 11, 16, 23], BACK = 2.2, FARTHER = 2.4, GAZE_M = 12;
 
 const soft = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
+const mirror = (i: number) => { const j = Math.abs(i); return Math.min(j, 2 * (LOOKS - 1) - j); };
 const V = (p: V3) => new Vector3(...p);
 const a = new Vector3(), b = new Vector3(), dir = new Vector3(), right = new Vector3(), over = new Vector3(), at = new Vector3(), look = new Vector3(), eye = new Vector3(), q = new Quaternion();
 
@@ -217,14 +218,15 @@ export class KillCam {
       this.lift[i] = LIFTS.find((up) => { back.y = y[0] + up; front.y = y[1] + up; return this.open(back, front) >= 1; }) ?? 0;
     }
     if (this.looked < LOOKS) return false;
-    const near = (list: Float32Array, i: number, r: number) => Array.from({ length: r * 2 + 1 }, (_, k) => list[clamp(i + k - r, 0, LOOKS - 1)]), raw = this.lift.slice();
+    const near = (list: Float32Array, i: number, r: number) => Array.from({ length: r * 2 + 1 }, (_, k) => list[mirror(i + k - r)]), raw = this.lift.slice();
     const high = raw.map((_, i) => Math.max(...near(raw, i, ROUND)));
     for (let i = 0; i < LOOKS; i++) this.lift[i] = near(high, i, ROUND).reduce((sum, y, k) => sum + y * (1 + Math.cos((Math.PI * (k - ROUND)) / (ROUND + 1))), 0) / (2 * ROUND + 2);
     return true;
   }
   private climb(t: number) {
     const x = clamp((t - this.fireAt) / (this.hitAt - this.fireAt), 0, 1) * (LOOKS - 1), i = Math.floor(x);
-    return lerp(this.lift[i], this.lift[Math.min(i + 1, LOOKS - 1)], x - i);
+    const [p, q0, q1, n] = [i - 1, i, i + 1, i + 2].map((k) => this.lift[mirror(k)]), u = x - i;
+    return Math.max(0, q0 + 0.5 * u * (q1 - p + u * (2 * p - 5 * q0 + 4 * q1 - n + u * (3 * (q0 - q1) + n - p))));
   }
   private swing(t: number) { return this.kind === 'ram' ? 1 : this.kind === 'near' ? 1 : soft(this.hitAt - 0.3, this.hitAt + 1.5, t); }
 
