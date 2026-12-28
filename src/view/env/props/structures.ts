@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DEG, clamp } from '../../../core/math.ts';
+import { clamp } from '../../../core/math.ts';
 import type { MapProp, PropKind } from '../../../world/types.ts';
 import type { V3 } from '../../../core/types/ids.ts';
 import type { VehicleState } from '../../../core/types/state.ts';
@@ -8,7 +8,7 @@ import { TRACK_M, heftOf, tripS } from '../../../world/props/heft.ts';
 import { aboutFace, choose, fitRows, standMatrix } from '../../../world/props/models.ts';
 import { PRESSED, RUBBLE } from '../../../world/props/remains.ts';
 import { topOf } from '../../../world/props/shape.ts';
-import type { Quality } from '../../gpu/quality.ts';
+import type { Quality, QualityTier } from '../../gpu/quality.ts';
 import { lookOf } from '../maps/index.ts';
 import { covers } from '../sky/cover.ts';
 import { atOnce, type Pieces } from '../../gpu/pieces.ts';
@@ -18,6 +18,7 @@ import { Batch } from './batch.ts';
 import { floored, split } from './carve.ts';
 import { WIRE_POINTS } from './clutter.ts';
 import { hash01 } from '../hash.ts';
+import { farness } from '../zoom.ts';
 import { Press, hullOf, type Hull } from './press.ts';
 import { PROP_ART, type Maker, type Site } from './registry.ts';
 import { keep, makeBakedMaterial, makePaneMaterial, makeStructMaterial } from './structMaterial.ts';
@@ -67,6 +68,7 @@ export class Structures {
   private readonly shakes = new Map<Item, { t: number; power: number; ax: THREE.Vector3 }>();
   private readonly eye = new THREE.Vector3();
   private zoom = 1;
+  private readonly tier: QualityTier;
   private flown = 0;
   private readonly due: Float64Array;
   private readonly fading = new Set<Item>();
@@ -75,6 +77,7 @@ export class Structures {
 
   constructor(map: GameMap, q: Quality, burst: (p: MapProp, dir: V3) => void) {
     this.map = map;
+    this.tier = q.tier;
     this.burst = burst;
     this.press = new Press(map);
     const props = map.props.filter((p) => !p.part && !p.floe && !TREE_KINDS.has(p.kind)), [near, fine, reach] = REACH[q.tier];
@@ -346,7 +349,7 @@ export class Structures {
     atOnce(this.uploads(renderer));
     if (dt > 0) { this.animate(dt); this.slide(dt); this.shake(dt); for (const w of this.wires.values()) w.update(dt, this.fallen); }
     this.press.update(dt, vehicles);
-    const zoom = Math.tan((cam.fov * DEG) / 2) / Math.tan(31 * DEG);
+    const zoom = farness(cam.fov, this.tier);
     const way = this.eye.distanceTo(cam.position), turn = zoom / this.zoom, cut = way > JUMP_M || turn > JUMP_ZOOM || turn < 1 / JUMP_ZOOM;
     if (cut || turn !== 1) { this.zoom = zoom; this.due.fill(0); }
     this.flown += way;

@@ -41,3 +41,4 @@ export function facing(sides: readonly Side[], x: number, y: number, z: number):
   return bits;
 }
 export const runsIn = (bits: number): number => { let n = 0; for (let b = bits & ~(bits << 1); b; b &= b - 1) n++; return n; };
+export const partsIn = (bits: number): number => { let n = 0; for (let b = bits; b; b &= b - 1) n++; return n; };

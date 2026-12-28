@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DEG, Rng } from '../../../core/math.ts';
+import { DEG, Rng, smooth } from '../../../core/math.ts';
 import type { GameMap } from '../../../world/map.ts';
 import { AIR_GLSL, airUniform } from '../air.ts';
 import { lookOf } from '../maps/index.ts';
@@ -7,7 +7,7 @@ import { noiseTexture, soilsOf } from '../terrain/textures.ts';
 import { shared } from './assets.ts';
 import { PUSHES } from '../plants/trample.ts';
 
-const N = 256, RAISED = 4096;
+const N = 256, RAISED = 4096, NOISE = 128;
 
 export const FIELD_GLSL = /* glsl */`
 uniform highp sampler2D tFieldH; uniform sampler2D tFieldC, tFieldS, tFieldN, tSoilN, tTrample;
@@ -28,7 +28,6 @@ vec4 gCover( vec2 p ) { return textureLod( tFieldC, ( p * uCell.y + 0.5 ) / ${N}
 float gRows( vec2 p ) { return texelFetch( tFieldS, ivec2( floor( p * uCell.y + 0.5 ) ) & ${N - 1}, 0 ).a * 3.1415927; }
 float gCrop( vec2 p ) { return floor( texelFetch( tFieldC, ivec2( floor( p * uCell.y + 0.5 ) ) & ${N - 1}, 0 ).a * 25.5 + 0.5 ); }
 float gHash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
-vec2 gPlace( vec2 o, vec4 q ) { float a = q.z; return q.xy + ( a < 1.5 ? ( a < 0.5 ? o : vec2( - o.y, o.x ) ) : ( a < 2.5 ? - o : vec2( o.y, - o.x ) ) ); }
 vec4 gNoise( vec2 p ) { return textureLod( tFieldN, p / 32.0, 0.0 ); }
 /** Mean ground colour under the grass, and how dry it is. */
 vec4 gSoil( vec2 p ) {
@@ -63,7 +62,7 @@ vec2 gWind( vec2 p, float seed ) {
 }`;
 
 function valueNoise() {
-  const n = 128, rng = new Rng(5), g = Array.from({ length: 4 }, () => Array.from({ length: 32 * 32 }, () => rng.next())), d = new Uint8Array(n * n * 4);
+  const n = NOISE, rng = new Rng(5), g = Array.from({ length: 4 }, () => Array.from({ length: 32 * 32 }, () => rng.next())), d = new Uint8Array(n * n * 4);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const i = x >> 2, j = y >> 2, fx = (x & 3) / 4, fy = (y & 3) / 4, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
     for (let c = 0; c < 4; c++) { const l = g[c], at = (a: number, b: number) => l[(b & 31) * 32 + (a & 31)]; d[(y * n + x) * 4 + c] = 255 * ((at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v); }
@@ -79,7 +78,9 @@ export class Field {
   readonly reach: number;
   zoom = 1;
   lift = 0;
-  private readonly cell: number;
+  readonly cell: number;
+  /** Where the ground has become another since somebody last took this list. */
+  readonly changed: [x: number, z: number, r: number][] = [];
   private readonly h = new Float32Array(N * N);
   private readonly c = new Uint8Array(N * N * 4);
   private readonly s = new Uint8Array(N * N * 4);
@@ -150,6 +151,7 @@ export class Field {
   }
   refresh(x: number, z: number, r: number) {
     if (Number.isNaN(this.i0)) return;
+    this.changed.push([x, z, r]);
     const { cell, i0, j0 } = this;
     for (let j = Math.max(j0, Math.floor((z - r) / cell)); j <= Math.min(j0 + N - 1, Math.ceil((z + r) / cell)); j++) for (let i = Math.max(i0, Math.floor((x - r) / cell)); i <= Math.min(i0 + N - 1, Math.ceil((x + r) / cell)); i++) this.sample(i, j);
     this.flush();
@@ -161,6 +163,18 @@ export class Field {
       if (c[q] > 8 || crop === 1 || crop === 2 || crop === 6) return true;
     }
     return false;
+  }
+  /** Whether a blade of this seed can stand there, asked as its shader asks, but on the safe side. */
+  stands(x: number, z: number, seed: number, shift: number, sure: number): boolean {
+    const { cell, c } = this, crop = Math.round(c[(((Math.floor((z + shift) / cell + 0.5) & (N - 1)) * N) + (Math.floor((x + shift) / cell + 0.5) & (N - 1))) * 4 + 3] / 10);
+    if (crop) return crop === 1 || crop === 2 || crop === 6;
+    const least = 0.1 + seed * 0.84 - sure, cover = this.mixed(c, N, x / cell, z / cell, 0);
+    return cover >= least && cover * smooth(0, 0.5, cover + this.noiseAt(x * 0.43, z * 0.43, 1) * 0.6 - 0.35 + sure) >= least;
+  }
+  private noiseAt(x: number, z: number, k: number) { return this.mixed(this.noise.image.data as Uint8Array, NOISE, (x / 32) * NOISE - 0.5, (z / 32) * NOISE - 0.5, k); }
+  private mixed(d: Uint8Array, n: number, u: number, v: number, k: number) {
+    const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, m = n - 1, x0 = i & m, x1 = (i + 1) & m, y0 = (j & m) * n, y1 = ((j + 1) & m) * n;
+    return ((d[(y0 + x0) * 4 + k] * (1 - a) + d[(y0 + x1) * 4 + k] * a) * (1 - b) + (d[(y1 + x0) * 4 + k] * (1 - a) + d[(y1 + x1) * 4 + k] * a) * b) / 255;
   }
   dispose() { for (const t of this.tex) t.dispose(); this.noise.dispose(); }
 }

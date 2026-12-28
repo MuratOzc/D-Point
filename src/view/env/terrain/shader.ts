@@ -1,17 +1,12 @@
 import type { MapLook } from '../maps/index.ts';
+import { BORE_CUT } from './grid.ts';
 import { ICE_AND_PAVING, LAYERS } from './layersGlsl.ts';
 import { ROADS, RUNWAYS } from './roadsGlsl.ts';
 import { SOIL_PARS } from './soilGlsl.ts';
 import { WIDE_LINES, WIDE_PARS, WIDE_READ, WIDE_TILT } from './wideGlsl.ts';
 
 const FRAME = /* glsl */ `
-#ifdef BORE
-{
-  vec2 to = vWp.xz - BORE_AT.xy, in1 = vec2( to.x * BORE_AT.z - to.y * BORE_AT.w, abs( to.x * BORE_AT.w + to.y * BORE_AT.z ) );
-  // Coarse steps of the ground far away bulge out in front of the portal.
-  if ( in1.y < BORE.y && in1.x < BORE.x && vWp.y < BORE.z + BORE.w && ( in1.x > 0.0 || in1.x > -12.0 && vWp.y > BORE.z + 0.8 ) ) discard;
-}
-#endif
+${BORE_CUT}
 #ifdef SHEET
 const bool cut = false;
 vec2 P = vFrom, M = vFrom, W = vWp.xz;
@@ -24,7 +19,11 @@ vec2 P = vWp.xz, M = P, W = P;
 #ifdef BAKE_GROUND
 gDist = uBakeDist;
 gDx = vec2( uBakeTexel, 0.0 ); gDy = vec2( 0.0, uBakeTexel );
+#ifdef BAKE_WHOLE
+gFoot = uBakeFoot;
+#else
 gFoot = uBakeTexel;
+#endif
 #else
 gDist = distance( vWp, uCam );
 gDx = dFdx( P ); gDy = dFdy( P );

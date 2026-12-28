@@ -89,7 +89,9 @@ export class Picture {
   resize() {
     const w = innerWidth, h = innerHeight;
     if (!w || !h) return;
-    const { graphics } = store.get().settings, sharp = fullRatio(), share = this.battle.autoplay ? this.quality.pixelRatio : graphics.scale, full = sharp * (handheld() ? Math.min(1, share) : share), ratio = full * this.pace.scale, key = `${w}x${h}@${ratio}`, post = this.battle.stage?.post;
+    const { graphics } = store.get().settings, sharp = fullRatio(), share = this.battle.autoplay ? this.quality.pixelRatio : graphics.scale, full = sharp * (handheld() ? Math.min(1, share) : share), post = this.battle.stage?.post, gathers = post?.gathers ?? false;
+    if (post) this.pace.gathers = gathers;
+    const ratio = full * this.pace.scale, across = Math.floor(w * (gathers ? full : ratio)), down = Math.floor(h * (gathers ? full : ratio)), key = `${w}x${h}@${ratio}>${across}x${down}`;
     this.pace.lines = h * full;
     if (post) post.tune = graphics;
     const same = key === this.sized.key;
@@ -98,10 +100,16 @@ export class Picture {
     if (!same) {
       this.renderer.setPixelRatio(ratio);
       this.renderer.setSize(w, h, false);
+      if (gathers) this.spread(across, down, ratio);
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
     }
-    post?.setSize(w, h);
+    post?.setSize(w, h, across, down);
+  }
+  /** Everything is drawn at the ratio of the renderer, only the last step fills this larger canvas. */
+  private spread(across: number, down: number, ratio: number) {
+    Object.assign(this.renderer.domElement, { width: across, height: down });
+    this.renderer.setViewport(0, 0, across / ratio, down / ratio);
   }
   refit() { if (!this.battle.stage && !store.get().changing) this.resize(); }
 

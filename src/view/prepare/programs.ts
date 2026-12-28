@@ -6,7 +6,8 @@ import type { GameMap } from '../../world/map.ts';
 import { knownLook, readLook } from '../env/maps/index.ts';
 import { iceGround, iceWater } from '../env/terrain/ice.ts';
 import { bakeGroundMaterial } from '../env/terrain/bakedGround.ts';
-import { bakes } from '../env/terrain/index.ts';
+import { bakes, tiled } from '../env/terrain/index.ts';
+import { tileMaterial, tiledGroundMaterial } from '../env/terrain/tiledGround.ts';
 import { layoutOf } from '../env/terrain/layout.ts';
 import { adoptMaterial } from '../env/sky/chunks.ts';
 import { boltPasses } from '../env/sky/bolt.ts';
@@ -139,7 +140,7 @@ function* primed(r: THREE.WebGLRenderer, q: Quality, snow: boolean): Pieces<void
     yield;
     for (const cabin of [undefined, 'b29'] as const) put(makeMenMaterial(cabin), 'boned');
     put(makeMenMaterial());
-    if (q.grass > 0) for (const m of [bladeMaterial({}), herbMaterial({})]) put(m);
+    if (q.grass > 0) { put(bladeMaterial({}), 'batch'); put(herbMaterial({})); }
     yield;
     const scene = new THREE.Scene();
     for (const m of [...cloudPasses(q.levels.clouds, q.clouds), ...skyPasses(), ...lightMapPasses(q.levels.shadows), ...(q.levels.shadows === 'low' ? [] : coverPasses()), ...envPasses(r), ...atlasPasses(), bakeMaterial(), squeezeMaterial(), casterMaterial()]) bare.add(m);
@@ -170,10 +171,10 @@ export async function primeGround(r: THREE.WebGLRenderer, q: Quality, id: MapId,
   const own = earth = { key, mats: [] as THREE.Material[] };
   const look = knownLook(id) ?? await readLook(id);
   if (earth !== own) { was?.mats.forEach((m) => m.dispose()); return; }
-  const at = layoutOf(id), baked = bakes(q, at), day = stand(q), lit = [groundMaterial({}, at, look), ...(baked ? [bakedGroundMaterial({}, at, look)] : []), waterMaterial({}, at), ...(at.ledges ? [groundMaterial({}, at, look, true)] : []), ...(at.iceFields ? [iceGround(groundMaterial({}, at, look, true), at.iceFields, {}), iceWater(waterMaterial({}, at), at.iceFields, {})] : [])];
+  const at = layoutOf(id), baked = bakes(q, at), day = stand(q), lit = [groundMaterial({}, at, look), ...(baked ? [bakedGroundMaterial({}, at, look, tiled(q))] : []), ...(tiled(q) ? [tiledGroundMaterial({}, at, look)] : []), waterMaterial({}, at), ...(at.ledges ? [groundMaterial({}, at, look, true)] : []), ...(at.iceFields ? [iceGround(groundMaterial({}, at, look, true), at.iceFields, {}), iceWater(waterMaterial({}, at), at.iceFields, {})] : [])];
   for (const m of lit) { adoptMaterial(m, sunTaps(q.levels.shadows), snow, isLite(q)); compile(r, new THREE.Mesh(geometry, m), day, main); }
   own.mats.push(...lit);
-  if (baked) { const m = bakeGroundMaterial({}, at, look); compileBare(r, [m]); own.mats.push(m); }
+  if (baked) { const m = tiled(q) ? tileMaterial({}, at, look) : bakeGroundMaterial({}, at, look); compileBare(r, [m]); own.mats.push(m); }
   if (q.shadowCascades > 0) { const m = Object.assign(groundDepth({}, at), { side: THREE.BackSide }); compile(r, new THREE.Mesh(geometry, m), stand(q, false)); own.mats.push(m); }
   was?.mats.forEach((m) => m.dispose());
 }

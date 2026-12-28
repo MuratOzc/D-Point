@@ -17,6 +17,7 @@ import { theatre } from './livery.ts';
 import { CELLS } from './lod.ts';
 import { Dressing } from './look/index.ts';
 import type { Contact, PartGeo, VehicleModel, VehicleRig } from './model.ts';
+import { moversOf } from './movers.ts';
 import { MovingNodes } from './nodes.ts';
 import { Running } from './running.ts';
 import { Stroke } from './stroke.ts';
@@ -106,6 +107,7 @@ export class Rig implements VehicleRig {
       return { man, crewIdx };
     });
     this.root.userData.rig = this;
+    this.root.userData.movers = moversOf(def, this.root, this.turret);
     this.dressing = new Dressing({ def, model, hull: this.hull, turret: this.turret, gun: this.gun });
     this.dressing.set(look);
   }

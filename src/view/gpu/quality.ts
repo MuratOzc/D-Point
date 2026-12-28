@@ -31,7 +31,7 @@ const PRESET: Record<QualityTier, Omit<Graphics, 'preset' | 'scale' | 'phone' | 
   high: { ...all('high'), ao: 'low', ...TUNE, shafts: true },
   ultra: { ...all('ultra'), ao: 'high', ...TUNE, shafts: true },
 };
-const SCALE: Record<QualityTier, readonly [small: number, large: number]> = { low: [0.65, 0.55], medium: [0.85, 0.72], high: [1.25, 1], ultra: [1.75, 1] };
+const SCALE: Record<QualityTier, readonly [small: number, large: number]> = { low: [0.65, 0.55], medium: [1, 0.72], high: [1.25, 1], ultra: [1.75, 1] };
 const PHONE_SCALE = 0.7;
 export const ENOUGH = 1536;
 export const isLarge = (pixels: number): boolean => pixels > 5e6;

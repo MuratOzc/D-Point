@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Layout } from './layout.ts';
 import type { MapLook } from '../maps/index.ts';
-import { HEIGHT_GLSL, gridDefines, wideDefines } from './grid.ts';
+import { BORE_CUT, HEIGHT_GLSL, gridDefines, wideDefines } from './grid.ts';
 import { groundShader } from './shader.ts';
 import { soilDefines } from './soilGlsl.ts';
 import { soilsOf } from './textures.ts';
@@ -30,6 +30,7 @@ vec3 decodeN( vec4 t ) {
 `;
 
 export const BAKED_GROUND_MAIN = /* glsl */ `
+${BORE_CUT}
 vec2 W = vWp.xz, dW0 = dFdx( W ), dW1 = dFdy( W );
 float inside = 1.0 - smoothstep( CORE_HALF - 60.0, CORE_HALF - 6.0, max( abs( W.x ), abs( W.y ) ) );
 vec2 cuv = ( ( W + CORE_HALF ) / CORE_CELL + 0.5 ) / CORE_N, fuv = ( ( W + 16384.0 ) / 32.0 + 0.5 ) / 1025.0;
@@ -62,6 +63,7 @@ if ( inside > 0.5 && away > 450.0 ) {
 float open = min( 1.0, nt.b * 1.085 );
 float tAO = open * 0.92;
 vec3 detailN = baseN;
+#ifndef OWN_COVER
 if ( airCover > 0.0 ) {
   vec4 q0 = texture2D( tNoise, W / 11.3 ), q1 = texture2D( tNoise, W / 97.0 + 0.31 );
   float lie = smoothstep( 0.45, 0.85, baseN.y + ( q0.g - 0.5 ) * 0.12 ), deep = airCover * 1.5 - 0.35 + ( q1.g - 0.5 ) * 0.5;
@@ -69,6 +71,7 @@ if ( airCover > 0.0 ) {
   gc = mix( gc, vec3( 0.74, 0.78, 0.84 ) * ( 0.93 + 0.1 * q0.b ), w );
   gr = mix( gr, 0.72, w );
 }
+#endif
 if ( airWet > 0.0 ) {
   float up = smoothstep( 0.55, 0.98, baseN.y );
   gc *= mix( 1.0, 0.67, airWet );

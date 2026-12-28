@@ -3,6 +3,8 @@ import * as THREE from 'three';
 /** The state of the air, shared by every outdoor shader. `SkyView` fills it each frame; everyone else only reads. Shaders: put `AIR_GLSL` in front, add `uAtmo: airUniform`, then use the names it defines. Lit materials get it with their fog already. Must stay one typed array: UniformsUtils.clone keeps it by reference, which is how every material shares it. */
 export const AIR_VEC4 = 12;
 export const atmo = new Float32Array(AIR_VEC4 * 4);
+/** For a picture that is gathered from several small ones: how much finer it is read, and which of them comes now. */
+export const setGathered = (levels: number, place: number): void => { atmo[31] = levels; atmo[27] = place; };
 export const airUniform: { value: Float32Array } = { value: atmo };
 
 export const air = {
@@ -23,6 +25,9 @@ uniform vec4 uAtmo[${AIR_VEC4}];
 #define airSunDir uAtmo[4].xyz
 #define airTime uAtmo[6].x
 #define airFlash uAtmo[6].z
+#define airPlace uAtmo[6].w
+/** How many levels finer pictures are read, as the small picture becomes a large one. */
+#define airBias uAtmo[7].w
 #define airWet uAtmo[8].x
 #define airPuddles uAtmo[8].y
 #define airCover uAtmo[8].z

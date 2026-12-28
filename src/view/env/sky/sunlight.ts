@@ -91,7 +91,7 @@ export const CSM_PARS = /* glsl */ `
         vec2 w0 = 4.0 - 3.0 * st, w2 = 1.0 + 3.0 * st;
         vec2 o0 = ( 3.0 - 2.0 * st ) / w0 - 2.0, o1 = ( 3.0 + st ) / 7.0, o2 = st / w2 + 2.0;
         float s = 0.0;
-        #define HT( ox, oy, w ) { vec2 u = b + vec2( ox, oy ); s += ( w ) * texture( hdSunMap, vec3( u * inv, z + dot( u - p, slope ) * texel ) ); }
+        #define HT( ox, oy, w ) { vec2 u = b + vec2( ox, oy ); s += ( w ) * textureLod( hdSunMap, vec3( u * inv, z + dot( u - p, slope ) * texel ), 0.0 ); }
         HT( o0.x, o0.y, w0.x * w0.y ) HT( o1.x, o0.y, 7.0 * w0.y ) HT( o2.x, o0.y, w2.x * w0.y )
         HT( o0.x, o1.y, w0.x * 7.0 ) HT( o1.x, o1.y, 49.0 ) HT( o2.x, o1.y, w2.x * 7.0 )
         HT( o0.x, o2.y, w0.x * w2.y ) HT( o1.x, o2.y, 7.0 * w2.y ) HT( o2.x, o2.y, w2.x * w2.y )
@@ -100,11 +100,11 @@ export const CSM_PARS = /* glsl */ `
         vec2 w0 = 3.0 - 2.0 * st, w1 = 1.0 + 2.0 * st;
         vec2 o0 = ( 2.0 - st ) / w0 - 1.0, o1 = st / w1 + 1.0;
         float s = 0.0;
-        #define HT( ox, oy, w ) { vec2 u = b + vec2( ox, oy ); s += ( w ) * texture( hdSunMap, vec3( u * inv, z + dot( u - p, slope ) * texel ) ); }
+        #define HT( ox, oy, w ) { vec2 u = b + vec2( ox, oy ); s += ( w ) * textureLod( hdSunMap, vec3( u * inv, z + dot( u - p, slope ) * texel ), 0.0 ); }
         HT( o0.x, o0.y, w0.x * w0.y ) HT( o1.x, o0.y, w1.x * w0.y ) HT( o0.x, o1.y, w0.x * w1.y ) HT( o1.x, o1.y, w1.x * w1.y )
         return s / 16.0;
       #else
-        return texture( hdSunMap, vec3( p * inv, z ) );
+        return textureLod( hdSunMap, vec3( p * inv, z ), 0.0 );
       #endif
     }
     #if defined( HD_LITE ) && HD_SUN == 0
@@ -121,7 +121,7 @@ export const CSM_PARS = /* glsl */ `
           if ( max( abs( q.x ), abs( q.y ) ) > 0.49 ) return 1.0;
         }
         float up = max( dot( wn, az ), 0.1 ), bias = k.w * uCsm[ 4 ].w * ( 0.5 + 0.85 * sqrt( max( 1.0 - up * up, 0.0 ) ) / up );
-        return texture( hdSunMap, vec3( ( q + vec2( 0.5 + x, 0.5 ) ) * uCsm[ 6 ].yz, c.z - bias ) );
+        return textureLod( hdSunMap, vec3( ( q + vec2( 0.5 + x, 0.5 ) ) * uCsm[ 6 ].yz, c.z - bias ), 0.0 );
       }
     #else
       ${cascadeWalk('hdCascades', '', 'hdTap( q, tile, c.z - bias, slope, k.w )')}

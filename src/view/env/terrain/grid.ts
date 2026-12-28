@@ -12,6 +12,14 @@ export function boreDefines(map: Pick<Layout, 'bores'> | null): Record<string, s
   const b = map?.bores[0], v = (...n: number[]) => `vec4( ${n.map((q) => q.toFixed(4)).join(', ')} )`;
   return b ? { BORE_AT: v(b.x, b.z, Math.cos(b.yaw), Math.sin(b.yaw)), BORE: v(b.length, b.half, b.y, b.high) } : {};
 }
+export const BORE_CUT = /* glsl */ `
+#ifdef BORE
+{
+  vec2 to = vWp.xz - BORE_AT.xy, in1 = vec2( to.x * BORE_AT.z - to.y * BORE_AT.w, abs( to.x * BORE_AT.w + to.y * BORE_AT.z ) );
+  // Coarse steps of the ground far away bulge out in front of the portal.
+  if ( in1.y < BORE.y && in1.x < BORE.x && vWp.y < BORE.z + BORE.w && ( in1.x > 0.0 || in1.x > -12.0 && vWp.y > BORE.z + 0.8 ) ) discard;
+}
+#endif`;
 export function wideDefines({ wide: w }: MapLook): Record<string, string> {
   if (!w) return { WIDE_DRY: '0.0' };
   const v = (c: V3) => `vec3( ${c.map((q) => q.toFixed(4)).join(', ')} )`, at = (n: number) => n.toFixed(2);

@@ -14,7 +14,7 @@ export interface ExtrasContext { map: GameMap; quality: Quality; }
 
 export interface MapLook {
   soil?: Partial<Record<SoilSlot, Partial<SoilSpec>>>;
-  glsl?: { pars?: string; before?: string; after?: string; cover?: string };
+  glsl?: { pars?: string; before?: string; after?: string; cover?: string; /** What cannot be kept in the tiles of the ground, on top of them. */ live?: { pars: string; main: string } };
   wide?: { from: number; dry: number; lane?: number; laneFrom?: number; laneTone?: V3; road?: number; tone?: V3; deep?: V3; dunes?: boolean };
   uniforms?(map: GameMap): Record<string, THREE.IUniform>;
   crown?: [V3, V3, V3];

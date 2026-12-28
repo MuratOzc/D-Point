@@ -1,13 +1,9 @@
 import { tracks } from '../../plants/trample.ts';
 import type { MapLook } from '../index.ts';
 
-const pars = /* glsl */ `
+const shared = /* glsl */ `
 uniform sampler2D tTrample;
 uniform vec3 uTrample;
-const vec2 BLOW = vec2( 0.35, 0.9367 );
-vec2 blown( vec2 p ) { return vec2( dot( p, BLOW ), dot( p, vec2( BLOW.y, - BLOW.x ) ) ); }
-float dunes( vec2 q ) { return texture2D( tNoise, q / vec2( 190.0, 74.0 ) ).r * 1.15; }
-float ribs( vec2 q ) { float a = 1.0 - abs( 2.0 * texture2D( tNoise, q / vec2( 41.0, 12.5 ) + 0.31 ).g - 1.0 ); return a * a * 0.11; }
 float trackAt( vec2 u ) { return smoothstep( 0.52, 0.92, texture2D( tTrample, u ).a ); }
 vec4 cellHash( vec2 c ) {
   uvec2 u = uvec2( ivec2( c ) + 1048576 );
@@ -16,6 +12,44 @@ vec4 cellHash( vec2 c ) {
   n ^= n >> 13;
   return vec4( uvec4( n, n >> 8, n >> 16, n >> 24 ) & 255u ) / 255.0;
 }
+`;
+/** What changes with the vehicles and the eye: fresh tracks, and the glitter of the snow. */
+const moving = (colour: string, rough: string, soft: string, snow: string, chance: string) => /* glsl */ `
+  if ( uTrample.z > 0.0 && gDist < 110.0 ) {
+    vec2 tu = ( P - uTrample.xy ) * uTrample.z + 0.5;
+    float soft = ${soft};
+    if ( soft > 0.03 && max( abs( tu.x - 0.5 ), abs( tu.y - 0.5 ) ) < 0.492 ) {
+      if ( gDist < 60.0 ) {
+        vec2 go = - toCam.xz / max( toCam.y, 0.22 ) * 0.055 * uTrample.z;
+        for ( int i = 0; i < 4; i ++ ) { if ( float( i ) * 0.25 >= trackAt( tu ) ) break; tu += go; }
+      }
+      float one = 0.2 * uTrample.z, m = trackAt( tu ), wide = texture2D( tTrample, tu ).a;
+      vec2 dent = vec2( trackAt( tu + vec2( one, 0.0 ) ) - trackAt( tu - vec2( one, 0.0 ) ), trackAt( tu + vec2( 0.0, one ) ) - trackAt( tu - vec2( 0.0, one ) ) ), stir = ${chance};
+      float belly = smoothstep( 0.1, 0.45, wide ) * ( 1.0 - m );
+      ${colour} *= mix( vec3( 1.0 ), vec3( 0.70, 0.77, 0.87 ), m * soft ) * ( 1.0 - 0.05 * belly * soft );
+      ${rough} = mix( ${rough}, 0.6, m * soft );
+      detailN = normalize( detailN * mix( 1.0, 0.8, m ) + vec3( dent.x, 0.0, dent.y ) * 0.62 * soft + vec3( stir.x, 0.0, stir.y ) * 0.25 * belly * soft );
+      tAO *= 1.0 - 0.30 * m * soft;
+    }
+  }
+#if !defined( HD_SUN ) || HD_SUN > 0
+  float snowy = ${snow};
+  if ( gDist < 140.0 && snowy > 0.3 && airSunDir.y > 0.0 ) {
+    float s = exp2( floor( log2( max( gFoot, 0.003 ) * 1.3 ) ) );
+    vec4 h = cellHash( floor( P / s ) );
+    vec3 half1 = normalize( toCam + airSunDir );
+    float turn = fract( h.x * 13.0 + dot( half1, ( h.yzx - 0.5 ) * 60.0 ) );
+    float glint = step( 0.965, h.w ) * step( 0.82, turn ) * snowy * ( 1.0 - smoothstep( 50.0, 140.0, gDist ) );
+    detailN = normalize( mix( detailN, half1, glint * 0.96 ) );
+    ${rough} = mix( ${rough}, 0.2, glint );
+  }
+#endif
+`;
+const pars = /* glsl */ `${shared}
+const vec2 BLOW = vec2( 0.35, 0.9367 );
+vec2 blown( vec2 p ) { return vec2( dot( p, BLOW ), dot( p, vec2( BLOW.y, - BLOW.x ) ) ); }
+float dunes( vec2 q ) { return texture2D( tNoise, q / vec2( 190.0, 74.0 ) ).r * 1.15; }
+float ribs( vec2 q ) { float a = 1.0 - abs( 2.0 * texture2D( tNoise, q / vec2( 41.0, 12.5 ) + 0.31 ).g - 1.0 ); return a * a * 0.11; }
 vec4 craterAt( vec2 p ) {
   vec2 c = floor( p / 38.0 );
   vec4 h = cellHash( c );
@@ -200,36 +234,18 @@ float iceK = smoothstep( 0.20, 0.80, s4.b + ( q0.r - 0.5 ) * 0.08 + ( q1.r - 0.5
     tAO *= 1.0 - 0.25 * m;
   }
 
-  if ( uTrample.z > 0.0 && gDist < 110.0 ) {
-    vec2 tu = ( P - uTrample.xy ) * uTrample.z + 0.5;
-    float soft = ( 1.0 - bareK ) * ( 1.0 - iceK * 0.9 ) * ( 1.0 - roadCover * 0.7 );
-    if ( soft > 0.03 && max( abs( tu.x - 0.5 ), abs( tu.y - 0.5 ) ) < 0.492 ) {
-      if ( gDist < 60.0 ) {
-        vec2 go = - toCam.xz / max( toCam.y, 0.22 ) * 0.055 * uTrample.z;
-        for ( int i = 0; i < 4; i ++ ) { if ( float( i ) * 0.25 >= trackAt( tu ) ) break; tu += go; }
-      }
-      float one = 0.2 * uTrample.z, m = trackAt( tu ), wide = texture2D( tTrample, tu ).a;
-      vec2 dent = vec2( trackAt( tu + vec2( one, 0.0 ) ) - trackAt( tu - vec2( one, 0.0 ) ), trackAt( tu + vec2( 0.0, one ) ) - trackAt( tu - vec2( 0.0, one ) ) );
-      float belly = smoothstep( 0.1, 0.45, wide ) * ( 1.0 - m );
-      g.c *= mix( vec3( 1.0 ), vec3( 0.70, 0.77, 0.87 ), m * soft ) * ( 1.0 - 0.05 * belly * soft );
-      g.r = mix( g.r, 0.6, m * soft );
-      detailN = normalize( detailN * mix( 1.0, 0.8, m ) + vec3( dent.x, 0.0, dent.y ) * 0.62 * soft + vec3( q0.a - 0.5, 0.0, q0.g - 0.5 ) * 0.25 * belly * soft );
-      tAO *= 1.0 - 0.30 * m * soft;
-    }
-  }
-#if !defined( HD_SUN ) || HD_SUN > 0
-  if ( gDist < 140.0 && snowK > 0.3 && airSunDir.y > 0.0 ) {
-    float s = exp2( floor( log2( max( gFoot, 0.003 ) * 1.3 ) ) );
-    vec4 h = cellHash( floor( P / s ) );
-    vec3 half1 = normalize( toCam + airSunDir );
-    float turn = fract( h.x * 13.0 + dot( half1, ( h.yzx - 0.5 ) * 60.0 ) );
-    float glint = step( 0.965, h.w ) * step( 0.82, turn ) * snowK * ( 1.0 - smoothstep( 50.0, 140.0, gDist ) );
-    detailN = normalize( mix( detailN, half1, glint * 0.96 ) );
-    g.r = mix( g.r, 0.2, glint );
-  }
-#endif
+#ifndef BAKE_WHOLE
+${moving('g.c', 'g.r', '( 1.0 - bareK ) * ( 1.0 - iceK * 0.9 ) * ( 1.0 - roadCover * 0.7 )', 'snowK', 'q0.ag - 0.5')}#endif
 }
 #endif
+`;
+
+/** The tiles tell the snow from ice, rock and road by how bright and how rough it is. */
+const live = /* glsl */ `{
+  vec3 toCam = normalize( uCam - vWp );
+  float white = smoothstep( 0.22, 0.50, diffuseColor.g ) * ( 1.0 - pooled );
+  ${moving('diffuseColor.rgb', 'gr', 'white', 'smoothstep( 0.40, 0.60, diffuseColor.g ) * smoothstep( 0.55, 0.70, gr )', 'texture2D( tNoise, P / 9.7 ).ag - 0.5')}
+}
 `;
 
 export const GROUND: Pick<MapLook, 'soil' | 'glsl' | 'uniforms'> = {
@@ -244,6 +260,6 @@ export const GROUND: Pick<MapLook, 'soil' | 'glsl' | 'uniforms'> = {
     cobble: { file: 'snow_steps.webp', mean: [0.50, 0.53, 0.575], grain: [1 / 2.6, 0.85, 0.7, 0.9], way: 'turn' },
     ice: { file: 'snow_ice.webp', mean: [0.075, 0.125, 0.155], grain: [1 / 7, 0.18, 0.2, 0.9] },
   },
-  glsl: { pars, before, after, cover },
+  glsl: { pars, before, after, cover, live: { pars: shared, main: live } },
   uniforms: () => ({ ...tracks }),
 };

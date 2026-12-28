@@ -6,6 +6,7 @@ import { FxSystem } from '../../view/fx/index.ts';
 import { PropsView } from '../../view/env/props/index.ts';
 import { SkyView } from '../../view/env/sky/index.ts';
 import { TerrainView } from '../../view/env/terrain/index.ts';
+import { fine } from '../../view/gpu/fine.ts';
 import type { Quality } from '../../view/gpu/quality.ts';
 import { caughtUp } from '../../view/gpu/send.ts';
 import { PostFX } from '../../view/post/index.ts';
@@ -23,6 +24,7 @@ interface Field { scene: THREE.Scene; sky: SkyView; terrain: TerrainView; props:
 function* field(s: GameSession, { renderer, camera, quality: q }: Lens): Pieces<Field> {
   const map = s.map as GameMap, scene = new THREE.Scene(), made: { dispose(): void }[] = [], keep = <T extends { dispose(): void }>(x: T) => { made.unshift(x); return x; };
   let whole = false;
+  fine.pixels = q.tier === 'medium' ? 0.7 : 0;
   try {
     const sky = keep(new SkyView(scene, renderer, camera, s.world, q, map));
     yield;
@@ -67,9 +69,10 @@ export class Stage {
     if (this.terrain.ice) this.terrain.ice.onSound = (at, stage, power) => audio.ice(at, stage, power);
     for (const c of s.world.craters) this.terrain.applyCrater(c);
     for (const o of [this.terrain.group, this.props.group]) this.adopt(o);
+    for (const m of this.terrain.turns) this.sky.setupMaterial(m);
   }
 
-  get bakes(): THREE.Material[] { const { bakeMat } = this.terrain; return bakeMat ? [bakeMat] : []; }
+  get bakes(): THREE.Material[] { return this.terrain.bare; }
   get rigs(): Map<number, VehicleRig> { return this.fleet.rigs; }
 
   adopt(o: THREE.Object3D) {

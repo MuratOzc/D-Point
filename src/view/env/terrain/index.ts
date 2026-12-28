@@ -15,14 +15,13 @@ import { TerrainLight, loadLight } from './light.ts';
 import { lookOf } from '../maps/index.ts';
 import { PATCH, PatchTree } from './quadtree.ts';
 import { RoadTrim } from './roads.ts';
-import { bakeGroundMaterial } from './bakedGround.ts';
+import { GroundBakes } from './bakes.ts';
 import { bakedGroundMaterial, groundDepth, groundMaterial, type Uniforms } from './ground.ts';
 import { MAX_RUNWAYS } from './soilGlsl.ts';
-import { atmo } from '../air.ts';
 import { anisotropyFor, soilFor, loadNoise, noiseTexture, placeholderSoil, soilsOf, waveTexture, type SoilTextures } from './textures.ts';
 import { WaterView, waterMaterial } from './water.ts';
 import { Halved, type Dirty } from './halved.ts';
-import { WideBake } from './wideBake.ts';
+import { tiledGroundMaterial } from './tiledGround.ts';
 import { WIDE } from '../../../world/design/wide.ts';
 import { FARM_SIDE } from '../../../world/terrain/farm.ts';
 
@@ -61,7 +60,9 @@ function byteTexture(data: Uint8Array, n: number, aniso: number) {
   return t;
 }
 
-export const bakes = (q: Quality, map: Pick<GameMap, 'bores'>): boolean => (q.levels.textures === 'low' || q.levels.textures === 'medium') && map.bores.length === 0;
+/** Medium looks its ground up in tiles, near and far. */
+export const tiled = (q: Quality): boolean => q.levels.textures === 'medium';
+export const bakes = (q: Quality, map: Pick<GameMap, 'bores'>): boolean => tiled(q) || (q.levels.textures === 'low' && map.bores.length === 0);
 
 export class TerrainView {
   static load(map: GameMap): Promise<unknown> { return Promise.all([loadNoise(), loadLight(map)]); }
@@ -73,21 +74,12 @@ export class TerrainView {
   private readonly tree: PatchTree;
   private readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.MeshStandardMaterial>;
   private readonly farMesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.MeshStandardMaterial> | null;
-  private readonly midBake: THREE.WebGLRenderTarget | null;
-  private readonly coreBake: THREE.WebGLRenderTarget | null;
-  private readonly farBake: THREE.WebGLRenderTarget | null;
-  readonly bakeMat: THREE.ShaderMaterial | null;
-  private readonly bakeScene: THREE.Scene | null;
-  private readonly bakeCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private readonly bakes: GroundBakes | null;
+  private readonly direct: THREE.MeshStandardMaterial;
+  private readonly tiledGround: THREE.MeshStandardMaterial | null;
   private readonly nearNodes: Float32Array | null;
   private readonly farNodes: Float32Array | null;
-  private readonly useBake: boolean;
-  private readonly isLow: boolean;
-  private midX = NaN;
-  private midZ = NaN;
-  private midDirty = false;
   private soilsLoaded = false;
-  private bakedReady = false;
   private readonly depth: THREE.Material;
   private readonly casters: THREE.Mesh<THREE.InstancedBufferGeometry>[];
   private readonly water: WaterView;
@@ -102,7 +94,6 @@ export class TerrainView {
   private readonly splat: THREE.DataArrayTexture;
   private readonly wide: THREE.DataTexture;
   private readonly farm: THREE.DataTexture;
-  private readonly wideBake: WideBake | null;
   private readonly uniforms: Uniforms;
   private readonly reach: readonly [low: number, high: number];
   private readonly dirty: Dirty[] = [];
@@ -158,35 +149,12 @@ export class TerrainView {
     this.farm = new THREE.DataTexture(map.wide.farm.length ? map.wide.farm : new Float32Array(FARM_SIDE * FARM_SIDE * 4), FARM_SIDE, FARM_SIDE, THREE.RGBAFormat, THREE.FloatType);
     this.farm.needsUpdate = true;
     this.uniforms.tFarm = { value: this.farm };
-    this.useBake = bakes(q, map);
-    this.isLow = q.levels.textures === 'low';
-    if (this.useBake) {
-      const mkRT = (n: number, a = 4) => {
-        const rt = new THREE.WebGLRenderTarget(n, n, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, depthBuffer: false, stencilBuffer: false });
-        rt.texture.anisotropy = a;
-        return rt;
-      };
-      this.midBake = mkRT(q.phone ? 1024 : 2048, 4);
-      this.coreBake = mkRT(2048, 4);
-      this.farBake = mkRT(512, aniso);
-      this.uniforms.tBakedMid = { value: this.midBake.texture };
-      this.uniforms.tBaked = { value: this.coreBake.texture };
-      this.uniforms.tBakedFar = { value: this.farBake.texture };
-      this.wideBake = new WideBake(this.uniforms, map.core.half, mkRT, aniso, map.wide.data.length > 0);
-      this.uniforms.uMidBake = { value: new THREE.Vector4(0, 0, 0, 0) };
+    if (bakes(q, map)) {
+      this.bakes = new GroundBakes(this.uniforms, map, look, q, aniso, map.wide.data.length > 0);
       this.nearNodes = new Float32Array(this.tree.nodes.length);
       this.farNodes = new Float32Array(this.tree.nodes.length);
-      this.bakeMat = bakeGroundMaterial(this.uniforms, map, look);
-      this.bakeScene = new THREE.Scene();
-      const qg = new THREE.PlaneGeometry(2, 2);
-      this.bakeScene.add(new THREE.Mesh(qg, this.bakeMat));
-    } else {
-      this.midBake = this.coreBake = this.farBake = this.wideBake = null;
-      this.bakeMat = null;
-      this.bakeScene = null;
-      this.nearNodes = this.farNodes = null;
-    }
-    const m = groundMaterial(this.uniforms, map, look), depth = groundDepth(this.uniforms, map);
+    } else this.bakes = this.nearNodes = this.farNodes = null;
+    const m = this.direct = groundMaterial(this.uniforms, map, look), depth = groundDepth(this.uniforms, map);
     const g = patchGeometry(this.nearNodes ?? this.tree.nodes);
     this.mesh = new THREE.Mesh(g, m);
     this.mesh.name = 'terrain';
@@ -194,8 +162,9 @@ export class TerrainView {
     this.mesh.receiveShadow = true;
     this.mesh.renderOrder = ORDER.ground;
     this.mesh.onBeforeRender = (renderer) => { this.flush(renderer); };
-    if (this.useBake) {
-      const fm = bakedGroundMaterial(this.uniforms, map);
+    this.tiledGround = this.bakes?.tiles ? tiledGroundMaterial(this.uniforms, map, look) : null;
+    if (this.bakes) {
+      const fm = bakedGroundMaterial(this.uniforms, map, look, tiled(q));
       const fg = patchGeometry(this.farNodes!);
       this.farMesh = new THREE.Mesh(fg, fm);
       this.farMesh.name = 'terrain-far';
@@ -232,6 +201,10 @@ export class TerrainView {
       this.dropPlaceholder();
     }, (e: unknown) => { console.warn('ground textures unavailable', e); });
   }
+  /** What draws the ground ahead of time and never stands in the scene. */
+  get bare(): THREE.Material[] { return this.bakes ? [this.bakes.mat] : []; }
+  /** Every material the scene shows by turns, whichever it shows now. */
+  get turns(): THREE.Material[] { return this.tiledGround ? [this.direct, this.tiledGround] : [this.direct]; }
   *uploads(renderer: THREE.WebGLRenderer): Pieces<void> {
     for (const { value: t } of [...Object.values(this.uniforms), ...Object.values(this.water.uniforms)]) if (t instanceof THREE.Texture && t.version > 0 && !t.isRenderTargetTexture) { yield; renderer.initTexture(t); }
   }
@@ -254,26 +227,16 @@ export class TerrainView {
       a.needsUpdate = n > 0;
     };
     if (this.farMesh && this.nearNodes && this.farNodes) {
-      const mw = camera.matrixWorld.elements;
-      let fx = -mw[8], fz = -mw[10];
-      const fl = Math.hypot(fx, fz);
-      if (fl > 1e-4) { fx /= fl; fz /= fl; } else { fx = 0; fz = 0; }
-      const mtx = x + fx * 110, mtz = z + fz * 110;
-      if (this.midBake && this.soilsLoaded && (Math.abs(mtx - this.midX) > 48 || Math.abs(mtz - this.midZ) > 48 || Number.isNaN(this.midX))) {
-        this.midX = Math.round(mtx / 4) * 4;
-        this.midZ = Math.round(mtz / 4) * 4;
-        this.midDirty = true;
-      }
-      if (this.soilsLoaded) this.wideBake?.follow(x, z);
-      const canBake = this.bakedReady && (this.isLow || atmo[33] <= 0.001) && zoom <= 1.8;
-      const bakeDist = (this.isLow ? 45 : 110) * Math.max(1, zoom);
+      if (this.soilsLoaded) this.bakes?.follow(camera, y - this.map.height(x, z));
+      const near = this.tiledGround, drawn = this.bakes?.drawn === true && (near !== null || zoom <= 1.8), bakeDist = 45 * Math.max(1, zoom);
+      if (near) this.mesh.material = drawn ? near : this.direct;
       const src = this.tree.nodes, dstN = this.nearNodes, dstF = this.farNodes;
       let nn = 0, nf = 0;
       for (let i = 0; i < this.tree.visible; i++) {
         const q = i * 4, px = src[q], pz = src[q + 1], sz = src[q + 2], lv = src[q + 3];
         const dx = Math.max(px - x, x - px - sz, 0), dz = Math.max(pz - z, z - pz - sz, 0);
         const dy = Math.max(0, y - this.map.height(Math.max(px, Math.min(px + sz, x)), Math.max(pz, Math.min(pz + sz, z))));
-        if (canBake && dx * dx + dy * dy + dz * dz >= bakeDist * bakeDist) {
+        if (drawn && (near ? !this.bakes!.tiles!.holds(px, pz, sz) : dx * dx + dy * dy + dz * dz >= bakeDist * bakeDist)) {
           const o = nf++ * 4;
           dstF[o] = px; dstF[o + 1] = pz; dstF[o + 2] = sz; dstF[o + 3] = lv;
         } else {
@@ -309,41 +272,9 @@ export class TerrainView {
     this.light.normals(i0, j0, i1, j1);
     this.dirty.push({ i0, j0, i1, j1 });
   }
-  private bake(renderer: THREE.WebGLRenderer, rt: THREE.WebGLRenderTarget, cx: number, cz: number, half: number, dist: number, scissor?: readonly [number, number, number, number]) {
-    if (!this.bakeMat || !this.bakeScene) return;
-    (this.bakeMat.uniforms.uBakeCenter.value as THREE.Vector2).set(cx, cz);
-    this.bakeMat.uniforms.uBakeHalf.value = half;
-    this.bakeMat.uniforms.uBakeTexel.value = (2 * half) / rt.width;
-    this.bakeMat.uniforms.uBakeDist.value = dist;
-    const prevTarget = renderer.getRenderTarget(), prevAuto = renderer.autoClear, prevTone = renderer.toneMapping, prevScissorTest = renderer.getScissorTest();
-    renderer.autoClear = false;
-    renderer.toneMapping = THREE.NoToneMapping;
-    renderer.setRenderTarget(rt);
-    if (scissor) {
-      renderer.setScissorTest(true);
-      renderer.setScissor(scissor[0], scissor[1], scissor[2], scissor[3]);
-    } else {
-      renderer.setScissorTest(false);
-    }
-    renderer.render(this.bakeScene, this.bakeCam);
-    renderer.setScissorTest(prevScissorTest);
-    renderer.setRenderTarget(prevTarget);
-    renderer.autoClear = prevAuto;
-    renderer.toneMapping = prevTone;
-  }
   private flush(renderer: THREE.WebGLRenderer) {
     if (this.fills.length) squeeze(renderer, this.fills.splice(0));
-    if (this.useBake && this.soilsLoaded && !this.bakedReady && this.coreBake && this.farBake) {
-      this.bakedReady = true;
-      this.bake(renderer, this.coreBake, 0, 0, this.map.core.half, 120.0);
-      this.bake(renderer, this.farBake, 0, 0, 16384.0, 2600.0);
-    }
-    if (this.bakedReady) this.wideBake?.draw((rt, bx, bz, half, dist) => { this.bake(renderer, rt, bx, bz, half, dist); });
-    if (this.midBake && this.soilsLoaded && this.midDirty) {
-      this.midDirty = false;
-      this.bake(renderer, this.midBake, this.midX, this.midZ, 180.0, 90.0);
-      (this.uniforms.uMidBake.value as THREE.Vector4).set(this.midX, this.midZ, 1 / 360.0, 0);
-    }
+    if (this.soilsLoaded) this.bakes?.draw(renderer);
     if (!this.dirty.length) return;
     const batch = this.dirty.splice(0, 6);
     batch.forEach((d, k) => {
@@ -352,19 +283,8 @@ export class TerrainView {
         const { i0, j0, i1, j1 } = t === this.norCore && this.halved ? this.halved.draw(d) : d;
         send(renderer, t, i0, j0, i1 - i0 + 1, j1 - j0 + 1, last && t !== this.heights);
       }
-      if (this.bakedReady && this.coreBake) {
-        const { n, cell, half } = this.map.core, s = this.coreBake.width / (n - 1);
-        const x0 = Math.max(0, Math.floor(d.i0 * s) - 2), y0 = Math.max(0, Math.floor(d.j0 * s) - 2);
-        const x1 = Math.min(this.coreBake.width, Math.ceil(d.i1 * s) + 2), y1 = Math.min(this.coreBake.height, Math.ceil(d.j1 * s) + 2);
-        if (x1 > x0 && y1 > y0) this.bake(renderer, this.coreBake, 0, 0, half, 120.0, [x0, y0, x1 - x0, y1 - y0]);
-        const wx0 = d.i0 * cell - half, wx1 = d.i1 * cell - half, wz0 = d.j0 * cell - half, wz1 = d.j1 * cell - half;
-        if (this.midBake && !Number.isNaN(this.midX) && wx1 >= this.midX - 180 && wx0 <= this.midX + 180 && wz1 >= this.midZ - 180 && wz0 <= this.midZ + 180) {
-          const ns = this.midBake.width / 360;
-          const nx0 = Math.max(0, Math.floor((wx0 - (this.midX - 180)) * ns) - 2), ny0 = Math.max(0, Math.floor((wz0 - (this.midZ - 180)) * ns) - 2);
-          const nx1 = Math.min(this.midBake.width, Math.ceil((wx1 - (this.midX - 180)) * ns) + 2), ny1 = Math.min(this.midBake.height, Math.ceil((wz1 - (this.midZ - 180)) * ns) + 2);
-          if (nx1 > nx0 && ny1 > ny0) this.bake(renderer, this.midBake, this.midX, this.midZ, 180, 90, [nx0, ny0, nx1 - nx0, ny1 - ny0]);
-        }
-      }
+      const { cell, half } = this.map.core;
+      this.bakes?.redraw(renderer, d.i0 * cell - half, d.j0 * cell - half, d.i1 * cell - half, d.j1 * cell - half);
     });
   }
   dispose() {
@@ -372,14 +292,10 @@ export class TerrainView {
     occlusion.setTerrain(null);
     this.group.removeFromParent();
     this.mesh.geometry.dispose();
-    this.mesh.material.dispose();
+    this.direct.dispose();
+    this.tiledGround?.dispose();
     if (this.farMesh) { this.farMesh.geometry.dispose(); this.farMesh.material.dispose(); }
-    this.midBake?.dispose();
-    this.coreBake?.dispose();
-    this.farBake?.dispose();
-    this.wideBake?.dispose();
-    this.bakeMat?.dispose();
-    if (this.bakeScene) (this.bakeScene.children[0] as THREE.Mesh).geometry.dispose();
+    this.bakes?.dispose();
     this.depth.dispose();
     for (const m of this.casters) m.geometry.dispose();
     this.water.dispose();

@@ -64,7 +64,7 @@ float beyond = 1.0 - inside, rimward = max( abs( W.x ), abs( W.y ) ), wideCrop =
 vec4 wd = vec4( 1.0, 1.0, 1.0, 0.0 );
 vec2 rims = vec2( 0.0 );
 if ( rimward > WIDE_FROM ) wd = texture2D( tWide, ( ( W + ${f(WIDE.half)} ) / ${f(WIDE.cell)} + 0.5 ) / ${f(WIDE.n)} );
-#ifndef BAKE_GROUND
+#if !defined( BAKE_GROUND ) || defined( BAKE_WHOLE )
 if ( rimward > CORE_HALF - 116.0 ) baseN = normalize( baseN + wideTilt( P, gFoot, sf.g ) * smoothstep( CORE_HALF - 116.0, CORE_HALF - 10.0, rimward ) );
 #endif
 if ( beyond > 0.0 ) {

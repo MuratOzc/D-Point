@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DEG, clamp } from '../../../core/math.ts';
+import { clamp } from '../../../core/math.ts';
 import type { Crater, VehicleState } from '../../../core/types/state.ts';
 import type { MapId, V3 } from '../../../core/types/ids.ts';
 import type { MapProp } from '../../../world/types.ts';
@@ -9,7 +9,7 @@ import type { Building, BuildingShape, Cell } from '../../../world/structures/ty
 import { AssetPack } from '../../gpu/assets.ts';
 import { Crowd } from '../../gpu/crowd.ts';
 import type { Pieces } from '../../gpu/pieces.ts';
-import type { Quality } from '../../gpu/quality.ts';
+import type { Quality, QualityTier } from '../../gpu/quality.ts';
 import { drop } from '../../gpu/drop.ts';
 import { letGo } from '../../gpu/send.ts';
 import { Chunks, type Ground, type Hull } from './chunks.ts';
@@ -29,6 +29,7 @@ import { HouseOccluders } from './occluders.ts';
 import { Posters } from './posters.ts';
 import { Rims, brokenStuff, facing, flat, hollow, outward, stacked } from './rims.ts';
 import { Rubble } from './rubble.ts';
+import { farness } from '../zoom.ts';
 import { HOLLOW, Scraps } from './scraps.ts';
 import { LOST, type Packed } from './shell.ts';
 import { layerOf, linear } from './surfaces.ts';
@@ -74,6 +75,7 @@ export class Houses {
   private readonly casts: Int32Array;
   private readonly castM: number;
   private readonly useDistant: boolean;
+  private readonly tier: QualityTier;
   private readonly torn = new Map<BuildingShape, Torn>();
   private readonly asked = new Set<BuildingShape>();
   private readonly shapes: BuildingShape[];
@@ -120,6 +122,7 @@ export class Houses {
     this.depth = makeHouseDepthMaterial(this.u);
     const [broken, whole] = REACH[q.tier];
     this.castM = CAST_M[q.tier];
+    this.tier = q.tier;
     this.useDistant = q.tier === 'low' || q.tier === 'medium';
     this.levels = [['broken', broken], ['whole', whole], ['far', Infinity]];
     let base = 0;
@@ -333,7 +336,7 @@ export class Houses {
     this.rubble.update(cam.position, dt);
     this.rims.update(cam.position);
     for (const c of this.pieces) c.done();
-    const kz = Math.tan((cam.fov * DEG) / 2) / Math.tan(31 * DEG), { x, y, z } = cam.position, [broken, lim1] = [this.levels[0][1], this.levels[1][1]];
+    const kz = farness(cam.fov, this.tier), { x, y, z } = cam.position, [broken, lim1] = [this.levels[0][1], this.levels[1][1]];
     for (const { mesh, sound } of this.torn.values()) mesh.geometry.setDrawRange(0, sound);
     let shown = 0, torn = 0, next: BuildingShape | null = null, best = AHEAD;
     for (const h of this.houses) {

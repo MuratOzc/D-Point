@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { Copies, RANKS, copying } from './copies.ts';
+import { Copies, RANKS, copying, type Thinned } from './copies.ts';
+import { byWidth, fine, stepOf } from './fine.ts';
 import { occlusion } from './occlusion.ts';
 import { Lines, giveBack, send } from './send.ts';
 import { MOST_SIDES, facing, type Side } from './sides.ts';
@@ -52,6 +53,7 @@ export class Crowd extends THREE.BatchedMesh {
   private copies = new Int32Array(0);
   private more = 0;
   private readonly sides: (readonly Side[] | undefined)[] = [];
+  private thin: Thinned | null = null;
 
   constructor(count: number, verts: number, index: number, material: THREE.Material) {
     super(count, verts, index, material);
@@ -89,7 +91,7 @@ export class Crowd extends THREE.BatchedMesh {
   /** From then on only the sides that look at the camera are drawn. The things of this shape may be turned and stretched, but not mirrored. */
   split(shape: number, sides: readonly Side[]) { if (sides.length <= MOST_SIDES) this.sides[shape] = sides; }
   private widen() {
-    const { inner } = this, calls = this.maxInstanceCount * this.sides.reduce((n, s) => Math.max(n, Math.ceil((s?.length ?? 1) / 2)), 1), w = Math.ceil(Math.sqrt(calls + this.maxInstanceCount));
+    const { inner } = this, calls = this.maxInstanceCount * this.sides.reduce((n, s) => Math.max(n, fine.pixels ? s?.length ?? 1 : Math.ceil((s?.length ?? 1) / 2)), 1), w = Math.ceil(Math.sqrt(calls + this.maxInstanceCount));
     inner._multiDrawStarts = new Int32Array(calls);
     inner._multiDrawCounts = new Int32Array(calls);
     this.copies = new Int32Array(calls);
@@ -103,8 +105,15 @@ export class Crowd extends THREE.BatchedMesh {
     this.wide = index?.array.BYTES_PER_ELEMENT ?? 1;
     for (const shape of this.inner._geometryInfo) Object.assign(shape, boundsOf(attributes.position.array, index?.array ?? null, shape.start, shape.start + shape.count));
     if (this.sides.length) this.widen();
+    if (fine.pixels && index) this.thin = this.sorted(index.array as Uint16Array | Uint32Array, attributes.position.array);
     for (const a of [...Object.values(attributes), index]) if (a) giveBack(a as THREE.BufferAttribute);
     return this;
+  }
+  /** Shapes of which another one is a part, but for their sides, keep the order they came in. */
+  private sorted(index: Uint16Array | Uint32Array, at: ArrayLike<number>): Thinned {
+    const { _geometryInfo: shapes } = this.inner, done = new Map<string, Uint32Array>(), alone = (k: number) => shapes.every((s, i) => i === k || s.start !== shapes[k].start);
+    const run = (start: number, count: number) => { const key = `${start},${count}`; if (!done.has(key)) done.set(key, byWidth(index, at, start, count)); return done.get(key)!; };
+    return { kept: shapes.map((s, k) => this.sides[k]?.map((x) => run(s.start + x.start, x.count)) ?? (alone(k) ? [run(s.start, s.count)] : undefined)), stretch: new Float32Array(shapes.length), step: new Float32Array(RANKS) };
   }
   override addInstance(geometryId: number) {
     const { _matricesTexture: t, _colorsTexture: c } = this.inner, was = [t, c].map((x) => x && [x.version, x.source.version] as const), id = super.addInstance(geometryId);
@@ -151,6 +160,7 @@ export class Crowd extends THREE.BatchedMesh {
       ba[bo] = wcx - whx; ba[bo + 1] = wcy - why; ba[bo + 2] = wcz - whz;
       ba[bo + 3] = wcx + whx; ba[bo + 4] = wcy + why; ba[bo + 5] = wcz + whz;
     }
+    if (this.thin) (this.thin.stretch as Float32Array)[shape] = Math.max(this.thin.stretch[shape], 2 * Math.log2(Math.max(1e-6, _s.radius) / Math.max(1e-6, this.getBoundingSphereAt(shape, _s)!.radius)));
     to.of[id] = shape + 1;
   }
   private pick(r: THREE.WebGLRenderer, camera: THREE.Camera, list: Int32Array, balls: Balls, sorted: boolean, bytes: number) {
@@ -158,10 +168,11 @@ export class Crowd extends THREE.BatchedMesh {
     _f.setFromProjectionMatrix(_m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const fp = _f.planes;
     for (let k = 0; k < 6; k++) { const pl = fp[k], n = pl.normal, o = k * 4; planes[o] = n.x; planes[o + 1] = n.y; planes[o + 2] = n.z; planes[o + 3] = pl.constant; }
-    grouped.begin(shapes.length, list.length);
+    const pxScale = sorted ? camera.projectionMatrix.elements[5] * r.getDrawingBufferSize(_sz).y : 0, thin = sorted && !(this.material as THREE.Material).transparent ? this.thin : null;
+    if (thin) for (let k = 0; k < RANKS; k++) thin.step[k] = stepOf((fine.pixels * 2 * 2 ** (k / 4)) / pxScale);
+    grouped.begin(shapes.length, list.length, thin);
     const useLive = list === this.shown, len = useLive ? this.liveCount : list.length, live = this.live, alone = !copying(r, this.copies) || (this.material as THREE.Material).transparent;
     const occ = sorted && occlusion.active && occlusion.camera === camera;
-    const pxScale = sorted ? camera.projectionMatrix.elements[5] * r.getDrawingBufferSize(_sz).y : 0;
     const minPx2 = 0.9 * 0.9;
     for (let idx = 0; idx < len; idx++) {
       const i = useLive ? live[idx] : idx, shape = list[i];

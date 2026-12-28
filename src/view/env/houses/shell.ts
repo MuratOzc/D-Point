@@ -1,5 +1,6 @@
 import { clamp } from '../../../core/math.ts';
 import type { V3 } from '../../../core/types/ids.ts';
+import { across } from '../../gpu/fine.ts';
 import { SLOTS, layerOf, metalOf, type Surf } from './surfaces.ts';
 
 export const NONE = 0xffff, LOST = 0xfffe;
@@ -35,10 +36,6 @@ export function layered(p: Packed): { veil: number; bulk: number; outer: number;
   }
   const [veil, bulk, outer, sound] = ends;
   return { veil, bulk, outer, sound };
-}
-function across(at: Float32Array, a: number, b: number, c: number) {
-  const ux = at[b] - at[a], uy = at[b + 1] - at[a + 1], uz = at[b + 2] - at[a + 2], vx = at[c] - at[a], vy = at[c + 1] - at[a + 1], vz = at[c + 2] - at[a + 2];
-  return Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / Math.max(1e-6, Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz), Math.hypot(at[c] - at[b], at[c + 1] - at[b + 1], at[c + 2] - at[b + 2]));
 }
 
 export function distantClean(p: Packed): number {

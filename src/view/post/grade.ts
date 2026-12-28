@@ -111,6 +111,14 @@ vec3 agx(vec3 c){
 }
 vec3 srgb(vec3 c){return mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));}
 void main(){
+  #ifdef PLAIN
+  vec2 q=vUv-.5;q.x*=res.x/res.y;
+  vec3 c=texture2D(src,vUv).rgb;
+  if(bloom>0.)c+=texture2D(bloomTex,vUv).rgb*bloom;
+  if(shafts>0.){float z=texture2D(depthTex,vUv).r;c+=texture2D(shaftTex,vUv).rgb*shafts*(hdSky(z,lens)?1.:.12+.88*(1.-exp(-hdEyeZ(z,lens)*.0011)));}
+  c=srgb(agx(c*tint*(1.-dot(q,q)*.18)*vec3(1.+warm,1.,1.-warm)));
+  gl_FragColor=vec4(bad(pow(max(c,0.),vec3(lift)),texture2D(src,vUv).rgb),1.);
+  #else
   vec2 q=vUv-.5,p=q*vec2(res.x/res.y,1.)*2.;
   float r=length(p),rim=scope*smoothstep(.84,1.9,r);
   vec2 uv=.5+q*(1.+rim*rim*.06);
@@ -172,6 +180,7 @@ void main(){
   if(g<0.){float k=clamp(-g,0.,1.);c=mix(c,vec3(l2*.9+.12,l2*.12,l2*.08),k*(.45+.5*smoothstep(0.,1.5,r)));c*=1.-k*.35*smoothstep(.6,1.9,r);}
   c=mix(c,vec3(1.,.995,.98),smoothstep(0.,.75,flash));
   gl_FragColor=vec4(bad(c,texture2D(src,vUv).rgb),1.);
+  #endif
 }`;
 
 export interface GradeState { scope: number; g: number; hurt: number; flash: number; speed: number; glass: number; thermal: 0 | 1 | 2 | 3; sun: THREE.Vector3 | null; readonly lens: THREE.Vector2; }
@@ -191,6 +200,8 @@ export class GradePass extends Pass {
   private readonly streak = pass(SHAFT_BLUR, { src: { value: null }, sun: { value: new THREE.Vector2() }, reach: { value: 1 } });
   private readonly normal: THREE.ShaderMaterial;
   private readonly thermal: THREE.ShaderMaterial;
+  /** Without all that only a hurt, dizzy or wet eye sees. */
+  private readonly plain: THREE.ShaderMaterial;
   private readonly u: Record<string, THREE.IUniform>;
   private readonly look: Look;
   tune: Tune = preset('high');
@@ -213,6 +224,8 @@ export class GradePass extends Pass {
     this.normal.name = 'grade';
     this.thermal = pass(GRADE, this.u, { THERMAL: '' });
     this.thermal.name = 'grade';
+    this.plain = pass(GRADE, this.u, { PLAIN: '' });
+    this.plain.name = 'grade';
   }
   override setDepthTexture(t: THREE.Texture) { this.depth = t; }
   override initialize(r: THREE.WebGLRenderer, alpha: boolean, type: number) { this.blur.initialize(r, alpha, type); }
@@ -269,7 +282,8 @@ export class GradePass extends Pass {
     u.time.value = this.time;
     if (s.thermal) this.sense(r, s.thermal, input.texture, dt);
     else this.gen = 0;
-    draw(r, s.thermal ? this.thermal : this.normal, this.renderToScreen ? null : output);
+    const plain = !s.scope && !s.g && !s.hurt && !s.flash && !u.speed.value && s.glass <= 0.004;
+    draw(r, s.thermal ? this.thermal : plain ? this.plain : this.normal, this.renderToScreen ? null : output);
   }
   private sense(r: THREE.WebGLRenderer, gen: 1 | 2 | 3, src: THREE.Texture, dt: number) {
     const m = IMAGERS[gen], u = this.sensor.uniforms, fresh = this.gen !== gen;
@@ -287,7 +301,7 @@ export class GradePass extends Pass {
     this.u.phosphor.value.set(...m.tint);
   }
   override dispose() {
-    for (const x of [this.half, this.shaftA, this.shaftB, this.blur, this.pre, this.mask, this.streak, this.normal, this.thermal, this.sensor, this.seen, this.last]) x.dispose();
+    for (const x of [this.half, this.shaftA, this.shaftB, this.blur, this.pre, this.mask, this.streak, this.normal, this.thermal, this.plain, this.sensor, this.seen, this.last]) x.dispose();
   }
 }
 
@@ -304,11 +318,13 @@ void main(){
 }`;
 export class FinishPass extends Pass {
   tune: Tune = preset('high');
+  /** Who has the smoothed picture, if there is one; else the one handed over is taken. */
+  from: Pass & { readonly sheet: THREE.WebGLRenderTarget } | null = null;
   private readonly mat = pass(FINISH, { src: { value: null }, px: { value: new THREE.Vector2() }, amount: { value: 0.11 }, grain: { value: 0.018 }, time: { value: 0 } });
   constructor() { super('FinishPass'); this.mat.name = 'finish'; }
   override setSize(w: number, h: number) { this.mat.uniforms.px.value.set(1 / w, 1 / h); }
   override render(r: THREE.WebGLRenderer, input: THREE.WebGLRenderTarget, output: THREE.WebGLRenderTarget, dt = 0) {
-    this.mat.uniforms.src.value = input.texture;
+    this.mat.uniforms.src.value = (this.from?.sheet ?? input).texture;
     this.mat.uniforms.amount.value = 0.11 * this.tune.sharpen;
     this.mat.uniforms.grain.value = 0.018 * this.tune.grain;
     this.mat.uniforms.time.value = (this.mat.uniforms.time.value + dt * 1.7) % 10;

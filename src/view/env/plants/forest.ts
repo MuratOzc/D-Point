@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import { hash01 } from '../hash.ts';
+import { farness } from '../zoom.ts';
 import { occlusion } from '../../gpu/occlusion.ts';
 import { cascades } from '../sky/csm.ts';
-import { DEG, clamp } from '../../../core/math.ts';
+import { clamp } from '../../../core/math.ts';
 import type { MapProp } from '../../../world/types.ts';
 import type { V3 } from '../../../core/types/ids.ts';
 import type { GameMap } from '../../../world/map.ts';
 import { PLANTS, isPlant, type PlantKind } from '../../../world/props/plants.ts';
 import type { Pieces } from '../../gpu/pieces.ts';
-import type { Quality } from '../../gpu/quality.ts';
+import type { Quality, QualityTier } from '../../gpu/quality.ts';
 import { CRUSH } from './foliageMaterial.ts';
 import { FarTrees, type Stand } from './farTrees.ts';
 import { impostorHalf, type ImpostorSource } from './impostor.ts';
@@ -16,7 +17,7 @@ import { standMatrix } from '../../../world/props/models.ts';
 import { TreeBatches, type Batch, type Casters } from './treeBatches.ts';
 import { NEEDLES, loadedPlants, shapeFor, type PlantSet, type Shape } from './treeGeom.ts';
 
-const CELL = 64, REGION = 256, REF = Math.tan(31 * DEG), FAR = 8500;
+const CELL = 64, REGION = 256, FAR = 8500;
 const REACH = { low: [8, 52], medium: [26, 220], high: [40, 350], ultra: [56, 450] } as const;
 const SHADOW = 2;
 const CAPS = [400, 800, 1500, 3000, 6000], SHADOW_CAPS = [60, 200, 500, 1500, 6000], PHONE_CAP = 1000;
@@ -70,9 +71,11 @@ export class Forest {
     const { tFol, tFolN } = this.set.uniforms;
     for (const { value } of [tFol, tFolN]) if (value) { renderer.initTexture(value); yield; }
   }
+  private readonly tier: QualityTier;
   constructor(props: MapProp[], map: GameMap, q: Quality) {
     this.map = map;
     this.set = loadedPlants();
+    this.tier = q.tier;
     const [full, end] = REACH[q.tier];
     this.end = end;
     const sc = map.scenery, extra = sc.length / 5, n = (this.count = props.length + extra), index = new Map<string, number>(), shapes: Shape[] = [], per: number[] = [];
@@ -237,7 +240,7 @@ export class Forest {
       const row = k < 4 ? k >> 1 : 2, g = k & 1 ? -1 : 1, a = e[3] + g * e[row], b = e[7] + g * e[4 + row], c = e[11] + g * e[8 + row], d = e[15] + g * e[12 + row], l = 1 / Math.hypot(a, b, c);
       pl[k * 4] = a * l; pl[k * 4 + 1] = b * l; pl[k * 4 + 2] = c * l; pl[k * 4 + 3] = d * l;
     }
-    const kz = Math.tan((fov * DEG) / 2) / REF, last = this.end;
+    const kz = farness(fov, this.tier), last = this.end;
     const updateVis = !camSame;
     for (const m of this.models) {
       if (updateVis) { for (const b of m.lods) b.n = 0; if (m.stump) m.stump.n = 0; }

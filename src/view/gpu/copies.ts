@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
-import { runsIn, type Side } from './sides.ts';
+import { WIDTHS } from './fine.ts';
+import { partsIn, runsIn, type Side } from './sides.ts';
 
 export const RANKS = 48;
 interface MultiDraw {
@@ -9,6 +10,8 @@ interface MultiDraw {
   multiDrawArraysInstancedWEBGL(mode: number, starts: Int32Array, a: number, counts: Int32Array, b: number, copies: Int32Array, c: number, n: number): void;
 }
 interface Part { start: number; count: number; }
+/** For each shape what its runs keep at each width, and how much its largest thing is stretched; for each rank the step of width. */
+export interface Thinned { kept: readonly (readonly Uint32Array[] | undefined)[]; stretch: ArrayLike<number>; step: Float32Array; }
 interface Calls { starts: Int32Array; counts: Int32Array; copies: Int32Array; table: Uint32Array; }
 
 /** The table holds for each drawing call where its things begin in the same table. */
@@ -50,9 +53,11 @@ export class Copies {
   private groups = 0;
   private calls = 0;
   private readonly tally = new Uint32Array(RANKS + 1);
+  private thin: Thinned | null = null;
 
-  begin(shapes: number, most: number) {
+  begin(shapes: number, most: number, thin: Thinned | null = null) {
     this.shapes = shapes;
+    this.thin = thin;
     if (this.heads.length < shapes * RANKS) this.heads = new Int32Array(shapes * RANKS).fill(-1);
     if (this.ids.length < most) {
       this.ids = new Uint32Array(most); this.groupOf = new Uint32Array(most); this.shape = new Uint32Array(most); this.rank = new Uint8Array(most); this.bits = new Uint32Array(most);
@@ -69,7 +74,7 @@ export class Copies {
       g = this.groups++;
       this.shape[g] = shape; this.rank[g] = rank; this.bits[g] = bits; this.size[g] = 0; this.next[g] = this.heads[key];
       this.heads[key] = g;
-      this.calls += bits ? runsIn(bits) : 1;
+      this.calls += bits ? (this.thin?.kept[shape] ? partsIn(bits) : runsIn(bits)) : 1;
       this.tally[rank + 1]++;
     }
     this.size[g]++;
@@ -78,19 +83,20 @@ export class Copies {
   }
   /** Writes the calls and gives their number, the length of the table and the triangles of all copies but the first. */
   write({ starts, counts, copies, table }: Calls, shapes: readonly Part[], sides: readonly (readonly Side[] | undefined)[], bytes: number): { calls: number; filled: number; more: number } {
-    const { tally, order, at, shape, rank, size, heads, things, groupOf, ids } = this;
+    const { tally, order, at, shape, rank, size, heads, things, groupOf, ids, thin } = this;
     for (let k = 1; k <= RANKS; k++) tally[k] += tally[k - 1];
     for (let g = 0; g < this.groups; g++) { order[tally[rank[g]]++] = g; heads[rank[g] * this.shapes + shape[g]] = -1; }
     let n = 0, base = this.calls, more = 0;
     for (let q = 0; q < this.groups; q++) {
       const g = order[q], { start, count } = shapes[shape[g]], bits = this.bits[g], many = size[g], first = n;
-      if (!bits) { starts[n] = start * bytes; counts[n++] = count; }
+      const runs = thin?.kept[shape[g]], step = runs ? Math.max(0, Math.min(WIDTHS - 1, Math.floor(thin!.step[rank[g]] - thin!.stretch[shape[g]]))) : 0;
+      if (!bits) { const left = runs ? runs[0][step] : count; if (left) { starts[n] = start * bytes; counts[n++] = left; } }
       else {
         const list = sides[shape[g]]!;
         for (let k = 0, on = false; k < list.length; k++) {
-          const was = on;
-          on = (bits & (1 << k)) !== 0;
-          if (on && was) counts[n - 1] += list[k].count; else if (on) { starts[n] = (start + list[k].start) * bytes; counts[n++] = list[k].count; }
+          const left = !(bits & (1 << k)) ? 0 : runs ? runs[k][step] : list[k].count;
+          if (left && on) counts[n - 1] += left; else if (left) { starts[n] = (start + list[k].start) * bytes; counts[n++] = left; }
+          on = left === list[k].count;
         }
       }
       for (let k = first; k < n; k++) { copies[k] = many; table[k] = base; more += (many - 1) * counts[k]; }

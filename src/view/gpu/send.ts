@@ -4,7 +4,7 @@ import { drop } from './drop.ts';
 /** Sends one rectangle of a texture's own data to the graphics card. `needsUpdate` sends all of it, and `copyTextureToTexture` of three asks the driver for its state and so waits for every picture still in the queue. */
 export function send(r: THREE.WebGLRenderer, t: THREE.DataTexture, x: number, y: number, w: number, h: number, mips = false): void {
   const gl = r.getContext() as WebGL2RenderingContext, { data, width } = t.image as unknown as { data: ArrayBufferView; width: number };
-  const format = t.format === THREE.RedFormat ? gl.RED : t.format === THREE.RedIntegerFormat ? gl.RED_INTEGER : gl.RGBA, type = t.type === THREE.FloatType ? gl.FLOAT : t.type === THREE.UnsignedIntType ? gl.UNSIGNED_INT : t.type === THREE.UnsignedShortType ? gl.UNSIGNED_SHORT : gl.UNSIGNED_BYTE;
+  const format = t.format === THREE.RedFormat ? gl.RED : t.format === THREE.RedIntegerFormat ? gl.RED_INTEGER : t.format === THREE.RGIntegerFormat ? gl.RG_INTEGER : gl.RGBA, type = t.type === THREE.FloatType ? gl.FLOAT : t.type === THREE.UnsignedIntType ? gl.UNSIGNED_INT : t.type === THREE.UnsignedShortType ? gl.UNSIGNED_SHORT : gl.UNSIGNED_BYTE;
   r.initTexture(t);
   r.state.activeTexture(gl.TEXTURE0);
   r.state.bindTexture(gl.TEXTURE_2D, (r.properties.get(t) as { __webglTexture: WebGLTexture }).__webglTexture);

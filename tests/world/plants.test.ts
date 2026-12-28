@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import type { BufferGeometry, Mesh, MeshStandardMaterial, Object3D } from 'three';
+import type { Mesh, MeshStandardMaterial, Object3D } from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { MapProp } from '../../src/world/types.ts';
 import type { Field } from '../../src/view/env/props/field.ts';
+import type { Blades } from '../../src/view/env/plants/blades.ts';
 import { Grass } from '../../src/view/env/plants/grass.ts';
 import type { Trample } from '../../src/view/env/plants/trample.ts';
 import { TREE_KINDS, LEVELS, kindsOn, levels, shapeFor, type PlantSet, type Shape } from '../../src/view/env/plants/treeGeom.ts';
@@ -68,13 +69,19 @@ test('trees keep their shape and hedges fill the box they are given', () => {
 });
 
 test('far grass is the first part of near grass, so no blade changes its place when the distance step changes', () => {
-  const grass = new Grass({} as GameMap, QUALITY.high, { reach: 130, uniforms: {} } as unknown as Field, { uniforms: {} } as unknown as Trample);
-  const roots = grass.group.children.map((c) => { const g = (c as Mesh).geometry as BufferGeometry, p = g.getAttribute('position'), n = g.getAttribute('aSteps').getX(0) * 2 + 1; return Array.from({ length: g.drawRange.count / 3 / (n - 2) }, (_, i) => `${p.getX(i * n)},${p.getZ(i * n)}`); });
-  assert.ok(roots.length >= 5 && roots.at(-1)!.length < roots[0].length * 0.05);
-  for (let l = 1; l < roots.length; l++) {
-    assert.deepEqual(roots[l], roots[0].slice(0, roots[l].length));
-  }
-  grass.dispose();
+  const field = { reach: 130, uniforms: {}, changed: [], cell: 1, stands: (_x: number, _z: number, seed: number) => seed < 0.8 } as unknown as Field;
+  const drawn = (d: number) => {
+    const grass = new Grass({} as GameMap, QUALITY.high, field, { uniforms: {} } as unknown as Trample), { blades } = grass as unknown as { blades: Blades };
+    blades.begin();
+    blades.put(4, 16, -24, 12345, d, d);
+    assert.equal(blades.end(), 1);
+    const { counts } = blades as unknown as { counts: Int32Array }, [at] = blades.sheet.image.data as unknown as Uint32Array, n = counts[0] / 3;
+    grass.dispose();
+    return Array.from((blades.sheet.image.data as unknown as Uint32Array).subarray(at * 2, (at + n) * 2));
+  };
+  const all = [18, 30, 50, 85, 115].map(drawn);
+  assert.ok(all.at(-1)!.length > 0 && all.at(-1)!.length < all[0].length * 0.2);
+  for (const far of all) assert.deepEqual(far, all[0].slice(0, far.length));
 });
 
 test('a square grows the same plants every time, all inside it, evenly thinned', () => {

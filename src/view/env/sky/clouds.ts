@@ -5,6 +5,7 @@ import { ENOUGH, type QualityTier } from '../../gpu/quality.ts';
 import { smooth } from '../../../core/math.ts';
 import { wallLeft } from '../../../world/weather.ts';
 import { AIR_GLSL, airUniform } from '../air.ts';
+import { RESOLVE, RESOLVE_SHARED } from './cloudBlend.ts';
 import { CLOUD_SPACE, Cloudscape, DETAIL_SCALE, scapePasses } from './cloudscape.ts';
 import { FS_VERT, draw, pass, target } from './gpu.ts';
 
@@ -166,36 +167,22 @@ ${AIR_GLSL}${MARCH}
 layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;
 in vec2 vUv;
 uniform highp sampler2D depthTex;uniform vec2 full;uniform vec4 proj;uniform mat4 camWorld;uniform vec3 eye;uniform float frame,texScale;
+/** Which pixel of each square is marched this time, and the size of the whole sheet. */
+uniform vec4 turn;
 void main(){
-  ivec2 fp=ivec2(min(gl_FragCoord.xy*texScale,full-1.));
+  vec2 at=floor(gl_FragCoord.xy)*CLOUD_SHARE+turn.xy+.5;
+  ivec2 fp=ivec2(min(at*texScale,full-1.));
   float z=texelFetch(depthTex,fp,0).r;
-  vec2 ndc=vUv*2.-1.;
+  vec2 ndc=at/turn.zw*2.-1.;
   vec3 v=vec3(ndc*proj.xy,-1.);
   float lz=hdSky(z,proj.zw)?1e6:hdEyeZ(z,proj.zw);
   float k=length(v),tMax=lz*k;
   if(tMax<3.){o0=vec4(0.,0.,0.,1.);o1=vec4(tMax*.001,lz*.001,0.,1.);return;}
   vec3 rd=normalize(mat3(camWorld)*v);
-  float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+frame*.61803399);
+  float ign=fract(52.9829189*fract(dot(at,vec2(.06711056,.00583715)))+frame*.61803399);
   float d;
   o0=cloudMarch(eye,rd,tMax,ign,d);
   o1=vec4(min(d,6e4)*.001,min(lz,6e4)*.001,0.,1.);
-}`;
-const RESOLVE = /* glsl */ `
-varying vec2 vUv;uniform sampler2D cur,info,hist;uniform vec2 px;uniform vec4 proj;uniform mat4 camWorld,prevVP;uniform vec3 eye;uniform vec2 drift;uniform float keep;
-bool bare(vec4 c,vec4 i){return c.a>.995&&i.g<59.;}
-void main(){
-  vec4 c=texture2D(cur,vUv),m=c,q=c*c,lo=c,hi=c;
-  if(bare(c,texture2D(info,vUv))){gl_FragColor=c;return;}
-  float n=1.,dn=texture2D(info,vUv).r;
-  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){if(x==0&&y==0)continue;
-    vec2 u=vUv+vec2(x,y)*px;vec4 s=texture2D(cur,u),i=texture2D(info,u);if(bare(s,i))continue;m+=s;q+=s*s;n+=1.;dn=min(dn,i.r);}
-  m/=n;q=sqrt(max(q/n-m*m,0.));
-  vec3 v=vec3((vUv*2.-1.)*proj.xy,-1.);
-  vec3 w=eye+normalize(mat3(camWorld)*v)*dn*1000.;w.xz-=drift;
-  vec4 h=prevVP*vec4(w,1.);vec2 u=h.xy/h.w*.5+.5;
-  float ok=keep*step(0.,h.w)*step(abs(u.x-.5),.5)*step(abs(u.y-.5),.5);
-  vec4 o=clamp(texture2D(hist,u),m-q*1.6-.004,m+q*1.6+.004);
-  gl_FragColor=mix(mix(c,m,.35),o,ok);
 }`;
 const PANORAMA = /* glsl */ `${AIR_GLSL}${MARCH}
 varying vec2 vUv;uniform vec3 eye;
@@ -205,11 +192,13 @@ void main(){
   gl_FragColor=cloudMarch(vec3(eye.x,20.,eye.z),rd.xzy,1e6,.5,d);
 }`;
 
-const DETAILS: Record<QualityTier, { steps: number; scale: number; pano: number }> = { low: { steps: 40, scale: 0.33, pano: 60 }, medium: { steps: 48, scale: 0.36, pano: 60 }, high: { steps: 96, scale: 0.55, pano: 90 }, ultra: { steps: 140, scale: 0.55, pano: 90 } };
+const DETAILS: Record<QualityTier, { steps: number; scale: number; pano: number; share: number }> = { low: { steps: 40, scale: 0.33, pano: 60, share: 1 }, medium: { steps: 48, scale: 0.36, pano: 60, share: 2 }, high: { steps: 96, scale: 0.55, pano: 90, share: 1 }, ultra: { steps: 140, scale: 0.55, pano: 90, share: 1 } };
+const TURNS = [[0, 0], [1, 1], [1, 0], [0, 1]] as const;
 const defines = (steps: number): Record<string, unknown> => ({ CLOUD_STEPS: steps, CLOUD_GAIN: '5.4', ...(steps > 60 ? { CLOUD_RELIEF: '' } : {}) });
 const panoDefines = (steps: number) => ({ ...defines(steps), NO_HAZE: '' });
-const marcher = (steps: number, uniforms: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FS_VERT, fragmentShader: LIVE, defines: defines(steps), depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms });
-export const cloudPasses = (t: QualityTier, live: boolean): THREE.ShaderMaterial[] => [...scapePasses(), pass(PANORAMA, {}, panoDefines(DETAILS[t].pano)), ...(live ? [marcher(DETAILS[t].steps, {}), pass(RESOLVE, {})] : [])];
+const marcher = ({ steps, share }: { steps: number; share: number }, uniforms: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FS_VERT, fragmentShader: LIVE, defines: { ...defines(steps), CLOUD_SHARE: share.toFixed(1) }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms });
+const blender = (share: number, uniforms: Record<string, THREE.IUniform>) => (share === 1 ? pass(RESOLVE, uniforms) : Object.assign(pass(RESOLVE_SHARED, uniforms), { glslVersion: THREE.GLSL3 }));
+export const cloudPasses = (t: QualityTier, live: boolean): THREE.ShaderMaterial[] => [...scapePasses(), pass(PANORAMA, {}, panoDefines(DETAILS[t].pano)), ...(live ? [marcher(DETAILS[t], {}), blender(DETAILS[t].share, {})] : [])];
 
 const SLICES = 32;
 class Panorama {
@@ -261,6 +250,7 @@ export class Clouds {
   private readonly prevVP = new THREE.Matrix4();
   private readonly prevOffset = new THREE.Vector2();
   private readonly scale: number;
+  private readonly share: number;
   private frame = 0;
   private fresh = true;
 
@@ -269,6 +259,7 @@ export class Clouds {
     this.plan = plan;
     const q = DETAILS[tier];
     this.scale = q.scale;
+    this.share = q.share;
     this.scape = new Cloudscape(r, plan, tier);
     const a = (plan.keys.at(-1)!.dirDeg * Math.PI) / 180;
     this.front.set(Math.sin(a), -Math.cos(a), 0, 0);
@@ -277,9 +268,9 @@ export class Clouds {
     const ph = !live ? (tier === 'low' ? 160 : 320) : tier === 'medium' ? 160 : 256;
     this.pano = new Panorama(pw, ph, q.pano, { ...shared, eye: this.eye });
     if (!live) return;
-    const view = { proj: { value: new THREE.Vector4() }, camWorld: { value: new THREE.Matrix4() }, eye: this.eye };
-    this.march = marcher(q.steps, { ...shared, ...view, depthTex: { value: null }, full: { value: new THREE.Vector2() }, frame: { value: 0 }, texScale: { value: 1 } });
-    this.resolve = pass(RESOLVE, { ...view, cur: { value: null }, info: { value: null }, hist: { value: null }, px: { value: new THREE.Vector2() }, prevVP: { value: this.prevVP }, drift: { value: new THREE.Vector2() }, keep: { value: 0 } });
+    const seen = { depthTex: { value: null }, full: { value: new THREE.Vector2() }, texScale: { value: 1 }, turn: { value: new THREE.Vector4() } }, view = { proj: { value: new THREE.Vector4() }, camWorld: { value: new THREE.Matrix4() }, eye: this.eye };
+    this.march = marcher(q, { ...shared, ...view, ...seen, frame: { value: 0 } });
+    this.resolve = blender(q.share, { ...view, ...seen, was: { value: null }, cur: { value: null }, info: { value: null }, hist: { value: null }, px: { value: new THREE.Vector2() }, prevVP: { value: this.prevVP }, drift: { value: new THREE.Vector2() }, keep: { value: 0 } });
   }
   update(r: THREE.WebGLRenderer, w: WeatherNow, eye: THREE.Vector3) {
     this.eye.value.copy(eye);
@@ -289,12 +280,13 @@ export class Clouds {
   }
   setSize(w: number, h: number) {
     if (!this.live) return;
-    const k = Math.min(this.scale, ENOUGH / w), cw = Math.max(1, Math.ceil(w * k)), ch = Math.max(1, Math.ceil(h * k));
-    if (this.raw?.width === cw && this.raw.height === ch) return;
+    const { share } = this, k = Math.min(this.scale, ENOUGH / w), cw = Math.max(1, Math.ceil(w * k / share)) * share, ch = Math.max(1, Math.ceil(h * k / share)) * share;
+    if (this.hist?.[0].width === cw && this.hist[0].height === ch) return;
     this.freeTargets();
-    this.raw = target(cw, ch, { count: 2, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
-    this.raw.textures[1].minFilter = this.raw.textures[1].magFilter = THREE.NearestFilter;
-    this.hist = [target(cw, ch), target(cw, ch)];
+    const pair = (tw: number, th: number) => { const t = target(tw, th, { count: 2 }); t.textures[1].minFilter = t.textures[1].magFilter = THREE.NearestFilter; return t; };
+    this.raw = pair(cw / share, ch / share);
+    this.hist = share === 1 ? [target(cw, ch), target(cw, ch)] : [pair(cw, ch), pair(cw, ch)];
+    (this.march!.uniforms.turn.value as THREE.Vector4).set(0, 0, cw, ch);
     this.march!.uniforms.texScale.value = w / cw;
     this.fresh = true;
   }
@@ -307,10 +299,12 @@ export class Clouds {
     this.eye.value.setFromMatrixPosition(cam.matrixWorld);
     u.depthTex.value = depth;
     u.full.value.set(w, h);
+    const [tx, ty] = TURNS[this.share === 1 ? 0 : this.frame % 4], turn = u.turn.value as THREE.Vector4;
+    turn.x = tx; turn.y = ty;
     u.frame.value = this.frame++ % 64;
     draw(r, this.march, raw);
     const v = this.resolve.uniforms;
-    v.cur.value = raw.textures[0]; v.info.value = raw.textures[1]; v.hist.value = hist[0].texture;
+    v.cur.value = raw.textures[0]; v.info.value = raw.textures[1]; v.hist.value = hist[0].texture; v.was.value = hist[0].textures[1] ?? null;
     v.px.value.set(1 / raw.width, 1 / raw.height);
     drift.copy(this.scape.offset).sub(this.prevOffset);
     if (Math.abs(drift.x) + Math.abs(drift.y) > 500) drift.set(0, 0);
@@ -320,7 +314,7 @@ export class Clouds {
     this.prevOffset.copy(this.scape.offset);
     this.prevVP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     this.fresh = false;
-    return { color: this.hist[0].texture, info: raw.textures[1] };
+    return { color: this.hist[0].texture, info: this.hist[0].textures[1] ?? raw.textures[1] };
   }
   private freeTargets() {
     this.raw?.dispose();

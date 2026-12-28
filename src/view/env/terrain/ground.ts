@@ -11,7 +11,7 @@ import { soilsOf } from './textures.ts';
 
 export type Uniforms = Record<string, THREE.IUniform>;
 type Layout = Omit<Whole, 'ledges' | 'iceFields'>;
-const POOLED = /* glsl */ `
+export const POOLED = /* glsl */ `
 #ifndef HD_LITE
 if ( pooled > 0.02 ) {
   vec3 toEye = normalize( cameraPosition - vWp ), ray = reflect( - toEye, calm );
@@ -41,10 +41,11 @@ export function groundMaterial(u: Uniforms, map: Layout | null = null, look: Map
   m.customProgramCacheKey = () => `terrain-ground${ledge ? '-ledge' : ''}${code.pars.length}:${code.main.length}:${look.glsl?.before ?? ''}${look.glsl?.after ?? ''}${look.glsl?.cover ?? ''}`;
   return m;
 }
-export function bakedGroundMaterial(u: Uniforms, map: Layout | null = null, look: MapLook = lookOf(map?.id ?? 'valley')): THREE.MeshStandardMaterial {
+/** `whole`: its sheets were drawn with the map's own snow in them. */
+export function bakedGroundMaterial(u: Uniforms, map: Layout | null = null, look: MapLook = lookOf(map?.id ?? 'valley'), whole = false): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, depthFunc: THREE.LessDepth });
   m.userData.dry = true;
-  Object.assign((m.defines ??= {}), gridDefines(map), { WIDE_BAKE: WIDE_BAKE.toFixed(1) }, wideDefines(look));
+  Object.assign((m.defines ??= {}), gridDefines(map), boreDefines(map), { WIDE_BAKE: WIDE_BAKE.toFixed(1) }, wideDefines(look), whole && look.glsl?.cover !== undefined ? { OWN_COVER: '' } : {});
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VERTEX_PARS}`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );').replace('#include <begin_vertex>', 'vec3 transformed = patchPoint();\nvWp = transformed;');

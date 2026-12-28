@@ -62,7 +62,7 @@ async function probe(r: THREE.WebGLRenderer, live: () => boolean): Promise<numbe
   }
 }
 
-const COST: [QualityTier, number][] = [['ultra', 28], ['high', 14], ['medium', 7.4], ['low', 0]];
+const COST: [QualityTier, number][] = [['ultra', 28], ['high', 14], ['medium', 0.3], ['low', 0]];
 export const lower = (t: QualityTier): QualityTier => TIERS[Math.max(0, TIERS.indexOf(t) - 1)];
 
 export class Adviser {

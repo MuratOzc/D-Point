@@ -29,6 +29,7 @@ void main(){
         +texelFetch(cloudTex,clamp(b+ivec2(0,1),ivec2(0),m),0)*w.z+texelFetch(cloudTex,clamp(b+ivec2(1,1),ivec2(0),m),0)*w.w)/(w.x+w.y+w.z+w.w);
     }
   }
+  if(c.a*ao>.9995&&dot(c.rgb,vec3(1))<1e-5)discard;
   gl_FragColor=vec4(c.rgb,c.a*ao);
 }`;
 

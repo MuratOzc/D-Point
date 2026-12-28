@@ -1,9 +1,11 @@
 import type * as THREE from 'three';
 import { handheld } from '../../core/handheld.ts';
 
-const STEPS = [1, 0.92, 0.84, 0.76, 0.69, 0.62, 0.55] as const;
+const STEPS: readonly number[] = [1, 0.92, 0.84, 0.76, 0.69, 0.62, 0.55], DEEP: readonly number[] = [...STEPS, 0.5, 0.46, 0.42, 0.38, 0.34, 0.3], FIRST = DEEP.indexOf(0.5);
+/** What the graphics card may take of a frame: aimed at, too much, and little enough to draw larger. */
+const LOOSE = [0.75, 0.852, 0.636] as const, TIGHT = [0.86, 0.95, 0.8] as const;
 const WINDOW_MS = 500;
-const ENOUGH_FPS = 60, LEAST = 440, LEAST_ON_PHONE = 0.76;
+const ENOUGH_FPS = 60, LEAST = 440, LEAST_GATHERED = 350, LEAST_ON_PHONE = 0.76;
 
 interface Timer { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number; }
 
@@ -12,7 +14,8 @@ export class Pace {
   gpuMs = 0;
   strain = 0;
   private judged = 0;
-  private fixed = false;
+  private floor = 0;
+  private many = false;
   lines = Infinity;
   private frameMs = 1000 / 60;
   private readonly gl: WebGL2RenderingContext;
@@ -40,13 +43,18 @@ export class Pace {
   }
   hold(floor: number, cap: number) {
     const goal = floor || ENOUGH_FPS;
-    this.fixed = !floor;
+    this.floor = floor;
     if (this.fixed) this.at = 0;
     this.frameMs = 1000 / (cap ? Math.min(goal, cap) : goal);
   }
-  get scale(): number { return this.off ? 1 : STEPS[this.at]; }
-  get worn(): boolean { return this.strain > 6 && (!this.fixed || this.strain > this.judged * 0.2); }
-  reset() { this.at = this.slow = this.easy = this.strain = this.judged = this.from = this.last = 0; this.patience = 8; this.seen.length = 0; }
+  /** The picture gathers its full size from several small ones, so a smaller one costs it little. */
+  get gathers(): boolean { return this.many; }
+  set gathers(on: boolean) { if (on !== this.many) { this.many = on; this.reset(); } }
+  private get fixed(): boolean { return !this.floor && !this.gathers; }
+  private get steps(): readonly number[] { return this.gathers ? DEEP : STEPS; }
+  get scale(): number { return this.off || this.fixed ? 1 : this.steps[Math.min(this.at, this.bottom)]; }
+  get worn(): boolean { return this.strain > 6 && (this.floor > 0 && !this.gathers || this.strain > this.judged * 0.2); }
+  reset() { this.slow = this.easy = this.strain = this.judged = this.from = this.last = 0; this.at = this.many ? FIRST : 0; this.patience = this.many ? 3 : 8; this.seen.length = 0; }
   begin() {
     this.started = performance.now();
     if (this.off || !this.ext || this.waiting.length > 3) return;
@@ -87,19 +95,19 @@ export class Pace {
     this.built = n;
     return more;
   }
-  private get bottom(): number { return STEPS.reduce((a, s, i) => (s * this.lines >= LEAST && (!this.phone || s >= LEAST_ON_PHONE) ? i : a), 0); }
-  get least(): number { return STEPS[this.bottom]; }
+  private get bottom(): number { return this.steps.reduce((a, s, i) => (s * this.lines >= (this.many ? LEAST_GATHERED : LEAST) && (!this.phone || s >= LEAST_ON_PHONE) ? i : a), 0); }
+  get least(): number { return this.steps[this.bottom]; }
   private judge(ms: number, now: number) {
-    const last = this.fixed ? 0 : this.bottom, here = STEPS[this.at], budget = this.frameMs * 0.75, over = this.frameMs * 0.852;
+    const { steps } = this, last = this.fixed ? 0 : this.bottom, here = steps[this.at = Math.min(this.at, last)], [budget, over, room] = (this.gathers ? TIGHT : LOOSE).map((x) => x * this.frameMs);
     this.judged += WINDOW_MS / 1000;
     if (ms > over) {
       this.easy = 0;
       this.slow++;
-      if (this.at >= last) this.strain += WINDOW_MS / 1000;
+      if (this.at >= last && (!this.gathers || ms > this.frameMs)) this.strain += WINDOW_MS / 1000;
       if (this.at >= last || (this.slow < 2 && (this.phone || ms < over * 1.8))) return false;
       const want = here * Math.sqrt(budget / ms);
       let to = this.at + 1;
-      while (to < last && STEPS[to] > want) to++;
+      while (to < last && steps[to] > want) to++;
       if (now - this.grown < 15000) this.patience = Math.min(240, this.patience * 2);
       this.at = to;
       this.slow = 0;
@@ -107,12 +115,12 @@ export class Pace {
     }
     this.slow = 0;
     if (this.at === 0) return false;
-    const up = STEPS[this.at - 1];
-    this.easy = ms * (up / here) ** 2 < this.frameMs * 0.636 ? this.easy + 1 : 0;
+    const up = steps[this.at - 1];
+    this.easy = ms * (up / here) ** 2 < room ? this.easy + 1 : 0;
     if (this.easy < this.patience * (this.ext ? 1 : 5)) return false;
     this.easy = 0;
     this.grown = now;
-    this.at--;
+    do this.at--; while (this.many && this.at > 0 && ms * (steps[this.at - 1] / here) ** 2 < room);
     return true;
   }
 }

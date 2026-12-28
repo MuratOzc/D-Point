@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { COPY_GLSL } from '../../gpu/copies.ts';
-import { atmo } from '../air.ts';
+import { AIR_GLSL, atmo } from '../air.ts';
 import { FOG_FRAGMENT, FOG_PARS_FRAGMENT, FOG_PARS_VERTEX, FOG_VERTEX } from './fogGlsl.ts';
 import { OPEN_HERE, OPEN_LIGHT, openBox, openMap } from './skylight.ts';
 import { HULL_LIGHT, hullBoxes } from './hulls.ts';
@@ -26,6 +26,15 @@ const LITE = /* glsl */ `
   #undef RE_IndirectSpecular
   #define RE_IndirectSpecular RE_IndirectSpecular_Lite
 #endif`;
+
+/** Must stand in front of everything that reads a picture. */
+const FINER = /* glsl */ `${AIR_GLSL}
+#undef texture2D
+#define texture2D( s, p ) texture( s, p )
+#define texture( s, p ) texture( s, p, airBias )
+#define textureGrad( s, p, x, y ) textureGrad( s, p, ( x ) * exp2( airBias ), ( y ) * exp2( airBias ) )
+#define fwidth( v ) ( fwidth( v ) * exp2( airBias ) )
+`;
 
 const swap = (src: string, from: string, to: string) => {
   if (!src.includes(from)) throw new Error(`three.js shader chunk changed: ${from.slice(0, 60)}`);
@@ -127,6 +136,7 @@ export function adoptMaterial(m: THREE.Material, taps: number, snow: boolean, li
     const compile = m.onBeforeCompile, key = Object.hasOwn(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null;
     m.onBeforeCompile = (s, r) => {
       compile.call(m, s, r);
+      if (m.defines!.HD_SUN === 1 && !('HD_LITE' in m.defines!)) s.fragmentShader = FINER + s.fragmentShader;
       Object.assign(s.uniforms, { hdSunMap: sunShadowMap, hdLightMap: lightMap, hdLightBox: lightBox, hdLightPlane: lightPlane, hdOpenMap: openMap, uOpen: { value: openBox }, uHull: { value: hullBoxes } });
     };
     m.customProgramCacheKey = () => `${key ? key.call(m) : compile.toString()}|hd`;

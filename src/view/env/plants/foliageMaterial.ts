@@ -11,8 +11,8 @@ export function patchMaterial(m: THREE.Material, key: string, f: (s: THREE.WebGL
 export const after = (src: string, chunk: string, code: string): string => src.replace(`#include <${chunk}>`, `#include <${chunk}>\n${code}`);
 export const before = (src: string, chunk: string, code: string): string => src.replace(`#include <${chunk}>`, `${code}\n#include <${chunk}>`);
 
-export const DITHER_GLSL = /* glsl */`
-float ign( vec2 p ) { return fract( 52.9829189 * fract( dot( p, vec2( 0.06711056, 0.00583715 ) ) ) ); }
+export const DITHER_GLSL = /* glsl */`${AIR_GLSL}
+float ign( vec2 p ) { p += 5.588238 * mod( airPlace, 24.0 ); return fract( 52.9829189 * fract( dot( p, vec2( 0.06711056, 0.00583715 ) ) ) ); }
 bool faded( float f ) { float n = ign( gl_FragCoord.xy ); return f < 1.5 ? n >= f : n < f - 2.0; }
 `;
 export const frost = (much: string): string => /* glsl */`
