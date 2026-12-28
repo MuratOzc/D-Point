@@ -67,7 +67,7 @@ const V12: Motor = { revs: [['prop_v12_low', 1500], ['prop_v12_high', 2900]], id
 const RADIAL4: Motor = { revs: [['prop_radial4', 2300]], idle: 1050, top: 2450, pitch: 1, follow: 1, quiet: -31, loud: -24.5 };
 const M11: Motor = { revs: [['prop_m11_low', 800], ['prop_m11_high', 1600]], idle: 640, top: 1650, pitch: 1, follow: 1, quiet: -33.5, loud: -25.5 };
 
-const PANTHER_PIPES: readonly V3[] = [[0.3, 1.5, -3.35], [-0.3, 1.5, -3.35]];
+const PANTHER_PIPES: readonly V3[] = [[0.345, 2.0, -3.75], [-0.345, 2.0, -3.75]];
 const STUBS: readonly V3[] = [[0.42, 1.86, -1.72], [0.26, 1.36, -1.72], [-0.26, 1.36, -1.72], [-0.42, 1.86, -1.72]], HIGH_STUBS = STUBS.map(([x, y, z]): V3 => [x, y + 0.21, z - 0.03]);
 const SLED: Omit<GroundTraits, 'livery' | 'exhaust' | 'decal'> = {
   muzzleBrake: false, recoilM: 0, crownM: 2.42, burst: burst(0.43, 3, 0.05, 1.1, 0.12, 0.06, 0.2, 0.25), fuel: 'petrol', engine: 'radial',
@@ -91,7 +91,7 @@ export const GROUND_TRAITS: Record<GroundId, GroundTraits> = {
     voice: { motor: { ...PETROL, pitch: 0.94 }, run: 'steel', turret: 'turret_hydraulic' }, gunLoop: null, flanker: false, decal: [at('turret', 2.2, -0.36, 0.8)],
   },
   panther_g: {
-    livery: 'german', muzzleBrake: true, recoilM: 0.4, crownM: 2.88, burst: burst(3.1, 4, 0.36, 1.1, 0.05, 0.02, 0.9, 0.16), exhaust: PANTHER_PIPES, fuel: 'petrol', engine: 'vee',
+    livery: 'german', muzzleBrake: true, recoilM: 0.4, crownM: 2.97, burst: burst(3.62, 4, 0.36, 1.1, 0.05, 0.02, 0.9, 0.16), exhaust: PANTHER_PIPES, fuel: 'petrol', engine: 'vee',
     voice: { motor: PETROL, run: 'steel', turret: 'turret_hydraulic' }, gunLoop: null, flanker: false, decal: [at('turret', 2.22, 0.75, 0.82)],
   },
   panzer4h: {
@@ -103,7 +103,7 @@ export const GROUND_TRAITS: Record<GroundId, GroundTraits> = {
     voice: { motor: { ...V2, pitch: 0.93 }, run: 'steel', turret: 'turret_electric' }, gunLoop: null, flanker: false, decal: [at('turret', 2.48, 0.3, 1.34), at('turret', 2.48, 0, 1.34)],
   },
   jagdpanther: {
-    livery: 'german', muzzleBrake: true, recoilM: 0.55, crownM: 2.62, burst: burst(3.95, 3, 0.4, 1.2, 0.05, -0.03, 1.1, 0.16), exhaust: PANTHER_PIPES, fuel: 'petrol', engine: 'vee',
+    livery: 'german', muzzleBrake: true, recoilM: 0.55, crownM: 2.74, burst: burst(3.95, 3, 0.4, 1.2, 0.05, -0.03, 1.1, 0.16), exhaust: PANTHER_PIPES, fuel: 'petrol', engine: 'vee',
     voice: { motor: { ...PETROL, pitch: 0.98 }, run: 'steel', turret: 'turret_crank' }, gunLoop: null, flanker: false, decal: [at('hull', 2.06, 0.36, 0.8)],
   },
   m18: {
