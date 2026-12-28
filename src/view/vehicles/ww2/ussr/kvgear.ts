@@ -2,7 +2,7 @@ import type { PartGeo, RunningGear, WheelSpot } from '../../kit.ts';
 import { part, teeth } from '../running.ts';
 import type { Shop } from '../shop.ts';
 
-const PITCH = 0.162, WIDE = 0.7, AXLE = 0.362, OFF = 0.0275, HALF = Math.PI / 2;
+const PITCH = 0.162, AXLE = 0.362, OFF = 0.0275, HALF = Math.PI / 2;
 export const KV_WHEELS = [2.165, 1.269, 0.311, -0.571, -1.401, -2.165], KV_ROLLERS = [1.6, -0.227, -1.91];
 export const KV_ARM: [number, number] = [0.2, -0.36];
 
@@ -55,15 +55,15 @@ const roller = (r: number): PartGeo => part((s) => {
   s.spin('dark', [[0.06, -0.05], [0.06, 0.05]], 9);
 });
 
-const link = (): PartGeo => part((s) => {
+export const castLink = (WIDE: number): PartGeo => part((s) => {
   const t = 0.028, p = PITCH, foot = { y: 0.45 };
-  s.block('track', [0, 0, 0], [0.3, t, p], 'XxYy');
+  s.block('track', [0, 0, 0], [WIDE * 0.43, t, p], 'XxYy');
   for (const k of [1, -1]) {
     const out = k > 0 ? 'X' : 'x';
-    s.block('track', [k * 0.287, 0, 0], [0.12, t, p], 'XxYy');
-    s.block('track', [k * 0.115, -0.026, 0], [0.03, 0.026, p * 0.56], 'Xxy', foot);
+    s.block('track', [k * WIDE * 0.41, 0, 0], [WIDE * 0.171, t, p], 'XxYy');
+    s.block('track', [k * WIDE * 0.165, -0.026, 0], [0.03, 0.026, p * 0.56], 'Xxy', foot);
     s.block('track', [k * (WIDE / 2 - 0.018), -0.002, p * 0.5], [0.058, 0.056, 0.054], `${out}YyZz`, { y: 0.4, [out]: 0.4 });
-    s.block('track', [k * 0.17, -0.002, p * 0.46], [0.07, 0.048, 0.044], 'yZz', { y: 0.4 });
+    s.block('track', [k * WIDE * 0.243, -0.002, p * 0.46], [0.07, 0.048, 0.044], 'yZz', { y: 0.4 });
   }
   for (const z of [0.33, -0.33]) s.block('track', [0, -0.018, z * p], [WIDE * 0.93, 0.044, 0.022], 'XxyZz', foot);
   s.block('track', [0, -0.004, p * 0.48], [0.09, 0.05, 0.04], 'yZz', { y: 0.4 });
@@ -85,5 +85,5 @@ export const kvGear = (): RunningGear => ({
   sprocket: { y: 0.706, z: -2.889, r: 0.385 }, sprocketGeo: drive(),
   rollers: spots(KV_ROLLERS, 0.94, 0.17), rollerGeo: roller(0.17),
   arms: [{ spots: spots(KV_WHEELS, AXLE, 0.3, -0.32), geo: arm(), from: KV_ARM }],
-  linkGeo: link(), linkPitch: PITCH, linkOffset: OFF, sag: 0.07,
+  linkGeo: castLink(0.7), linkPitch: PITCH, linkOffset: OFF, sag: 0.07,
 });
