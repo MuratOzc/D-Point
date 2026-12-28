@@ -99,8 +99,8 @@ export const GROUND_TRAITS: Record<GroundId, GroundTraits> = {
     voice: { motor: { ...PETROL, pitch: 1.12 }, run: 'steel', turret: 'turret_electric' }, gunLoop: null, flanker: false, decal: [at('hull', 1.2, -0.35, 0.84)],
   },
   kv2: {
-    livery: 'soviet', muzzleBrake: false, recoilM: 0.5, crownM: 3.34, burst: burst(1.62, 5, 0.38, 0.95, 0, 0.02, 0.3, 0.1), exhaust: 'tail', fuel: 'diesel', engine: 'vee',
-    voice: { motor: { ...V2, pitch: 0.93 }, run: 'steel', turret: 'turret_electric' }, gunLoop: null, flanker: false, decal: [at('turret', 2.48, 0.3, 1.34), at('turret', 2.48, 0, 1.34)],
+    livery: 'soviet', muzzleBrake: false, recoilM: 0.5, crownM: 3.21, burst: burst(2.1, 5, 0.38, 0.95, 0, 0.02, 0.3, 0.1), exhaust: [[0.46, 1.66, -2.1], [-0.46, 1.66, -2.1]], fuel: 'diesel', engine: 'vee',
+    voice: { motor: { ...V2, pitch: 0.93 }, run: 'steel', turret: 'turret_electric' }, gunLoop: null, flanker: false, decal: [at('turret', 2.45, -0.35, 1.1), at('turret', 2.45, -0.35, 1.1)],
   },
   jagdpanther: {
     livery: 'german', muzzleBrake: true, recoilM: 0.55, crownM: 2.74, burst: burst(3.95, 3, 0.4, 1.2, 0.05, -0.03, 1.1, 0.16), exhaust: PANTHER_PIPES, fuel: 'petrol', engine: 'vee',
