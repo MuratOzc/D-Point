@@ -47,7 +47,7 @@ function hull(d: Detailer, of: Plates) {
   towRope(d, [[-0.95, 1.36, -3.42], [-0.5, 1.4, -3.4], [0, 1.4, -3.4], [0.5, 1.4, -3.4], [0.95, 1.36, -3.42]], 0.022, [0, 0, -1]);
   rack(d, -3.92, 1.37, 1.04, 1.42, 0, 4, 5); rack(d, -3.86, 1.37, 0.69, 0.98, 0.16, 4, 5);
   for (const s of ['l', 'r']) for (const id of ['skirt_front', 'skirt', 'skirt_rear']) d.slab('paint', of.get(`${id}_${s}`)!.verts, 0.034, 0);
-  sawSkirt(d, of, { x: SKIRT.x, from: SKIRT.z, step: SKIRT.step, n: SKIRT.n, seam: 1.05, hem: 0.69, tip: 0.44, notch: 0.56 });
+  sawSkirt(d, of, { x: SKIRT.x, joints: SKIRT.joints, seam: 1.05, hem: 0.69, tip: 0.44, notch: 0.56 });
   d.both(() => { d.prism('paint', [[-0.744, 0.69], [-0.744, 0.56], [-1.04, 0.44], [-1.38, 0.59], [-1.38, 0.69]], SKIRT.x + 0.012, 0.034, 0); });
   screen(d, of, 'slat_hull', [-1.44, -1.8, -2.14, -2.42]); screen(d, of, 'slat_low', [-2.95, -3.4]);
   hood(d, -2.3, 1.46, 1.84);

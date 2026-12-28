@@ -26,14 +26,14 @@ export const glacis72 = (fields: readonly (readonly [x: Span, up: Span])[], off 
 });
 
 const steelSide = { mm: 6, name: 'Left skirt' }, slat = { mm: 5, ke: 0.3, ce: 40, name: 'Left slat screen' };
-export const SKIRT = { z: 2.66, step: 0.68, n: 5, x: 1.78 };
+export const SKIRT = { joints: [2.66, 1.98, 1.3, 0.62, -0.06, -0.74], x: 1.78 };
 export const skirts72: ArmorPlate[] = [
   ...sidePanel('skirt_front', SKIRT.x, [[3.22, 1.02], [3.2, 0.66], [2.66, 0.5], [2.66, 1.32]], steelSide),
   ...sidePanel('skirt', SKIRT.x, [[-0.74, 1.44], [-0.74, 0.69], [-1.38, 0.69], [-1.38, 1.44]], steelSide),
   ...sidePanel('skirt_rear', SKIRT.x, [[-1.38, 1.44], [-1.38, 0.59], [-3.3, 1.03], [-3.3, 1.44]], steelSide),
   ...sidePanel('slat_hull', 1.87, [[-1.38, 1.44], [-1.38, 0.59], [-1.55, 0.59], [-2.46, 0.94], [-2.46, 1.44]], slat),
   ...sidePanel('slat_low', 1.87, [[-2.46, 1.4], [-2.46, 1.0], [-3.45, 1.0], [-3.45, 1.4]], slat),
-  ...Array.from({ length: SKIRT.n }, (_, i) => { const z = SKIRT.z - i * SKIRT.step, e = z - SKIRT.step; return sidePanel(`era_skirt_${i}`, SKIRT.x, [[z, i ? 1.44 : 1.32], [z, 0.69], [e, 0.69], [e, 1.44]], { mm: 20, mat: 'era', ke: 2.5, ce: 14, name: 'Left skirt reactive armour' }); }).flat(),
+  ...skirtRow(SKIRT.joints, SKIRT.x, 0.69, 1.44, 1.32, { mm: 20, ke: 2.5, ce: 14 }),
   ...sidePanel('fender', 1.7, [[2.66, 1.32], [2.66, 1.08], [-3.2, 1.08], [-3.2, 1.42]], { mm: 3, mat: 'structural', name: 'Left fender bins' }),
 ];
 
@@ -92,9 +92,6 @@ export function castTurret(c: CastPlan): ArmorPlate[] {
   const roofed = carve(punch(p, 'turret_floor', 0, 0, c.ring), 'turret_roof', 'hatch_commander', steel(25, "Commander's hatch"), { x: [-0.86, -0.3], z: [-0.58, -0.02] });
   return carve(roofed, 'turret_roof', 'hatch_gunner', steel(25, "Gunner's hatch"), { x: [0.3, 0.84], z: [-0.54, -0.02] });
 }
-export function skirtPanels(front: number, step: number, n: number, x: number, y0: number, y1: number, nose: number, spec: PlateSpec): ArmorPlate[] {
-  return Array.from({ length: n }, (_, i) => {
-    const z = front - i * step;
-    return sidePanel(`era_skirt_${i}`, x, [[z, i ? y1 : nose], [z, y0], [z - step + 0.03, y0], [z - step + 0.03, y1]], { mat: 'era', name: 'Left skirt reactive armour', ...spec });
-  }).flat();
+export function skirtRow(joints: readonly number[], x: number, y0: number, y1: number, nose: number, spec: PlateSpec): ArmorPlate[] {
+  return joints.slice(1).flatMap((e, i) => { const z = joints[i]!; return sidePanel(`era_skirt_${i}`, x, [[z, i ? y1 : nose], [z, y0], [e, y0], [e, y1]], { mat: 'era', name: 'Left skirt reactive armour', ...spec }); });
 }

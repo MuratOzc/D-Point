@@ -44,10 +44,10 @@ export function net(d: Detailer, pts: readonly V3[], drop: number, rows = 3, ste
   });
 }
 
-export interface SkirtPlan { x: number; from: number; step: number; n: number; seam?: number; hem: number; tip: number; notch: number; }
+export interface SkirtPlan { x: number; joints: readonly number[]; slots?: boolean; seam?: number; hem: number; tip: number; notch: number; }
 /** Two rows of flat panels over the reactive plates, a hinged strip with saw teeth below. */
 export function sawSkirt(d: Detailer, of: ReadonlyMap<string, ArmorPlate>, p: SkirtPlan, thick = 0.035): void {
-  for (const s of ['l', 'r'] as const) for (let i = 0; i < p.n; i++) {
+  for (const s of ['l', 'r'] as const) for (let i = 0; i < p.joints.length - 1; i++) {
     const a = of.get(`era_skirt_${i}_${s}`)!, [f0, f1, r0, r1] = [...a.verts].sort((v, w) => w[2] - v[2] || v[1] - w[1]) as [V3, V3, V3, V3], sx = Math.sign(f0[0]), out = (q: V3[]) => (polyNormal(q)[0] * sx > 0 ? q : [...q].reverse());
     d.era(a.id, () => {
       if (p.seam) { const y = p.seam, m = (v: V3): V3 => [v[0], y, v[2]]; for (const q of [[f0, r0, m(r0), m(f0)], [m(f0), m(r0), r1, f1]]) d.panel('paint', out(q), thick, { inset: 0.004, ch: 0.006 }); }
@@ -56,9 +56,10 @@ export function sawSkirt(d: Detailer, of: ReadonlyMap<string, ArmorPlate>, p: Sk
     });
   }
   d.both(() => {
-    for (let i = 0; i < p.n; i++) {
-      const z = p.from - i * p.step, e = z - p.step;
-      d.prism('paint', [[z - 0.004, p.hem], [z - 0.004, p.notch], [z - p.step * 0.46, p.tip], [z - p.step * 0.54, p.tip], [e + 0.004, p.notch], [e + 0.004, p.hem]], p.x + 0.012, 0.034, 0);
+    for (let i = 0; i < p.joints.length - 1; i++) {
+      const z = p.joints[i]!, e = p.joints[i + 1]!, m = (z + e) / 2;
+      d.prism('paint', [[z - 0.004, p.hem], [z - 0.004, p.notch], [m + 0.03, p.tip], [m - 0.03, p.tip], [e + 0.004, p.notch], [e + 0.004, p.hem]], p.x + 0.012, 0.034, 0);
+      if (p.slots) d.bx('dark', [p.x + 0.03, p.notch + 0.09, z - 0.12], [0.006, 0.06, 0.13]);
       d.rod('paint', [p.x + 0.036, p.hem, z - 0.1], [p.x + 0.036, p.hem, e + 0.1], 0.009, 5);
       d.place([p.x + 0.04, p.hem, z], () => { d.bx('paint', [0, 0, 0], [0.03, 0.06, 0.05]).rod('dark', [0.012, -0.012, -0.07], [0.012, -0.012, 0.07], 0.013, 6); });
     }

@@ -36,7 +36,7 @@ export function t90m(def: GroundDef): VehicleModel {
     for (const x of [0.25, 0.62]) d.bb('paint', [x, 0.95, -3.31], [0.16, 0.3, 0.07], 0.012);
   });
   for (const s of ['l', 'r']) for (const id of ['skirt_front', 'skirt', 'skirt_rear']) { const p = of.get(`${id}_${s}`)!; d.slab('paint', shift(p.verts, 0), 0.034, 0); }
-  sawSkirt(d, of, { x: SKIRT.x, from: SKIRT.z, step: SKIRT.step, n: SKIRT.n, seam: 1.05, hem: 0.69, tip: 0.41, notch: 0.54 });
+  sawSkirt(d, of, { x: SKIRT.x, joints: SKIRT.joints, seam: 1.05, hem: 0.69, tip: 0.41, notch: 0.54 });
   d.both(() => { d.prism('paint', [[-0.744, 0.69], [-0.744, 0.54], [-1.04, 0.42], [-1.38, 0.59], [-1.38, 0.69]], SKIRT.x + 0.012, 0.034, 0); });
   screen(d, of, 'slat_hull', [-1.44, -1.8, -2.14, -2.42]); screen(d, of, 'slat_low', [-2.95, -3.4]);
   hood(d, -2.3, 1.46, 1.84);
