@@ -17,6 +17,7 @@ export class VehicleFire {
   private flame = 0;
   private smoke = 0;
   private readonly seed = Math.random() * 10;
+  private readonly tongues = Array.from({ length: 6 }, (_, i): V3 => [srand(), ((i * 5) % 6) / 2.5 - 1, i / 7]);
 
   smoulder(s: FxStage, dt: number, v: VehicleState, at: V3, health: number) {
     this.smoke += dt * (health <= 0 ? 9 : 5) * s.density;
@@ -28,7 +29,7 @@ export class VehicleFire {
   }
   private flames(s: FxStage, x: number, y: number, z: number, vx: number, vz: number, spread: number, size: number, heat: number) {
     const w = size * rand(0.75, 1.7), a = Math.random() * 6.283, r = spread * Math.sqrt(Math.random()), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, tx = srand() * 0.1 - vx * 0.06 + s.sp.wind.x * 0.05, tz = srand() * 0.1 - vz * 0.06 + s.sp.wind.z * 0.05;
-    s.sp.add(LIT, px + tx * w * 0.9, y + w * 0.86, pz + tz * w * 0.9, rand(0.9, 2), 2).vel(vx, 0, vz).size(w * 0.85, w * 1.1, 1).move(0).rgb(0.05, 0.04, 0.035).fade(1, 0.22, 0.6).fire(heat * rand(0.95, 1.3), 0.12, 0.35).tile(Math.random() < 0.5 ? 'flame' : 'flame2', rand(20, 28), rand(0, 20)).along(tx, 1, tz, rand(0.95, 1.25)).soft(0.3);
+    s.sp.add(LIT, px + tx * w * 0.9, y + w * 0.86, pz + tz * w * 0.9, rand(0.9, 2), 2).vel(vx, 0, vz).size(w * 0.85, w * 1.1, 1).move(0).rgb(0.05, 0.04, 0.035).fade(1, 0.22, 0.6).fire(heat * rand(0.74, 1.02), 0.12, 0.9).tile(Math.random() < 0.5 ? 'flame' : 'flame2', rand(20, 28), rand(0, 20)).along(tx, 1, tz, rand(0.95, 1.25)).soft(0.3);
   }
   private soot(s: FxStage, x: number, y: number, z: number, vx: number, vz: number, up: number, size: number, growth: number, life: number, ember: number, thick = 0.85, pale = 0) {
     size /= Math.sqrt(steady(s, s.density));
@@ -52,16 +53,18 @@ export class VehicleFire {
     if (d < 160) s.ds.haze(x, y + size, z, 0, 1, 0, 2.6 * size, 1.5 * size, 1.3);
   }
 
-  wreck(s: FxStage, dt: number, v: VehicleState, L: Layout, t: number, d: number) {
+  wreck(s: FxStage, dt: number, v: VehicleState, L: Layout, size: V3, t: number, d: number) {
     const ammo = v.deathCause === 'ammo';
     if (ammo && t < COOKOFF) { this.cookoff(s, dt, v, L, d, t); return; }
     const age = ammo ? t - COOKOFF : t, vig = age < 40 ? 1 : Math.max(0.16, 1 - (age - 40) / 40), sz = ammo ? 0.95 : 0.8, k = s.density * (d > 600 ? 0.6 : 1);
     const p = put(v, ammo ? L.ring : L.engine), x = p.x, y = p.y - (ammo ? 0.25 : 0), z = p.z;
     if (vig > 0.25) {
-      this.flame += dt * 5 * vig * steady(s, k);
+      this.flame += dt * 14 * vig * steady(s, k);
       while (this.flame > 1) {
         this.flame--;
-        this.flames(s, x, y, z, 0, 0, sz * 1.15, sz * (0.7 + vig * 0.55), 0.95);
+        const lick = Math.random() < 0.4 ? null : this.tongues[Math.floor(Math.random() * this.tongues.length)], reach = Math.min(1, age / 8);
+        if (!lick) this.flames(s, x, y, z, 0, 0, sz * 1.15, sz * (0.7 + vig * 0.55), 0.95);
+        else if (reach > lick[2]) { const q = put(v, [lick[0] * size[0] * 0.42, size[1] * (Math.abs(lick[0]) > 0.7 ? 0.32 : 0.5), lick[1] * size[2] * 0.42]); this.flames(s, q.x, q.y, q.z, 0, 0, sz * 0.7, sz * (0.55 + vig * 0.5), 0.9); }
         if (Math.random() < 0.25) { frame(0, 1, 0); sparks(s, x, y + 0.4, z, 2 / s.density, 6, 0.5, 1.8, 0.01, v.pos.y); }
       }
       this.flicker(s, v.id, this.seed, x, y + 2, z, 75 * vig, 18);

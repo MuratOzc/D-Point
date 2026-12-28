@@ -92,6 +92,6 @@ export class VehicleFx {
   private wreck(s: FxStage, dt: number, v: VehicleState, def: GroundDef, f: Fx, d: number) {
     if (v.deathCause === 'drowned') return;
     if (def.airscrew) f.wood.update(s, dt, v, def, f.dead, d);
-    else f.fire.wreck(s, dt, v, layoutOf(def), f.dead, d);
+    else f.fire.wreck(s, dt, v, layoutOf(def), def.dims, f.dead, d);
   }
 }
