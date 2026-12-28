@@ -15,7 +15,7 @@ export const SMALL: Record<MapId, Battlefield> = {
     zones: [{ id: 'A', x: -241, z: -21, radius: 40, label: 'West Road' }, { id: 'B', x: 20, z: 0, radius: 45, label: 'Saint-Orme' }, { id: 'D', x: 286, z: 27, radius: 40, label: 'East Road' }],
     starts: {
       blue: [{ x: -200, z: 400, yaw: -3.04 }, { x: 40, z: 380, yaw: -3.09 }, { x: 180, z: 380, yaw: 2.85 }],
-      red: [{ x: -360, z: -480, yaw: 0.25 }, { x: 60, z: -420, yaw: -0.09 }, { x: 360, z: -360, yaw: -0.19 }],
+      red: [{ x: -360, z: -440, yaw: 0.25 }, { x: 60, z: -420, yaw: -0.09 }, { x: 360, z: -360, yaw: -0.19 }],
     },
   },
   desert: {

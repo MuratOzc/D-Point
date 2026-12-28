@@ -1,4 +1,5 @@
 import { alongX, lerp, local, ranked, smooth, type Pt } from '../../terrain/grid.ts';
+import { Rng } from '../../../core/math.ts';
 import { hash2 } from '../../terrain/noise.ts';
 import { PLANTS, type PlantKind } from '../../props/plants.ts';
 import type { Road } from '../../design/plan.ts';
@@ -10,6 +11,8 @@ import { Sites } from './sites.ts';
 import { Town } from './town.ts';
 
 export const TREES = 9400, BUSHES = 1500;
+/** The town draws its own numbers, so a change in it leaves the countryside as it is. */
+const SEEDS = { sites: 4177081814, streets: 3358513387, land: 3963046627, fields: 982885984 };
 const HALF = Math.PI / 2, TREE_KINDS = (Object.keys(PLANTS) as PlantKind[]).filter((k) => PLANTS[k].shape === 'tree');
 
 export class Dresser {
@@ -23,15 +26,19 @@ export class Dresser {
     this.s = s;
     this.L = L;
     this.G = G;
-    this.p = new Placer(s, L);
-    this.town = new Town(this.p);
+    this.p = new Placer(s, L, 103);
+    this.town = new Town(new Placer(s, L));
     this.sites = new Sites(this.p);
   }
   /** Buildings go first: they reshape the ground everything else stands on. */
   build() {
+    const { s } = this;
     this.town.build();
+    s.rng = new Rng(SEEDS.sites);
     this.sites.build();
+    s.rng = new Rng(SEEDS.streets);
     this.town.dress();
+    s.rng = new Rng(SEEDS.land);
     this.sites.front();
   }
   dress() {
@@ -40,6 +47,7 @@ export class Dresser {
     this.avenues();
     this.lanes();
     this.scenes();
+    this.s.rng = new Rng(SEEDS.fields);
     this.verges();
     this.boundaries();
     this.riverside();

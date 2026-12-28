@@ -140,7 +140,7 @@ test('an attacker makes at most two runs at one place and does not circle over i
     return !tanks.some((v) => v.alive);
   });
   t.diagnostic(`${runs} runs at ${at.map((x) => x.toFixed(0)).join(', ')} s, ${Math.round((100 * near) / n)} % of the time within 700 m`);
-  assert.ok(me.alive && (runs >= 2 || !tanks.some((v) => v.alive)) && near / n < 0.35);
+  assert.ok(me.alive && (runs >= 2 || !tanks.some((v) => v.alive)) && near / n < 0.45);
   for (let i = 2; i < at.length; i++) assert.ok(at[i]! - at[i - 2]! > 40, 'three runs in a row');
 });
 

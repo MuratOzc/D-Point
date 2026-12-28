@@ -8,8 +8,8 @@ import { FARM, LONE, RUINS, SQUARE as PUBLIC, TOWN } from './shapes.ts';
 
 interface Lot { f: Frame; hw: number; hd: number; }
 interface Row { axis: 'u' | 'v'; c: number; half: number; side: 1 | -1; from: number; to: number; fill: number; ruin: number; shapes: readonly (() => BuildingShape)[]; }
-const ROW_CELLS = 5400;
-const HALF = Math.PI / 2, SMALLER = [TOWN[0], TOWN[1], TOWN[3], FARM.cottage, FARM.cottage, FARM.sty, FARM.timber] as const;
+const ROW_CELLS = 6300;
+const HALF = Math.PI / 2, SMALLER = [TOWN[0], TOWN[1], TOWN[3], TOWN[7], TOWN[10], TOWN[12], FARM.cottage, FARM.cottage, FARM.sty, FARM.timber] as const;
 
 export class Town {
   private readonly p: Placer;
@@ -35,9 +35,9 @@ export class Town {
     }
     const near = 4.25, back = 3.2;
     const each = (f: (axis: 'u' | 'v', side: 1 | -1, e: 1 | -1) => void) => { for (const side of [1, -1] as const) for (const axis of ['u', 'v'] as const) for (const e of [1, -1] as const) f(axis, side, e); };
-    each((axis, side, e) => { this.row({ axis, c: 0, half: near, side, from: 8 * e, to: 82 * e, fill: 0.95, ruin: 0.26, shapes: TOWN }); });
-    each((axis, side, e) => { this.row({ axis, c: 0, half: near, side, from: 94 * e, to: 168 * e, fill: 0.44, ruin: 0.2, shapes: TOWN }); });
-    for (const g of [1, -1]) each((axis, side, e) => { this.row({ axis, c: (axis === 'u' ? 82 : 88) * e, half: back, side, from: 9 * g, to: 118 * g, fill: 0.23, ruin: 0.16, shapes: SMALLER }); });
+    each((axis, side, e) => { this.row({ axis, c: 0, half: near, side, from: 8 * e, to: 82 * e, fill: 1, ruin: 0.16, shapes: TOWN }); });
+    each((axis, side, e) => { this.row({ axis, c: 0, half: near, side, from: 94 * e, to: 168 * e, fill: 0.72, ruin: 0.14, shapes: TOWN }); });
+    for (const g of [1, -1]) each((axis, side, e) => { this.row({ axis, c: (axis === 'u' ? 82 : 88) * e, half: back, side, from: 9 * g, to: 118 * g, fill: 0.45, ruin: 0.12, shapes: SMALLER }); });
     for (const l of this.lots) this.shed(l);
     levelPlot(p.s.t, this.yard, 5);
   }
@@ -59,7 +59,7 @@ export class Town {
       if (!p.house(this.f, shape, u, v, turn, { snug: 1.1, margin: 0, gap: 2.4, soft: 4 })) { t += 2; continue; }
       this.cells += shape.cells.length;
       this.lots.push({ f: this.f.sub(u, v, turn), hw, hd });
-      t += 2 * hw + (rng.chance(0.72) ? 0.3 : rng.range(2.6, 5));
+      t += 2 * hw + (rng.chance(0.84) ? 0.3 : rng.range(2.6, 5));
     }
   }
   private shed(l: Lot) {

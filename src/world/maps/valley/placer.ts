@@ -11,10 +11,11 @@ export interface Spot { x: number; z: number; yaw: number; }
 export class Placer {
   readonly s: Scatter;
   readonly L: Layout;
-  private skins = 0;
-  constructor(s: Scatter, L: Layout) {
+  private skins: number;
+  constructor(s: Scatter, L: Layout, skins = 0) {
     this.s = s;
     this.L = L;
+    this.skins = skins;
   }
   house(f: Frame, shape: BuildingShape, u: number, v: number, turn = 0, o: Parameters<Scatter['building']>[4] = {}) {
     return f.building(shape, u, v, turn, { skin: skinOf(this.skins++), soft: 5, ...o });

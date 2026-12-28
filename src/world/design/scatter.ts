@@ -62,7 +62,7 @@ export class Scatter {
   private readonly placed: Placed[] = [];
   readonly plan: Plan;
   readonly t: Terrain;
-  readonly rng: Rng;
+  rng: Rng;
   g!: Ground;
   private readonly D: MapDesign;
   private readonly occ: Uint8Array;
