@@ -39,12 +39,12 @@ function drive(r: number, w: number): PartGeo {
   return d.parts();
 }
 
-function link(): PartGeo {
-  const d = model(), l = PITCH, x = WIDE / 2;
-  d.bx('track', [0, 0.004, 0], [WIDE * 0.84, 0.034, l * 0.72]);
+export function boneLink(l: number, wide: number): PartGeo {
+  const d = model(), x = wide / 2;
+  d.bx('track', [0, 0.004, 0], [wide * 0.84, 0.034, l * 0.72]);
   for (const z of [-0.28, 0.28]) d.bar('steel', [-x, 0.002, z * l], [x, 0.002, z * l], 0.034, 0.034, [0, 0.7, 0.7], false);
   d.both(() => {
-    d.block('rubber', [WIDE * 0.225, -0.012, 0], [WIDE * 0.36, 0.024, l * 0.66], { rot: [Math.PI, 0, 0], top: [WIDE * 0.34, l * 0.54], ch: 0 });
+    d.block('rubber', [wide * 0.225, -0.012, 0], [wide * 0.36, 0.024, l * 0.66], { rot: [Math.PI, 0, 0], top: [wide * 0.34, l * 0.54], ch: 0 });
     const c = l * 0.5, bone = [[-0.07, 0.014], [-0.046, 0.032], [-0.02, 0.018], [0.02, 0.018], [0.046, 0.032], [0.07, 0.014], [0.07, -0.014], [0.046, -0.032], [0.02, -0.018], [-0.02, -0.018], [-0.046, -0.032], [-0.07, -0.014]] as const;
     d.soup('track', (s) => {
       const at = (i: number, k: number): V3 => { const [z, y] = bone[(i + 12) % 12]!; return [x - 0.036 + k, y + 0.002, c + z]; };
@@ -61,5 +61,5 @@ export const gear = (): RunningGear => ({
   idler: { y: 0.8, z: 3.24, r: 0.3 }, idlerGeo: wheel(0.3, 0.56, { tyre: 0.03, plate: 0.24, holes: 6 }),
   sprocket: { y: 0.7, z: -3.16, r: 0.3466 }, sprocketGeo: drive(0.3466, 0.62),
   rollers: [1.07, -0.9, -1.86].map((z) => ({ y: 0.93, z, r: 0.1 })), rollerGeo: roller(0.1, 0.44),
-  linkGeo: link(), linkPitch: PITCH, grip: PITCH * 0.5, sag: 0.03,
+  linkGeo: boneLink(PITCH, WIDE), linkPitch: PITCH, grip: PITCH * 0.5, sag: 0.03,
 });
