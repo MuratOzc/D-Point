@@ -3,243 +3,145 @@ import json
 import math
 import sys
 
+import cv2
 import numpy as np
+from scipy.ndimage import distance_transform_edt
 
 import hf
 import wl
-from wl import C, M, SPOT, Rx, Ry, Rz, Soup, blob, box, earth, fan, fit, jag, lay, mound, quad, ring, simple, stick, strew, strip, total
+from torn import Sheet, band, patches, triangles, wave
+from wl import C, M, SPOT, Rx, Ry, Rz, Soup, blob, box, earth, fan, fit, lay, mound, quad, simple, stick, strew, strip, total
 
 W, T, FLOOR, FOOT, HIGH = 3.2, 0.23, 3.25, -1.0, 7.8
 PAINT = [(0.90, 0.76, 0.52), (0.84, 0.60, 0.46), (0.70, 0.73, 0.61), (0.86, 0.80, 0.67), (0.84, 0.63, 0.35), (0.66, 0.72, 0.71)]
 PAPER = [(0.80, 0.86, 0.68), (0.98, 0.82, 0.62), (0.86, 0.66, 0.60), (0.70, 0.80, 0.84), (1.0, 0.92, 0.70), (0.90, 0.76, 0.78)]
 TRIM = (0.92, 0.88, 0.80)
+COAT, NEAR, MID = 0.012, 1050, 340
 WINDOW, SHOP, DOOR = (0.575, 0.95, 2.70), (1.15, 0.50, 2.60), (0.62, FOOT, 2.55)
 
 
-class Cell:
-    """One window axis of one storey: x0..x1, y0..y1, its opening and its broken upper edge (left to right), if any."""
+class Wall:
+    """What still stands: the street leaf, the room leaf, and the openings that are still whole."""
 
-    def __init__(self, x0, x1, y0, y1, hole=None, top=None):
-        self.x0, self.x1, self.y0, self.y1, self.hole, self.top = x0, x1, y0, y1, hole, top
+    def __init__(self, seed, kind, low, blind):
+        s, g = Sheet(-W, W, FOOT, 3.75 if low else 9.7), np.random.default_rng(seed + 9)
+        self.s = s
+        h = self.edge(seed, kind, low)
+        x, y = s.x, s.y
+        lean = np.clip((y - 0.6) / (1.8 if low else 6), 0, 1)
+        side = lambda k: 0.1 + lean * (0.2 if low else 0.4) * (1 + wave(y, seed + k, 1.3))
+        body = (y < 0.25) | ((x > -W + side(1)) & (x < W - side(2)))
+        self.holes, gone = [], np.zeros_like(body)
+        for col in (0, 1):
+            for f in range(1 if low else 3):
+                form = WINDOW if not low or kind not in (1, 2) else WINDOW if col else SHOP if kind == 2 else DOOR
+                if blind or low and kind == 4:
+                    continue
+                m = -1.6 + 3.2 * col
+                q = m - form[0], m + form[0], f * FLOOR + form[1] if form[1] > 0 else FOOT, f * FLOOR + form[2]
+                over = (x > q[0]) & (x < q[1])
+                whole = np.min(np.where(over, h, 99)) > q[3] + 0.4
+                gone |= over & (y > q[2]) & ((y < q[3]) | (not whole))
+                if whole:
+                    self.holes.append(q)
+                elif np.max(np.where(over, h, -9)) > q[2]:
+                    near, far = [h[0, int((a + W) / s.dx)] for a in (q[0] - 0.3, q[1] + 0.3)]
+                    gone_side = x > q[1] if far < near else x < q[0]
+                    h = np.where(gone_side & (np.abs(x - m) < 1.7), np.minimum(h, q[2] + g.uniform(-0.5, 0.7) + 0.35 * wave(x, seed + col, 0.5)), h)
+        body &= y < h
+        leaf = lambda k: s.blocks(body & (y < h - 0.32 * np.abs(wave(x, seed + k, 0.8)) * (y > 0.4)), seed + k) & ~gone
+        open_ = np.any([(x > a) & (x < b) & (y > c) & (y < d) for a, b, c, d in self.holes] or [np.zeros_like(body)], axis=0)
+        firm = lambda m: ~open_ & cv2.morphologyEx(np.pad(m | open_, ((0, 0), (12, 12)), mode='edge').astype(np.uint8), cv2.MORPH_OPEN, np.ones((1, 13), np.uint8))[:, 12:-12].astype(bool)
+        self.front = s.whole(firm(leaf(3)))
+        self.back = s.whole(s.whole(firm(leaf(4))) & cv2.dilate(self.front.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool))
+        self.both = self.front & self.back
+        self.holes = [q for q in self.holes if all(s.at(self.both, a, b) for a in (q[0] - 0.1, q[1] + 0.1) for b in (q[3] + 0.1, (q[2] + q[3]) / 2))]
+        self.loss = g.uniform(0.75, 1.15)
 
-    def tris(self, few=0):
-        low = [(self.x0, self.y0), (self.x1, self.y0)]
-        high = self.line(few)
-        if self.hole:
-            a, b, c, d = self.hole
-            if c <= self.y0 + 1e-6:
-                return strip([(self.x0, self.y0), (a, self.y0)], [(self.x0, high[0][1]), (a, d)]) + strip([(b, self.y0), (self.x1, self.y0)], [(b, d), (self.x1, high[-1][1])]) + strip([(a, d), (b, d)], high)
-            return ring(low + high[::-1], [(a, c), (b, c), (b, d), (a, d)])
-        if self.top and len(high) > 2:
-            low = sorted({(x, self.y0) for x in [self.x0, self.x1] + [p[0] for p in high[2:-2:3]]})
-        return strip(low, high)
+    def edge(self, seed, kind, low):
+        """Height of the break over every place."""
+        form = ([[3.3, 3.0, 1.7, 1.3, 0.7], [1.0, 1.5, 3.2, 3.4, 2.7], [3.4, 3.6, 3.5, 2.0, 1.1], [3.3, 3.5, 3.4, 1.8, 0.8], [2.2, 3.2, 2.3, 2.0, 1.0]] if low else
+                [[8.3, 8.9, 6.6, 4.6, 3.4], [2.6, 4.4, 7.2, 9.2, 8.2], [6.6, 7.0, 5.0, 6.2, 5.1], [8.0, 9.3, 5.6, 3.1, 1.6]])[kind]
+        x, k = self.s.x, 0.45 if low else 1
+        return np.interp(x + 0.5 * wave(x, seed + 2, 1.5), np.linspace(-W, W, 5), form) + k * (0.55 * wave(x, seed, 1.1) + 0.3 * wave(x, seed + 1, 0.45))
 
-    def line(self, few=0):
-        """Upper edge, all of it or `few` points."""
-        if not self.top:
-            return [(self.x0, self.y1), (self.x1, self.y1)]
-        return simple(self.top, few - 1 if self.hole else few) if few else self.top
+    def bare(self, mask, seed, deep):
+        """Where the coat has stayed on a leaf: off along the break and in patches."""
+        d = distance_transform_edt(mask | self.inside()) * self.s.dx
+        n = patches(self.s, seed, 0.28)
+        keep = (d > deep * (1.1 + 0.9 * n)) & (n < 0.95 * self.loss) & mask
+        return cv2.morphologyEx(keep.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)).astype(bool)
 
-
-def layout(seed, kind):
-    """Cells of a ruin. kind: 0 the left half stands higher, 1 the right, 2 both to the second floor, 3 a tooth with the window torn open."""
-    g = np.random.default_rng(seed)
-    cells = []
-
-    def hole(col, f, form=WINDOW):
-        x = -1.6 + 3.2 * col
-        return x - form[0], x + form[0], f * FLOOR + form[1] if form[1] > 0 else FOOT, f * FLOOR + form[2]
-    high = [(2.62, 1.55), (2.75, 2.25), (1.95, 1.75), (2.85, 1.15)][kind]
-    for col in (0, 1):
-        lv = high[col if g.random() < 0.5 or kind == 2 else col] * FLOOR
-        x0, x1 = -W + col * W, col * W
-        other = high[1 - col] * FLOOR
-        for f in range(3):
-            y0, y1 = f * FLOOR if f else FOOT, (f + 1) * FLOOR
-            if lv > y1 + 0.3:
-                cells.append(Cell(x0, x1, y0, y1, hole(col, f)))
-                continue
-            inner = min(max(min(lv, other + 0.4), y0 + 0.35), HIGH + 2) if f * FLOOR < other else f * FLOOR + 0.35
-            outer = lv
-            if f == 2 or lv > f * FLOOR + 3.05:
-                a, b = (outer, max(inner, lv - 0.7)) if col == 0 else (max(inner, lv - 0.7), outer)
-                cells.append(Cell(x0, x1, y0, y1, None, None))
-                c = cells[-1]
-                if min(a, b) > f * FLOOR + 3.0:
-                    c.hole = hole(col, f)
-                    c.top = jag((x0, a), (x1, b), 6, seed + col * 5 + f)
-                    c.top = [(x, max(y, f * FLOOR + 2.95)) for x, y in c.top]
-                    break
-                cells.pop()
-            hx0, hx1, sill, lintel = hole(col, f)
-            up, low = max(lv, f * FLOOR + 1.3), f * FLOOR + float(g.uniform(0.95, 1.9))
-            left, right = (up, low) if col == 0 else (low, up)
-            top = jag((x0, left), (hx0, left - 0.25), 2, seed + col * 9 + f) + [(hx0 + 0.001, sill), (hx1 - 0.001, sill)] + jag((hx1, right - 0.2), (x1, right), 2, seed + col * 9 + f + 1)
-            cells.append(Cell(x0, x1, y0, y1, None, top))
-            break
-    return cells
+    def inside(self):
+        """The whole openings, which count as wall for the coat."""
+        x, y = self.s.x, self.s.y
+        return np.any([(x > a - 0.05) & (x < b + 0.05) & (y > c - 0.05) & (y < d + 0.05) for a, b, c, d in self.holes] or [np.zeros_like(self.front)], axis=0)
 
 
-def low_layout(seed, kind):
-    """One storey, broken off through the openings."""
-    g = np.random.default_rng(seed)
+def height(w, x):
+    """Top of the ruin at x."""
+    at, top = w.tops
+    return float(np.interp(x, at, top))
+
+
+def rims(loops, lo, hi, tone=0.85):
+    """Broken faces and reveals of one leaf, from depth lo to hi."""
     out = []
-    for col in (0, 1):
-        x0, x1, c = -W + col * W, col * W, -1.6 + 3.2 * col
-        form = DOOR if (kind == 1 and col == 0) else SHOP if kind == 2 else WINDOW
-        a, b, sill = c - form[0], c + form[0], max(form[1], FOOT)
-        y = [float(g.uniform(1.5, 3.35)), float(g.uniform(1.0, 3.1))]
-        mid = 2.2 if col == 0 else out[0].top[-1][1]
-        l, r = (y[0], mid) if col == 0 else (mid, y[1])
-        if kind == 3 and col == 0:
-            out.append(Cell(x0, x1, FOOT, 3.4, (a, b, sill, form[2]), [(x, max(v, form[2] + 0.2)) for x, v in jag((x0, 3.35), (x1, 3.0), 6, seed)]))
-            continue
-        if kind == 4:
-            out.append(Cell(x0, x1, FOOT, 3.4, None, jag((x0, l), (x1, r), 7, seed + col)))
-            continue
-        top = jag((x0, l), (a, l - g.uniform(0.0, 0.5)), 2, seed + col) + [(a + 0.001, sill + 0.001), (b - 0.001, sill + 0.001)] + jag((b, r - g.uniform(0.0, 0.5)), (x1, r), 2, seed + col + 7)
-        out.append(Cell(x0, x1, FOOT, 3.4, None, top))
-    return out
-
-
-def cut(p, q, tone, sheet='mason_brick'):
-    """Face across the thickness of the wall from p to q."""
-    return quad((p[0], p[1], T), (q[0], q[1], T), (q[0], q[1], -T), (p[0], p[1], -T), sheet, (p[0] + p[1], 0.2), (0, 0, 1) if abs(q[1] - p[1]) > abs(q[0] - p[0]) else (1, 0, 0), colour=tone)
-
-
-def rims(cells, few=0):
-    """Broken tops, reveals and outer ends."""
-    out, ends = [], {}
-    for c in cells:
-        if c.top:
-            l = c.line(few)
-            out += [cut(p, q, 0.85) for p, q in zip(l, l[1:]) if not (p[1] <= FOOT + 0.01 and q[1] <= FOOT + 0.01)]
-        if c.hole:
-            a, b, lo, hi = c.hole
-            out += [cut((a, hi), (a, lo), 0.7), cut((b, lo), (b, hi), 0.7)]
-            if not few:
-                out += [cut((b, hi), (a, hi), 0.45)] + ([cut((a, lo), (b, lo), 0.9)] if lo > FOOT else [])
-        l = c.line()
-        for x, y, s in ((c.x0, l[0][1], -1), (c.x1, l[-1][1], 1)):
-            ends.setdefault(round(x, 3), {}).setdefault(s, []).append((c.y0, y))
-    for x, d in ends.items():
-        t = {s: max((b for _, b in d.get(s, [])), default=FOOT) for s in (1, -1)}
-        for s in (1, -1):
-            if t[s] > t[-s] + 0.02:
-                p, q = (x, t[-s]), (x, t[s])
-                out.append(cut(q, p, 0.8) if s > 0 else cut(p, q, 0.8)) if s > 0 else out.append(cut(p, q, 0.8))
+    for outer, holes in loops:
+        for l in (outer, *holes):
+            for p, q in zip(l, np.roll(l, -1, 0)):
+                if max(p[1], q[1]) > FOOT + 0.06:
+                    up = abs(q[1] - p[1]) > abs(q[0] - p[0])
+                    out.append(quad((*p, lo), (*q, lo), (*q, hi), (*p, hi), 'mason_brick', (p[0] + p[1], 0.2), (0, 0, 1) if up else (1, 0, 0), colour=tone * (1.12 if not up and q[0] < p[0] else 0.95)))
     return total(out)
 
 
-def front(cells, few, sheet, uv, tint, seed):
-    """Street side: soot over the openings, damp below, plaster gone along the broken edge."""
-    holes = [c.hole for c in cells if c.hole]
-    damp = earth(0.45, 0.5)
-
-    def tone(x, y, s):
-        k = 1.0
-        for a, b, lo, hi in holes:
-            if a - 0.1 < x < b + 0.1 and abs(y - hi) < 0.1:
-                k = 0.34
-            elif a - 0.1 < x < b + 0.1 and abs(y - lo) < 0.1:
-                k = 0.85
-        return np.array(tint) * damp(x, y, s) * k
-    out = []
-    for c in cells:
-        t = c.tris(few)
-        if sheet == 'mason_plaster' and c.top:
-            l = c.line(few)
-            g = np.random.default_rng(seed + int(c.y0 * 10) + int(c.x0 * 7))
-            edge = [(x, max(c.y0 + 0.05, min(y, *[q[1] + 0.35 for q in l[max(0, i - 1):i + 2]]) - (0.18 + 0.16 * g.random()))) for i, (x, y) in enumerate(l)]
-            if c.hole:
-                edge = [(x, max(y, c.hole[3] + 0.04)) for x, y in edge]
-            down = Cell(c.x0, c.x1, c.y0, c.y1, c.hole, edge)
-            t = ring([(c.x0, c.y0), (c.x1, c.y0)] + edge[::-1], [(c.hole[0], c.hole[2]), (c.hole[1], c.hole[2]), (c.hole[1], c.hole[3]), (c.hole[0], c.hole[3])]) if c.hole and c.hole[2] > c.y0 else down.tris() if not c.hole else t
-            if not c.hole or c.hole[2] > c.y0:
-                band = [tri for p, q, r, s in zip(edge, edge[1:], l[1:], l) for tri in ((p, q, r), (p, r, s))]
-                out.append(lay(band, 1, T, 'mason_brick', (1, 0.3, 0), lambda x, y, s: 0.85))
-        out.append(lay(t, 1, T, sheet, uv, tone))
-    return total(out)
-
-
-def rooms(cells, few, seed):
+def papers(tris, z, seed):
     """Room side: another paper on every storey."""
     g = np.random.default_rng(seed)
     kind, tint, shift = g.integers(0, 2, 4), [PAPER[i] for i in g.permutation(6)], g.uniform(0, 6.4)
     if kind[0] == kind[1]:
         kind[1] = 1 - kind[0]
     out = []
-    for c in cells:
-        f = max(0, round(c.y0 / FLOOR)) if c.y0 > 0 else 0
-        t = c.tris(few)
-        if f == 0:
-            foot = strip([(c.x0, FOOT), (c.x1, FOOT)], [(c.x0, 0.0), (c.x1, 0.0)]) if not c.hole or c.hole[2] > FOOT else []
-            out.append(lay(foot, -1, T, 'mason_brick', (1, shift, 0), lambda x, y, s: 0.6))
-            up = Cell(c.x0, c.x1, 0.0, c.y1, c.hole and (*c.hole[:2], max(c.hole[2], 0.0), c.hole[3]), c.top and [(x, max(y, 0.0)) for x, y in c.top])
-            t = up.tris(few)
-        s = lay(t, -1, T, 'mason_rooms', (1, shift, 0), lambda x, y, s, f=f: np.array(tint[f]) * (0.62 if y < f * FLOOR + 0.02 else 1))
-        y = s.p[..., 1] - f * FLOOR
-        s.t[..., 1] = (y + kind[f] * FLOOR) / HIGH
+    for f in range(3):
+        s = lay(band(tris, f * FLOOR, (f + 1) * FLOOR), -1, z, 'mason_rooms', (1, shift, 0), lambda x, y, s, f=f: np.array(tint[f]) * (0.62 if y < f * FLOOR + 0.02 else 1))
+        s.t[..., 1] = (s.p[..., 1] - f * FLOOR + kind[f] * FLOOR) / HIGH
         out.append(s)
     return total(out)
 
 
-def height(cells, x):
-    """Top of the ruin at x."""
-    y = FOOT
-    for c in cells:
-        if c.x0 <= x <= c.x1:
-            l = c.line()
-            y = max(y, float(np.interp(x, [p[0] for p in l], [p[1] for p in l])))
-    return y
+def soot(w, sheet, uv, tint, z):
+    """Smoke that came out of the openings."""
+    out = []
+    for a, b, _, y in w.holes:
+        if w.s.at(w.front, (a + b) / 2, y + 0.7) and y < 9:
+            dark, base = np.array(tint) * 0.3, np.array(tint)
+            low, high = [(a, y), (b, y)], [(a - 0.12, y + 0.36), (b + 0.12, y + 0.36)]
+            q = lay([(low[0], low[1], high[1]), (low[0], high[1], high[0])], 1, z, sheet, uv)
+            q.c[:] = np.where(q.p[..., 1:2] < y + 0.1, dark, base)
+            out.append(q)
+    return out
 
 
-def dressing(cells, brick, seed):
+def dressing(w, brick, seed):
     """Sills and lintels, one piece each."""
     out = []
-    for c in cells:
-        if not c.hole or c.hole[2] <= 0:
-            continue
-        a, b, lo, hi = c.hole
+    for a, b, lo, hi in w.holes:
         u, v = np.random.default_rng(seed + int(a * 10 + lo * 100) + 999).uniform(0, 2.5, 2)
-        out.append(box(a - 0.12, b + 0.12, lo - 0.10, lo + 0.02, T - 0.02, T + 0.09, 'mason_concrete', (u, v), skip='zy', colour=TRIM))
-        if hi + 0.3 < min(p[1] for p in c.line()):
-            out.append(quad((a - 0.2, hi, T + 0.012), (b + 0.2, hi, T + 0.012), (b + 0.2, hi + 0.24, T + 0.012), (a - 0.2, hi + 0.24, T + 0.012), 'mason_concrete', (u + 1.2, v + 1.2), colour=[(0.4, 0.38, 0.35)] * 2 + [(0.62, 0.6, 0.55)] * 2 if not brick else 0.7))
+        if lo > 0 and w.s.at(w.front, (a + b) / 2, lo - 0.2):
+            out.append(box(a - 0.12, b + 0.12, lo - 0.10, lo + 0.02, T - 0.02, T + 0.09, 'mason_concrete', (u, v), skip='zy', colour=TRIM))
+        if brick and all(w.s.at(w.front, x, hi + 0.3) for x in (a - 0.2, (a + b) / 2, b + 0.2)):
+            out.append(quad((a - 0.2, hi, T + 0.012), (b + 0.2, hi, T + 0.012), (b + 0.2, hi + 0.24, T + 0.012), (a - 0.2, hi + 0.24, T + 0.012), 'mason_concrete', (u + 1.2, v + 1.2), colour=0.7))
     return out
 
 
-def courses(cells, brick, step):
+def courses(w, brick):
     """Moulding along the foot of the upper floors."""
     out = []
-    for f in (1, 2):
-        run = [(c.x0, c.x1) for c in cells if abs(c.y0 - f * FLOOR) < 0.01 and min(p[1] for p in c.line()) > c.y0 + 0.12]
-        if len(run) == 2:
-            run = [(-W, W)]
-        for a, b in run:
-            y, tone = f * FLOOR, 0.92 if brick else TRIM
-            if step:
-                out.append(quad((a, y - 0.12, T + 0.01), (b, y - 0.12, T + 0.01), (b, y + 0.08, T + 0.01), (a, y + 0.08, T + 0.01), 'mason_concrete', (0.3, 0.2), colour=tone))
-            else:
-                out.append(box(a, b, y - 0.12, y + 0.08, T - 0.01, T + 0.08, 'mason_concrete', (0.3, 0.2), skip='z', colour=tone))
+    for y in (FLOOR, 2 * FLOOR):
+        both = [(max(a, c), min(b, d)) for a, b in w.s.runs(w.front, y - 0.12) for c, d in w.s.runs(w.front, y + 0.08)]
+        out += [box(a, b, y - 0.12, y + 0.08, T - 0.01, T + 0.08, 'mason_concrete', (0.3, 0.2), skip='z', colour=0.92 if brick else TRIM) for a, b in both if b - a > 0.4]
     return out
-
-
-def bare(cells, tint, seed, step):
-    """Places where the plaster has come off the bricks."""
-    g, out = np.random.default_rng(seed + 77), []
-    clear = lambda p: any(c.x0 - 0.01 <= p[0] <= c.x1 + 0.01 and c.y0 <= p[1] and height([c], p[0]) > p[1] + 0.35 and not (c.hole and c.hole[0] - 0.14 < p[0] < c.hole[1] + 0.14 and c.hole[2] - 0.14 < p[1] < c.hole[3] + 0.3) for c in cells) and min(abs(p[1] - FLOOR), abs(p[1] - 2 * FLOOR)) > 0.16
-    for _ in range(300):
-        x, y, a, b = g.uniform(-W + 0.4, W - 0.4), g.uniform(0.1, 6.5), g.uniform(0.28, 0.75), g.uniform(0.3, 0.6)
-        r = blob(x, y, a, b, 9, int(g.integers(1 << 30)), 0.28)
-        if all(clear(p) for p in r) and all(math.hypot(x - q[0], (y - q[1]) * 0.6) > 1.0 for q in [o[1] for o in out]):
-            edge = [(x + (p - x) * 1.13 + 0.02, y + (q - y) * 1.13 + 0.03) for p, q in r]
-            s = lay(fan(r[::2] if step else r), 1, T + 0.012, 'mason_brick', (1, 0.3, 0), lambda x, y, s: 0.95)
-            if not step:
-                s = lay(fan(edge), 1, T + 0.006, 'mason_plaster', (1, 1.1, 0.4), lambda x, y, s: np.minimum(1, np.array(tint) * 1.12)) + s
-            out.append((s, (x, y)))
-            if len(out) == 3:
-                break
-    return [s for s, _ in out]
 
 
 def hearth(x, foot, top):
@@ -253,12 +155,12 @@ def hearth(x, foot, top):
     return total(out)
 
 
-def floor(cells, y, seed):
+def floor(w, y, seed):
     """What is left of the boards of an upper floor."""
     g = np.random.default_rng(seed)
     lo, k = SPOT['grey1']
     for x in g.permutation(np.arange(-2.2, 2.3, 0.4)):
-        if min(height(cells, q) for q in np.linspace(x - 0.95, x + 0.95, 9)) > y + 0.4:
+        if min(height(w, q) for q in np.linspace(x - 0.95, x + 0.95, 9)) > y + 0.4:
             out = []
             for i in range(2):
                 w, d = 0.95 - 0.25 * i, float(g.uniform(0.35, 0.8)) + 0.35 * (1 - i)
@@ -271,51 +173,69 @@ def floor(cells, y, seed):
     return Soup()
 
 
+def shell(w, eps, sheet, uv, tint, brick, seed, fine):
+    """Both leaves with their coats and broken faces; from further away one leaf."""
+    s, tone = w.s, lambda x, y, k: np.array(tint) * earth(0.45, 0.5)(x, y, k)
+    foot = lambda t: band(t, FOOT, 0.7) + band(t, 0.7, 99)
+    raw = lambda x, y, k: 0.88 * earth(0.45, 0.5)(x, y, k)
+    if not fine:
+        l = s.loops(w.both, eps, 0.12)
+        t = triangles(l)
+        out = [papers(t, T, seed), lay(band(t, FOOT, 0), -1, T, 'mason_brick', (1, 0, 0), lambda x, y, k: 0.6), rims(l, -T, T)]
+        if brick:
+            return total(out + [lay(t, 1, T, sheet, uv, tone)])
+        return total(out + [lay(t, 1, T, 'mason_brick', (1, 0.3, 0), raw), lay(triangles(s.loops(w.bare(w.front, seed + 5, 0.24) & w.both, eps, 0.3)), 1, T + 2 * COAT, sheet, uv, tone)])
+    a, b = s.loops(w.front, eps), s.loops(w.back, eps)
+    ta, tb = triangles(a), triangles(b)
+    grow = lambda m: cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+    only = lambda m, o: triangles(s.loops(grow(m & ~o) & m, eps, 0.01))
+    out = [rims(a, 0, T), rims(b, -T, 0), lay(only(w.front, w.back), -1, 0, 'mason_brick', (1, 0.7, 0), lambda x, y, k: 0.7), lay(only(w.back, w.front), 1, 0, 'mason_brick', (1, 0.7, 0), lambda x, y, k: 0.7)]
+    if brick:
+        out.append(lay(foot(ta), 1, T, sheet, uv, tone))
+    else:
+        out += [lay(foot(ta), 1, T, 'mason_brick', (1, 0.3, 0), raw), lay(foot(triangles(s.loops(w.bare(w.front, seed + 5, 0.24), eps, 0.1))), 1, T + COAT, sheet, uv, tone)]
+    coat = triangles(s.loops(w.bare(w.back, seed + 6, 0.2), eps * 1.3, 0.1))
+    return total(out + [lay(tb, -1, T, 'mason_brick', (1, 0.3, 0), lambda x, y, k: 0.6), papers(coat, T + COAT, seed)])
+
+
 def ruin(seed, kind, look, low=False):
     g = np.random.default_rng(seed)
-    cells = low_layout(seed, kind) if low else layout(seed, kind)
+    w = Wall(seed, kind, low, look == 'gable')
+    w.tops = w.s.tops(w.both)
     brick = look in ('brick', 'pale', 'gable')
-    if look == 'gable':
-        for c in cells:
-            if c.top and not c.hole:
-                c.top = jag(c.top[0], c.top[-1], 6, seed + int(c.x0 * 3))
-            c.hole = None
     sheet = 'mason_brick' if brick else 'mason_plaster'
     tint = {'brick': (0.95, 0.95, 0.95), 'pale': (1.0, 0.98, 0.92), 'gable': (0.82, 0.80, 0.80)}.get(look) or PAINT[look]
     uv = (1, g.uniform(0, 3), g.uniform(0, 2) if not brick else 2 * C * g.integers(17))
     heap, top = mound(W - 0.02, 1.35, 0.42 if low else 0.6, seed, 5, 3, u=(seed * 0.37, seed * 0.71), peak=-0.1)
     small, _ = mound(W - 0.02, 1.35, 0.42 if low else 0.6, seed, 3, 2, u=(seed * 0.37, seed * 0.71), peak=-0.1)
-    near = total([front(cells, 0, sheet, uv, tint, seed), rooms(cells, 0, seed), rims(cells), heap])
-    for few in (5, 4, 3):
-        mid = total([front(cells, few, sheet, uv, tint, seed) if low else lay([t for c in cells for t in c.tris(few)], 1, T, sheet, uv, lambda x, y, s: np.array(tint) * earth(0.45, 0.5)(x, y, s) * 0.92), rooms(cells, few, seed), rims(cells, few)])
-        sills = [cut((c.hole[0], c.hole[2]), (c.hole[1], c.hole[2]), 0.9) for c in cells if c.hole and c.hole[2] > FOOT]
-        if len(mid) + len(small) + 2 * len(sills) <= 120:
+    near = shell(w, 0.06, sheet, uv, tint, brick, seed, True) + heap
+    for eps in (0.12, 0.16, 0.2, 0.26, 0.34):
+        mid = shell(w, eps, sheet, uv, tint, brick, seed, False)
+        if len(mid) <= MID - 40:
             break
     sticks, shown = [], []
     for f in () if low else (1, 2):
         y = f * FLOOR - 0.15
-        spots = [x for x in np.arange(-2.8, 2.9, 0.8) if min(height(cells, x + d) for d in (-0.15, 0, 0.15)) > y + 0.45]
+        spots = [x for x in np.arange(-2.8, 2.9, 0.8) if min(height(w, x + d) for d in (-0.15, 0, 0.15)) > y + 0.45]
         g.shuffle(spots)
-        for i, x in enumerate(spots[:3]):
-            l = (1.5, 0.35, 0.8)[i] * g.uniform(0.7, 1.2)
+        for i, x in enumerate(spots[:4]):
+            l = (1.5, 0.35, 0.8, 0.5)[i] * g.uniform(0.7, 1.2)
             sticks.append((i, stick((x, y, -T + 0.02), (g.normal(0, 0.05), -0.10 * g.random(), -1), l, 0.13, 0.19, 'char0' if l > 0.5 else 'beam0', seed + i)))
             if i == 0:
                 shown.append(sticks[-1][1])
     sticks = [s for _, s in sorted(sticks, key=lambda q: q[0])]
-    boards = [] if low else [s for f in (1, 2) if len(s := floor(cells, f * FLOOR, seed + f))]
+    boards = [] if low else [s for f in (1, 2) if len(s := floor(w, f * FLOOR, seed + f))]
     bits = ['clump0', 'half0', 'brick1', 'clump1', 'brick2', 'flake0' if not brick else 'half1', 'brick3', 'half2', 'brick0']
     loose = [strew([b], 1, 0.4, 1.4, lambda x, z, m=m: top(x + m, z), seed + 3 + i, (1.0, 1.4), sink=0.2, tint=(0.8, 1.05)).at(m) for i, b in enumerate(bits) for m in [float(((i * 0.618 + 0.2) % 1 * 2 - 1) * (W - 0.7))]]
-    trim = dressing(cells, brick, seed)
-    extra = [hearth(g.choice([-1.6, 1.6]) if kind == 2 else -1.6 if height(cells, -1.6) > height(cells, 1.6) else 1.6, FOOT, max(height(cells, -1.6), height(cells, 1.6)) - 0.7)] if look == 'gable' else []
-    lines, spots = [[] if low else courses(cells, brick, i) for i in (0, 1)], [[] if brick else bare(cells, tint, seed, i) for i in (0, 1)]
-    return fit(near, extra + trim[:2] + lines[0] + spots[0][:2] + sticks[:2] + boards[:1] + loose[:2] + trim[2:] + spots[0][2:] + sticks[2:4] + loose[2:] + boards[1:] + sticks[4:], 400), fit(mid, [small] + sills + extra + lines[1] + shown + spots[1], 120), far(seed, cells, look, tint, brick, low)
+    trim, lines, smoke = dressing(w, brick, seed), [] if low else courses(w, brick), soot(w, sheet, uv, tint, T + 2 * COAT)
+    side = -1.6 if height(w, -1.6) > height(w, 1.6) else 1.6
+    extra = [hearth(side, FOOT, min(height(w, side + d) for d in (-0.6, 0, 0.6)) - 0.5)] if look == 'gable' else []
+    return fit(near, extra + trim + lines + smoke + sticks[:2] + boards[:1] + loose[:2] + sticks[2:4] + loose[2:] + boards[1:] + sticks[4:], NEAR), fit(mid, [small] + extra + lines + trim + shown, MID), far(w, look, tint, brick, low)
 
 
-def far(seed, cells, look, tint, brick, low):
-    line = []
-    for c in sorted((c for c in cells if c.top or all(o.y0 <= c.y0 for o in cells if o.x0 == c.x0)), key=lambda c: c.x0):
-        line += [(x, max(0.6, y)) for x, y in c.line()]
-    line = simple(line, 5)
+def far(w, look, tint, brick, low):
+    x, y = w.tops
+    line = simple([(-W, max(0.6, float(y[4])))] + [(float(a), max(0.6, float(b))) for a, b in list(zip(x, y))[4:-4:4]] + [(W, max(0.6, float(y[-4])))], 8)
     t = strip([(-W, FOOT), (W, FOOT)], line)
     out = []
     for s in (1, -1):

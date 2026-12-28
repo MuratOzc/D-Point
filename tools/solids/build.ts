@@ -11,7 +11,7 @@ const OUT = new URL('../../src/world/props/solids.data.ts', import.meta.url), WO
 const USUAL: CutOptions = { cell: [0.03, 0.1], gap: 0.045, most: 32, corners: 13 };
 const OTHER: Partial<Record<string, Partial<CutOptions>>> = {
   piperack: { most: 96, gap: 0.03 }, quaycrane: { most: 96, gap: 0.03 }, derrick: { most: 150, gap: 0.03 }, pylon: { most: 90, gap: 0.03 }, trestle: { most: 80, gap: 0.03 }, watertank: { most: 64, gap: 0.03 }, avfence: { most: 40 }, conveyor: { most: 64, gap: 0.03 },
-  pumpjack: { most: 56 }, hedgehog: { most: 24, gap: 0.03 }, barricade: { most: 48 }, stubwall: { gap: 0.03 }, shard: { gap: 0.03 }, trawler: { most: 48 }, blacktent: { most: 48 }, camonet: { most: 48 }, lorry: { most: 40 },
+  pumpjack: { most: 56 }, hedgehog: { most: 24, gap: 0.03 }, barricade: { most: 48 }, stubwall: { most: 48, gap: 0.03 }, shard: { most: 48, gap: 0.03 }, trawler: { most: 48 }, blacktent: { most: 48 }, camonet: { most: 48 }, lorry: { most: 40 },
   ship: { cell: [0.2, 0.3], most: 160, gap: 0.2 }, bridge: { cell: [0.12, 0.2], most: 110, gap: 0.08 }, stonearch: { cell: [0.1, 0.16], most: 48, gap: 0.06 }, stonepier: { cell: [0.1, 0.2], most: 12, gap: 0.08 }, railtunnel: { cell: [0.1, 0.14], most: 260, gap: 0.08, window: 0.2 }, tunnel: { cell: [0.1, 0.2], most: 32, gap: 0.08 }, flare: { cell: [0.1, 0.16], most: 200 }, column: { cell: [0.08, 0.14], most: 56 },
 };
 const pack = (looks: readonly (readonly number[])[]): string => Buffer.from(Int16Array.from(looks.flat()).buffer).toString('base64');
