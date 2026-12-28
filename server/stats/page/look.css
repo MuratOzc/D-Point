@@ -101,6 +101,7 @@ tbody tr:hover { background: var(--ink-2); }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 td.num, td.when { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .who { font-weight: 700; overflow-wrap: anywhere; }
+td.none { color: var(--dim); }
 td small { display: block; color: var(--dim); font-size: 0.9rem; font-weight: 450; }
 .blue::before, .red::before, .on::before { content: ''; display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: 0.45rem; background: var(--blue); }
 .red::before { background: var(--red); }

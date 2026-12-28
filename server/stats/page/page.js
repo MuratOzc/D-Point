@@ -121,15 +121,16 @@ async function speed() {
     ['Broke off', v.battles ? share(v.cut / v.battles) : 'None', 'the page died in the battle'],
     ['Lost the picture', v.battles ? share(v.lost / v.battles) : 'None', 'the graphics card gave up'],
   ]);
+  const measured = (v) => v ?? ['Not measured', 'none'];
   const rows = (id, name, of, empty = 'No reports in this period.') => table(id, of, [
     [name, 'who', (r) => r.name],
     ['Reports', 'num', (r) => number.format(r.reports)],
     ['Frames a second', 'num', (r) => number.format(r.fps)],
     ['Slowest 1 %', 'num', (r) => number.format(r.low)],
     ['Below 40', 'num', (r) => share(r.slow)],
-    ['Preparation', 'num', (r) => ms(r.workMs)],
-    ['Picture', 'num', (r) => ms(r.gpuMs)],
-    ['Loading', 'num', (r) => seconds(r.loadS)],
+    ['CPU time', 'num', (r) => measured(ms(r.workMs))],
+    ['GPU time', 'num', (r) => measured(ms(r.gpuMs))],
+    ['Loading', 'num', (r) => measured(seconds(r.loadS))],
   ], empty);
   rows('speed-worst', 'Card, map and setting', v.worst, 'Not enough reports yet: a combination counts from three on.');
   rows('speed-cards', 'Card', v.cards);
