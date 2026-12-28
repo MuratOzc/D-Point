@@ -5,30 +5,32 @@ import { plate, ringPlates, type PlateSpec } from '../../blueprint.ts';
 import { cannon, mg34 } from '../rounds.ts';
 import { barrel, both, crew, loftPlates, mod, panel, ringDeck, ringOf, sideName, strips, turretBase, wall, type Edge, type Section } from '../shape.ts';
 
-const PIVOT: V3 = [0, 1.745, 0.66], GUN: V3 = [0, 0.25, 0.62], RING = 0.72, MUZZLE = 2.56;
+const PIVOT: V3 = [0, 1.745, 0.66], GUN: V3 = [0, 0.29, 0.62], RING = 0.72, MUZZLE = 2.56;
 export const PUMA_AXLES = [2, 0.7, -0.7, -2], PUMA_WHEEL = { r: 0.525, w: 0.27 };
 export const PUMA_FRAMES: [top: V3, fold: V3, low: V3, floor: V3][] = [
-  [[0.57, 1.32, 2.58], [0.65, 1.07, 2.955], [0.53, 0.78, 2.78], [0.28, 0.42, 2.45]],
+  [[0.57, 1.32, 2.58], [0.65, 1.07, 2.87], [0.52, 0.78, 2.7], [0.2, 0.42, 2.45]],
   [[0.64, 1.515, 1.95], [0.8, 1.3, 1.9], [0.62, 0.8, 1.9], [0.3, 0.38, 1.9]],
   [[0.6, 1.745, 1.8], [0.82, 1.33, 1.75], [0.63, 0.8, 1.75], [0.3, 0.38, 1.75]],
   [[0.84, 1.745, 0.72], [0.95, 1.5, 0.72], [0.66, 0.8, 0.72], [0.3, 0.38, 0.72]],
   [[0.68, 1.745, -0.36], [0.82, 1.39, -0.36], [0.62, 0.8, -0.36], [0.3, 0.38, -0.36]],
   [[0.7, 1.555, -0.46], [0.81, 1.38, -0.46], [0.62, 0.8, -0.46], [0.3, 0.38, -0.46]],
-  [[0.48, 1.49, -2.62], [0.7, 0.98, -2.875], [0.5, 0.75, -2.72], [0.28, 0.42, -2.5]],
+  [[0.48, 1.49, -2.7], [0.7, 1.14, -2.844], [0.46, 0.75, -2.72], [0.2, 0.42, -2.5]],
 ];
+export const PUMA_TAIL: V3 = [0.65, 1.04, -2.885];
 export const PUMA_TURRET: Section[] = [
   { y: 0.03, pts: [[0.51, 0.87], [0.72, 0.5], [0.82, 0.12], [0.8, -0.28], [0.7, -0.62], [0.54, -0.93]] },
   { y: 0.53, pts: [[0.41, 0.66], [0.53, 0.4], [0.585, 0.1], [0.57, -0.2], [0.5, -0.46], [0.4, -0.7]] },
 ];
 export const PUMA_MANTLET: [r: number, z: number][] = [[0.25, 0.11], [0.235, 0.21], [0.13, 0.41], [0.095, 0.71]];
 export const PUMA_FENDER_X = 1.155;
-export const PUMA_FENDER: [z: number, y: number][] = [[2.62, 0.96], [2.19, 1.24], [1.745, 1.35], [0.7, 1.52], [-0.44, 1.405], [-2.24, 1.18], [-2.42, 1.13]];
-export const PUMA_FENDER_LOW = 1.067;
-export const PUMA_BOXES: { top: [number, number]; low: [number, number] }[] = [{ top: [1.7, 0.96], low: [1.484, 1.146] }, { top: [-0.98, -1.72], low: [-1.22, -1.48] }];
+export const PUMA_FENDER: [z: number, y: number][] = [[2.64, 0.87], [2.34, 1.19], [1.72, 1.34], [0.76, 1.54], [-0.44, 1.42], [-2.24, 1.25], [-2.66, 0.87]];
+export const PUMA_FENDER_LOW = 1.115;
+export const PUMA_BOXES: { top: [number, number]; low: [number, number] }[] = [{ top: [1.73, 0.98], low: [1.484, 1.22] }, { top: [-0.98, -1.74], low: [-1.22, -1.48] }];
 export const PUMA_BOX_LOW = 0.857;
 
 const IN: V3 = [0, 0.95, 0.2], T_IN: V3 = [0, 0.25, 0], h = 6, turret = PUMA_TURRET.map(ringOf);
 const hoop = ([top, fold, low, floor]: (typeof PUMA_FRAMES)[number]): V3[] => { const l = [top, fold, low, floor]; return [...l, ...[...l].reverse().map((p): V3 => [-p[0], p[1], p[2]])]; };
+const flip = ([x, y, z]: V3): V3 => [-x, y, z];
 const hoops = PUMA_FRAMES.map(hoop), F = PUMA_FRAMES;
 const across = (n: number, k: 0 | 1 | 2 | 3): Edge => { const [x, y, z] = F[n][k]; return { y, o: z, lo: -x, hi: x }; };
 const plan = (n: number): [number, number] => [F[n][0][0], F[n][0][2]];
@@ -53,17 +55,18 @@ const plates = [
     { id: 'grille_fan', name: 'Fan grille', mm: 5, mat: 'structural', ke: 4, lo: -0.52, hi: 0.52, v0: 0.575, v1: 0.75 },
     { id: 'grille_engine', name: 'Engine grille', mm: 5, mat: 'structural', ke: 4, lo: -0.2, hi: 0.2, v0: 0.1, v1: 0.55 },
   ], IN),
-  ...panel('Rear plate', 'hull', 'x', across(6, 1), across(6, 0), { mm: 10 }, [], IN),
-  ...panel('Lower rear plate', 'hull', 'x', across(6, 2), across(6, 1), { mm: 10 }, [], IN),
+  plate('rear_plate', 'hull', [F[6][0], F[6][1], PUMA_TAIL, flip(PUMA_TAIL), flip(F[6][1]), flip(F[6][0])], { mm: 10, name: 'Rear plate' }, IN),
+  ...both([plate('rear_corner', 'hull', [F[6][1], PUMA_TAIL, F[6][2]], { mm: 8, name: 'Left lower hull side' }, IN)]),
+  ...panel('Lower rear plate', 'hull', 'x', across(6, 2), { y: PUMA_TAIL[1], o: PUMA_TAIL[2], lo: -PUMA_TAIL[0], hi: PUMA_TAIL[0] }, { mm: 10 }, [], IN),
   ...panel('Rear keel plate', 'hull', 'x', across(6, 3), across(6, 2), { mm: 10, name: 'Lower rear plate' }, [], IN),
-  ...wing('box_front', [[2.19, L], [2.19, 1.24], [1.745, 1.35], [0.7, 1.52], [0.7, L]]),
-  ...wing('box_middle', [[0.7, L], [0.7, 1.52], [-0.44, 1.405], [-0.44, L]]),
-  ...wing('box_rear', [[-0.44, L], [-0.44, 1.405], [-2.24, 1.18], [-2.24, L]]),
+  ...wing('box_front', [[2.3, L], ...PUMA_FENDER.slice(1, 4), [0.76, L]]),
+  ...wing('box_middle', [[0.76, L], ...PUMA_FENDER.slice(3, 5), [-0.44, L]]),
+  ...wing('box_rear', [[-0.44, L], ...PUMA_FENDER.slice(4, 6), [-2.3, L]]),
   ...PUMA_BOXES.flatMap((b, i) => wing(`box_low_${i}`, [[b.top[0], L], [b.low[0], PUMA_BOX_LOW], [b.low[1], PUMA_BOX_LOW], [b.top[1], L]])),
 
   ...turretBase(RING, 0.03, turret[0], { mm: 10 }, { mm: 8 }),
   ...panel('Turret front', 'turret', 'x', { y: 0.03, o: 0.87, lo: -0.51, hi: 0.51 }, { y: 0.53, o: 0.66, lo: -0.41, hi: 0.41 }, { mm: 30 }, [
-    { id: 'gun_aperture', name: 'Gun cradle', mm: 20, lo: -0.2, hi: 0.2, v0: 0.08, v1: 0.84, hidden: true },
+    { id: 'gun_aperture', name: 'Gun cradle', mm: 20, lo: -0.2, hi: 0.2, v0: 0.18, v1: 0.94, hidden: true },
   ], T_IN),
   ...loftPlates('turret', 'turret', turret, (seg) => {
     const at = wall(seg, h);
@@ -98,7 +101,7 @@ export const puma: GroundDef = {
     crew('commander', 'Commander and loader', 'turret', [-0.38, -0.18, -0.12], [0.4, 1.25, 0.44]),
   ],
   modules: [
-    mod('engine', 'engine', 'Tatra 103 air-cooled diesel', 'hull', [0, 0.93, -1.75], [0.8, 0.7, 1.15], 75),
+    mod('engine', 'engine', 'Tatra 103 air-cooled diesel', 'hull', [0, 0.96, -1.73], [0.78, 0.64, 1.11], 75),
     mod('transmission', 'transmission', 'Gearbox and transfer case', 'hull', [0, 0.6, 0.75], [0.5, 0.28, 0.9], 60),
     mod('radiator', 'radiator', 'Cooling fans', 'hull', [0, 1.2, -0.85], [1, 0.3, 0.4], 30),
     mod('fuel', 'fuel', 'Fuel tank', 'hull', [0, 0.66, -0.8], [0.64, 0.32, 0.4], 45),
