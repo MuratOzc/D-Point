@@ -19,8 +19,8 @@ export function cannonShot(s: FxStage, v: VehicleState | undefined, shell: Shell
   const dist = Math.hypot(x - s.cam.x, y - s.cam.y, z - s.cam.z), vx = v?.vel.x ?? 0, vz = v?.vel.z ?? 0;
   frame(dir[0], dir[1], dir[2]);
   const dx = _d.x, dy = _d.y, dz = _d.z, rx = _r.x, rz = _r.z;
-  glow(s, x + dx * c, y + dy * c, z + dz * c, 6 * c, 1.6, 0.08);
-  glow(s, x + dx * 0.7 * c, y + dy * 0.7 * c, z + dz * 0.7 * c, 1.7 * c, 11, 0.055, 1, 0.74, 0.46);
+  glow(s, x + dx * c, y + dy * c, z + dz * c, 6 * c, 0.9, 0.12);
+  glow(s, x + dx * 0.7 * c, y + dy * 0.7 * c, z + dz * 0.7 * c, 1.2 * c, 5, 0.04, 1, 0.74, 0.46);
   s.li.flash(x + dx * 1.5, y + dy * 1.5 + 0.6, z + dz * 1.5, 1300 * c * c, 34 + 30 * c, 24, s.cam, 1, 0.6, 0.28);
   s.kick((own ? 0.55 : 0.4) * c, own ? 0 : dist, c);
   if (dist < 300) s.ds.wave(x + dx * c, y, z + dz * c, 8 * c, 0.16, 0.8);
@@ -28,6 +28,7 @@ export function cannonShot(s: FxStage, v: VehicleState | undefined, shell: Shell
     const L = c * (1.5 + i * 0.75), w = c * (0.75 + i * 0.12);
     sp.add(LIT, x + dx * L * 0.92, y + dy * L * 0.92, z + dz * L * 0.92, 0.07 + 0.022 * i, 4).vel(dx * 18, dy * 18, dz * 18).size(w * 0.75, w * 1.35, 2).move(3, 0, 0).rgb(0.3, 0.28, 0.26).fade(1, 0, 0.35).fire(2.0 - i * 0.3, 9, 0.12).still('jet').along(dx, dy, dz, 1.85);
   }
+  fireball(s, x, y, z, c, vx, vz, own ? 0.26 : 0.34);
   sp.add(LIT, x + dx * 0.5 * c, y + dy * 0.5 * c, z + dz * 0.5 * c, 0.07, 4).size(c * 1.2, c * 2.1).move(0).rgb(0.2, 0.2, 0.2).fade(1, 0, 0.4).fire(1.9, 5, 0.05).still('star');
   const braked = !!v && !!groundTraits(v.defId)?.muzzleBrake;
   if (braked) for (let side = -1; side <= 1; side += 2) for (let i = 0; i < 2; i++) {
@@ -38,7 +39,7 @@ export function cannonShot(s: FxStage, v: VehicleState | undefined, shell: Shell
   for (let i = some(30 * k); i > 0; i--) {
     const d = cone(0.3), q = rand(3, 38) * Math.sqrt(c), t = rand(0.86, 1.12);
     sp.add(LIT, x + dx * rand(0, 1.5) * c, y + dy * c * 0.6, z + dz * rand(0, 1.5) * c, rand(1.6, 5) * Math.sqrt(c), 2).vel(vx + d.x * q, d.y * q, vz + d.z * q).size(0.42 * c, rand(1.6, 3.4) * c, 4).move(6, 0.22, 1, 0.5)
-      .rgb(0.56 * t, 0.54 * t, 0.51 * t).fade(smoke * rand(0.3, 0.75), 0.01, 0.1).fire(rand(1.1, 1.5), 13).tile(i % 3 ? (i & 1 ? 'wisp' : 'wisp2') : 'blast', 0, i % 3 ? 0 : 7).spin(srand() * 1.2);
+      .rgb(0.56 * t, 0.54 * t, 0.51 * t).fade(smoke * rand(0.3, 0.75), 0.07, 0.1).fire(rand(1.1, 1.5), 13).tile(i % 3 ? (i & 1 ? 'wisp' : 'wisp2') : 'blast', 0, i % 3 ? 0 : 7).spin(srand() * 1.2);
   }
   if (braked) for (let i = some(12 * k); i > 0; i--) {
     const side = i & 1 ? 1 : -1, q = rand(7, 20) * Math.sqrt(c), bx = rx * side - dx * rand(0.1, 0.7), bz = rz * side - dz * rand(0.1, 0.7);
@@ -65,6 +66,15 @@ export function cannonShot(s: FxStage, v: VehicleState | undefined, shell: Shell
   if (shell.type === 'APFSDS' || shell.type === 'APDS') for (let i = 0; i < 3; i++) {
     const a = i * 2.094 + rand(0, 0.6), ox = _r.x * Math.cos(a) + _u.x * Math.sin(a), oy = _r.y * Math.cos(a) + _u.y * Math.sin(a), oz = _r.z * Math.cos(a) + _u.z * Math.sin(a), q = shell.velocity * 0.32;
     s.bits.add(SPLINTER, x + dx * 7 + ox * 0.15, y + dy * 7 + oy * 0.15, z + dz * 7 + oz * 0.15, dx * q + ox * 17, dy * q + oy * 17, dz * q + oz * 17, 0.085, 0.03, 0.24, 3).aim(dx + ox * 0.35, dy + oy * 0.35, dz + oz * 0.35, 3).look(0.32, 0.33, 0.34, 0.05, 0.42);
+  }
+}
+
+function fireball(s: FxStage, x: number, y: number, z: number, c: number, vx: number, vz: number, life: number) {
+  const dx = _d.x, dy = _d.y, dz = _d.z;
+  for (let i = 0; i < 9; i++) {
+    const f = i / 8, d = cone(0.55), at = c * (0.5 + 2.1 * f), q = c * (5 + 11 * f), w = c * (0.62 + 0.75 * Math.sin(Math.PI * (0.2 + 0.7 * f))) * rand(0.85, 1.15), out = c * 0.55 * Math.sin(Math.PI * Math.min(1, 0.15 + f));
+    s.sp.add(LIT, x + dx * at + (d.x - dx) * out, y + dy * at + (d.y - dy) * out, z + dz * at + (d.z - dz) * out, life * rand(0.7, 1.15), 4).vel(vx + d.x * q, d.y * q + 0.6, vz + d.z * q).size(w * 0.62, w * 1.25, 5).move(7, 1.5, 0.3)
+      .rgb(0.1, 0.085, 0.07).fade(1, 0, 0.45).fire(rand(0.98, 1.22), 2.1, 0.75).tile(i & 1 ? 'blast' : 'blast2', 0, 3).spin(srand() * 1.5);
   }
 }
 
