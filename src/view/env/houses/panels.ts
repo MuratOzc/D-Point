@@ -1,5 +1,5 @@
 import { clamp } from '../../../core/math.ts';
-import type { BuildingShape, Cell, Wall } from '../../../world/structures/types.ts';
+import type { BuildingShape, Cell, Opening, Wall } from '../../../world/structures/types.ts';
 import { LOST, NONE } from './shell.ts';
 import { gap, mix, type P2 } from './torn.ts';
 
@@ -26,6 +26,10 @@ export class Panels {
   panelAt(wi: number, s: number, y: number) {
     for (const p of this.of[wi]) if (p.id !== LOST && s > Math.min(p.q[0][0], p.q[3][0]) - 0.01 && s < Math.max(p.q[1][0], p.q[2][0]) + 0.01 && y > p.q[0][1] - 0.01 && y < p.q[2][1] + 0.01) return p.id;
     return LOST;
+  }
+  /** An opening that has lost part of the wall around it. */
+  gone(wi: number, h: Opening) {
+    return this.of[wi].some(({ id, holes, q }) => id === LOST && !holes.length && Math.min(q[0][0], q[3][0]) < h.s1 - 0.05 && Math.max(q[1][0], q[2][0]) > h.s0 + 0.05 && q[0][1] < h.y1 + 0.05 && q[2][1] > h.y0 - 0.05);
   }
   private piece(wi: number, s: number, y: number) { return this.of[wi]?.find(({ q }) => s > Math.min(q[0][0], q[3][0]) - 0.01 && s < Math.max(q[1][0], q[2][0]) + 0.01 && y > q[0][1] - 0.01 && y < q[2][1] + 0.01)?.id ?? NONE; }
   beside(wi: number, s: number, y: number, dir: -1 | 1): number {

@@ -25,6 +25,8 @@ const HOMES = new RegExp(`^(${[
 ].join('|')})`);
 const WAYS: ReadonlySet<Opening['kind']> = new Set<Opening['kind']>(['gate', 'roller', 'hangar', 'passage', 'archway', 'openarch']);
 
+const square = (c: readonly P2[]) => c.length === 4 && Math.abs(c[0][1] - c[1][1]) + Math.abs(c[2][1] - c[3][1]) + Math.abs(c[0][0] - c[3][0]) + Math.abs(c[1][0] - c[2][0]) < 0.01;
+
 export class Walls {
   private readonly site: Site;
   private readonly panels: Panels;
@@ -41,7 +43,7 @@ export class Walls {
     if (this.site.closed && w.inner) return;
     for (const p of this.panels.of[wi]!) if (p.id !== LOST) this.panel(p, w);
     if (w.inner) return;
-    w.openings.forEach((q) => { if (this.site.fine || arched(q)) this.openings.surround(wi, w, q); this.openings.steps(w, q); });
+    w.openings.forEach((q) => { if (this.site.jagged && this.panels.gone(wi, q)) return; if (this.site.fine || arched(q)) this.openings.surround(wi, w, q); this.openings.steps(w, q); });
   }
   private panel(p: Panel, w: Wall) {
     const k = this.site.k, look = WALL_LOOK[p.q[0][1] > w.levels[1] - 0.1 ? w.upper : w.look], T = w.thick, u0 = this.panels.run[p.wall], { floor, inside } = roomOf(this.site.shape, w, look, p.q[0][1]), out = w.inner ? inside : look.out, corners = p.q.filter((c, i) => gap(c, p.q[(i + 1) % 4]) > 0.02);
@@ -51,7 +53,7 @@ export class Walls {
       k.poly(order.map(([s, y]) => onWall(w, s, y, d)), sf, { uv: order.map(([s, y]) => [front ? u0 + s : -u0 - s, sf === inside ? y - floor : y]), n: w.bend ? order.map(([s]) => outward(w, s, front ? 1 : -1)) : undefined, face: outward(w, w.length / 2, front ? 1 : -1), spall: sp, ao });
     };
     const wear = this.site.jagged ? new Wear(w, look) : null;
-    const holes = p.holes.map((h) => w.openings[h]), sides = corners.map((a, i) => this.panels.segments(p, a, corners[(i + 1) % corners.length])), size = Math.min(...[0, 1].map((x) => Math.max(...corners.map((c) => c[x as 0 | 1])) - Math.min(...corners.map((c) => c[x as 0 | 1]))));
+    const holes = p.holes.map((h) => w.openings[h]), sides = corners.map((a, i) => this.panels.segments(p, a, corners[(i + 1) % corners.length]).map((g) => (g.nbr === NONE && this.site.jagged && this.gaping(w, p, g) ? { ...g, nbr: LOST } : g))), size = Math.min(...[0, 1].map((x) => Math.max(...corners.map((c) => c[x as 0 | 1])) - Math.min(...corners.map((c) => c[x as 0 | 1]))));
     const flat = this.site.fine || w.inner ? [] : this.flat(p, w, look, corners);
     let simple = this.site.clean && !this.site.jagged;
     if (simple) {
@@ -80,12 +82,12 @@ export class Walls {
         if (holes.length) this.pierced(corners, holes, (q) => face(q, T, inside, undefined, 0.72)); else face(corners, T, inside, undefined, 0.72);
       }
     } else {
-      const inset = this.inset(p, w), mid: P2 = [corners.reduce((a, c) => a + c[0], 0) / corners.length, corners.reduce((a, c) => a + c[1], 0) / corners.length], ring: P2[] = [], inner = flat.length ? corners.map(([s, y], i): P2 => [s + (i % 3 ? -inset : inset), y + (i > 1 ? -inset : inset)]) : this.shrink(corners, inset, mid);
+      const inset = this.insets(p, w), mid: P2 = [corners.reduce((a, c) => a + c[0], 0) / corners.length, corners.reduce((a, c) => a + c[1], 0) / corners.length], ring: P2[] = [], inner = flat.length || square(corners) ? corners.map(([s, y], i): P2 => [s + (i % 3 ? -inset[1] : inset[3]), y + (i > 1 ? -inset[2] : inset[0])]) : this.shrink(corners, Math.min(...inset), mid);
       corners.forEach((a, i) => {
         const b = corners[(i + 1) % corners.length]!, ia = inner[i]!, ib = inner[(i + 1) % corners.length]!, len = gap(a, b);
         for (const g of sides[i]) {
           const mg = mix(g.a, g.b, 0.5), end = g.nbr === NONE && !w.inner && Math.abs(a[1] - b[1]) > 0.01 ? (mg[0] < w.trim + 0.02 ? -1 : mg[0] > w.length - w.trim - 0.02 ? 1 : 0) : 0, nbr = end ? this.panels.beside(p.wall, mg[0], mg[1], end) : g.nbr;
-          const free = nbr === NONE, line = end && wear ? wear.line(g.a, g.b) : free || end || !this.site.jagged || this.alien(p, w, g.nbr) ? [g.a, g.b] : torn(g.a, g.b, look.tear, [look.tooth[0] * this.site.step, look.tooth[1]], look.tear === 'block' ? this.reach(p, g) : Math.min(size, this.panels.width(p, g.nbr, g)) * 0.22, p.wall + 1), into = (q: P2): P2 => mix(ia, ib, clamp(((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / (len * len), 0, 1));
+          const free = nbr === NONE, line = end && wear ? wear.line(g.a, g.b) : free || end || !this.site.jagged || this.alien(p, w, g.nbr) ? [g.a, g.b] : torn(g.a, g.b, look.tear, [look.tooth[0] * this.site.step, look.tooth[1]], look.tear === 'block' ? this.reach(p, g) : Math.min(size, this.panels.width(p, g.nbr, g)) * 0.22, p.wall + 1).map((q) => (g.nbr === LOST && look.tear === 'block' ? this.keep(q, g, mid, inset[i]) : q)), into = (q: P2): P2 => mix(ia, ib, clamp(((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / (len * len), 0, 1));
           if (this.site.jagged && !free && !end && look.tear === 'block' && a[0] > b[0] + 0.1 && Math.abs(a[1] - b[1]) < 0.01) crest(k.pen(p.id, CUT, nbr), w, look, inside, g.b[0], g.a[0], a[1], floor, u0, this.site.step, this.reach(p, g) + 0.03);
           const rail = line.map(into);
           ring.push(...rail.slice(0, -1));
@@ -119,19 +121,29 @@ export class Walls {
     if (!w.bend && !this.site.closed) for (const back of w.inner ? [false, true] : [false]) this.furnish(p, w, back);
     for (const h of holes) if (!isHole(h.kind)) this.openings.window(p.id, w, h);
   }
-  private inset({ q, holes }: Panel, w: Wall) {
-    const c = q.filter((a, i) => gap(a, q[(i + 1) % 4]) > 0.02), size = Math.min(...([0, 1] as const).map((x) => Math.max(...c.map((a) => a[x])) - Math.min(...c.map((a) => a[x]))));
-    const room = holes.length ? Math.min(...holes.map((i) => w.openings[i]).flatMap((h) => [h.s0 - c[0][0], c[1][0] - h.s1, h.y0 - c[0][1], c[2][1] - h.y1])) - 0.02 : 9;
-    return Math.min(0.75, size * 0.42, Math.max(0.03, room));
+  private insets({ q, holes }: Panel, w: Wall): number[] {
+    const c = q.filter((a, i) => gap(a, q[(i + 1) % 4]) > 0.02), size = ([0, 1] as const).map((x) => Math.max(...c.map((a) => a[x])) - Math.min(...c.map((a) => a[x])));
+    const open = holes.map((i) => w.openings[i]), room = (f: (h: Opening) => number) => (open.length ? Math.max(0.03, Math.min(...open.map(f)) - 0.02) : 9);
+    const by = [room((h) => h.y0 - c[0][1]), room((h) => c[1][0] - h.s1), room((h) => c[2][1] - h.y1), room((h) => h.s0 - c[0][0])].map((r, i) => Math.min(0.75, size[i % 2 ? 0 : 1] * 0.42, r));
+    return square(c) ? by : by.map(() => Math.min(...by));
   }
   /** Both neighbours draw the same line, so it must fit into both. */
   private reach(p: Panel, g: Seg) {
-    const w = this.site.shape.walls[p.wall], o = g.nbr === LOST ? undefined : this.panels.of[p.wall].find((x) => x.id === g.nbr);
-    return Math.min(0.55, 0.8 * Math.min(this.inset(p, w), o ? this.inset(o, w) : 9));
+    if (g.nbr === LOST) return Math.min(0.42, gap(g.a, g.b) * 0.25);
+    const w = this.site.shape.walls[p.wall], o = this.panels.of[p.wall].find((x) => x.id === g.nbr), room = (x: Panel) => { const i = this.insets(x, w), up = Math.abs(g.a[1] - g.b[1]) > Math.abs(g.a[0] - g.b[0]); return up ? Math.min(i[1], i[3]) : Math.min(i[0], i[2]); };
+    return Math.min(0.55, 0.8 * Math.min(room(p), o ? room(o) : 9));
+  }
+  private gaping(w: Wall, p: Panel, g: Seg) {
+    const [s, y] = mix(g.a, g.b, 0.5), h = w.openings.find((q) => s > q.s0 - 0.03 && s < q.s1 + 0.03 && y > q.y0 - 0.03 && y < q.y1 + 0.03);
+    return !w.inner && !w.bend && h !== undefined && !p.holes.some((i) => w.openings[i] === h) && this.panels.gone(p.wall, h);
+  }
+  private keep(q: P2, g: Seg, mid: P2, most: number): P2 {
+    const l = gap(g.a, g.b), nx = -(g.b[1] - g.a[1]) / l, ny = (g.b[0] - g.a[0]) / l, z = (mid[0] - g.a[0]) * nx + (mid[1] - g.a[1]) * ny < 0 ? -1 : 1, over = ((q[0] - g.a[0]) * nx + (q[1] - g.a[1]) * ny) * z - most * 0.8;
+    return over > 0 ? [q[0] - nx * z * over, q[1] - ny * z * over] : q;
   }
   /** Two looks break along different teeth, which would leave holes between them. */
   private alien(p: Panel, w: Wall, nbr: number) {
-    const o = w.upper === w.look ? undefined : this.panels.of[p.wall].find((q) => q.id === nbr), up = (q: Panel) => q.q[0][1] > w.levels[1] - 0.1;
+    const o = w.upper === w.look || nbr === LOST ? undefined : this.panels.of[p.wall].find((q) => q.id === nbr), up = (q: Panel) => q.q[0][1] > w.levels[1] - 0.1;
     return o !== undefined && up(o) !== up(p);
   }
   private shrink(c: readonly P2[], d: number, mid: P2): P2[] {
@@ -141,9 +153,9 @@ export class Walls {
       return gap(p, q) > gap(p, mid) * 0.8 ? mix(p, mid, 0.5) : q;
     });
   }
-  private border(c: readonly P2[], i: number, g: Seg, wide: number, flat: readonly Rect[], put: (q: P2[], bare: number[]) => void) {
-    const [x0, y0] = c[0], [x1, y1] = c[2], far = ([s, y]: P2) => 1 - [y - y0, x1 - s, y1 - y, s - x0][i] / wide, lo = (k: 0 | 1) => Math.min(g.a[k], g.b[k]), hi = (k: 0 | 1) => Math.max(g.a[k], g.b[k]);
-    const r: Rect = i % 2 ? { s0: i === 1 ? x1 - wide : x0, s1: i === 1 ? x1 : x0 + wide, y0: lo(1), y1: hi(1) } : { s0: Math.max(lo(0), x0 + wide), s1: Math.min(hi(0), x1 - wide), y0: i ? y1 - wide : y0, y1: i ? y1 : y0 + wide };
+  private border(c: readonly P2[], i: number, g: Seg, by: readonly number[], flat: readonly Rect[], put: (q: P2[], bare: number[]) => void) {
+    const [x0, y0] = c[0], [x1, y1] = c[2], wide = by[i], far = ([s, y]: P2) => 1 - [y - y0, x1 - s, y1 - y, s - x0][i] / wide, lo = (k: 0 | 1) => Math.min(g.a[k], g.b[k]), hi = (k: 0 | 1) => Math.max(g.a[k], g.b[k]);
+    const r: Rect = i % 2 ? { s0: i === 1 ? x1 - wide : x0, s1: i === 1 ? x1 : x0 + wide, y0: lo(1), y1: hi(1) } : { s0: Math.max(lo(0), x0 + by[3]), s1: Math.min(hi(0), x1 - by[1]), y0: i ? y1 - wide : y0, y1: i ? y1 : y0 + wide };
     if (r.s1 - r.s0 < 1e-3) return;
     this.pierced([[r.s0, r.y0], [r.s1, r.y0], [r.s1, r.y1], [r.s0, r.y1]], flat, (q) => put(q, q.map(far)));
   }
