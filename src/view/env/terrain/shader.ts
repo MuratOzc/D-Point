@@ -154,7 +154,7 @@ if ( puddles > 0.0 && gDist < 420.0 ) {
   }
 }
 #endif
-diffuseColor.rgb = clamp( g.c, 0.0, 0.9 );
+diffuseColor.rgb = clamp( g.c, 0.0, 1.0 );
 `;
 
 const ground = ({ glsl }: MapLook) => `${FRAME}

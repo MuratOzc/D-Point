@@ -16,7 +16,7 @@ const STEPS = [[0, 4], [4, 3], [9, 2], [13, 2], [18, 1], [23, 1], [30, 1], [39, 
 const MEADOW: GrassLook = { species: 'meadow', height: 1, density: 1 };
 const HABIT: Record<GrassLook['species'], [number, number, number, number]> = { meadow: [0, 0.07, 0.25, 0.05], steppe: [0.45, 0.45, 0.9, 0.12], dune: [0.3, 0.3, 0.85, 0.05], winter: [0.35, 0.9, 0.7, 0.2], macchia: [0.2, 0.3, 0.6, 0.12] };
 
-const PRELIT = /* glsl */`varying vec3 vCol, vGn; varying vec4 vLeaf; float leafAo; float leafThin;`;
+const PRELIT = /* glsl */`\n#define HD_FALLEN vec3( 0.70, 0.74, 0.80 )\nvarying vec3 vCol, vGn; varying vec4 vLeaf; float leafAo; float leafThin;`;
 const LIGHT_GLSL = /* glsl */`
 void RE_Direct_Grass( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
   float ndl = dot( geometryNormal, directLight.direction ), front = saturate( ( ndl + 0.4 ) / 1.4 );

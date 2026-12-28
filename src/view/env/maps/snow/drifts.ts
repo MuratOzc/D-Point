@@ -185,7 +185,7 @@ function gather(map: GameMap): readonly [broad: Patches, fine: Patches] {
 }
 
 function snowMaterial(far: { value: THREE.Vector2 }) {
-  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.655, 0.700, 0.760), roughness: 0.78, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.640, 0.760, 0.915), roughness: 0.78, metalness: 0 });
   m.name = 'drift';
   patchMaterial(m, m.name, (s) => {
     s.uniforms.uFar = far;

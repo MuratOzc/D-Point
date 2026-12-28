@@ -30,6 +30,9 @@ export const WET = /* glsl */ `
 #ifndef HD_BARE
 #define HD_BARE 0.0
 #endif
+#ifndef HD_FALLEN
+#define HD_FALLEN vec3( 0.655, 0.795, 0.960 )
+#endif
 if ( airCover > 0.003 ) {
   vec3 wp = vFogRel + cameraPosition, gn = inverseTransformDirection( nonPerturbedNormal, viewMatrix ), sn = inverseTransformDirection( normal, viewMatrix );
   #ifdef HD_LITE
@@ -38,7 +41,7 @@ if ( airCover > 0.003 ) {
   float grain = hdValue( wp.xz * 2.3 + wp.y ) * 0.6 + hdValue( wp.xz * 9.1 - wp.y * 3.0 ) * 0.4;
   float lie = smoothstep( 0.42, 0.72, sn.y * 0.55 + gn.y * 0.45 + ( grain - 0.5 ) * 0.34 + ( airCover - 1.0 ) * 0.32 ) * smoothstep( 0.0, 0.3, airCover ) * ( 1.0 - HD_BARE );
   #endif
-  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.70, 0.74, 0.80 ), lie );
+  diffuseColor.rgb = mix( diffuseColor.rgb, HD_FALLEN, lie );
   roughnessFactor = mix( roughnessFactor, 0.82, lie );
   metalnessFactor *= 1.0 - lie;
   #ifndef HD_LITE

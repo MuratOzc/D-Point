@@ -42,21 +42,21 @@ q1.b = keepB; q2.r = keepT;
 const cover = /* glsl */ `
 #ifdef HD_LITE
 {
-  float iceK = smoothstep( 0.35, 0.65, s4.b + ( q0.r - 0.5 ) * 0.3 ) * ( 1.0 - roadCover );
+  float iceK = smoothstep( 0.25, 0.75, s4.b + ( q0.r - 0.5 ) * 0.12 ) * ( 1.0 - roadCover );
   float bareK = inside < 0.5 ? max( rockK, smoothstep( 0.20, 0.34, slope + ( q2.g - 0.5 ) * 0.16 + ( q1.g - 0.5 ) * 0.14 ) ) : rockK;
   float farK = smoothstep( 500.0, 1500.0, gDist ), farRock = farK * bareK;
   if ( farRock > 0.01 ) g.c = mix( g.c, vec3( 0.150, 0.157, 0.170 ) * ( 0.8 + 0.4 * q1.r ), farRock );
   float worn = smoothstep( 0.34, 0.86, s0.g + ( q0.b - 0.5 ) * 0.35 + ( q1.a - 0.5 ) * 0.40 ) * ( 1.0 - iceK ) * ( 1.0 - 0.6 * smoothstep( 0.85, 1.0, airCover ) ), packK = max( roadCover, worn * 0.92 );
-  float thick = airCover * 0.85 - 0.10 + ( q1.g - 0.5 ) * 0.6 + ( 0.5 - g.h ) * 0.5 - roadCover * 0.6 - iceK * 0.75 + ( 1.0 - max( max( s0.g, s1.r ), max( s0.a, s0.b ) ) ) * ( 1.0 - roadCover ) * ( 1.0 - iceK ) - wood * inside * 0.25 - worn * 1.35;
+  float thick = airCover * 0.85 - 0.10 + ( ( q1.g - 0.5 ) * 0.6 + ( 0.5 - g.h ) * 0.5 ) * ( 1.0 - 0.8 * iceK ) - roadCover * 0.6 - iceK * 0.95 + ( 1.0 - max( max( s0.g, s1.r ), max( s0.a, s0.b ) ) ) * ( 1.0 - roadCover ) * ( 1.0 - iceK ) - wood * inside * 0.25 - worn * 1.35;
   float w = smoothstep( 0.0, 0.32, thick ) * ( 1.0 - bareK ) * ( 1.0 - crown * 0.75 );
-  if ( iceK > 0.0 ) { g.c = mix( g.c, vec3( 0.046, 0.070, 0.082 ), 0.62 * iceK ); g.r = mix( g.r, 0.28, iceK ); }
+  if ( iceK > 0.0 ) { g.c = mix( g.c, vec3( 0.050, 0.092, 0.112 ), 0.88 * iceK ); g.r = mix( g.r, 0.28, iceK ); }
   if ( packK > 0.0 ) {
     float k = packK * 0.7;
     g.c = mix( g.c * 0.9, vec3( 0.48, 0.50, 0.53 ) * ( 0.85 + 0.3 * q0.b ), k );
     g.r = mix( g.r, 0.72, k );
     hardG *= 1.0 - k;
   }
-  vec3 fresh = vec3( 0.690, 0.785, 0.910 ) * ( 0.95 + 0.10 * q0.b ) * mix( vec3( 0.93, 0.955, 0.99 ), vec3( 1.02, 1.01, 1.0 ), q1.r );
+  vec3 fresh = vec3( 0.655, 0.795, 0.960 ) * ( 0.95 + 0.10 * q0.b ) * mix( vec3( 0.93, 0.955, 0.99 ), vec3( 1.02, 1.01, 1.0 ), q1.r );
   g.c = mix( g.c, fresh, w ); g.r = mix( g.r, 0.78, w );
   if ( roadCover > 0.02 ) {
     float near1 = 1.0 - smoothstep( 0.10, 0.45, gFoot ), groove = 0.5 + 0.5 * cos( edge * 5.2 + ( q0.r - 0.5 ) * 2.6 + ( q1.g - 0.5 ) * 7.0 ), sunk = max( wheelK, mix( 0.5, groove * groove * 0.8, near1 ) );
@@ -77,7 +77,7 @@ const cover = /* glsl */ `
 #else
 vec3 toCam = normalize( uCam - vWp );
 vec2 bq = blown( P );
-float iceK = smoothstep( 0.22, 0.78, s4.b + ( q0.r - 0.5 ) * 0.22 + ( q1.r - 0.5 ) * 0.25 ) * ( 1.0 - roadCover ), bareK = rockK;
+float iceK = smoothstep( 0.20, 0.80, s4.b + ( q0.r - 0.5 ) * 0.08 + ( q1.r - 0.5 ) * 0.20 ) * ( 1.0 - roadCover ), bareK = rockK;
 {
   float duneH = dunes( bq ), ribH = ribs( bq ), away = 1.0 - smoothstep( 350.0, 1300.0, gDist ), thinK = smoothstep( 0.55, 0.85, s2.g ) * iceK;
   vec4 broad = ( texture2D( tNoise, PR / 613.0 ) + texture2D( tNoise, P / 271.0 + 0.17 ) ) * 0.5;
@@ -100,11 +100,11 @@ float iceK = smoothstep( 0.22, 0.78, s4.b + ( q0.r - 0.5 ) * 0.22 + ( q1.r - 0.5
     g.c = mix( g.c, vec3( 0.150, 0.157, 0.170 ) * ( 0.70 + 0.9 * smoothstep( -0.35, 0.25, crag - 0.4 * ( tier - 0.5 ) ) ), farRock );
   }
   float lie = max( max( 1.0 - bareK, ledge ), gully );
-  float thick = airCover * 0.85 - 0.10 + ( n1.g - 0.5 ) * 0.6 + ( 0.5 - g.h ) * 0.5 - roadCover * 0.6 - iceK * 0.75 + ( ribH - 0.04 ) * 4.5 * iceK;
+  float thick = airCover * 0.85 - 0.10 + ( ( n1.g - 0.5 ) * 0.6 + ( 0.5 - g.h ) * 0.5 ) * ( 1.0 - 0.8 * iceK ) - roadCover * 0.6 - iceK * 0.95;
   thick += ( 1.0 - max( max( s0.g, s1.r ), max( s0.a, s0.b ) ) ) * ( 1.0 - roadCover ) * ( 1.0 - iceK );
   float worn = smoothstep( 0.34, 0.86, s0.g + ( q0.b - 0.5 ) * 0.35 + ( q1.a - 0.5 ) * 0.40 ) * ( 1.0 - iceK ) * ( 1.0 - 0.6 * smoothstep( 0.85, 1.0, airCover ) ), packK = max( roadCover, worn * 0.92 );
   thick -= wood * inside * 0.25 + thinK * 0.5 + worn * 1.35;
-  float scour = smoothstep( 0.68, 0.79, texture2D( tNoise, bq / vec2( 540.0, 190.0 ) + 0.53 ).g * 0.66 + q1.r * 0.20 + q0.b * 0.14 ) * inside * ( 1.0 - wood ) * ( 1.0 - iceK ) * ( 1.0 - roadCover ) * ( 1.0 - bareK );
+  float scour = smoothstep( 0.68, 0.79, texture2D( tNoise, bq / vec2( 540.0, 190.0 ) + 0.53 ).g * 0.66 + q1.r * 0.20 + q0.b * 0.14 ) * inside * smoothstep( 2.0, 3.0, vWp.y ) * ( 1.0 - wood ) * ( 1.0 - iceK ) * ( 1.0 - roadCover ) * ( 1.0 - bareK );
   if ( scour > 0.01 ) {
     Soil turf = soil( L_DIRT, P );
     g.c = mix( g.c, turf.c * vec3( 0.95, 0.89, 0.75 ), scour ); g.r = mix( g.r, turf.r, scour ); g.h = mix( g.h, turf.h, scour );
@@ -113,13 +113,13 @@ float iceK = smoothstep( 0.22, 0.78, s4.b + ( q0.r - 0.5 ) * 0.22 + ( q1.r - 0.5
   float w = smoothstep( 0.0, 0.32, thick ) * lie * ( 1.0 - crown * 0.75 );
 
   if ( iceK > 0.0 ) {
-    g.c = mix( g.c, vec3( 0.046, 0.070, 0.082 ), 0.62 * iceK );
+    g.c = mix( g.c, vec3( 0.050, 0.092, 0.112 ), 0.88 * iceK );
     float cr = min( abs( texture2D( tNoise, P / 173.0 ).a - 0.5 ), abs( texture2D( tNoise, PR / 97.0 + 0.4 ).r - 0.5 ) * 1.5 ), px = min( gFoot * 0.012, 0.2 );
     float crack = 1.0 - smoothstep( 0.0015, 0.006 + px, cr ), haze = 1.0 - smoothstep( 0.0, 0.06, cr );
     g.c = mix( g.c, g.c * 1.5 + vec3( 0.10, 0.14, 0.16 ), ( crack * 0.8 + haze * 0.22 ) * iceK * ( 1.0 - 0.6 * thinK ) );
     g.c *= 1.0 - 0.3 * thinK;
     g.r = mix( g.r, 0.5, crack * iceK );
-    float film = smoothstep( 0.36, 0.86, texture2D( tNoise, bq / vec2( 97.0, 38.0 ) ).b * 0.5 + texture2D( tNoise, bq / vec2( 29.0, 9.0 ) + 0.3 ).r * 0.26 + q0.g * 0.10 + q1.g * 0.14 + ( 1.0 - iceK ) * 0.35 ) * ( 1.0 - 0.75 * thinK );
+    float film = smoothstep( 0.42, 0.95, texture2D( tNoise, bq / vec2( 310.0, 120.0 ) ).b * 0.68 + texture2D( tNoise, bq / vec2( 97.0, 26.0 ) + 0.3 ).r * 0.22 + q1.g * 0.06 + ( 1.0 - iceK ) * 0.45 ) * ( 1.0 - 0.75 * thinK );
     g.c = mix( g.c, vec3( 0.50, 0.57, 0.65 ), film * iceK * 0.72 ); g.r = mix( mix( g.r, 0.10, 0.85 * iceK * ( 1.0 - crack ) ), 0.7, film * iceK );
     detailN = normalize( mix( detailN, baseN + vec3( q0.g - 0.5, 0.0, q0.a - 0.5 ) * 0.03, iceK * 0.92 ) );
     glaze = iceK * ( 1.0 - film ) * ( 1.0 - 0.6 * crack );
@@ -162,7 +162,7 @@ float iceK = smoothstep( 0.22, 0.78, s4.b + ( q0.r - 0.5 ) * 0.22 + ( q1.r - 0.5
     }
   }
 
-  vec3 fresh = vec3( 0.690, 0.785, 0.910 ) * ( 0.95 + 0.10 * q0.b ) * mix( vec3( 0.93, 0.96, 0.995 ), vec3( 1.03, 1.02, 1.0 ), smoothstep( 0.30, 0.72, mix( 0.55, duneH / 1.15 + ( ribH - 0.04 ) * 2.0, away ) ) );
+  vec3 fresh = vec3( 0.655, 0.795, 0.960 ) * ( 0.95 + 0.10 * q0.b ) * mix( vec3( 0.93, 0.96, 0.995 ), vec3( 1.03, 1.02, 1.0 ), smoothstep( 0.30, 0.72, mix( 0.55, duneH / 1.15 + ( ribH - 0.04 ) * 2.0, away ) ) );
   float calm = mix( 0.35, 1.0, smoothstep( 0.35, 0.65, q2.a * 0.5 + q1.r * 0.5 ) ), form = w * calm * away * ( 1.0 - 0.7 * roadCover ) * ( 1.0 - 0.55 * iceK ) * ( 1.0 - 0.5 * s0.g );
   float e = max( 0.16, gFoot );
   vec2 sn = - vec2( dunes( bq + vec2( e, 0.0 ) ) - duneH, dunes( bq + vec2( 0.0, e ) ) - duneH ) / e;
