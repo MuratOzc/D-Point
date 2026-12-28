@@ -1,70 +1,89 @@
+import type { ArmorPlate } from '../../../../core/types/armour.ts';
+import type { V3 } from '../../../../core/types/ids.ts';
 import type { GroundDef } from '../../../../core/types/vehicles.ts';
 import { shift } from '../../../../content/modern/build.ts';
-import { T72_CAST } from '../../../../content/modern/russia/t72b3m.ts';
+import { SKIRT } from '../../../../content/modern/russia/t72.ts';
+import { T72_CAGE, T72_CAST } from '../../../../content/modern/russia/t72b3m.ts';
 import type { VehicleModel } from '../../kit.ts';
-import { model } from '../detail.ts';
-import { aerial, bin, cage, eye, hatch, launchers, tailLamp, towEye, towRope } from '../fittings.ts';
-import { boxRow, castDome, cupola, cut72, deck72, drawWedges, flatSkirts, gear72, guardedLamp, gun2a46, mudguard, slats, sosna, windMast } from './shared.ts';
-import { sack } from '../stowage.ts';
+import { model, type Detailer } from '../detail.ts';
+import { hatch, launchers, tailLamp, towRope } from '../fittings.ts';
+import { gear72 } from './gear.ts';
+import { cut72, deck72, screen, snout, tailguard } from './hull72.ts';
+import { barrel2a46, facets, gloomLamp, hood, lids, noseWork, rack, sawSkirt, stepMast, whip } from './parts.ts';
+import { castDome, drawWedges } from './shared.ts';
+import { nsvt, ringCage, rowBox, sleeve, sosnaShut } from './t72turret.ts';
 
-const Q = Math.PI / 2;
+type Plates = ReadonlyMap<string, ArmorPlate>;
+const up = (t: number, x: number, h: number): V3 => [x, 0.8 + 0.52 * t + 0.921 * h, 2.98 - 1.23 * t + 0.389 * h];
 
-export function t72b3m(def: GroundDef): VehicleModel {
-  const shell = cut72(def.plates.filter((p) => p.material !== 'era' && !/^turret_(?!floor)/.test(p.id)));
-  const d = model().plates(shell), of = new Map(def.plates.map((p) => [p.id, p]));
-  d.welds(def.plates, /^hull_(deck|rear|ufp)/, 0.028);
-
-  d.on('hull');
-  for (let i = 0; i < 5; i++) { const p = of.get(`era_glacis_${i}`)!; d.era(p.id, () => { d.bricks(shift(p.verts, -0.068), i === 1 ? 1 : 2, i > 2 ? 1 : 2, 0.068, { bolt: 0.014, gap: 0.016 }); }); }
+function glacis(d: Detailer, of: Plates) {
+  for (let i = 0; i < 5; i++) { const p = of.get(`era_glacis_${i}`)!; d.era(p.id, () => { d.bricks(shift(p.verts, -0.058), i < 3 ? 2 : 1, 1, 0.058, { gap: 0.008, ch: 0.008 }); }); }
+  for (const x of [-0.81, -0.47, -0.145, 0.145, 0.47, 0.81]) d.stand(up(0.33, x, 0.058), [0, 0.921, 0.389], () => { d.block('paint', [0, 0, 0], [0.24, 0.014, 0.27], { ch: 0.004 }); for (const s of [-1, 1]) d.bolts([s * 0.1, 0.014, -0.11], [s * 0.1, 0.014, 0.11], 3, 0.013); });
+  d.slab('paint', [up(0.565, -0.96, 0.03), up(0.565, 0.96, 0.03), up(0.575, 0.96, 0.17), up(0.575, 0.5, 0.17), up(0.575, 0.44, 0.13), up(0.575, -0.44, 0.13), up(0.575, -0.5, 0.17), up(0.575, -0.96, 0.17)], 0.035, 0.006);
   d.both(() => {
-    guardedLamp(d, [0.84, 1.22, 2.7], 0.08);
-    for (const [z, l] of [[1.6, 0.84], [0.68, 0.94], [-0.3, 0.94]] as const) bin(d, [1.4, 1.06, z], [l, 0.27, 0.6], [0, Q, 0], { latches: 2 });
-    bin(d, [1.4, 1.06, -1.28], [0.86, 0.27, 0.6], [0, Q, 0], { latches: 2 });
-    d.bx('paint', [1.4, 1.05, -0.1], [0.68, 0.02, 6.2]);
-    d.skin('rubber', [[[1.72, 1.04, -3.2], [1.1, 1.04, -3.2]], [[1.72, 0.8, -3.32], [1.1, 0.8, -3.32]], [[1.72, 0.56, -3.33], [1.1, 0.56, -3.33]]], [0, 0, -1], { both: true });
-    d.slab('paint', of.get('skirt_l')!.verts, 0.02, 0.006);
-    slats(d, of.get('slat_hull_l')!, 10, 6);
-    towEye(d, [0.66, 0.7, 3.0], [1.0, 0, 0]); towEye(d, [0.72, 0.68, -3.22], [Math.PI - 0.57, 0, 0]);
-    tailLamp(d, [1.42, 1.22, -3.3], 0.17);
-    cage(d, [0.04, 0.78, -3.8], [1.62, 0.78, -3.8], 0.56, 8, { posts: 4 });
-    for (const x of [0.24, 1.4]) d.bar('paint', [x, 1.22, -3.26], [x, 1.26, -3.78], 0.04, 0.03).bar('paint', [x, 0.92, -3.3], [x, 0.86, -3.78], 0.03, 0.025);
-    d.wire('paint', [[0.3, 1.2, -3.3], [0.3, 1.52, -3.42], [0.36, 1.58, -3.44], [0.84, 1.58, -3.44], [0.9, 1.52, -3.42], [0.9, 1.2, -3.3]], 0.016, 6);
-    eye(d, [0.96, 1.33, 0.4], Q, 0.9);
+    for (const [x, t] of [[0.6, 0.7], [0.76, 0.7], [0.6, 0.8], [0.76, 0.8], [0.68, 0.9], [0.84, 0.88]] as const) d.stand(up(t, x, 0.058), [0, 0.921, 0.389], () => { d.nut([0, 0, 0], 0.03, 0.04); });
+    d.stand(up(0.44, 0.67, 0.06), [0, 0.921, 0.389], () => { d.wire('paint', [[0, 0, -0.12], [0, 0.12, -0.1], [0, 0.17, 0], [0, 0.1, 0.09], [0, 0.04, 0.03]], 0.038, 7).block('paint', [0, 0, -0.08], [0.12, 0.05, 0.14], { ch: 0.01 }); });
+    gloomLamp(d, [0.84, 1.2, 2.7], 0.085, false);
+    d.rod('dark', [0.98, 1.35, 1.72], [0.98, 1.35, 1.86], 0.04, 10).rod('lens', [0.98, 1.35, 1.86], [0.98, 1.35, 1.865], 0.032, 10);
   });
-  mudguard(d, 1.33);
-  flatSkirts(d, of, 5, [0.75, 0.51]);
+}
+function hull(d: Detailer, of: Plates) {
+  d.on('hull');
+  glacis(d, of);
+  noseWork(d, { y: 0.845, z: 3.02, half: 0.98 });
+  snout(d, { deck: 1.4, outer: 1.79, seam: true });
   deck72(d);
-  towRope(d, [[-0.9, 1.34, -1.12], [-0.4, 1.34, -1.16], [0.3, 1.34, -1.16], [0.95, 1.34, -1.12]], 0.016);
-
+  d.both(() => {
+    d.block('paint', [1.425, 1.06, -0.42], [0.68, 0.34, 4.66], { ch: 0.03 });
+    lids(d, 1.4, 1.398, [[1.45, 0.8], [0.6, 0.8], [-0.25, 0.8], [-1.1, 0.8]], 0.54);
+    d.prism('paint', [[-1.4, 1.12], [-1.4, 1.17], [-3.3, 1.2], [-3.3, 1.15]], 1.815, 0.05, 0.006);
+    tailguard(d, 1.42, -3.58);
+    tailLamp(d, [1.3, 1.36, -3.5], 0.14);
+    for (const x of [0.25, 0.72]) d.bb('paint', [x, 0.92, -3.32], [0.2, 0.36, 0.09], 0.014).rod('paint', [x - 0.13, 1.12, -3.36], [x + 0.13, 1.12, -3.36], 0.035, 8);
+    d.bb('paint', [0.95, 0.75, -3.28], [0.1, 0.34, 0.12], 0.014);
+    for (const x of [0.3, 1.12]) d.bar('paint', [x, 1.2, -3.26], [x, 1.24, -3.88], 0.04, 0.035).bar('paint', [x, 0.86, -3.3], [x, 0.84, -3.8], 0.035, 0.03);
+    facets(d, [[[0.03, 1.33, -3.2], [0.76, 1.33, -3.2]], [[0.03, 1.5, -3.27], [0.76, 1.5, -3.27]], [[0.1, 1.6, -3.33], [0.68, 1.6, -3.33]]]);
+  });
+  towRope(d, [[-0.95, 1.36, -3.42], [-0.5, 1.4, -3.4], [0, 1.4, -3.4], [0.5, 1.4, -3.4], [0.95, 1.36, -3.42]], 0.022, [0, 0, -1]);
+  rack(d, -3.92, 1.37, 1.04, 1.42, 0, 4, 5); rack(d, -3.86, 1.37, 0.69, 0.98, 0.16, 4, 5);
+  for (const s of ['l', 'r']) for (const id of ['skirt_front', 'skirt', 'skirt_rear']) d.slab('paint', of.get(`${id}_${s}`)!.verts, 0.034, 0);
+  sawSkirt(d, of, { x: SKIRT.x, from: SKIRT.z, step: SKIRT.step, n: SKIRT.n, seam: 1.05, hem: 0.69, tip: 0.44, notch: 0.56 });
+  d.both(() => { d.prism('paint', [[-0.744, 0.69], [-0.744, 0.56], [-1.04, 0.44], [-1.38, 0.59], [-1.38, 0.69]], SKIRT.x + 0.012, 0.034, 0); });
+  screen(d, of, 'slat_hull', [-1.44, -1.8, -2.14, -2.42]); screen(d, of, 'slat_low', [-2.95, -3.4]);
+  hood(d, -2.3, 1.46, 1.84);
+}
+function turret(d: Detailer, of: Plates) {
   d.on('turret');
   castDome(d, T72_CAST);
-  for (const s of ['l', 'r'] as const) {
-    drawWedges(d, of, s, 4, true);
-    boxRow(d, of.get(`era_side_a_${s}`)!, 1, 0.26);
-    boxRow(d, of.get(`era_side_b_${s}`)!, 2, 0.26);
-  }
-  d.both(() => {
-    for (const z of [-0.12, -0.48, -0.9]) d.bar('paint', [1.05, 0.4, z], [1.5, 0.4, z], 0.05, 0.05);
-    cage(d, [1.44, 0.06, -1.06], [1.12, 0.06, -2.0], 0.6, 9, { posts: 3 });
-    for (const [x, z] of [[1.4, -1.16], [1.14, -1.94]] as const) d.bar('paint', [x, 0.54, z], [0.8, 0.5, -1.05 + (z + 1.16) * 0.4], 0.022, 0.022);
-  });
-  cage(d, [-1.12, 0.06, -2.0], [1.12, 0.06, -2.0], 0.6, 9);
-  launchers(d, [1.3, 0.86, 0.04], 0.55, [-0.18, -0.06, 0.06, 0.18].flatMap((x) => [[x, 0.06, x * 0.9], [x, -0.07, x * 0.9]] as [number, number, number][]), { r: 0.048, len: 0.22, pitch: 0.45 });
-  d.bar('paint', [1.08, 0.6, -0.02], [1.28, 0.8, 0.0], 0.09, 0.05);
-  bin(d, [0.52, 0.1, -1.6], [0.86, 0.5, 0.46], [0, Math.PI, 0], { latches: 2 }); bin(d, [-0.5, 0.1, -1.56], [0.78, 0.4, 0.4], [0, Math.PI, 0], { latches: 2 });
-  sack(d, 'canvas', [-0.5, 0.5, -1.56], [0.6, 0.18, 0.28], { straps: [0] });
-  d.turned('paint', [[0, -0.86], [0.1, -0.86], [0.11, -0.84], [0.11, 0.82], [0.125, 0.83], [0.125, 0.86], [0, 0.86]], [0.05, 0.84, -1.9], [0, Q, 0], 16);
-  for (const x of [-0.55, 0.65]) d.bar('paint', [x, 0.75, -1.9], [x, 0.3, -1.98], 0.04, 0.03).turned('steel', [[0.112, -0.016], [0.118, -0.016], [0.118, 0.016], [0.112, 0.016]], [x, 0.84, -1.9], [0, Q, 0], 16);
-  const lid = (z: number) => T72_CAST.browY + ((1.06 - z) / 0.92) * (T72_CAST.roofY - T72_CAST.browY) + 0.05;
-  d.bricks([[-0.2, lid(0.84), 0.84], [-0.16, lid(0.2), 0.2], [-0.92, lid(0.2) - 0.03, 0.2], [-0.74, lid(0.84) - 0.02, 0.84]], 4, 4, 0.04, { ch: 0.008 });
-  d.bricks([[0.34, lid(0.86), 0.86], [0.34, lid(0.62), 0.62], [0.12, lid(0.62), 0.62], [0.12, lid(0.86), 0.86]], 1, 2, 0.04, { ch: 0.008 });
-  sosna(d, [0.6, 0.74, 0.3]);
-  d.block('paint', [0.22, 0.76, 0.3], [0.26, 0.12, 0.34], { ch: 0.016 }).pane([0.22, 0.82, 0.47], 0.14, 0.07, { rim: 0.012, depth: 0.02 });
-  hatch(d, [0.58, 0.775, -0.32], 0.27, { scopes: 2, h: 0.05, arc: [-0.7, 0.7] });
-  cupola(d, [-0.6, 0.79, -0.3]);
-  windMast(d, [0.12, 0.74, -1.02]);
-  aerial(d, [-0.42, 0.64, -1.22], 2.2, [0.03, 0, -0.06]);
-  gun2a46(d);
-
-  return { groups: d.build(), reactive: d.reactive, stains: [[1.8, 1.2, -2.15, 0.85], [0, 1.68, 6.2, 0.65], [0, 1.36, -2.7, -0.6]], running: gear72() };
+  drawWedges(d, of, 'l', 3, true); drawWedges(d, of, 'r', 4, true);
+  for (const [s, n] of [['l', 3], ['r', 4]] as const) for (let i = 0; i < n; i++) rowBox(d, of.get(`era_side_${i}_${s}`)!, s === 'l' ? 1 : -1);
+  for (const [x, z, a, k] of [[1.36, 0.52, 1.05, 1], [1.12, 0.86, 0.82, 1], [0.86, 1.1, 0.62, 1], [1.36, 0.52, 1.05, -1], [1.12, 0.86, 0.82, -1], [0.86, 1.1, 0.62, -1], [0.6, 1.24, 0.42, -1]] as const) for (const q of [-0.09, 0.09]) d.bar('paint', [k * (x * 0.72 + q * Math.cos(a)), 0.44, z * 0.72 - q * Math.sin(a)], [k * (x + q * Math.cos(a)), 0.44, z - q * Math.sin(a)], 0.03, 0.16);
+  d.place([0.62, 0.4, 1.12], [0.35, 0.35, 0], () => { d.block('paint', [0, 0, 0], [0.3, 0.12, 0.36], { ch: 0.02 }); });
+  d.both(() => { for (const z of [-0.8, -1.2]) d.bar('paint', [0.95, 0.5, z], [1.36 + (z + 0.8) * 0.4, 0.5, z], 0.05, 0.05); });
+  const tubes = [0, 1, 2, 3].flatMap((i) => [-1, 1].map((k): [number, number, number] => [k * 0.066 + i * 0.03, 0.3 - i * 0.13, 0.1 * k]));
+  launchers(d, [1.33, 0.44, -0.3], 0.75, tubes, { r: 0.054, len: 0.27, pitch: 0.5, cap: 'black' });
+  d.bar('paint', [1.1, 0.4, -0.35], [1.32, 0.42, -0.34], 0.14, 0.2);
+  const roof = (x: number, z: number, w: number, l: number, yaw: number, y = 0.78) => { d.place([x, y, z], [0.05, yaw, 0], () => { d.block('paint', [0, 0, 0], [w, 0.075, l], { top: [w * 0.94, l * 0.78], ch: 0.008 }); for (const k of [-1, 1]) d.nut([k * w * 0.38, 0.075, 0], 0.014); }); };
+  roof(-1.02, -0.36, 0.42, 0.17, -0.95, 0.72); roof(-0.78, -0.06, 0.42, 0.17, -0.5, 0.74); roof(-0.38, 0.08, 0.42, 0.17, -0.1, 0.755); roof(0.12, 0.1, 0.52, 0.17, 0, 0.755);
+  for (let i = 0; i < 4; i++) for (const z of [-0.12, -0.36]) d.block('paint', [-0.12 + i * 0.165, 0.785, z], [0.15, 0.04, 0.22], { ch: 0.008 });
+  roof(-0.62, -1.26, 0.6, 0.18, 0.1, 0.72); roof(0.1, -1.2, 0.5, 0.18, 0, 0.74); roof(-1.08, -0.85, 0.4, 0.17, 1.35, 0.72);
+  hatch(d, [0.38, 0.785, -0.72], 0.21, { h: 0.045 });
+  sosnaShut(d, [0.82, 0.74, -0.5]);
+  nsvt(d, [-0.62, 0.79, -0.7]);
+  const plan: [number, number][] = [[1.0, -1.38], [1.02, -1.74], [0.66, -2.26], [-0.94, -2.26], [-1.08, -1.74], [-0.96, -1.38]], ring = (y: number, k: number): V3[] => plan.map(([x, z]) => [x * k, y, -1.7 + (z + 1.7) * k]);
+  facets(d, [ring(0.24, 0.94), ring(0.3, 1), ring(0.7, 1), ring(0.74, 0.96), ring(0.742, 0.01)], 'paint', true); facets(d, [ring(0.24, 0.94), ring(0.24, 0.01)], 'paint', true);
+  for (const x of [-0.7, -0.3, 0.1, 0.45]) d.bb('paint', [x, 0.5, -2.265], [0.05, 0.36, 0.03], 0.01);
+  ringCage(d, T72_CAGE, 0.45, 6);
+  d.turned('paint', [[0, -0.7], [0.135, -0.7], [0.14, -0.68], [0.14, 0.64], [0.162, 0.645], [0.162, 0.7], [0.12, 0.715], [0, 0.72]], [-0.12, 0.93, -2.18], [0, Math.PI / 2, 0], 20);
+  for (const x of [-0.6, 0.35]) d.bar('paint', [x, 0.72, -2.18], [x, 0.82, -2.18], 0.05, 0.12, [0, 0, 1]);
+  stepMast(d, [0.4, 0.68, -1.36], { tall: 0.88, bare: true }); whip(d, [-0.3, 0.7, -1.44], 2.5, 0.011);
+  sleeve(d);
+  barrel2a46(d, [2.86, 3.55], 0.95);
+}
+export function t72b3m(def: GroundDef): VehicleModel {
+  const d = model().plates(cut72(def.plates.filter((p) => p.material !== 'era' && !/^(turret_(?!floor)|mantlet)/.test(p.id)))), of = new Map(def.plates.map((p) => [p.id, p]));
+  d.welds(def.plates, /^hull_(deck|rear)/, 0.028);
+  hull(d, of);
+  turret(d, of);
+  return { groups: d.build(), reactive: d.reactive, stains: [[1.9, 1.15, -2.3, 0.85], [0, 1.68, 6.2, 0.65], [0, 1.36, -2.7, -0.6]], running: gear72() };
 }

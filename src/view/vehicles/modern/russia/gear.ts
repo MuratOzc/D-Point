@@ -31,7 +31,7 @@ export function disc(o: Disc): PartGeo {
       const r = (foot + ri) / 2 - 0.004, h = (ri - foot) / 2 - 0.03, c: V3 = [Math.cos(a) * r, Math.sin(a) * r, 0];
       d.soup('base', (s) => {
         const ring = (k: number, up: number): V3[] => Array.from({ length: 8 }, (_, i): V3 => { const t = ((i + 0.5) / 8) * Math.PI * 2, u = Math.cos(t) * h * k, v = Math.sin(t) * h * k * (1.15 + 0.35 * Math.cos(t)); return [c[0] + Math.cos(a) * u - Math.sin(a) * v, c[1] + Math.sin(a) * u + Math.cos(a) * v, depth(r + u) + up]; });
-        const [lip, top, low] = [ring(1.12, -0.002), ring(1, 0.01), ring(0.72, 0.002)];
+        const [lip, top, low] = [ring(1.2, -0.002), ring(1, 0.026), ring(0.74, 0.002)];
         for (let i = 0; i < 8; i++) { const j = (i + 1) % 8, out = unit3([lip[i]![0] - c[0], lip[i]![1] - c[1], 0.2]); s.quad(lip[i]!, lip[j]!, top[j]!, top[i]!, out); s.quad(top[i]!, top[j]!, low[j]!, low[i]!, unit3([-out[0], -out[1], 0.35])); }
       });
     });

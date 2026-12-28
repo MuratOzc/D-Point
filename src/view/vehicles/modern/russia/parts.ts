@@ -1,10 +1,11 @@
+import { Matrix4 } from 'three';
 import type { ArmorPlate } from '../../../../core/types/armour.ts';
 import type { V3 } from '../../../../core/types/ids.ts';
 import { polyNormal } from '../../../../content/blueprint.ts';
 import type { MatKey } from '../../kit.ts';
 import type { Detailer } from '../detail.ts';
 import { hinge } from '../fittings.ts';
-import { add3, cross3, mid3, sub3, unit3 } from '../soup.ts';
+import { cross3, mid3, sub3, unit3 } from '../soup.ts';
 
 const Q = Math.PI / 2, UP: V3 = [0, 1, 0];
 
@@ -128,4 +129,16 @@ export function barrel2a46(d: Detailer, evac: readonly [number, number], from = 
 export const lids = (d: Detailer, x: number, y: number, list: readonly (readonly [z: number, l: number])[], w: number): void => {
   for (const [z, l] of list) { d.block('paint', [x, y, z], [w, 0.022, l], { ch: 0.008 }); d.handle([x, y + 0.02, z], 0.16, [0, Q, 0], 0.03); hinge(d, [x - w / 2 + 0.03, y + 0.02, z], 0.18, [0, Q, 0]); }
 };
-export const lift = (v: V3, y: number): V3 => add3(v, [0, y, 0]);
+/** The wind sensor on its stepped mast, with the round station lamp at its side. */
+export function stepMast(d: Detailer, at: V3, o: { tall?: number; bare?: boolean } = {}): void {
+  d.within(new Matrix4().makeScale(1, o.tall ?? 1, 1).setPosition(...at), () => {
+    d.vase('paint', [[0.07, 0], [0.07, 0.02], [0.035, 0.03], [0.035, 0.32], [0.05, 0.33], [0.05, 0.4], [0.032, 0.41], [0.032, 0.62], [0.055, 0.64], [0.055, 0.68], [0.038, 0.7], [0.05, 0.74], [0.062, 0.76], [0.062, 0.9], [0.03, 0.93], [0.024, 1.03], [0.04, 1.04], [0.04, 1.09], [0, 1.1]], 12);
+    if (o.bare) { d.bb('paint', [0, 0.2, 0.04], [0.09, 0.3, 0.09], 0.008); for (let i = 0; i < 6; i++) d.bx('paint', [0, 0.1 + i * 0.045, 0.04], [0.12, 0.014, 0.12]); return; }
+    d.block('paint', [0, 0.65, 0], [0.32, 0.02, 0.1], { ch: 0.004 }).bb('paint', [0, 0.17, 0.05], [0.07, 0.2, 0.07], 0.006);
+    for (const x of [-0.13, 0.13]) d.bb('paint', [x, 0.63, 0], [0.05, 0.05, 0.06], 0.006);
+    d.turned('paint', [[0, -0.05], [0.07, -0.03], [0.09, 0.02], [0.09, 0.05], [0, 0.055]], [-0.16, 0.36, -0.05], [0, 2.6, 0], 14).rod('paint', [-0.14, 0.36, -0.04], [0, 0.36, 0], 0.02, 6);
+  });
+}
+export function whip(d: Detailer, c: V3, tall: number, thick: number): void {
+  d.vase('paint', [[0.085, -0.02], [0.085, 0.05], [0.06, 0.07], [0.05, 0.12]], c, 14).vase('dark', [[0.036, 0.12], [0.03, 0.3], [0.02, 0.36]], c, 10).rod('dark', [c[0], c[1] + 0.34, c[2]], [c[0], c[1] + tall, c[2]], thick, 6, thick * 0.6);
+}

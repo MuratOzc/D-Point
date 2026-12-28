@@ -6,7 +6,7 @@ import { BRIM, CAGE, FOOT, LIP, SIDES, WALL } from '../../../../content/modern/r
 import type { Detailer } from '../detail.ts';
 import { eye, hatch, kord, launchers, scope } from '../fittings.ts';
 import { mid3 } from '../soup.ts';
-import { barrel2a46, facets, line3, net } from './parts.ts';
+import { barrel2a46, facets, line3, net, stepMast, whip } from './parts.ts';
 import { quadOf, seamOf } from './shared.ts';
 
 const Q = Math.PI / 2, UP: V3 = [0, 1, 0];
@@ -93,14 +93,8 @@ function roof(d: Detailer) {
   d.block('paint', [0.56, 0.8, -0.42], [0.22, 0.18, 0.24], { ch: 0.02 }).pane([0.56, 0.92, -0.3], 0.13, 0.05, { rim: 0.014, depth: 0.018 });
   hatch(d, [0.58, 0.8, -1.0], 0.25, { h: 0.04 });
   d.block('grip', [0, 0.825, -0.12], [0.44, 0.05, 0.42], { ch: 0.01 }).block('grip', [-0.02, 0.8, -0.95], [0.34, 0.04, 0.5], { ch: 0.01 });
-  d.place([0.51, 0.79, -1.4], () => {
-    d.vase('paint', [[0.07, 0], [0.07, 0.02], [0.035, 0.03], [0.035, 0.32], [0.05, 0.33], [0.05, 0.4], [0.032, 0.41], [0.032, 0.62], [0.055, 0.64], [0.055, 0.68], [0.038, 0.7], [0.05, 0.74], [0.062, 0.76], [0.062, 0.9], [0.03, 0.93], [0.024, 1.03], [0.04, 1.04], [0.04, 1.09], [0, 1.1]], 12);
-    d.block('paint', [0, 0.65, 0], [0.32, 0.02, 0.1], { ch: 0.004 }).bb('paint', [0, 0.17, 0.05], [0.07, 0.2, 0.07], 0.006);
-    for (const x of [-0.13, 0.13]) d.bb('paint', [x, 0.63, 0], [0.05, 0.05, 0.06], 0.006);
-    d.turned('paint', [[0, -0.05], [0.07, -0.03], [0.09, 0.02], [0.09, 0.05], [0, 0.055]], [-0.16, 0.36, -0.05], [0, 2.6, 0], 14).rod('paint', [-0.14, 0.36, -0.04], [0, 0.36, 0], 0.02, 6);
-  });
-  const whip = (c: V3, tall: number, thick: number) => { d.vase('paint', [[0.085, -0.02], [0.085, 0.05], [0.06, 0.07], [0.05, 0.12]], c, 14).vase('dark', [[0.036, 0.12], [0.03, 0.3], [0.02, 0.36]], c, 10).rod('dark', [c[0], c[1] + 0.34, c[2]], [c[0], c[1] + tall, c[2]], thick, 6, thick * 0.6); };
-  whip([0.53, 0.8, -1.78], 2.6, 0.011); whip([-0.76, 0.78, -2.86], 1.02, 0.019);
+  stepMast(d, [0.51, 0.79, -1.4]);
+  whip(d, [0.53, 0.8, -1.78], 2.6, 0.011); whip(d, [-0.76, 0.78, -2.86], 1.02, 0.019);
   d.both(() => { eye(d, [1.0, 0.8, -1.2], 0.3); });
 }
 function bustle(d: Detailer) {

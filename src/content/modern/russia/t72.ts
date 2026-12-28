@@ -25,6 +25,18 @@ export const glacis72 = (fields: readonly (readonly [x: Span, up: Span])[], off 
   return { ...flat, verts: shift(flat.verts, off) };
 });
 
+const steelSide = { mm: 6, name: 'Left skirt' }, slat = { mm: 5, ke: 0.3, ce: 40, name: 'Left slat screen' };
+export const SKIRT = { z: 2.66, step: 0.68, n: 5, x: 1.78 };
+export const skirts72: ArmorPlate[] = [
+  ...sidePanel('skirt_front', SKIRT.x, [[3.22, 1.02], [3.2, 0.66], [2.66, 0.5], [2.66, 1.32]], steelSide),
+  ...sidePanel('skirt', SKIRT.x, [[-0.74, 1.44], [-0.74, 0.69], [-1.38, 0.69], [-1.38, 1.44]], steelSide),
+  ...sidePanel('skirt_rear', SKIRT.x, [[-1.38, 1.44], [-1.38, 0.59], [-3.3, 1.03], [-3.3, 1.44]], steelSide),
+  ...sidePanel('slat_hull', 1.87, [[-1.38, 1.44], [-1.38, 0.59], [-1.55, 0.59], [-2.46, 0.94], [-2.46, 1.44]], slat),
+  ...sidePanel('slat_low', 1.87, [[-2.46, 1.4], [-2.46, 1.0], [-3.45, 1.0], [-3.45, 1.4]], slat),
+  ...Array.from({ length: SKIRT.n }, (_, i) => { const z = SKIRT.z - i * SKIRT.step, e = z - SKIRT.step; return sidePanel(`era_skirt_${i}`, SKIRT.x, [[z, i ? 1.44 : 1.32], [z, 0.69], [e, 0.69], [e, 1.44]], { mm: 20, mat: 'era', ke: 2.5, ce: 14, name: 'Left skirt reactive armour' }); }).flat(),
+  ...sidePanel('fender', 1.7, [[2.66, 1.32], [2.66, 1.08], [-3.2, 1.08], [-3.2, 1.42]], { mm: 3, mat: 'structural', name: 'Left fender bins' }),
+];
+
 const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 export type Edge = [V3, V3];
 export function wedges(tip: Edge, top: Edge, low: Edge, n: number, spec: PlateSpec, inside: V3, gap = 0): ArmorPlate[] {
@@ -37,6 +49,18 @@ export function wedges(tip: Edge, top: Edge, low: Edge, n: number, spec: PlateSp
     }
   }
   return out;
+}
+export interface Box { to: V3; ti: V3; po: V3; pi: V3; }
+/** Separate wedge boxes that stand like a fan round a cast turret, given for the left side; the undersides end at `low`. */
+export function fan(boxes: readonly Box[], low: number, spec: PlateSpec, side: 1 | -1, inside: V3): ArmorPlate[] {
+  const s = side > 0 ? 'l' : 'r', word = side > 0 ? 'Left' : 'Right', on = (v: V3): V3 => [v[0] * side, v[1], v[2]];
+  return boxes.flatMap(({ to, ti, po, pi }, i) => {
+    const under = (tip: V3, top: V3): V3 => { const m = mix(tip, top, 0.62); return [m[0], low, m[2]]; };
+    return ([['up', po, pi, 'turret'], ['low', under(to, po), under(ti, pi), 'lower']] as const).flatMap(([id, o, n, what]) => {
+      const name = `${word} ${what} reactive armour`, put = (k: string, v: V3[]) => plate(`era_${id}_${i}${k}_${s}`, 'turret', v.map(on), { ...spec, name }, on(inside));
+      return [put('a', [to, ti, n]), put('b', [to, n, o])];
+    });
+  });
 }
 export const mantlet72: ArmorPlate[] = solid('mantlet', 'gun', [0, 0, 0.5], [
   { id: 'front', at: [[0, -0.24, 0.78], [1, -0.24, 0.78], [0, 0.22, 0.7]], mm: 180, mat: 'cast', name: 'Gun mantlet' },

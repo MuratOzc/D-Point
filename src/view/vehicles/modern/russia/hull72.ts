@@ -14,7 +14,7 @@ export function deck72(d: Detailer): void {
   scope(d, [0, 1.25, 1.83], 0, 0.27, 0.085); d.bar('paint', [-0.24, 1.325, 1.72], [0.24, 1.325, 1.72], 0.03, 0.03);
 }
 /** The closed front mudguard: sloping lid, bevelled sides, a hinge line and a rounded nose with a high lip. */
-export function snout(d: Detailer, o: { deck: number; lift?: number; outer?: number }): void {
+export function snout(d: Detailer, o: { deck: number; lift?: number; outer?: number; seam?: boolean }): void {
   const e = o.lift ?? 0, x = o.outer ?? 1.8, y = o.deck, rows: Station[] = [
     [1.9, [[1.09, 1.3], [1.09, y], [x - 0.12, y], [x, y - 0.06], [x, 1.1]]],
     [2.66, [[0.97, 1.02], [1.09, 1.31 + e], [x - 0.1, 1.31 + e], [x + 0.01, 1.21 + e], [x + 0.01, 0.94]]],
@@ -25,8 +25,9 @@ export function snout(d: Detailer, o: { deck: number; lift?: number; outer?: num
   d.both(() => {
     facets(d, stations(rows));
     facets(d, [[[1.09, y, 1.9], [x - 0.12, y, 1.9], [x, y - 0.06, 1.9]], [[1.09, 1.1, 1.9], [x - 0.12, 1.1, 1.9], [x, 1.1, 1.9]]]);
-    d.rod('paint', [1.1, 1.14 + e, 3.305], [x - 0.13, 1.14 + e, 3.305], 0.014, 6);
-    for (let i = 0; i < 6; i++) d.bx('dark', [1.16 + i * 0.1, 1.142 + e, 3.306], [0.012, 0.032, 0.032]);
+    if (o.seam) d.stand([0, 1.18 + e, 3.17], [0, 0.96, 0.27], () => { d.block('paint', [(x + 0.96) / 2, 0, 0], [x - 1.2, 0.012, 0.05], { ch: 0.004 }).bolts([1.14, 0.012, 0], [x - 0.16, 0.012, 0], 7, 0.012); });
+    else d.rod('paint', [1.1, 1.14 + e, 3.305], [x - 0.13, 1.14 + e, 3.305], 0.014, 6);
+    if (!o.seam) for (let i = 0; i < 6; i++) d.bx('dark', [1.16 + i * 0.1, 1.142 + e, 3.306], [0.012, 0.032, 0.032]);
     d.bx('paint', [(x + 0.99) / 2, 1.314 + e, 2.66], [x - 1.2, 0.012, 0.03]);
     for (const [z, h] of [[2.76, 1.284], [3.2, 1.16]] as const) d.stand([0, h + e, z], [0, 0.96, 0.27], () => { d.bolts([1.18, 0, 0], [x - 0.2, 0, 0], 3, 0.015); });
     for (const [px, py, pz] of [[1.02, 0.93, 3.44], [1.4, 0.93, 3.455]] as V3[]) d.nut([px, py, pz], 0.012);
@@ -35,7 +36,7 @@ export function snout(d: Detailer, o: { deck: number; lift?: number; outer?: num
 /** Rounded steel mudguard over the end of the track, on the vehicle's left unless mirrored. */
 export function tailguard(d: Detailer, top: number, end: number): void {
   const at = (z: number, y: number, low: number, flare = 0): Station => [z, [[1.08, y], [1.62, y], [1.76 + flare * 0.4, y - 0.05], [1.79 + flare, low]]];
-  facets(d, stations([at(-2.8, top, 1.1), at(end + 0.42, top - 0.02, 1.08), at(end + 0.2, top - 0.1, 1.04, 0.01), at(end + 0.06, top - 0.22, 1.02, 0.02), at(end, top - 0.36, 1.0, 0.03)]));
+  facets(d, stations([at(-2.74, top, 1.1), at(end + 0.42, top - 0.02, 1.08), at(end + 0.2, top - 0.1, 1.04, 0.01), at(end + 0.06, top - 0.22, 1.02, 0.02), at(end, top - 0.36, 1.0, 0.03)]));
 }
 export function drums(d: Detailer, y: number, z: number, r: number, len: number): void {
   d.both(() => {

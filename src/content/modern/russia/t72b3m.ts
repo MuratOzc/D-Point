@@ -1,9 +1,9 @@
 import type { GroundDef } from '../../../core/types/vehicles.ts';
 import type { V3 } from '../../../core/types/ids.ts';
 import { plate, type PlateSpec } from '../../blueprint.ts';
-import { bothSides, crew, mod, sidePanel, tracks, turretRing } from '../build.ts';
+import { crew, mod, tracks, turretRing } from '../build.ts';
 import { coax, roofMg, rusTracer, SHELLS } from '../rounds.ts';
-import { castTurret, glacis72, hull72, mantlet72, skirtPanels, wedges, type CastPlan, type Edge } from './t72.ts';
+import { castTurret, fan, glacis72, hull72, mantlet72, skirts72, type Box, type CastPlan } from './t72.ts';
 
 const steel = (mm: number): PlateSpec => ({ mm });
 export const T72_CAST: CastPlan = {
@@ -11,8 +11,20 @@ export const T72_CAST: CastPlan = {
   front: { mm: 300, mat: 'composite', ke: 0.85, ce: 1.2 }, cheek: { mm: 455, mat: 'composite', ke: 0.98, ce: 1.25 },
   side: steel(90), quarter: steel(65), rear: steel(60), slope: steel(55), roof: steel(40),
 };
-const kontakt: PlateSpec = { mm: 24, mat: 'era', ke: 3, ce: 13 }, box: PlateSpec = { mm: 24, mat: 'era', ke: 2, ce: 12, hidden: true, name: 'Left side reactive armour' }, mid: V3 = [0, 0.4, 0];
-const tip: Edge = [[0.56, 0.34, 1.52], [1.74, 0.36, 0.22]], top: Edge = [[0.48, 0.62, 1.06], [1.36, 0.7, 0.06]], low: Edge = [[0.48, 0.08, 1.2], [1.46, 0.08, 0.14]];
+const kontakt: PlateSpec = { mm: 24, mat: 'era', ke: 3, ce: 13 }, box: PlateSpec = { mm: 24, mat: 'era', ke: 2, ce: 12, hidden: true }, inside: V3 = [0.4, 0.4, 0.2];
+const BOXES: Box[] = [
+  { to: [1.77, 0.46, 0.25], ti: [1.6, 0.43, 0.77], po: [1.52, 0.68, 0.28], pi: [1.34, 0.68, 0.48] },
+  { to: [1.56, 0.45, 0.88], ti: [1.32, 0.42, 1.2], po: [1.27, 0.68, 0.55], pi: [1.08, 0.68, 0.76] },
+  { to: [1.28, 0.44, 1.26], ti: [1.0, 0.42, 1.48], po: [1.02, 0.67, 0.8], pi: [0.8, 0.67, 0.95] },
+  { to: [0.96, 0.43, 1.56], ti: [0.71, 0.42, 1.66], po: [0.71, 0.66, 0.84], pi: [0.53, 0.66, 1.02] },
+];
+export const T72_ROW = { l: [[1.56, -0.66], [1.42, -1.02], [1.24, -1.38], [1.0, -1.7]], r: [[-1.66, -0.24], [-1.56, -0.62], [-1.42, -1.0], [-1.24, -1.36], [-1.0, -1.7]] } as const;
+const row = (['l', 'r'] as const).flatMap((s) => T72_ROW[s].slice(1).map(([x, z], i) => {
+  const [a, c] = T72_ROW[s][i]!;
+  return plate(`era_side_${i}_${s}`, 'turret', [[a, 0.25, c], [a, 0.72, c], [x, 0.72, z], [x, 0.25, z]], { ...box, name: `${s === 'l' ? 'Left' : 'Right'} side reactive armour` }, [0, 0.4, -0.5]);
+}));
+export const T72_CAGE: V3[] = [[1.12, 0.29, -1.74], [0.74, 0.29, -2.36], [-1.02, 0.29, -2.36], [-1.16, 0.29, -1.74]];
+const cage = T72_CAGE.slice(1).map((b, i) => { const a = T72_CAGE[i]!; return plate(`slat_turret_${i}`, 'turret', [a, [a[0], 0.74, a[2]], [b[0], 0.74, b[2]], b], { mm: 5, mat: 'spaced', ke: 0.3, ce: 40, hidden: true, name: 'Turret slat screen' }, [0, 0.5, -1.5]); });
 
 export const t72b3m: GroundDef = {
   kind: 'ground', id: 't72b3m', era: 'modern', name: 'T-72B3M', short: 'T-72B3M', nation: 'Russia', cls: 'mbt', cost: 195,
@@ -41,28 +53,21 @@ export const t72b3m: GroundDef = {
     mod('barrel', 'barrel', '2A46M-5 barrel', 'gun', [0, 0, 3.0], [0.24, 0.24, 4.0], 60, { shape: 'cylZ' }),
     mod('traverse', 'traverse', 'Turret drive', 'turret', [0.9, 0.2, -0.1], [0.24, 0.26, 0.3], 45),
     mod('elevation', 'elevation', 'Elevation drive', 'turret', [0.3, 0.18, 0.62], [0.16, 0.24, 0.3], 45),
-    mod('optics', 'optics', "Gunner's Sosna-U sight", 'turret', [0.6, 0.92, 0.3], [0.32, 0.32, 0.36], 30),
-    mod('optics_cmd', 'optics', "Commander's sight", 'turret', [-0.6, 0.94, 0.0], [0.24, 0.2, 0.2], 30),
+    mod('optics', 'optics', "Gunner's Sosna-U sight", 'turret', [0.82, 0.9, -0.5], [0.34, 0.3, 0.4], 30),
+    mod('optics_cmd', 'optics', "Commander's sight", 'turret', [-0.6, 0.94, -0.36], [0.24, 0.2, 0.2], 30),
     mod('radio', 'radio', 'Radio set', 'turret', [-0.92, 0.34, -0.7], [0.28, 0.32, 0.32], 30),
     ...tracks(2.79, 0.58, 1.05, 6.3),
   ],
   plates: [
-    ...hull72, ...castTurret(T72_CAST), ...wedges(tip, top, low, 4, kontakt, [0.6, 0.35, 0.3], 0.035),
-    ...bothSides('era_side_a', 'turret', [[1.62, 0.1, 0.0], [1.6, 0.68, 0.0], [1.54, 0.68, -0.5], [1.56, 0.1, -0.5]], box, mid),
-    ...bothSides('era_side_b', 'turret', [[1.56, 0.1, -0.5], [1.54, 0.68, -0.5], [1.48, 0.68, -1.0], [1.5, 0.1, -1.0]], box, mid),
-    ...glacis72([[[0.31, 0.88], [0.05, 0.56]], [[-0.29, 0.29], [0.05, 0.56]], [[-0.88, -0.31], [0.05, 0.56]], [[0.52, 0.88], [0.58, 0.98]], [[-0.88, -0.52], [0.58, 0.98]]]), ...mantlet72,
-    ...turretRing(1.05, -0.02, 0.04, 70),
-    ...skirtPanels(2.9, 0.73, 5, 1.8, 0.76, 1.34, 1.28, { mm: 20, ke: 2.5, ce: 14 }),
-    ...sidePanel('skirt_low', 1.78, [[2.9, 0.75], [2.9, 0.52], [-0.75, 0.52], [-0.75, 0.75]], { mm: 6, name: 'Left lower skirt' }),
-    ...sidePanel('skirt', 1.76, [[-0.77, 1.34], [-0.77, 0.6], [-3.0, 0.84], [-3.0, 1.34]], { mm: 6, name: 'Left skirt' }),
-    ...sidePanel('slat_hull', 1.88, [[-0.8, 1.38], [-0.8, 0.64], [-3.2, 0.82], [-3.2, 1.38]], { mm: 5, ke: 0.3, ce: 40, name: 'Left slat screen' }),
-    plate('slat_rear', 'hull', [[1.62, 0.78, -3.8], [1.62, 1.34, -3.8], [-1.62, 1.34, -3.8], [-1.62, 0.78, -3.8]], { mm: 5, mat: 'spaced', ke: 0.3, ce: 40, hidden: true, name: 'Rear slat screen' }),
-    ...sidePanel('fender', 1.7, [[2.9, 1.34], [2.9, 1.08], [-3.2, 1.08], [-3.2, 1.34]], { mm: 3, mat: 'structural', name: 'Left fender bins' }),
+    ...hull72, ...castTurret(T72_CAST), ...fan(BOXES.slice(0, 3), 0.27, kontakt, 1, inside), ...fan(BOXES, 0.27, kontakt, -1, inside), ...row, ...cage,
+    ...glacis72([[[0.31, 0.98], [0.05, 0.55]], [[-0.29, 0.29], [0.05, 0.55]], [[-0.98, -0.31], [0.05, 0.55]], [[0.01, 0.92], [0.58, 0.96]], [[-0.92, -0.01], [0.58, 0.96]]], 0.06),
+    ...mantlet72, ...turretRing(1.05, -0.02, 0.04, 70), ...skirts72,
+    plate('slat_rear', 'hull', [[1.37, 0.69, -3.9], [1.37, 1.42, -3.9], [-1.37, 1.42, -3.9], [-1.37, 0.69, -3.9]], { mm: 5, mat: 'spaced', ke: 0.3, ce: 40, hidden: true, name: 'Rear slat screen' }),
   ],
   weapons: [
     { id: 'main', name: '125 mm 2A46M-5', kind: 'cannon', mount: 'gun', muzzles: [[0, 0, 5.1]], ammo: [{ shell: SHELLS.bm60, count: 22 }, { shell: SHELLS.bk29, count: 9 }, { shell: SHELLS.of26, count: 14 }], reloadS: 7, dispersionMrad: 0.24 },
     coax('7.62 mm PKTM', [-0.24, 0.02, 0.9], 2000, 750, rusTracer(SHELLS.mg762)),
-    roofMg('12.7 mm NSVT', [-0.6, 1.2, 0.5], 300, rusTracer(SHELLS.mg127)),
+    roofMg('12.7 mm NSVT', [-0.62, 1.2, 0.35], 300, rusTracer(SHELLS.mg127)),
   ],
   massT: 46.5, powerHp: 1130, topKmh: 60, reverseKmh: 4, hullTraverseDegS: 32, neutralSteer: false,
   running: { gauge: 2.79, contactLength: 4.28, trackWidth: 0.58, wheelRadius: 0.375, wheelCount: 6, clearance: 0.47 },

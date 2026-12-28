@@ -1,10 +1,9 @@
 import type { GroundDef } from '../../../core/types/vehicles.ts';
 import type { V3 } from '../../../core/types/ids.ts';
-import type { ArmorPlate } from '../../../core/types/armour.ts';
 import { boxPlates, plate, type PlateSpec } from '../../blueprint.ts';
 import { at, bothSides, carve, crew, mod, punch, sidePanel, solid, tracks, turretRing } from '../build.ts';
 import { coax, roofMg, rusTracer, SHELLS } from '../rounds.ts';
-import { glacis72, hull72, wedges, type Edge } from './t72.ts';
+import { glacis72, hull72, skirts72, wedges, type Edge } from './t72.ts';
 
 const steel = (mm: number, name?: string): PlateSpec => ({ mm, name });
 const turret = (() => {
@@ -40,16 +39,6 @@ const shield = solid('mantlet', 'gun', [0, 0, 0.5], [
   { id: 'under', at: at(1, -0.24), mm: 45, mat: 'cast', name: 'Gun shield underside' },
   { id: 'back', at: at(2, 0.35), mm: 30, mat: 'cast', name: 'Gun rotor' },
 ]);
-const steelSide = { mm: 6, name: 'Left skirt' }, slat = { mm: 5, ke: 0.3, ce: 40, name: 'Left slat screen' };
-export const SKIRT = { z: 2.66, step: 0.68, n: 5, x: 1.78 };
-const screens = [
-  ...sidePanel('skirt_front', SKIRT.x, [[3.22, 1.02], [3.2, 0.66], [2.66, 0.5], [2.66, 1.32]], steelSide),
-  ...sidePanel('skirt', SKIRT.x, [[-0.74, 1.44], [-0.74, 0.69], [-1.38, 0.69], [-1.38, 1.44]], steelSide),
-  ...sidePanel('skirt_rear', SKIRT.x, [[-1.38, 1.44], [-1.38, 0.59], [-3.3, 1.03], [-3.3, 1.44]], steelSide),
-  ...sidePanel('slat_hull', 1.87, [[-1.38, 1.44], [-1.38, 0.59], [-1.55, 0.59], [-2.46, 0.94], [-2.46, 1.44]], slat),
-  ...sidePanel('slat_low', 1.87, [[-2.46, 1.4], [-2.46, 1.0], [-3.45, 1.0], [-3.45, 1.4]], slat),
-  sidePanel('apu', SKIRT.x, [[-3.3, 1.47], [-3.3, 1.03], [-4.12, 0.98], [-4.12, 1.47]], { mm: 6, name: 'Auxiliary power unit' })[0]!,
-] satisfies ArmorPlate[];
 export const CAGE: Edge = [[1.42, 0.5, -2.4], [0.98, 0.5, -3.36]];
 const slat2: PlateSpec = { mm: 5, mat: 'spaced', ke: 0.3, ce: 40, hidden: true, name: 'Turret slat screen' };
 const cagePlates = [
@@ -95,11 +84,10 @@ export const t90m: GroundDef = {
     ...glacis72([[[0.31, 0.88], [0.05, 0.56]], [[-0.29, 0.29], [0.05, 0.56]], [[-0.88, -0.31], [0.05, 0.56]], [[0.52, 0.88], [0.58, 0.98]], [[-0.88, -0.52], [0.58, 0.98]]]),
     ...turretRing(1.05, -0.02, 0.04, 70),
     ...boxPlates('bustle', 'turret', [0, 0.45, -2.1], [1.7, 0.62, 1.2], [bin, bin, bin, bin, steel(8, 'Blow-off panel'), steel(12, 'Bustle box')]),
-    ...shield, ...screens,
-    ...Array.from({ length: SKIRT.n }, (_, i) => { const z = SKIRT.z - i * SKIRT.step, e = z - SKIRT.step; return sidePanel(`era_skirt_${i}`, SKIRT.x, [[z, i ? 1.44 : 1.32], [z, 0.69], [e, 0.69], [e, 1.44]], { mm: 20, mat: 'era', ke: 2.5, ce: 14, name: 'Left skirt reactive armour' }); }).flat(),
+    ...shield, ...skirts72,
+    sidePanel('apu', 1.78, [[-3.3, 1.47], [-3.3, 1.03], [-4.12, 0.98], [-4.12, 1.47]], { mm: 6, name: 'Auxiliary power unit' })[0]!,
     plate('slat_rear', 'hull', [[1.2, 0.61, -3.75], [1.2, 0.98, -3.75], [-1.2, 0.98, -3.75], [-1.2, 0.61, -3.75]], { mm: 5, mat: 'spaced', ke: 0.3, ce: 40, hidden: true, name: 'Rear slat screen' }),
     ...cagePlates,
-    ...sidePanel('fender', 1.7, [[2.66, 1.32], [2.66, 1.08], [-3.2, 1.08], [-3.2, 1.42]], { mm: 3, mat: 'structural', name: 'Left fender bins' }),
   ],
   weapons: [
     { id: 'main', name: '125 mm 2A46M-5', kind: 'cannon', mount: 'gun', muzzles: [[0, 0, 5.1]], ammo: [{ shell: SHELLS.bm60, count: 20 }, { shell: SHELLS.bk29, count: 8 }, { shell: SHELLS.of26, count: 12 }], reloadS: 7, dispersionMrad: 0.24 },
