@@ -35,7 +35,7 @@ const turret = (() => {
     { id: 'roof_front', at: roofFront, mm: 45, name: 'Turret roof, front slope' },
     { id: 'roof', at: at(1, 0.82), mm: 35, name: 'Turret roof' },
     { id: 'rear', at: at(2, -2.75), mm: 40, name: 'Bustle rear plate' },
-    { id: 'floor', at: at(1, 0.17), mm: 18, name: 'Turret underside' },
+    { id: 'floor', at: at(1, 0.1), mm: 18, name: 'Turret underside' },
   ]);
   p = punch(p, 'turret_floor', 0, 0, 1.06);
   p = p.flatMap((q) => (q.id.startsWith('turret_side') ? bands(q, 2, [-1.25], [
@@ -48,14 +48,14 @@ const turret = (() => {
   return carve(p, 'turret_roof_0', 'hatch_loader', steel(22, "Loader's hatch"), { x: [0.2, 0.8], z: [-0.86, -0.26] });
 })();
 const spaced: Omit<PlateSpec, 'mm'> = { mat: 'spaced', ke: 1.6, ce: 3.2 };
-const NOTCH = { in: 0.42, out: 1.08, face: 1.06 };
+const NOTCH = { in: 0.42, out: 1.02, face: 1.06 };
 const cheek = ((): ArmorPlate[] => {
-  const low: V3[] = [[0.42, 0.2, 1.9], [1.08, 0.21, 1.88], [1.57, 0.19, 1.4], [1.52, 0.17, -1.15]];
-  const ridge: V3[] = [[0.42, 0.24, 1.92], [1.08, 0.31, 1.9], [1.64, 0.32, 1.5], [1.58, 0.33, -1.15]];
-  const brow: V3[] = [[0.42, 0.52, 1.92], [1.08, 0.55, 1.9], [1.46, 0.57, 1.629], [1.52, 0.66, -1.15]];
-  const top: V3[] = [[0.42, 0.81, 1.42], [1.08, 0.81, 1.38], [1.36, 0.8, 0.6], [1.44, 0.84, -1.15]];
+  const low: V3[] = [[0.42, 0.115, 1.64], [1.08, 0.115, 1.56], [1.54, 0.115, 1.14], [1.5, 0.115, -1.15]];
+  const ridge: V3[] = [[0.42, 0.2, 1.74], [1.14, 0.2, 1.62], [1.64, 0.2, 1.19], [1.58, 0.58, -1.15]];
+  const brow: V3[] = [[0.42, 0.6, 1.6], [1.02, 0.58, 1.48], [1.52, 0.58, 1.05], [1.54, 0.7, -1.15]];
+  const top: V3[] = [[0.42, 0.81, 1.36], [1.02, 0.81, 1.3], [1.36, 0.8, 0.6], [1.44, 0.84, -1.15]];
   const crown: V3[] = [[0.42, 0.84, 0.5], [0.9, 0.84, 0.5], [1.2, 0.84, 0.35], [1.27, 0.84, -1.15]];
-  const under: V3[] = [[0.42, 0.18, 1.29], [0.94, 0.18, 1.29], [1.36, 0.18, 0.6], [1.31, 0.17, -1.15]];
+  const under: V3[] = [[0.42, 0.115, 1.29], [0.94, 0.115, 1.29], [1.36, 0.115, 0.6], [1.31, 0.115, -1.15]];
   const rows: [string, V3[], V3[], PlateSpec][] = [
     ['face', ridge, brow, { mm: 50 }], ['brow', brow, top, { mm: 35 }], ['chin', low, ridge, { mm: 40 }], ['under', low, under, { mm: 12, ke: 1 }], ['crown', top, crown, { mm: 12, ke: 1 }],
   ];
@@ -82,13 +82,13 @@ const cheek = ((): ArmorPlate[] => {
     plate('roof_spine', 'turret', [[0.42, 0.84, 0.5], [-0.42, 0.84, 0.5], [-0.42, 0.84, 1.45], [0.42, 0.84, 1.45]], { ...spaced, ke: 1, mm: 12, name: 'Roof over the gun' }, inside),
   ];
 })();
-const BIN = { y: [0.2, 0.3, 0.74], z: [-2.35, -3.2, -3.56], x: [1.1, 1.34, 1.5] } as const;
+const BIN = { y: [0.2, 0.3, 0.74], z: [-2.35, -3.1, -3.56], x: [1.1, 1.34, 1.5] } as const;
 const bins = solid('bin', 'turret', [1.2, 0.45, -2.9], [
   { id: 'side', at: [[BIN.x[2], BIN.y[1], BIN.z[0]], [BIN.x[2], BIN.y[1], BIN.z[1]], [1.4, BIN.y[2], BIN.z[0]]], mm: 8 },
-  { id: 'corner', at: [[BIN.x[2], BIN.y[1], BIN.z[1]], [BIN.x[0], BIN.y[1], BIN.z[2]], [1.4, BIN.y[2], BIN.z[1] + 0.03]], mm: 8 },
+  { id: 'corner', at: [[BIN.x[2], BIN.y[1], BIN.z[1]], [BIN.x[0], BIN.y[1], BIN.z[2]], [1.4, BIN.y[2], BIN.z[1] + 0.085]], mm: 8 },
   { id: 'chin', at: [[BIN.x[2], BIN.y[1], BIN.z[0]], [BIN.x[2], BIN.y[1], BIN.z[1]], [BIN.x[1], BIN.y[0], BIN.z[0]]], mm: 8 },
-  { id: 'front', at: at(2, BIN.z[0]), mm: 8 }, { id: 'rear', at: at(2, BIN.z[2]), mm: 8 }, { id: 'inner', at: at(0, BIN.x[0]), mm: 8 },
-  { id: 'top', at: at(1, BIN.y[2]), mm: 8 }, { id: 'floor', at: at(1, BIN.y[0]), mm: 8 },
+  { id: 'front', at: at(2, BIN.z[0]), mm: 8 }, { id: 'rear', at: [[0, BIN.y[1], BIN.z[2]], [1, BIN.y[1], BIN.z[2]], [0, BIN.y[2], -3.4]], mm: 8 }, { id: 'inner', at: at(0, BIN.x[0]), mm: 8 },
+  { id: 'top', at: at(1, BIN.y[2]), mm: 8 }, { id: 'floor', at: [[0, BIN.y[0], BIN.z[0]], [1, BIN.y[0], BIN.z[0]], [0, BIN.y[1], BIN.z[2]]], mm: 8 },
 ]).flatMap((p) => { const l = { ...p, id: `${p.id}_l`, name: 'Left bustle bin', material: 'spaced' as const }; return [l, mirror(l)]; });
 const slat: PlateSpec = { mm: 5, ke: 0.3, ce: 40, name: 'Left slat screen' };
 const rearScreen = (id: string, group: 'hull' | 'turret', x: number, y0: number, y1: number, z: number): ArmorPlate =>
@@ -102,7 +102,7 @@ export const altay: GroundDef = {
     'The slat screens at the back stop rockets and missiles, not armour-piercing shot. Keep the front turned to tanks.',
     'The heavy machine gun on the roof opens light vehicles and saves the main gun for tanks.',
   ],
-  dims: [3.9, 2.6, 7.3], paint: { base: 0x59634a, camo: [0x34383a, 0x79503c], roughness: 0.78, metal: 0.07 },
+  dims: [4.2, 2.6, 7.3], paint: { base: 0x59634a, camo: [0x34383a, 0x79503c], roughness: 0.78, metal: 0.07 },
   crew: [
     crew('driver', 'Driver', 'hull', [0, 0.88, 2.15], [0.55, 0.62, 1.15]),
     crew('gunner', 'Gunner', 'turret', [-0.52, -0.2, 0.4], [0.5, 1.1, 0.6]),
@@ -120,14 +120,14 @@ export const altay: GroundDef = {
     mod('barrel', 'barrel', 'MKE L/55 barrel', 'gun', [0, 0, 3.3], [0.24, 0.24, 4.4], 60, { shape: 'cylZ' }),
     mod('traverse', 'traverse', 'Turret drive', 'turret', [0.84, 0.34, 0.6], [0.28, 0.28, 0.3], 50),
     mod('elevation', 'elevation', 'Elevation drive', 'turret', [0.33, 0.34, 0.9], [0.2, 0.28, 0.3], 50),
-    mod('optics', 'optics', "Gunner's main sight", 'turret', [-0.75, 0.86, 0.86], [0.42, 0.22, 0.4], 30),
+    mod('optics', 'optics', "Gunner's main sight", 'turret', [-0.75, 0.9, 0.86], [0.42, 0.24, 0.38], 30),
     mod('optics_cmd', 'optics', 'Panoramic sight', 'turret', [0.6, 1.15, 0.15], [0.4, 0.56, 0.4], 30),
     mod('radio', 'radio', 'Radio and electronics', 'turret', [1.06, 0.46, -0.85], [0.35, 0.42, 0.5], 30),
     ...tracks(2.8, 0.635, 1.07, 6.5, 0),
   ],
   plates: [
     ...hull, ...turret, ...cheek, ...bins,
-    ...turretRing(1.06, 0, 0.17, 85),
+    ...turretRing(1.06, 0, 0.1, 85),
     ...boxPlates('blast_door', 'turret', [0, 0.495, -1.3], [2.62, 0.65, 0.06], [{ mm: 25, name: 'Blast door', hidden: true }, null, null, null, null, null]),
     ...solid('mantlet', 'gun', [0, 0, 0.6], [
       { id: 'front', at: [[0, -0.2, 0.86], [1, -0.2, 0.86], [0, 0.3, 0.83]], mm: 420, mat: 'composite', ke: 0.95, ce: 1.4, name: 'Gun mantlet' },
@@ -136,11 +136,12 @@ export const altay: GroundDef = {
       { id: 'under', at: at(1, -0.22), mm: 45, mat: 'cast', name: 'Mantlet underside' },
       { id: 'back', at: at(2, 0.36), mm: 30, mat: 'cast', name: 'Gun rotor' },
     ]),
-    ...housing('sight', [-1.02, -0.5], [0.62, 1.05], 0.96, roofFront, steel(20, 'Sight housing')),
+    ...housing('sight', [-1.0, -0.5], [0.62, 1.05], 1.04, roofFront, steel(20, 'Sight housing')),
     ...sidePanel('skirt', 1.95, [[3.35, 1.36], [1.28, 1.6], [-0.7, 1.6], [-0.7, 0.97], [2.9, 0.97], [3.35, 1.1]], { mm: 65, ke: 0.8, ce: 2.8, name: 'Left armoured skirt' }),
-    ...sidePanel('slat_hull', 1.95, [[-0.7, 1.7], [-0.7, 0.98], [-4.42, 0.98], [-4.42, 1.7]], slat),
-    ...sidePanel('slat_turret', 1.53, [[-1.15, 0.82], [-1.15, 0.2], [-2.35, 0.24], [-2.35, 0.78]], slat, 'turret'),
-    rearScreen('slat_hull_rear', 'hull', 1.95, 0.98, 1.7, -4.42), rearScreen('slat_turret_rear', 'turret', 1.1, 0.24, 0.74, -3.58),
+    ...sidePanel('slat_hull', 2.1, [[-0.7, 1.7], [-0.7, 0.98], [-4.42, 0.98], [-4.42, 1.7]], slat),
+    ...sidePanel('slat_turret', 1.56, [[-1.15, 0.82], [-1.15, 0.2], [-2.35, 0.24], [-2.35, 0.78]], slat, 'turret').slice(0, 1),
+    ...sidePanel('slat_turret', 1.56, [[-1.15, 0.82], [-1.15, 0.2], [-3.05, 0.26], [-3.05, 0.78]], slat, 'turret').slice(1),
+    rearScreen('slat_hull_rear', 'hull', 2.1, 0.98, 1.7, -4.42), rearScreen('slat_turret_rear', 'turret', 1.1, 0.24, 0.74, -3.58),
   ],
   weapons: [
     { id: 'main', name: '120 mm MKE L/55', kind: 'cannon', mount: 'gun', muzzles: [[0, 0, 5.5]], ammo: [{ shell: SHELLS.dm53, count: 21 }, { shell: SHELLS.dm12, count: 12 }, { shell: SHELLS.dm11, count: 7 }], reloadS: 5.8, dispersionMrad: 0.19 },
