@@ -189,8 +189,8 @@ export const GROUND_TRAITS: Record<GroundId, GroundTraits> = {
     voice: { motor: { ...DIESEL, pitch: 1.3, quiet: -34, loud: -28 }, run: 'pad', turret: 'turret_hydraulic' }, gunLoop: null, flanker: true, decal: [at('hull', 1.5, -1.6, 0.5)],
   },
   centauro: {
-    livery: 'nato', muzzleBrake: true, recoilM: 0.71, crownM: 3.52, burst: burst(3.26, 4, 0.34, 1.25, 0.04, -0.03, 0.9, 0.1), exhaust: 'tail', fuel: 'diesel', engine: 'vee',
-    voice: { motor: { ...DIESEL, pitch: 1.22, quiet: -34, loud: -28 }, run: 'tyre', turret: 'turret_electric' }, gunLoop: null, flanker: true, decal: [at('turret', 2.145, -1.14, 0.56)],
+    livery: 'nato', muzzleBrake: true, recoilM: 0.71, crownM: 3.1, burst: burst(3.85, 4, 0.34, 1.25, 0.04, -0.03, 0.9, 0.1), exhaust: [[-1.46, 1.54, 1.3]], fuel: 'diesel', engine: 'vee',
+    voice: { motor: { ...DIESEL, pitch: 1.22, quiet: -34, loud: -28 }, run: 'tyre', turret: 'turret_electric' }, gunLoop: null, flanker: true, decal: [at('hull', 1.6, 0.25, 0.4)],
   },
   sprutsd: {
     livery: 'russian', muzzleBrake: false, recoilM: 0.74, crownM: 3.3, burst: burst(4.3, 4, 0.4, 1.3, 0.04, 0.03, 1, 0.1), exhaust: [[1.06, 1.3, -3.42], [-1.06, 1.3, -3.42]], fuel: 'diesel', engine: 'vee',
