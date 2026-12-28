@@ -123,8 +123,9 @@ export class PropsView {
     else if (e.t === 'explosion' && e.surface !== 'air') { if (this.tramples) this.trample.blast(e.pos[0], e.pos[2], Math.min(120, 0.8 + 2.3 * Math.cbrt(e.tntKg)), true); }
   }
   private pit(c: Crater, old = false) {
-    if (c.wall) { invalidateStaticShadows(); const p = this.map.props[c.wall.id]; if (p?.part) this.houses.pierce(c, p, (id) => this.map.holesIn(id), old); return; }
-    if (c.shift) { invalidateStaticShadows(); this.shift(c, old); return; }
+    invalidateStaticShadows();
+    if (c.wall) { const p = this.map.props[c.wall.id]; if (p?.part) this.houses.pierce(c, p, (id) => this.map.holesIn(id), old); return; }
+    if (c.shift) { this.shift(c, old); return; }
     this.field.refresh(c.x, c.z, c.radius * 1.7 + 3);
     this.undergrowth.clear(c.x, c.z, c.radius * 1.15);
     this.heap(c);

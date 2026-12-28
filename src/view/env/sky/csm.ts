@@ -9,6 +9,8 @@ export interface Cascade { x: number; y: number; half: number; /** Drawn in this
 const TURNS: Record<number, readonly number[]> = { 1: [1], 2: [3, 9], 3: [1, 2, 4], 4: [1, 1, 2, 2] };
 const DRIFT = 0.04, SUN_STEP = Math.cos((0.02 * Math.PI) / 180);
 export const cascades: { list: readonly Cascade[] } = { list: [] };
+/** Frames between two pictures of a world that changes, and for how many of them something may still be falling. */
+const APART = 16, SETTLES = 300;
 let staticWorldVer = 1;
 export function invalidateStaticShadows(): void { staticWorldVer++; }
 const dynamicShadowRoots = new Set<THREE.Object3D>();
@@ -48,6 +50,9 @@ class CascadeShadow {
   private readonly tile = new THREE.Vector4();
   private readonly staticMap: THREE.WebGLRenderTarget | null;
   private readonly hiddenDynamic: THREE.Object3D[] = [];
+  /** The camera of the picture: three asks its layers, not those of the light, for what casts a shadow. */
+  private eye: THREE.Camera | null = null;
+  private readonly drawn: THREE.WebGLShadowMap['render'];
   top = 0;
   constructor(renderer: THREE.WebGLRenderer, light: THREE.DirectionalLight, n: number, size: number, axes: Axes) {
     this.renderer = renderer;
@@ -81,6 +86,13 @@ class CascadeShadow {
     s.getFrustum = () => this.cascades[this.active].frustum;
     Object.assign(s, { getViewport: (i: number) => VIEWS[this.now[i].index], updateMatrices: (_l: THREE.Light, i = 0) => this.aim(this.now[i]) });
     renderer.shadowMap.autoUpdate = false;
+    const { shadowMap } = renderer;
+    this.drawn = shadowMap.render;
+    shadowMap.render = (lights, scene, camera) => {
+      const { mask } = camera.layers;
+      this.eye = camera;
+      try { this.drawn.call(shadowMap, lights, scene, camera); } finally { camera.layers.mask = mask; }
+    };
   }
   plan() {
     const [x, y, z] = this.axes;
@@ -161,9 +173,11 @@ class CascadeShadow {
       cam.layers.set(2);
       state.scissor(this.tile);
     }
+    this.eye!.layers.mask = cam.layers.mask;
   }
   dispose() {
     this.renderer.shadowMap.autoUpdate = true;
+    this.renderer.shadowMap.render = this.drawn;
     const m = this.shadow.map!;
     if (sunShadowMap.value === m.depthTexture) sunShadowMap.value = null;
     m.depthTexture?.dispose();
@@ -185,6 +199,8 @@ export class SunCascades {
   private lift = 0;
   private frame = 0;
   private stale = true;
+  private seenVer = 0;
+  private changedAt = -SETTLES;
   private readonly staticVer = [0, 0, 0, 0];
   private readonly staticAt = [-999, -999, -999, -999];
   private readonly dummyShadow: THREE.WebGLRenderTarget | null = null;
@@ -241,6 +257,7 @@ export class SunCascades {
     if (top !== this.shadow.top) this.stale = true;
     this.shadow.top = top;
     this.frame++;
+    if (this.seenVer !== staticWorldVer) { this.seenVer = staticWorldVer; this.changedAt = this.frame; }
     const range = BACK + FRONT, phase = this.shadow.phase;
     let a = 0, worldBakedThisFrame = false;
     splits.forEach((b, i) => {
@@ -248,9 +265,9 @@ export class SunCascades {
       const half = Math.ceil(r * 4) / 4 * 1.03, texel = (half * 2) / this.size, c = shadow.cascades[i];
       _p.copy(cam.position).addScaledVector(_f, mid);
       const moved = Math.max(Math.abs(_p.dot(x) + phase.x - c.x), Math.abs(_p.dot(y) + phase.y - c.y)) > DRIFT * half;
-      const worldDirty = !worldBakedThisFrame && this.staticVer[i] !== staticWorldVer && this.frame - this.staticAt[i] >= 16;
+      const worldDirty = !worldBakedThisFrame && (this.staticVer[i] !== staticWorldVer || this.frame - this.changedAt < SETTLES) && this.frame - this.staticAt[i] >= APART;
       const staticNeeded = this.stale || half !== c.half || moved || worldDirty;
-      const turnDue = (this.frame + i) % turns[i] === 0;
+      const turnDue = (this.frame + i) % (zoom > 2 ? Math.max(2, turns[i]) : turns[i]) === 0;
       c.due = staticNeeded || turnDue;
       c.staticDue = i >= shadow.staticFrom ? staticNeeded : c.due;
       a = b;
