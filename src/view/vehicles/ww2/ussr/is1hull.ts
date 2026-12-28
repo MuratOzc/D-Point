@@ -3,7 +3,7 @@ import { IS1, IS1_NOSE, IS1_TAIL, IS1_UPPER } from '../../../../content/ww2/ussr
 import { spareLink } from '../running.ts';
 import type { Shop } from '../shop.ts';
 import { IS_DRIVE, IS_IDLER, IS_ROLLERS, IS_WHEELS } from './isgear.ts';
-import { ruled, type Pair } from './skin.ts';
+import { ruled, type Pair } from '../skin.ts';
 
 const HALF = Math.PI / 2;
 const { tub: T, shelf, roof: ROOF, wide: W, foot: F } = IS1, FENDER = shelf + 0.01, TOP = FENDER + 0.017, OUT = 1.535;

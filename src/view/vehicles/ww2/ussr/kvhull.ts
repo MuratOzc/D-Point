@@ -1,7 +1,7 @@
 import type { V3 } from '../../../../core/types/ids.ts';
 import { KV2_NOSE, KV2_TAIL } from '../../../../content/ww2/ussr/kv2.ts';
 import type { Shop } from '../shop.ts';
-import { ruled, type Pair } from './skin.ts';
+import { ruled, type Pair } from '../skin.ts';
 import { KV_ROLLERS, KV_WHEELS } from './kvgear.ts';
 
 const HALF = Math.PI / 2, SIDE = 0.93, ROOF = 1.61, SHELF = 1.325, LIP = 1.6;

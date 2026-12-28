@@ -7,7 +7,7 @@ import { digits, stamp } from '../marks.ts';
 import { castSkin, shieldSkin, Shop } from '../shop.ts';
 import { kvGear } from './kvgear.ts';
 import { kvHull } from './kvhull.ts';
-import { ruled, type Pair } from './skin.ts';
+import { ruled, type Pair } from '../skin.ts';
 
 const HALF = Math.PI / 2, TOP = 1.415, REAR = -1.64, FRONT = 1.005;
 

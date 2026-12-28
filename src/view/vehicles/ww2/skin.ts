@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import type { MatKey } from '../../kit.ts';
-import type { Shop } from '../shop.ts';
+import type { V3 } from '../../../core/types/ids.ts';
+import type { MatKey } from '../kit.ts';
+import type { Shop } from './shop.ts';
 
 export type Pair = [x0: number, y0: number, z0: number, x1: number, y1: number, z1: number];
 
@@ -14,4 +15,10 @@ export function ruled(s: Shop, mat: MatKey, rows: Pair[], steps = 3): void {
   g.setIndex(idx);
   g.computeVertexNormals();
   s.add(s.g, mat, g);
+}
+
+export function onSkin(skin: THREE.BufferGeometry, y: number, angle: number): V3 {
+  const far = new THREE.Vector3(Math.sin(angle) * 4, y, Math.cos(angle) * 4), ray = new THREE.Raycaster(far, new THREE.Vector3(-Math.sin(angle), 0, -Math.cos(angle)));
+  const hit = ray.intersectObject(new THREE.Mesh(skin, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })))[0]?.point ?? far;
+  return [hit.x, hit.y, hit.z];
 }

@@ -1,4 +1,3 @@
-import * as THREE from 'three';
 import type { GroundDef } from '../../../../core/types/vehicles.ts';
 import type { V3 } from '../../../../core/types/ids.ts';
 import { IS1_CUPOLA, IS1_MANTLET, IS1_TURRET } from '../../../../content/ww2/ussr/is1.ts';
@@ -6,16 +5,11 @@ import { ringOf } from '../../../../content/ww2/shape.ts';
 import type { VehicleModel } from '../../kit.ts';
 import { digits, stamp } from '../marks.ts';
 import { castSkin, crown, shieldSkin, Shop } from '../shop.ts';
+import { onSkin } from '../skin.ts';
 import { isGear } from './isgear.ts';
 import { is1Hull } from './is1hull.ts';
 
 const HALF = Math.PI / 2, TOP = 0.835;
-
-function onSkin(skin: THREE.BufferGeometry, y: number, angle: number): V3 {
-  const far = new THREE.Vector3(Math.sin(angle) * 4, y, Math.cos(angle) * 4), ray = new THREE.Raycaster(far, new THREE.Vector3(-Math.sin(angle), 0, -Math.cos(angle)));
-  const hit = ray.intersectObject(new THREE.Mesh(skin, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })))[0]?.point ?? far;
-  return [hit.x, hit.y, hit.z];
-}
 
 function cupola(s: Shop) {
   s.at(IS1_CUPOLA, () => {
