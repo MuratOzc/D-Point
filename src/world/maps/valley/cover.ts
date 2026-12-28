@@ -1,7 +1,7 @@
 import type { Fields } from '../../terrain/fields.ts';
 import { HEDGED, TRACKED, type Farm } from '../../terrain/farm.ts';
 import { clamp, len, lerp, smooth } from '../../terrain/grid.ts';
-import { CROPS, FALLOW, type Cover, type FarCover } from '../../terrain/ground.ts';
+import { CROPS, FALLOW, turf, type Cover, type FarCover } from '../../terrain/ground.ts';
 import { Noise } from '../../terrain/noise.ts';
 import { PAVEMENT, ROAD_KERB, type Plan } from '../../design/plan.ts';
 import type { Terrain } from '../../terrain/relief.ts';
@@ -90,25 +90,27 @@ export class Growth {
     const dt = len(x - L.town.x, z - L.town.z), dm = len(x + 706, z);
     if (dt < 260) {
       c.gravel = Math.max(c.gravel, (1 - smooth(50, 130, dt + 42 * n1 + 24 * n3)) * 0.6);
-      c.dirt = Math.max(c.dirt, (1 - smooth(110, 185, dt + 40 * n1)) * (0.3 + 0.35 * n3));
+      c.dirt = Math.max(c.dirt, (1 - smooth(110, 185, dt + 40 * n1)) * (0.3 + 0.35 * n3) * (1 - 0.8 * turf(c)));
       c.crop = c.plough = 0;
     }
-    if (dm < 120) c.dirt = Math.max(c.dirt, (1 - smooth(38, 72, dm + 22 * n1 + 8 * n3)) * 0.85);
+    if (dm < 120) c.dirt = Math.max(c.dirt, (1 - smooth(38, 72, dm + 22 * n1 + 8 * n3)) * (0.85 - 0.8 * turf(c)));
     if (c.tag === DUG) {
-      c.gravel = c.dirt = 1;
+      const weeds = turf(c) * smooth(0.12, 0.3, n3 + 0.3 * n1);
+      c.dirt = 1 - 0.75 * weeds;
+      c.gravel = clamp(0.62 - 0.9 * n1 + 0.35 * n3, 0.15, 1) * (1 - 0.9 * weeds);
       c.rock = Math.max(c.rock, smooth(0.4, 0.8, c.slope));
       c.plough = c.crop = 0;
     } else if (c.tag) this.used(c);
     if (z !== this.row.z) this.row = { z, camps: [...this.plan.spawns.blue.ground, ...this.plan.spawns.red.ground].filter((s) => Math.abs(z - s.z) < 80) };
     for (const s of this.row.camps) {
-      if (Math.abs(x - s.x) < 80) c.dirt = Math.max(c.dirt, (1 - smooth(18, 52, len(x - s.x, z - s.z) + 16 * n1 + 8 * n3)) * 0.9);
+      if (Math.abs(x - s.x) < 80) c.dirt = Math.max(c.dirt, (1 - smooth(10, 38, len(x - s.x, z - s.z) + 16 * n1 + 8 * n3)) * (0.9 - 0.85 * turf(c)));
     }
   }
   private used(c: Cover) {
     const { n1, n3, tag } = c;
     if (tag !== SHELLED) c.crop = c.plough = 0;
     if (tag === SQUARE) { c.pave = 1; c.gravel = c.dirt = 0; }
-    else if (tag === YARD) { c.dirt = Math.max(c.dirt, 0.72 + 0.3 * n3); c.gravel = clamp(0.35 + 0.6 * n1, 0, 0.8); }
+    else if (tag === YARD) { const worn = 1 - turf(c); c.dirt = Math.max(c.dirt, (0.8 + 0.3 * n3) * worn); c.gravel = clamp(0.3 - 0.7 * n1, 0, 0.6) * worn; c.dry = Math.min(c.dry, 0.35); c.grass = 0.6 * (1 - worn); }
     else if (tag === GARDEN) { c.kind = c.gravel = 0; c.plough = smooth(-0.15, 0.25, n3) * 0.9; c.dirt = 0.25; c.dry = 0.1; }
     else if (tag === GREEN) { c.gravel = c.dirt = 0; c.dry = 0.12; }
     else if (tag === SHELLED) { c.dirt = 0.9; c.mud = Math.max(c.mud, smooth(0, 0.5, n3) * 0.4); c.crop *= 0.2; }

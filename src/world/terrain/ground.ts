@@ -27,6 +27,7 @@ export interface Cover {
   wet: number;
   grass: number;
 }
+export const turf = (c: Cover): number => smooth(-0.2, 0.12, 0.4 * c.n1 + 0.75 * c.n3);
 export interface FarCover { x: number; z: number; h: number; slope: number; wood: number; tint: number; dry: number; rock: number; }
 
 export class Ground {

@@ -1,5 +1,5 @@
 import { clamp, lerp, smooth } from '../../terrain/grid.ts';
-import { CROPS, type Cover, type FarCover } from '../../terrain/ground.ts';
+import { CROPS, turf, type Cover, type FarCover } from '../../terrain/ground.ts';
 import type { Plan } from '../../design/plan.ts';
 import type { Terrain } from '../../terrain/relief.ts';
 import { FIELDS, VINEYARDS, inPlot, type Plot } from './fields.ts';
@@ -93,7 +93,7 @@ export class Growth {
       const k = smooth(-1, 2, inPlot(p, x, z) + n3) * (1 - smooth(0.2, 0.3, c.slope));
       if (k > 0.05) { c.crop = Math.max(c.crop, k); c.kind = CROPS.indexOf(p.crop); }
     }
-    for (const s of camps) if (Math.abs(x - s.x) < 80) c.dirt = Math.max(c.dirt, (1 - smooth(18, 52, Math.hypot(x - s.x, z - s.z) + 16 * n1 + 8 * n3)) * 0.9);
+    for (const s of camps) if (Math.abs(x - s.x) < 80) c.dirt = Math.max(c.dirt, (1 - smooth(10, 38, Math.hypot(x - s.x, z - s.z) + 16 * n1 + 8 * n3)) * (0.9 - 0.85 * turf(c)));
     if (Math.abs(z) < TOWN_Z + 60 && x > -640 && x < 140) c.dirt = Math.max(c.dirt, 0.35 + 0.3 * n1);
   }
   coverFar(c: FarCover) { c.dry = clamp(c.dry + 0.22, 0, 1); }
