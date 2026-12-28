@@ -7,6 +7,7 @@ import type { VehicleModel } from '../../kit.ts';
 import { brake, mg34Barrel, paste } from '../german.ts';
 import { crossBars, digits, stamp } from '../marks.ts';
 import { castSkin, shieldSkin, Shop } from '../shop.ts';
+import { castCupola } from './castcupola.ts';
 import { pantherGear } from './pz5gear.ts';
 import { pantherChassis, pantherStains, rounded, slabOf, upright } from './pz5hull.ts';
 export { buildJagdpanther } from './jagdpanther.ts';
@@ -37,19 +38,6 @@ function frontDeck(s: Shop): void {
   });
 }
 
-function cupola(s: Shop): void {
-  s.at(PANTHER_CUPOLA, () => {
-    s.turn('cast', [[0.478, -0.03], [0.476, 0.022], [0.455, 0.03], [0.435, 0.075], [0.405, 0.14], [0.365, 0.195], [0.32, 0.225], [0.262, 0.235], [0.26, 0.2]], 40);
-    s.turn('paint', [[0.255, 0.2], [0.255, 0.236], [0.245, 0.248], [0, 0.252]], 28);
-    for (let i = 0; i < 7; i++) s.at([0, 0, 0], [0, (i / 7) * Math.PI * 2 + 0.2, 0], () => {
-      s.slab('cast', [0, 0.225, 0.325], [0.175, 0.095, 0.13], 0.022).slab('lens', [0, 0.232, 0.391], [0.115, 0.042, 0.008]);
-      s.slab('paint', [0, 0.268, 0.4], [0.03, 0.07, 0.022]);
-    });
-    s.lathe('turret', 'paint', [[0.39, -0.018], [0.428, -0.018], [0.428, 0.018], [0.39, 0.018], [0.39, -0.018]], [0, 0.305, 0], [Math.PI / 2, 0, 0], 32);
-    s.slab('paint', [0.27, 0.262, -0.1], [0.2, 0.034, 0.1], 0.01).handle([-0.07, 0.25, 0.05], [0.09, 0.25, 0.05], [0, 1, 0], 0.03);
-  });
-}
-
 function wallSkin(): THREE.BufferGeometry {
   const [lo, hi] = PANTHER_TURRET.map((q) => ringOf(q).slice(0, q.pts.length)), n = lo!.length, idx: number[] = [];
   for (let i = 0; i + 1 < n; i++) idx.push(i, i + 1, n + i + 1, i, n + i + 1, n + i);
@@ -74,7 +62,7 @@ function turret(s: Shop): void {
   });
   s.eye([0.0, 0.83, -0.79], [0, Math.PI / 2, 0], 0.055, 0.017);
   s.slab('paint', [0, 0.772, 1.03], [1.5, 0.034, 0.24], [0.04, 0, 0], 0.006);
-  cupola(s);
+  castCupola(s, PANTHER_CUPOLA);
   s.at([-0.35, top(0.5), 0.5], [0.043, 0, 0], () => {
     s.turn('cast', [[0.255, 0], [0.25, 0.02], [0.2, 0.026], [0.195, 0.05], [0.175, 0.062], [0, 0.066]], 28);
     for (let i = 0; i < 7; i++) s.at([0, 0, 0], [0, -0.5 - i * 0.42, 0], () => { s.slab('paint', [0, 0.028, 0.235], [0.09, 0.056, 0.034], 0.006); });

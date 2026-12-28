@@ -4,8 +4,10 @@ import type { PartGeo, RunningGear, WheelSpot } from '../../kit.ts';
 import { innerDisc, part, swingArm, teeth } from '../running.ts';
 import type { Shop } from '../shop.ts';
 
-const HALF = Math.PI / 2, TAU = Math.PI * 2, WIDE = 0.66, PITCH = 0.15, THICK = 0.026;
-const R = 0.43, AXLE = 0.482, HORN = 0.157, OUT = 0.235, IN = 0.08;
+const HALF = Math.PI / 2, TAU = Math.PI * 2, THICK = 0.026;
+export interface Link { w: number; pitch: number; horns: number[]; webs: number[]; }
+const PZ5: Link = { w: 0.66, pitch: 0.15, horns: [0.157, -0.157], webs: [-0.29, -0.08, 0.08, 0.29] };
+const R = 0.43, AXLE = 0.482, OUT = 0.235, IN = 0.08;
 
 const wheel = (): PartGeo => part((s) => {
   const ri = R - 0.045, h = 0.045;
@@ -16,7 +18,7 @@ const wheel = (): PartGeo => part((s) => {
   s.spokes(8, () => { s.stud([h - 0.055, 0.096, 0], [1, 0, 0], 0.014, 0.018, 'base'); });
 });
 
-function ringWithWindows(rim: number, n: number, r0: number, r1: number, share: number, depth: number, teethAt?: { n: number; tip: number }): THREE.BufferGeometry {
+export function ringWithWindows(rim: number, n: number, r0: number, r1: number, share: number, depth: number, teethAt?: { n: number; tip: number }): THREE.BufferGeometry {
   const arc = (r: number, a0: number, a1: number, k: number) => Array.from({ length: k + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / k; return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); });
   const edge = teethAt
     ? Array.from({ length: teethAt.n }, (_, i) => ([[0.26, rim], [0.42, teethAt.tip], [0.66, teethAt.tip], [0.82, rim]] as const).map(([t, r]) => { const a = ((i + t - 0.54) / teethAt.n) * TAU + HALF; return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); })).flat()
@@ -50,8 +52,7 @@ const idler = (): PartGeo => part((s) => {
   s.spokes(6, () => { s.stud([0.306, 0.095, 0], [1, 0, 0], 0.013, 0.012, 'base'); });
 });
 
-export const link = (spare: boolean): PartGeo => part((s) => { cast(s, spare); });
-export function cast(s: Shop, spare: boolean): void {
+export function cast(s: Shop, spare: boolean, { w: WIDE, pitch: PITCH, horns, webs }: Link = PZ5): void {
   const lug = WIDE / 5;
   s.block('track', [0, 0, -0.004], [WIDE * 0.97, THICK, PITCH * 0.58], 'XxYyZz', { Y: 0.4 });
   for (let i = 0; i < 5; i++) {
@@ -61,11 +62,11 @@ export function cast(s: Shop, spare: boolean): void {
   for (const k of [1, -1]) {
     s.block('steel', [k * (WIDE / 2 + 0.004), 0, PITCH * 0.5], [0.024, 0.024, 0.024], k > 0 ? 'XZ' : 'xZ');
     s.sheet('dark', [k * 0.2, -THICK / 2 - 0.001, 0.02], 0.04, 0.062, [Math.PI, 0, 0]);
-    horn(s, k * HORN);
   }
+  for (const x of horns) horn(s, x);
   if (spare) return;
-  s.block('track', [0, -THICK / 2 - 0.016, -0.036], [WIDE * 0.95, 0.036, 0.03], 'XxyZz', { y: 0.7 });
-  for (const x of [-0.29, -0.08, 0.08, 0.29]) s.block('track', [x, -THICK / 2 - 0.009, 0.02], [0.018, 0.018, 0.085], 'Xx', {});
+  s.block('track', [0, -THICK / 2 - 0.016, -PITCH * 0.24], [WIDE * 0.95, 0.036, 0.03], 'XxyZz', { y: 0.7 });
+  for (const x of webs) s.block('track', [x, -THICK / 2 - 0.009, 0.02], [0.018, 0.018, PITCH * 0.56], 'Xx', {});
 }
 function horn(s: Shop, x: number): void {
   const pos: number[] = [], at = (y: number, w: number, d: number): V3[] => [[-w, y, d], [w, y, d], [w, y, -d], [-w, y, -d]], lo = at(THICK / 2, 0.019, 0.045), hi = at(0.095, 0.014, 0.018);
@@ -85,6 +86,6 @@ export function pantherGear(): RunningGear {
     sprocket: { y: 0.79, z: 2.73, r: 0.385 }, sprocketGeo: drive(),
     idler: { y: 0.765, z: -2.585, r: 0.345 }, idlerGeo: idler(),
     arms: [{ spots: Array.from({ length: 8 }, (_, i) => ({ y: AXLE, z: z(i), r: R, dx: -0.32 })), geo: swingArm([0.15, -0.3]), from: [0.15, -0.3] }],
-    linkGeo: link(false), linkPitch: PITCH, linkOffset: 0.026, sag: 0.16,
+    linkGeo: part((s) => { cast(s, false); }), linkPitch: PZ5.pitch, linkOffset: 0.026, sag: 0.16,
   };
 }
