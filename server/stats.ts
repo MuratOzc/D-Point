@@ -7,6 +7,7 @@ import type { MapId, VehicleId } from '../src/core/types/ids.ts';
 import { isVehicleId } from '../src/content/index.ts';
 import { isMapId } from '../src/world/maps/list.ts';
 import { NAME_LEN, cleanText } from '../src/net/protocol.ts';
+import { cleanReport } from '../src/net/report.ts';
 import { Bucket, clientIp } from './limits.ts';
 import type { Lobby } from './lobbies.ts';
 import type { BattleNote } from './stats/battle.ts';
@@ -14,6 +15,7 @@ import { mapName, vehicleName, type Query } from './stats/digest.ts';
 import { Door } from './stats/door.ts';
 import { Ledger } from './stats/ledger.ts';
 import type { BattleEnd, Fighter, Happening, Line, Refusal, SoloEnd } from './stats/lines.ts';
+import { Reports } from './stats/reports.ts';
 import type { Answer, Ask } from './stats/reader.ts';
 
 const MINUTE = 60_000, ALIVE_EVERY = 10, SAVE_MS = 5 * MINUTE, SOLO_MAX_MS = 90 * MINUTE, REMEMBER_MS = 10 * MINUTE;
@@ -47,6 +49,7 @@ export class Book {
   private readonly o: BookOptions;
   private readonly run = randomBytes(4).toString('hex');
   private readonly ledger: Ledger | null;
+  private readonly reports: Reports | null;
   private readonly door: Door | null;
   private readonly people = new Map<number, Person>();
   private readonly battles = new Map<Lobby, Battle>();
@@ -66,6 +69,7 @@ export class Book {
   constructor(o: BookOptions) {
     this.o = o;
     this.ledger = o.folder ? new Ledger(o.folder) : null;
+    this.reports = o.folder ? new Reports(o.folder) : null;
     this.door = o.password ? new Door(o.password) : null;
     if (this.ledger) this.ledger.onProblem = () => { const p = this.problem()!; console.error(`Statistics are not being recorded. ${p.text} ${p.fix ?? ''}`); };
     this.minute = setInterval(() => this.everyMinute(), MINUTE);
@@ -75,6 +79,7 @@ export class Book {
     if (this.ledger) process.on('uncaughtExceptionMonitor', this.crash);
     this.write({ what: 'start', node: process.version });
     void this.ledger?.flush();
+    void this.reports?.sweep();
   }
 
   private write(h: Happening) { if (!this.closed) this.ledger?.write({ at: new Date().toISOString(), run: this.run, ...h } as Line); }
@@ -154,9 +159,17 @@ export class Book {
     this.write({ what: 'solo', battle, who, name, map, vehicle, secs: was ? Math.min(secs, Math.ceil((now - was.since) / 1000) + 5) : Math.min(secs, SOLO_MAX_MS / 1000), end: end as SoloEnd, kills, deaths });
     return true;
   }
+  private report(text: string, address: string) {
+    let raw: unknown;
+    try { raw = JSON.parse(text); } catch { return false; }
+    if (!cleanReport(raw)) return false;
+    if (this.fair(address)) this.reports?.take(raw);
+    return true;
+  }
   private everyMinute() {
     const now = Date.now(), here = this.here().length;
     this.recount();
+    void this.reports?.sweep();
     if (here || ++this.minutes % ALIVE_EVERY === 0) this.write({ what: 'alive', online: here });
     for (const [l, b] of this.battles) if (!b.done && now - b.savedAt > SAVE_MS) this.save(l, b, 'open');
     for (const [k, s] of this.solos) if (now - s.since > SOLO_MAX_MS) this.solos.delete(k);
@@ -171,14 +184,15 @@ export class Book {
     this.recount();
     this.write({ what: 'stop' });
     this.closed = true;
-    await this.ledger?.flush();
+    await Promise.all([this.ledger?.flush(), this.reports?.flush()]);
     process.off('uncaughtExceptionMonitor', this.crash);
     this.closeReader();
   }
 
   handle(req: IncomingMessage, res: ServerResponse) {
     const [path = '', search = ''] = (req.url ?? '').split('?', 2);
-    if (path === '/solo' && req.method === 'POST') { this.takeSolo(req, res); return true; }
+    if (path === '/solo' && req.method === 'POST') { this.believe(req, res, (text, address) => this.solo(text, address)); return true; }
+    if (path === '/report' && req.method === 'POST') { this.believe(req, res, (text, address) => this.report(text, address)); return true; }
     if (path !== '/stats' && !path.startsWith('/stats/')) return false;
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -213,10 +227,10 @@ export class Book {
     req.on('end', () => { if (!res.headersSent) then(Buffer.concat(parts).toString('utf8')); });
     req.on('error', () => res.destroy());
   }
-  private takeSolo(req: IncomingMessage, res: ServerResponse) {
+  private believe(req: IncomingMessage, res: ServerResponse, take: (text: string, address: string) => boolean) {
     const site = req.headers['sec-fetch-site'];
     if (site !== undefined && site !== 'same-origin') { res.writeHead(403).end(); return; }
-    this.receive(req, res, (text) => { res.writeHead(this.solo(text, clientIp(req).ip) ? 204 : 400).end(); });
+    this.receive(req, res, (text) => { res.writeHead(take(text, clientIp(req).ip) ? 204 : 400).end(); });
   }
   private signInPage(note: string) { return page('signin.html').toString('utf8').replace('NOTE', note); }
   private signIn(req: IncomingMessage, res: ServerResponse): void {

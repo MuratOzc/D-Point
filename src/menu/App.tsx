@@ -14,6 +14,7 @@ import { Changing } from './Changing.tsx';
 import { Deploy } from './deploy/Deploy.tsx';
 import { Mending } from './Mending.tsx';
 import { Loading } from './start/Loading.tsx';
+import { AskReports } from './start/AskReports.tsx';
 import { Invited, Main } from './start/Main.tsx';
 import { Online } from './start/Online.tsx';
 import { Solo } from './start/Solo.tsx';
@@ -55,7 +56,7 @@ const FRAMING: Record<string, { yaw: number; pitch: number; zoom: number; x: num
   hangar: { yaw: -36, pitch: 6, zoom: 0.93, x: 0, y: 0 },
 };
 
-function Backdrop({ id, page, onReady }: { id: VehicleId; page: string; onReady: (h: Hangar | null) => void }) {
+function Backdrop({ id, page, quiet, onReady }: { id: VehicleId; page: string; quiet: boolean; onReady: (h: Hangar | null) => void }) {
   const { look, paints, solo, hangarOut, pictureLost } = useStore(), wanted = fielded(id, mapInfo(solo.map).climate), [stood, setStood] = useState<VehicleId | null>(null), canvas = useRef<HTMLCanvasElement>(null), hangar = useRef<Hangar | null>(null), frame = useRef(FRAMING.menu), [stands, setStands] = useState(0);
   useEffect(() => {
     const h = new Hangar(canvas.current!);
@@ -84,7 +85,7 @@ function Backdrop({ id, page, onReady }: { id: VehicleId; page: string; onReady:
     const t = setTimeout(() => keepStill(canvas.current!), STILL_MS);
     return () => clearTimeout(t);
   }, [stands, page, look, paints]);
-  return <><canvas ref={canvas} className={`backdrop backdrop-${page}`} /><i className={`key-art ${stood ? 'gone' : ''}`} /><Wait on={stood !== wanted && !COVERED.has(page) && !hangarOut && !pictureLost}>Loading the vehicle</Wait></>;
+  return <><canvas ref={canvas} className={`backdrop backdrop-${page}`} /><i className={`key-art ${stood ? 'gone' : ''}`} /><Wait on={stood !== wanted && !COVERED.has(page) && !quiet && !hangarOut && !pictureLost}>Loading the vehicle</Wait></>;
 }
 function Toast() {
   const { toast, pictureLost } = useStore();
@@ -100,6 +101,7 @@ export function App({ game }: { game: Game }) {
   useEffect(() => { if (invite && store.get().callsign.trim().length >= 2) follow(invite); }, []);
   useEffect(() => bindSound(game), [game]);
   useEffect(() => { game.pad.menu = hands; }, [game]);
+  const asks = s.screen === 'menu' && s.settings.reports === 'ask' && !navigator.webdriver;
   const before = useRef(s.screen);
   useEffect(() => { if (before.current === 'loading' && s.screen === 'deploy') uiSound('start'); before.current = s.screen; }, [s.screen]);
   useLayoutEffect(() => { setTeamPalette(s.settings.teamColours); document.documentElement.dataset.teams = s.settings.teamColours; }, [s.settings.teamColours]);
@@ -111,9 +113,10 @@ export function App({ game }: { game: Game }) {
   useEffect(() => { try { localStorage.setItem('hulldown.vehicle', shown); } catch { } }, [shown]);
   return (
     <>
-      {HANGAR_SCREENS.has(s.screen) && <Backdrop key={s.hangars} id={shown} page={s.screen} onReady={setHangar} />}
-      {s.screen === 'menu' && invite && <Invited hangar={hangar} onGo={() => follow(invite)} onBack={() => { setInvite(null); setAddress('/'); }} />}
-      {s.screen === 'menu' && !invite && <Main game={game} hangar={hangar} onPage={(screen) => store.set({ screen })} />}
+      {HANGAR_SCREENS.has(s.screen) && <Backdrop key={s.hangars} id={shown} page={s.screen} quiet={asks} onReady={setHangar} />}
+      {s.screen === 'menu' && !asks && invite && <Invited hangar={hangar} onGo={() => follow(invite)} onBack={() => { setInvite(null); setAddress('/'); }} />}
+      {s.screen === 'menu' && !asks && !invite && <Main game={game} hangar={hangar} onPage={(screen) => store.set({ screen })} />}
+      {asks && <AskReports game={game} />}
       {s.screen === 'solo' && <Solo game={game} onEra={(e) => setShown(GROUND_IDS[e][3])} />}
       {s.screen === 'online' && <Online game={game} />}
       {s.screen === 'hangar' && <Vehicles game={game} hangar={hangar} id={shown} onPick={setShown} onBack={() => store.set({ screen: 'menu' })} />}

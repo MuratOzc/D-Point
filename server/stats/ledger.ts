@@ -6,7 +6,7 @@ import { fileOf, type Line } from './lines.ts';
 const FLUSH_MS = 1000, RETRY_MS = 20_000, WAITING_MAX = 5000;
 const FILE_MAX = 64 * 1024 * 1024;
 
-/** Appends lines to one file per month. Never throws and never makes the caller wait; `problem` says why nothing arrives. */
+/** Appends lines to files, one after the other. Never throws and never makes the caller wait; `problem` says why nothing arrives. */
 export class Ledger {
   readonly folder: string;
   problem: string | null = null;
@@ -19,8 +19,9 @@ export class Ledger {
 
   constructor(folder: string, max = FILE_MAX) { this.folder = folder; this.max = max; }
 
-  write(l: Line) {
-    this.waiting.push({ file: fileOf(l.at), text: `${JSON.stringify(l)}\n` });
+  write(l: Line) { this.put(fileOf(l.at), `${JSON.stringify(l)}\n`); }
+  put(file: string, text: string) {
+    this.waiting.push({ file, text });
     if (this.waiting.length > WAITING_MAX) this.waiting.shift();
     this.timer ??= setTimeout(() => void this.flush(), this.problem ? RETRY_MS : FLUSH_MS).unref();
   }

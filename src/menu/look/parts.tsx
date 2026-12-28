@@ -87,8 +87,8 @@ export const Signs = ({ of, style }: { of: readonly SignWord[]; style?: CSSPrope
   </div>
 );
 /** Asks before something that cannot be taken back. */
-export const Sure = ({ title, yes, no = 'Stay', onYes, onNo }: { title: string; yes: string; no?: string; onYes: () => void; onNo: () => void }) => (
+export const Sure = ({ title, note, yes, no = 'Stay', onYes, onNo }: { title: string; note?: ReactNode; yes: string; no?: string; onYes: () => void; onNo: () => void }) => (
   <Screen name="sure" over shades="a" live={false} back={onNo} first='[data-k="no"]'>
-    <div className="sure"><h1 className="sh">{title}</h1><Signs of={[{ id: 'no', name: no, onGo: onNo }, { id: 'yes', name: yes, onGo: onYes }]} style={{ position: 'relative', left: 0 }} /></div>
+    <div className="sure"><h1 className="sh">{title}</h1>{note && <p className="note">{note}</p>}<Signs of={[{ id: 'no', name: no, onGo: onNo }, { id: 'yes', name: yes, onGo: onYes }]} style={{ position: 'relative', left: 0 }} /></div>
   </Screen>
 );

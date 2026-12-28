@@ -35,6 +35,8 @@ export interface Settings {
   grasps: GraspChoice;
   reverse: 'nose' | 'car';
   cleanWords: boolean;
+  /** Whether reports on how the game runs may be sent. 'ask' until the player has chosen. */
+  reports: 'ask' | 'on' | 'off';
   padSensitivity: number; padSightSensitivity: number; padInvert: boolean; padInvertPitch: boolean; rumble: number;
   padKeys: KeyChoice; padGrasps: GraspChoice;
 }
@@ -80,14 +82,14 @@ export interface ClientState {
 const KEY = 'hulldown.v1';
 const defaults: ClientState = {
   screen: 'menu', callsign: '', escOpen: false, mouse: 'free', pad: null, touch: false, scoreboard: false, mapMode: 'off', loading: null, changing: null, eased: null, slow: null, battlefield: 'valley', netStatus: 'offline', lobbies: [], lobby: null, ballot: null, waits: {}, toast: null, dusk: false, pictureLost: false, mending: false, hangarOut: false, hangars: 0, drilling: null, rehearsal: false, lastDeath: null, filmed: false, fps: 0,
-  settings: { master: 0.45, engines: 0.5, combat: 0.8, ui: 0.6, sensitivity: 1, sightSensitivity: 1, invertPitch: false, graphics: { ...preset('high'), preset: 'auto' }, fov: 62, hitcam: true, killCam: true, showFps: false, teamColours: 'standard', tips: true, fullScreen: false, radioVoices: 'all', shake: 1, keys: noChoice(), grasps: {}, reverse: 'nose', cleanWords: true, padSensitivity: 1, padSightSensitivity: 1, padInvert: false, padInvertPitch: false, rumble: 1, padKeys: noChoice(), padGrasps: {} },
+  settings: { master: 0.45, engines: 0.5, combat: 0.8, ui: 0.6, sensitivity: 1, sightSensitivity: 1, invertPitch: false, graphics: { ...preset('high'), preset: 'auto' }, fov: 62, hitcam: true, killCam: true, showFps: false, teamColours: 'standard', tips: true, fullScreen: false, radioVoices: 'all', shake: 1, keys: noChoice(), grasps: {}, reverse: 'nose', cleanWords: true, reports: 'ask', padSensitivity: 1, padSightSensitivity: 1, padInvert: false, padInvertPitch: false, rumble: 1, padKeys: noChoice(), padGrasps: {} },
   solo: { map: 'valley', era: 'ww2', difficulty: 'regular', own: 12, foes: 12, weather: 'changing', daytime: 'afternoon', countries: true },
   look: { foliage: 0, decal: null },
   paints: {},
   loads: {},
 };
 const LIMITS: Partial<Record<keyof Settings, readonly [number, number]>> = { master: [0, 1], engines: [0, 1], combat: [0, 1], ui: [0, 1], sensitivity: [0.2, 3], sightSensitivity: [0.2, 3], fov: [50, 90], shake: [0, 1], padSensitivity: [0.2, 3], padSightSensitivity: [0.2, 3], rumble: [0, 1] };
-const CHOICES: Partial<Record<keyof Settings, readonly string[]>> = { teamColours: ['standard', 'wide'], radioVoices: ['all', 'team', 'off'], reverse: ['nose', 'car'] };
+const CHOICES: Partial<Record<keyof Settings, readonly string[]>> = { teamColours: ['standard', 'wide'], radioVoices: ['all', 'team', 'off'], reverse: ['nose', 'car'], reports: ['ask', 'on', 'off'] };
 export function cleanSettings(raw: unknown): Settings {
   const s = (typeof raw === 'object' && raw ? raw : {}) as Record<string, unknown>, out: Record<string, unknown> = { ...defaults.settings };
   for (const key of Object.keys(out) as (keyof Settings)[]) {

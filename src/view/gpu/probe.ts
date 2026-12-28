@@ -70,7 +70,7 @@ export class Adviser {
   private most: QualityTier = 'ultra';
   private asking: Promise<void> | null = null;
   private readonly r: THREE.WebGLRenderer;
-  private readonly card: string;
+  readonly card: string;
   constructor(r: THREE.WebGLRenderer) {
     const gl = r.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
     this.r = r;

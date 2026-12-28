@@ -41,6 +41,7 @@ import { watchForClosing } from './session/closed.ts';
 import { Launch } from './session/launch.ts';
 import { News } from './session/news.ts';
 import { Online } from './session/online.ts';
+import { watchReports, type Reporter } from './report/index.ts';
 import { Slowness, noteSlow } from './slowness.ts';
 import { Picture } from './stage/picture.ts';
 import { Rescue } from './stage/rescue.ts';
@@ -77,6 +78,7 @@ export class Game {
   readonly tuning: Tuning;
   readonly rescue: Rescue;
   private readonly slowness = new Slowness();
+  private readonly reporter: Reporter;
 
   constructor(canvas: HTMLCanvasElement, hudCanvas: HTMLCanvasElement) {
     watchForClosing(canvas);
@@ -105,6 +107,7 @@ export class Game {
     const news = this.news = new News({ battle, station, life, cameraman, launch, audio, hud, hits, blindHits, pad });
     const tuning = this.tuning = new Tuning({ battle, picture, launch, audio, input });
     this.rescue = new Rescue({ battle, picture, launch, life, commands, input, overlays, news, tuning, audio, hud, xrays: [hits, this.replay, filmed] });
+    this.reporter = watchReports(battle, picture);
     addEventListener('resize', () => picture.refit());
     addEventListener('pointerdown', () => audio.resume(), { once: true });
     this.tuning.apply();
@@ -154,6 +157,7 @@ export class Game {
     requestAnimationFrame((t) => this.frame(t));
     const { battle, picture, station, life, audio, launch, rescue } = this, { camera, pace, quality } = picture, passed = picture.secondsSinceLast(now);
     if (passed === null) return;
+    const began = performance.now();
     const dt = clamp(passed, 0, 0.1), s = battle.session, st = battle.stage;
     hush(store.get().screen === 'battle' && !store.get().mending);
     this.pad.update(dt);
@@ -183,12 +187,14 @@ export class Game {
     guard(() => this.drawInsets(dt));
     this.filmed(() => this.display.draw(live, dt, quality.tier === 'low' && !handheld()));
     picture.queue.mark();
+    this.reporter.frame(now, performance.now() - began, pace.gpuMs, this.fighting(paused));
   }
   private filmed(job: () => void) { guard(job, () => this.life.dropFilm()); }
 
+  private fighting(paused: boolean) { const { screen, changing } = store.get(); return screen === 'battle' && !paused && !changing && !document.hidden; }
   private watchPace(now: number, paused: boolean) {
-    const { screen, changing, settings: { graphics } } = store.get(), { programs } = this.picture.renderer.info;
-    const fps = this.slowness.tick(now, { cap: graphics.cap, programs: programs?.length ?? 0, fighting: screen === 'battle' && !paused && !changing && !document.hidden });
+    const { graphics } = store.get().settings, { programs } = this.picture.renderer.info;
+    const fps = this.slowness.tick(now, { cap: graphics.cap, programs: programs?.length ?? 0, fighting: this.fighting(paused) });
     if (fps !== null) noteSlow(fps);
   }
   private draw(st: Stage, live: VehicleState | null, dt: number, flow: number) {

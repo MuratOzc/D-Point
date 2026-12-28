@@ -44,6 +44,7 @@ export function GameForm({ game }: { game: Game }) {
       <RowSwitch k="hitcam" label="Show where my hits land" value={s.hitcam} onChange={(v) => set({ hitcam: v })} />
       <RowSwitch k="killcam" label="Kill cam" value={s.killCam} onChange={(v) => set({ killCam: v })} />
       <RowSwitch k="tips" label="First battle tips" value={s.tips} onChange={(v) => { if (v) restartGuide(); set({ tips: v }); }} />
+      <RowSwitch k="reports" label="Send performance reports" value={s.reports === 'on'} onChange={(v) => set({ reports: v ? 'on' : 'off' })} />
       <RowSwitch k="clean" label="Hide swear words" value={s.cleanWords} onChange={(v) => set({ cleanWords: v })} />
     </div>
   );

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -16,7 +17,7 @@ function files(): Plugin {
   let out = 'dist';
   return {
     name: 'files', apply: 'build',
-    config: () => ({ define: { ASSET_HASHES: JSON.stringify(Object.fromEntries(list(join('public', 'assets')).filter((f) => !f.endsWith('.md')).map((f) => [f, createHash('sha1').update(readFileSync(join('public', 'assets', f))).digest('base64url').slice(0, 8)]))) } }),
+    config: () => ({ define: { GAME_VERSION: JSON.stringify(version()), ASSET_HASHES: JSON.stringify(Object.fromEntries(list(join('public', 'assets')).filter((f) => !f.endsWith('.md')).map((f) => [f, createHash('sha1').update(readFileSync(join('public', 'assets', f))).digest('base64url').slice(0, 8)]))) } }),
     configResolved: (c) => { out = c.build.outDir; },
     async closeBundle() {
       await Promise.all(list(out).map(async (f) => {
@@ -28,6 +29,11 @@ function files(): Plugin {
       }));
     },
   };
+}
+
+function version(): string {
+  const { version: name } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+  try { return `${name} ${execFileSync('git', ['log', '-1', '--format=%cs %h'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()}`; } catch { return name; }
 }
 
 function maps(): Plugin {

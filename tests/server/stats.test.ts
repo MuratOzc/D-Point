@@ -276,6 +276,20 @@ describe('the server', () => {
     const seen = (await json<Now>('/stats/now', c)).people.map((p) => p.vehicle);
     for (const id of ['nkl26', 'nkl42'] as const) assert.equal(seen.filter((x) => x === getDef(id).name).length, 2);
   });
+  test('reports hold what was asked for and nothing that tells who sent them, for 90 days', async () => {
+    const dataFolder = await folder(), day = (ago: number) => `reports-${new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10)}.jsonl`;
+    for (const ago of [91, 89]) await writeFile(join(dataFolder, day(ago)), '{}\n');
+    await writeFile(join(dataFolder, 'stats-2020-01.jsonl'), '');
+    const { url, s } = await serve({ dataFolder }), good = { version: '2.5.0 2026-12-28 abc1234', card: 'Intel UHD', browser: 'edge', system: 'windows', phone: false, end: 'over', map: 'city', mode: 'solo', weather: 'rain', vehicles: 24, quality: 'low', choice: 'auto', cap: 0, window: 2.1, drawn: 0.9, minutes: 12, fps: 41, low: 19, freezes: 3, workMs: 9.4, gpuMs: null, loadS: 22, lost: 0, faults: ['Error: x at 10.1.2.3'] };
+    const tell = async (m: unknown, headers = {}) => (await fetch(`${url}/report`, { method: 'POST', body: JSON.stringify(m), headers })).status;
+    assert.equal(await tell({ ...good, name: 'Ann', who: 'a'.repeat(32) }, { 'x-forwarded-for': '203.0.113.7' }), 204);
+    for (const bad of [null, [], {}, { ...good, fps: -1 }, { ...good, fps: '41' }, { ...good, map: 'moon' }, { ...good, card: '<b>' }, { ...good, browser: 'lynx' }, { ...good, faults: ['a', 'b', 'c', 'd', 'e'] }, { ...good, faults: [1] }]) assert.equal(await tell(bad), 400, JSON.stringify(bad));
+    assert.equal(await tell(good, { 'sec-fetch-site': 'cross-site' }), 403);
+    await s.close();
+    assert.deepEqual((await readdir(dataFolder)).filter((f) => !f.includes(new Date().toISOString().slice(0, 7)) || f.startsWith('reports')).sort(), [day(89), day(0), 'stats-2020-01.jsonl'].sort());
+    const lines = (await readFile(join(dataFolder, day(0)), 'utf8')).trim().split('\n').map((l) => JSON.parse(l) as unknown);
+    assert.deepEqual(lines, [{ ...good, faults: ['Error: x at (address)'] }]);
+  });
   test('one address cannot fill the record', async () => {
     const dataFolder = await folder(), { url } = await serve({ dataFolder }), send = (i: number) => fetch(`${url}/solo`, { method: 'POST', body: JSON.stringify({ battle: `flood${String(i).padStart(8, '0')}`, who: String(i).padStart(32, '0'), name: 'x', map: 'snow', vehicle: 'tiger1', secs: 0, end: 'open', kills: 0, deaths: 0 }) });
     for (let i = 0; i < 100; i += 20) await Promise.all(Array.from({ length: 20 }, (_, k) => send(i + k)));
