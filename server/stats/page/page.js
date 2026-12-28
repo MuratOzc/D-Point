@@ -107,6 +107,44 @@ let last = null, turn = 0, period = 7;
 try { const v = Number(localStorage.getItem('dpoint.stats.period') ?? 7); if ([0, 1, 7, 30].includes(v)) period = v; } catch { }
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC';
 
+async function speed() {
+  let v;
+  try { v = await get(`/stats/speed?days=${period || 90}`); } catch { return; }
+  $('speed').hidden = !v;
+  if (!v) return;
+  const ms = (n) => (n === null ? null : `${n.toFixed(1)} ms`), share = (n) => `${Math.round(n * 100)} %`, seconds = (n) => (n === null ? null : `${n} s`);
+  facts('speed-facts', [
+    ['Reports', number.format(v.reports), many(v.battles, 'battle')],
+    ['Frames a second', v.fps ?? 'None', v.fps && `slowest 1 %: ${v.low}`],
+    ['Battles below 40', v.slow === null ? 'None' : share(v.slow)],
+    ['Time to load', seconds(v.loadS) ?? 'None', v.gaveUp ? `${number.format(v.gaveUp)} left while loading` : null],
+    ['Broke off', v.battles ? share(v.cut / v.battles) : 'None', 'the page died in the battle'],
+    ['Lost the picture', v.battles ? share(v.lost / v.battles) : 'None', 'the graphics card gave up'],
+  ]);
+  const rows = (id, name, of, empty = 'No reports in this period.') => table(id, of, [
+    [name, 'who', (r) => r.name],
+    ['Reports', 'num', (r) => number.format(r.reports)],
+    ['Frames a second', 'num', (r) => number.format(r.fps)],
+    ['Slowest 1 %', 'num', (r) => number.format(r.low)],
+    ['Below 40', 'num', (r) => share(r.slow)],
+    ['Preparation', 'num', (r) => ms(r.workMs)],
+    ['Picture', 'num', (r) => ms(r.gpuMs)],
+    ['Loading', 'num', (r) => seconds(r.loadS)],
+  ], empty);
+  rows('speed-worst', 'Card, map and setting', v.worst, 'Not enough reports yet: a combination counts from three on.');
+  rows('speed-cards', 'Card', v.cards);
+  rows('speed-maps', 'Map', v.maps);
+  rows('speed-settings', 'Setting', v.settings);
+  rows('speed-devices', 'System and browser', v.devices);
+  rows('speed-versions', 'Version', v.versions);
+  table('speed-faults', v.faults, [
+    ['Error', 'wide text', (f) => f.text],
+    ['Reports', 'num', (f) => number.format(f.times)],
+    ['Where', '', (f) => f.devices.join('. ')],
+    ['Last in version', '', (f) => f.version],
+  ], 'No errors in this period.');
+}
+
 async function past() {
   const mine = ++turn;
   $('past').classList.add('waiting');
@@ -243,6 +281,7 @@ for (const r of document.querySelectorAll('input[name=period]')) {
     for (const k of Object.keys(limits)) delete limits[k];
     try { localStorage.setItem('dpoint.stats.period', String(period)); } catch { }
     void past();
+    void speed();
   });
 }
 $('table').href = `/stats/table?${new URLSearchParams({ zone, comma: (1.5).toLocaleString().includes(',') ? ';' : ',' })}`;
@@ -251,3 +290,4 @@ new ResizeObserver(() => { if (innerWidth !== width) { width = innerWidth; chart
 const often = (f, ms) => { const go = () => { if (!document.hidden) void f(); }; setInterval(go, ms); document.addEventListener('visibilitychange', go); void f(); };
 often(now, NOW_MS);
 often(past, PAST_MS);
+often(speed, PAST_MS);

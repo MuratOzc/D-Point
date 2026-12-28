@@ -7,7 +7,7 @@ import type { MapId, VehicleId } from '../src/core/types/ids.ts';
 import { isVehicleId } from '../src/content/index.ts';
 import { isMapId } from '../src/world/maps/list.ts';
 import { NAME_LEN, cleanText } from '../src/net/protocol.ts';
-import { cleanReport } from '../src/net/report.ts';
+import { REPORT_DAYS, cleanReport } from '../src/net/report.ts';
 import { Bucket, clientIp } from './limits.ts';
 import type { Lobby } from './lobbies.ts';
 import type { BattleNote } from './stats/battle.ts';
@@ -16,7 +16,7 @@ import { Door } from './stats/door.ts';
 import { Ledger } from './stats/ledger.ts';
 import type { BattleEnd, Fighter, Happening, Line, Refusal, SoloEnd } from './stats/lines.ts';
 import { Reports } from './stats/reports.ts';
-import type { Answer, Ask } from './stats/reader.ts';
+import type { Answer, Ask, Question } from './stats/reader.ts';
 
 const MINUTE = 60_000, ALIVE_EVERY = 10, SAVE_MS = 5 * MINUTE, SOLO_MAX_MS = 90 * MINUTE, REMEMBER_MS = 10 * MINUTE;
 const READER_IDLE_MS = 10 * MINUTE, ANSWER_MS = 30_000, BODY_MAX = 2048, ROWS = 25, ROWS_MAX = 5000, TALLY_MAX = 40, KNOWN_MAX = 5000, SOLOS_MAX = 500;
@@ -209,6 +209,7 @@ export class Book {
     else if (route === 'GET work') this.send(res, 200, 'text/javascript', page('page.js'));
     else if (route === 'GET now') this.send(res, 200, 'application/json', JSON.stringify(this.now()));
     else if (route === 'GET past') void this.past(q, res);
+    else if (route === 'GET speed') void this.speed(q, res);
     else if (route === 'GET table') void this.table(q, res);
     else if (route === 'POST out') { res.setHeader('Set-Cookie', this.door.farewell); res.writeHead(303, { Location: '/stats' }).end(); }
     else this.send(res, 404, 'text/plain', 'Not found');
@@ -282,25 +283,32 @@ export class Book {
   private async past(q: URLSearchParams, res: ServerResponse): Promise<void> {
     if (!this.ledger) { this.send(res, 200, 'application/json', 'null'); return; }
     await this.ledger.flush();
-    const a = await this.ask(this.query(q), null);
+    const a = await this.ask({ q: this.query(q), csv: null });
     if (a.body) this.send(res, 200, 'application/json', a.body, { 'Content-Encoding': 'gzip' });
     else this.send(res, 500, 'text/plain', `The files in ${this.ledger.folder} cannot be read (${a.error})`);
   }
   private async table(q: URLSearchParams, res: ServerResponse): Promise<void> {
     if (!this.ledger) { this.send(res, 404, 'text/plain', 'Nothing is recorded'); return; }
     await this.ledger.flush();
-    const a = await this.ask({ ...this.query(q), from: 0 }, q.get('comma') === ';' ? ';' : ',');
+    const a = await this.ask({ q: { ...this.query(q), from: 0 }, csv: q.get('comma') === ';' ? ';' : ',' });
     if (a.body) this.send(res, 200, 'text/csv', a.body, { 'Content-Encoding': 'gzip', 'Content-Disposition': `attachment; filename="d-point-${new Date().toISOString().slice(0, 10)}.csv"` });
     else this.send(res, 500, 'text/plain', `The files in ${this.ledger.folder} cannot be read (${a.error})`);
   }
-  private ask(q: Query, csv: Ask['csv']): Promise<Answer> {
+  private async speed(q: URLSearchParams, res: ServerResponse): Promise<void> {
+    if (!this.reports) { this.send(res, 200, 'application/json', 'null'); return; }
+    await this.reports.flush();
+    const days = Math.floor(Number(q.get('days'))), a = await this.ask({ days: days >= 1 && days <= REPORT_DAYS ? days : REPORT_DAYS });
+    if (a.body) this.send(res, 200, 'application/json', a.body, { 'Content-Encoding': 'gzip' });
+    else this.send(res, 500, 'text/plain', `The files in ${this.ledger!.folder} cannot be read (${a.error})`);
+  }
+  private ask(question: Question): Promise<Answer> {
     const id = ++this.asked, reader = this.reader ??= this.openReader();
     if (this.readerIdle) clearTimeout(this.readerIdle);
     this.readerIdle = setTimeout(() => this.closeReader(), READER_IDLE_MS).unref();
     return new Promise((done) => {
       const late = setTimeout(() => this.answer({ id, body: null, error: 'it takes too long' }), ANSWER_MS).unref();
       this.asking.set(id, (a) => { clearTimeout(late); this.asking.delete(id); done(a); });
-      reader.postMessage({ id, q, csv } satisfies Ask);
+      reader.postMessage({ id, ...question } satisfies Ask);
     });
   }
   private answer(a: Answer) { this.asking.get(a.id)?.(a); }

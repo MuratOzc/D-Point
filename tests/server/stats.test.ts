@@ -14,6 +14,8 @@ import { Door } from '../../server/stats/door.ts';
 import { Ledger } from '../../server/stats/ledger.ts';
 import type { Fighter, Happening, Line } from '../../server/stats/lines.ts';
 import { Shelf } from '../../server/stats/reader.ts';
+import { speedOf, type Speed } from '../../server/stats/speed.ts';
+import type { Report } from '../../src/net/report.ts';
 import { printOf } from '../helpers/maps.ts';
 import { sleep, until } from '../helpers/netkit.ts';
 
@@ -177,6 +179,24 @@ describe('the door', () => {
   });
 });
 
+const report = (more: Partial<Report> = {}): Report => ({ version: '2.5.0 2026-12-28 abc1234', card: 'Intel UHD', browser: 'edge', system: 'windows', phone: false, end: 'over', map: 'city', mode: 'solo', weather: 'rain', vehicles: 24, quality: 'low', choice: 'auto', cap: 0, window: 2.1, drawn: 0.9, minutes: 12, fps: 30, low: 15, freezes: 3, workMs: 9.4, gpuMs: null, loadS: 22, lost: 0, faults: [], ...more });
+describe('the speed', () => {
+  test('the slowest combination leads, but only with enough reports behind it', () => {
+    const v = speedOf([
+      ...[28, 30, 90].map((fps) => report({ fps })), ...[110, 120, 130].map((fps) => report({ fps, low: 90, card: 'NVIDIA RTX 30', quality: 'high', gpuMs: 6 })), report({ fps: 5, card: 'Mali' }),
+      report({ end: 'cut', fps: null, low: null, lost: 2, faults: ['Error: a', 'Error: b'] }), report({ end: 'loading', mode: null, weather: null, vehicles: null, fps: null, low: null, loadS: 90, faults: ['Error: a'], system: 'ios', browser: 'safari' }),
+    ]);
+    assert.deepEqual(v.worst.map((r) => [r.name, r.reports, r.fps, Math.round(r.slow * 100)]), [['Intel UHD, Varnburg, Low', 3, 30, 67], ['NVIDIA RTX 30, Varnburg, High', 3, 120, 0]]);
+    assert.deepEqual([v.reports, v.measured, v.battles, v.cut, v.lost, v.gaveUp, v.loadS, v.fps], [9, 7, 8, 1, 1, 1, 22, 90]);
+    assert.deepEqual(v.cards.map((r) => [r.name, r.gpuMs]), [['Intel UHD', null], ['NVIDIA RTX 30', 6], ['Mali', null]]);
+    assert.deepEqual(v.faults[0], { text: 'Error: a', times: 2, version: '2.5.0 2026-12-28 abc1234', devices: ['Windows, Edge', 'iPhone or iPad, Safari'] });
+  });
+  test('without reports there is an empty answer', () => {
+    const v = speedOf([]);
+    assert.deepEqual([v.fps, v.slow, v.loadS, v.worst.length], [null, null, null, 0]);
+  });
+});
+
 const PASSWORD = 'a test password';
 interface Client { ws: WebSocket; told: ServerMsg[]; say(m: object): void; }
 async function serve(o: ServerOptions): Promise<{ s: RunningServer; url: string; cookie(): Promise<string>; json<T>(path: string, cookie: string): Promise<T> }> {
@@ -238,7 +258,7 @@ describe('the server', () => {
     assert.match(html, /type="password"/);
     assert.equal(door.headers.get('cache-control'), 'private, no-store');
     assert.match(door.headers.get('content-security-policy')!, /default-src 'none'/);
-    for (const p of ['now', 'past', 'table', 'work']) assert.equal((await fetch(`${url}/stats/${p}`)).status, 401, p);
+    for (const p of ['now', 'past', 'table', 'work', 'speed']) assert.equal((await fetch(`${url}/stats/${p}`)).status, 401, p);
     const wrong = await signIn(url, 'guess');
     assert.equal(wrong.status, 403);
     assert.equal(wrong.headers.get('set-cookie'), null);
@@ -280,11 +300,13 @@ describe('the server', () => {
     const dataFolder = await folder(), day = (ago: number) => `reports-${new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10)}.jsonl`;
     for (const ago of [91, 89]) await writeFile(join(dataFolder, day(ago)), '{}\n');
     await writeFile(join(dataFolder, 'stats-2020-01.jsonl'), '');
-    const { url, s } = await serve({ dataFolder }), good = { version: '2.5.0 2026-12-28 abc1234', card: 'Intel UHD', browser: 'edge', system: 'windows', phone: false, end: 'over', map: 'city', mode: 'solo', weather: 'rain', vehicles: 24, quality: 'low', choice: 'auto', cap: 0, window: 2.1, drawn: 0.9, minutes: 12, fps: 41, low: 19, freezes: 3, workMs: 9.4, gpuMs: null, loadS: 22, lost: 0, faults: ['Error: x at 10.1.2.3'] };
+    const { url, s, json, cookie } = await serve({ dataFolder }), good = report({ faults: ['Error: x at 10.1.2.3'] });
     const tell = async (m: unknown, headers = {}) => (await fetch(`${url}/report`, { method: 'POST', body: JSON.stringify(m), headers })).status;
     assert.equal(await tell({ ...good, name: 'Ann', who: 'a'.repeat(32) }, { 'x-forwarded-for': '203.0.113.7' }), 204);
     for (const bad of [null, [], {}, { ...good, fps: -1 }, { ...good, fps: '41' }, { ...good, map: 'moon' }, { ...good, card: '<b>' }, { ...good, browser: 'lynx' }, { ...good, faults: ['a', 'b', 'c', 'd', 'e'] }, { ...good, faults: [1] }]) assert.equal(await tell(bad), 400, JSON.stringify(bad));
     assert.equal(await tell(good, { 'sec-fetch-site': 'cross-site' }), 403);
+    const c = await cookie();
+    for (const days of ['1', '90', 'x']) { const v = await json<Speed>(`/stats/speed?days=${days}`, c); assert.deepEqual([v.reports, v.fps, v.faults[0]?.text], [1, 30, 'Error: x at (address)'], days); }
     await s.close();
     assert.deepEqual((await readdir(dataFolder)).filter((f) => !f.includes(new Date().toISOString().slice(0, 7)) || f.startsWith('reports')).sort(), [day(89), day(0), 'stats-2020-01.jsonl'].sort());
     const lines = (await readFile(join(dataFolder, day(0)), 'utf8')).trim().split('\n').map((l) => JSON.parse(l) as unknown);
