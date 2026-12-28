@@ -1,3 +1,4 @@
+import { clamp } from '../../../core/math.ts';
 import type { Tear } from './surfaces.ts';
 
 export type P2 = readonly [number, number];
@@ -12,8 +13,16 @@ export function torn(a: P2, b: P2, tear: Tear, tooth: readonly [number, number],
   const nx = -(q[1] - p[1]) / len, ny = (q[0] - p[0]) / len, at = (t: number, o: number): P2 => { const m = mix(p, q, t); return [m[0] + nx * o, m[1] + ny * o]; }, out = [p], n = Math.max(2, Math.round(len / tooth[0])), d = Math.min(tooth[1], amp);
   if (tear === 'splinter' && upright) return [a, b];
   if (tear === 'block') {
-    let t = 0;
-    for (let i = 0; i < n; i++) { const e = i === n - 1 ? 1 : (i + 1 + (rnd() - 0.5) * 0.5) / n, o = (i % 2 ? 1 : -1) * d * (0.35 + 0.65 * rnd()); out.push(at(t, o), at(e, o)); t = e; }
+    const unit = Math.max(tooth[0] / 2, len / 40), rise = unit * 0.62, knots = Math.max(1, Math.round(len / 0.9)), waves = Array.from({ length: knots + 1 }, () => rnd() * 2 - 1);
+    let last = 0;
+    for (let s = 0; s < len - 1e-3;) {
+      const run = unit * (1 + Math.floor(rnd() * rnd() * 4)), e = len - s - run < unit * 0.6 ? len : s + run, m = (s + e) / 2, w = (m / len) * knots, i = Math.min(knots - 1, Math.floor(w)), f = w - i, u = f * f * (3 - 2 * f);
+      const bite = rnd() < 0.12 ? (rnd() < 0.5 ? -0.6 : 0.6) : 0, most = Math.min(amp, 0.7 * Math.min(m, len - m)), o = Math.round(clamp((waves[i] * (1 - u) + waves[i + 1] * u + (rnd() - 0.5) * 0.7 + bite) * amp, -most, most) / rise) * rise, lean = (rnd() - 0.5) * rise * 0.5;
+      if (s && Math.abs(o - last) < 1e-3) out.pop(); else out.push(at(s / len, o));
+      out.push(at(e / len, e < len ? o + lean : o));
+      last = o + lean;
+      s = e;
+    }
   } else for (let i = 1; i < n * (tear === 'crack' ? 1 : 2); i++) out.push(at((i + (rnd() - 0.5) * 0.6) / (n * (tear === 'crack' ? 1 : 2)), (rnd() - 0.5) * 2 * d * (tear === 'splinter' && i % 2 ? 1.2 : 0.8)));
   out.push(q);
   return flip ? out.reverse() : out;
