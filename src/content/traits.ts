@@ -193,7 +193,7 @@ export const GROUND_TRAITS: Record<GroundId, GroundTraits> = {
     voice: { motor: { ...DIESEL, pitch: 1.22, quiet: -34, loud: -28 }, run: 'tyre', turret: 'turret_electric' }, gunLoop: null, flanker: true, decal: [at('hull', 1.6, 0.25, 0.4)],
   },
   sprutsd: {
-    livery: 'russian', muzzleBrake: false, recoilM: 0.74, crownM: 3.3, burst: burst(4.3, 4, 0.4, 1.3, 0.04, 0.03, 1, 0.1), exhaust: [[1.06, 1.3, -3.42], [-1.06, 1.3, -3.42]], fuel: 'diesel', engine: 'vee',
+    livery: 'russian', muzzleBrake: false, recoilM: 0.74, crownM: 3.3, burst: burst(4.3, 4, 0.4, 1.3, 0.04, 0.03, 1, 0.1), exhaust: [[1.24, 1.15, -3.5], [-1.24, 1.15, -3.5]], fuel: 'diesel', engine: 'vee',
     voice: { motor: { ...V2, pitch: 1.18, quiet: -34, loud: -28 }, run: 'steel', turret: 'turret_electric', autoloader: true }, gunLoop: null, flanker: true, decal: [at('hull', 1.45, -0.32, 0.46)],
   },
   gepard: {
