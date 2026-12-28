@@ -7,7 +7,7 @@ import { Batch, STRIDE as O } from './spriteBatch.ts';
 import { FRAG, VERT } from './spriteGlsl.ts';
 
 export const LIT = 0, GLOW = 1, STREAK = 2, BURNER = 3;
-const S = 48;
+const S = 48, ROUNDING_S = 1e-3;
 const enum_ = {
   x: 0, y: 1, z: 2, vx: 3, vy: 4, vz: 5, age: 6, life: 7, s0: 8, s1: 9, gk: 10, rot: 11, spin: 12, drag: 13, ay: 14, wind: 15, turb: 16,
   r0: 17, g0: 18, b0: 19, r1: 20, g1: 21, b1: 22, alpha: 23, fin: 24, fout: 25, heat: 26, cool: 27, type: 28, tile: 29, tn: 30, fps: 31, f0: 32,
@@ -200,7 +200,7 @@ export class Sprites {
     for (let i = 0; i < this.count; i++) {
       const o = i * S;
       if (d[o + F.age] < 0) continue;
-      if (gaps.length && gaps.some((g) => d[o + F.age] > g.age && (d[o] - g.x) ** 2 + (d[o + 2] - g.z) ** 2 < g.r * g.r)) continue;
+      if (gaps.length && gaps.some((g) => d[o + F.age] > g.age + ROUNDING_S && (d[o] - g.x) ** 2 + (d[o + 2] - g.z) ** 2 < g.r * g.r)) continue;
       const rad = d[o + F.s1] * 1.5 + 2;
       const k = this.key(m, aspect, focal, d[o], d[o + 1], d[o + 2], rad);
       if (k >= 0 && (!occ || !occlusion.isHidden(d[o], d[o + 1], d[o + 2], rad + 2.0))) { keys[c] = k; order[c++] = i; }

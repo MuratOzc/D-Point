@@ -31,6 +31,21 @@ function stage(surface: SurfaceKind) {
 }
 const live = (fx: FxSystem) => (fx.stage.sp as unknown as { d: Float32Array }).d.subarray(0, fx.stage.sp.count * 48);
 
+test('a kill cam that hides older smoke draws the fire of its own shot in every picture', () => {
+  const { fx, w, camera, fire } = stage('dirt'), { sp } = fx.stage, sun = new Vector3(0, 1, 0), drawn = (gaps: typeof sp.gaps) => { sp.gaps = gaps; sp.build(camera); return sp.drawn; };
+  fire({ t: 'explosion', pos: [0, 1, 0], tntKg: 5, surface: 'dirt' });
+  let ran = 0, most = 0;
+  for (let i = 0; i < 240; i++) {
+    const dt = 0.25 / (55 + (i % 11));
+    ran += dt;
+    fx.update(dt, camera, w, new Map(), sun);
+    const all = drawn([]);
+    most = Math.max(most, all);
+    assert.equal(drawn([{ x: 0, z: 0, r: 24, age: ran }]), all, `picture ${i}`);
+    assert.ok(all < 10 || drawn([{ x: 0, z: 0, r: 24, age: ran - 0.01 }]) < all, `older smoke stays hidden in picture ${i}`);
+  }
+  assert.ok(most > 20, `${most} puffs`);
+});
 test('the shock front reaches a point when it is said to', () => {
   for (const d of [300, 1200, 2900, 6000]) assert.ok(Math.abs(nukeAt(shockArrival(d)).shockM - d) < 1, `${d} m: ${nukeAt(shockArrival(d)).shockM}`);
   assert.equal(shockArrival(0), 0);
