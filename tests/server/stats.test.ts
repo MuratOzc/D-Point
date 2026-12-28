@@ -10,12 +10,15 @@ import { DATA_HASH, PROTOCOL, type ServerMsg } from '../../src/net/protocol.ts';
 import { startServer, type RunningServer, type ServerOptions } from '../../server/index.ts';
 import type { Digest } from '../../server/stats/digest.ts';
 import { Archive } from '../../server/stats/digest.ts';
+import { balanceOf } from '../../server/stats/balance.ts';
+import { Duels } from '../../server/stats/duels.ts';
 import { Door } from '../../server/stats/door.ts';
 import { Ledger } from '../../server/stats/ledger.ts';
 import type { Fighter, Happening, Line } from '../../server/stats/lines.ts';
 import { Shelf } from '../../server/stats/reader.ts';
 import { speedOf, type Speed } from '../../server/stats/speed.ts';
 import type { Report } from '../../src/net/report.ts';
+import { duel, field } from '../helpers/match-range.ts';
 import { printOf } from '../helpers/maps.ts';
 import { sleep, until } from '../helpers/netkit.ts';
 
@@ -135,6 +138,14 @@ describe('the sums', () => {
     assert.equal(a.sum(ask('2026-12-01T20:00Z', { visits: 1 })).visits.rows.length, 1);
     assert.equal(a.sum(ask('2028-12-01T20:00Z')).unit, 'month');
   });
+  test('the week shows how many people play at the same time, in the time of the reader', () => {
+    const d = archive(came('2026-12-07T10:00Z', 1, 'ann'), came('2026-12-07T10:30Z', 2, 'bob'), left('2026-12-07T11:00Z', 1), left('2026-12-07T11:00Z', 2)), week = (more = {}) => d.sum(ask('2026-12-15T00:00Z', { from: at('2026-12-07T00:00Z'), ...more })).week;
+    assert.equal(week()[0]![10], 0.75, 'two Mondays');
+    assert.equal(week({ zone: 'Asia/Kolkata' })[0]![15], 0.25);
+    assert.equal(week({ zone: 'Asia/Kolkata' })[0]![16], 0.5);
+    assert.equal(week().flat().filter(Boolean).length, 1);
+    assert.equal(week({ now: at('2026-12-07T12:00Z') })[6]![0], null);
+  });
   test('the table is safe to open in a spreadsheet', () => {
     const csv = archive(came('2026-12-01T10:00Z', 1, 'ann', 'r1', '=HYPERLINK("x")'), left('2026-12-01T10:10Z', 1), line('2026-12-01T10:10Z', battle(1, '2026-12-01T10:00:00.000Z', { lobby: 'a;b' }))).csv(ask('2026-12-01T20:00Z', { zone: 'Europe/Istanbul' }), ';');
     assert.match(csv, /^\ufefftime;what;name;/);
@@ -146,6 +157,36 @@ describe('the sums', () => {
     const a = archive('null', '[]', '{}', 'x', '\0\0\0', '{"at":"2026-12-01T10:00Z","run":"r1","what":"battle"}', '{"at":"2026-12-01T10:00Z","run":"r1","what":"nothing we know"}', '');
     assert.equal(a.broken, 7);
     assert.equal(a.sum(ask('2026-12-01T20:00Z')).totals.people, 0);
+  });
+});
+
+describe('the balance', () => {
+  const fight = (more: Partial<Extract<Happening, { what: 'battle' }>>) => battle(1, '2026-12-01T10:00Z', more) as Extract<Happening, { what: 'battle' }>;
+  test('people and bots are counted apart, the matchups together', () => {
+    const { eras, maps } = balanceOf([
+      fight({ people: [man('ann', { used: { tiger1: 300, nkl42: 30, nkl42s: 40 } }), man('bob', { team: 'red', used: { tiger1: 50 } })], duels: [['tiger1', 0, 'm18', 1, 8], ['m18', 1, 'tiger1', 0, 2], ['tiger1', 1, 'm18', 1, 3], [null, 1, 'p51d', 0, 1], ['kv2', 1, 'm18', 1, 9]] }),
+      fight({ end: 'left', winner: null, people: [man('ann', { used: { tiger1: 80 } })] }),
+    ], [{ what: 'solo', battle: 'x', who: 'cem', name: 'cem', map: 'snow', vehicle: 'tiger1', secs: 70, end: 'won', kills: 9, deaths: 9 }]), [ww2] = eras, tiger = ww2!.vehicles[0]!, of = (id: VehicleId) => ww2!.vehicles.find((v) => v.name === getDef(id).name)!;
+    assert.equal(eras.length, 1);
+    assert.deepEqual([tiger.name, tiger.secs, tiger.people, tiger.battles, tiger.decided, tiger.won, tiger.alone, tiger.kills, tiger.deaths, tiger.botKills, tiger.botDeaths], [getDef('tiger1').name, 500, 3, 2, 1, 1, 1, 8, 2, 3, 0]);
+    assert.deepEqual([of('nkl42').secs, of('nkl42').battles], [70, 1], 'skis and wheels are one sled');
+    assert.deepEqual(of('m18').losesTo, [{ name: getDef('tiger1').name, times: 11 }, { name: getDef('kv2').name, times: 9 }]);
+    assert.deepEqual([of('p51d').unaided, of('p51d').deaths], [1, 1]);
+    assert.deepEqual(ww2!.pairs.map((p) => [p.strong, p.weak, p.wins, p.losses]), [[getDef('tiger1').name, getDef('m18').name, 11, 2]]);
+    assert.ok(ww2!.unused.includes(getDef('m18').name) && !ww2!.unused.includes(getDef('tiger1').name));
+    assert.deepEqual(maps.map((m) => [m.battles, m.blue, m.red, m.unfinished, m.secs, m.alone]), [[2, 1, 0, 1, 600, 0], [0, 0, 0, 0, null, 1]]);
+  });
+  test('a battle keeps who killed whom, and nothing after its end', () => {
+    const { sim } = duel('ww2'), d = new Duels(), foe = field(sim, 'r', 't34_85', 0, 150, 0);
+    field(sim, 'b', 'tiger1', 0, 0, 0);
+    sim.world.players.get('r')!.bot = foe.bot = true;
+    sim.destroy(foe.id, 'ammo', 'b');
+    const events = sim.drainEvents();
+    d.see(sim.world, events);
+    assert.deepEqual(d.list, [['tiger1', 0, 't34_85', 1, 1]]);
+    sim.world.phase = 'ended';
+    d.see(sim.world, events);
+    assert.equal(d.list[0]![4], 1);
   });
 });
 

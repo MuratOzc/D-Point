@@ -80,7 +80,7 @@ export class Room {
   private get rules() { const { size, max } = this.o; return { ...(size && ROUND[size].groundOnly && { groundOnly: true }), ...(!this.o.private && { places: sideOf(max) }) }; }
   private field(map: MapId) { const side = sideOf(this.o.max); return smallField(map, side, side); }
   private readonly log = new BattleLog();
-  note(): BattleNote | null { return this.sim && this.log.note(this.match, this.sim.world, this.seats.values()); }
+  note(): BattleNote | null { return this.sim && this.log.note(this.match, this.sim.world, this.seats.values(), this.battle!.duels.list); }
 
   join(cid: number, name: string, token: string | null, ping: number, who: string, side: Wish = 'auto', by: string | null = null) {
     let seat = token ? [...this.seats.values()].find((s) => s.token === token) : undefined;

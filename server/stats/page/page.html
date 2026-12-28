@@ -17,35 +17,48 @@
 </header>
 <div class="alarm" id="alarm" role="alert" hidden><b>Nothing is being recorded</b><span></span><code hidden></code></div>
 
-<section aria-labelledby="h-now">
-<h2 id="h-now">Now</h2>
-<dl class="facts" id="now-facts"></dl>
-<div class="block"><h3>Who is here</h3><div id="here"></div></div>
-<div class="block" id="lobbies-block"><h3>Lobbies in use</h3><div id="lobbies"></div></div>
-</section>
-
-<section aria-labelledby="h-past">
-<div class="title"><h2 id="h-past">History</h2><a class="btn" id="table" href="/stats/table" download>Download everything (CSV)</a></div>
+<div class="bar">
+<nav aria-label="Sections"><a href="#/now">Now</a><a href="#/past">History</a><a href="#/balance">Balance</a><a href="#/speed">Performance</a><a href="#/log">Log</a></nav>
 <div class="period" role="radiogroup" aria-label="Period">
 <label><input type="radio" name="period" value="1">Today</label>
 <label><input type="radio" name="period" value="7">7 days</label>
 <label><input type="radio" name="period" value="30">30 days</label>
 <label><input type="radio" name="period" value="0">All</label>
 </div>
+</div>
+
+<p class="empty" id="unread" role="alert" hidden></p>
+
+<section data-tab="now" aria-labelledby="h-now">
+<h2 id="h-now">Now</h2>
+<dl class="facts" id="now-facts"></dl>
+<div class="block"><h3>Who is here</h3><div id="here"></div></div>
+<div class="block" id="lobbies-block"><h3>Lobbies in use</h3><div id="lobbies"></div></div>
+</section>
+
+<section data-tab="past" aria-labelledby="h-past">
+<div class="title"><h2 id="h-past">History</h2><a class="btn" id="table" href="/stats/table" download>Download everything (CSV)</a></div>
 <div id="past">
 <dl class="facts" id="past-facts"></dl>
 <div class="charts" id="charts">
 <figure><figcaption><h3 id="days-title">Per day</h3><p class="key"><span class="people">People</span><span>Visits</span></p></figcaption><svg class="chart" id="days" role="group" aria-labelledby="days-title"></svg></figure>
 <figure><figcaption><h3 id="hours-title">By time of day</h3><p class="key"><span class="people">People</span><span>Visits</span></p></figcaption><svg class="chart" id="hours" role="group" aria-labelledby="hours-title"></svg></figure>
 </div>
+<div class="block" id="week-block"><h3>When people play <small>People at the same time on average</small></h3><div id="week"></div></div>
 <div class="block"><h3>People</h3><div id="people"></div><p class="note">Bots never count. A person is one browser, whatever name is used in it. Wins, kills and deaths are from battles online.</p></div>
 <div class="block"><h3>Visits</h3><div id="visits"></div></div>
 <div class="block"><h3>Battles</h3><div id="battles"></div></div>
 </div>
 </section>
 
-<section aria-labelledby="h-speed">
-<h2 id="h-speed">Performance <small>From players who agreed to send reports, same period as above. Reports are kept for 90 days</small></h2>
+<section data-tab="balance" aria-labelledby="h-balance">
+<h2 id="h-balance">Balance</h2>
+<div id="balance"></div>
+<div class="block"><h3>Maps</h3><div id="balance-maps"></div></div>
+</section>
+
+<section data-tab="speed" aria-labelledby="h-speed">
+<h2 id="h-speed">Performance <small>From players who agreed to send reports, kept for 90 days</small></h2>
 <div id="speed">
 <dl class="facts" id="speed-facts"></dl>
 <div class="block"><h3>Slowest combinations</h3><div id="speed-worst"></div></div>
@@ -59,8 +72,8 @@
 </div>
 </section>
 
-<section aria-labelledby="h-log">
-<h2 id="h-log">Log <small>Starts, stops, errors and refused connections, same period as above</small></h2>
+<section data-tab="log" aria-labelledby="h-log">
+<h2 id="h-log">Log <small>Starts, stops, errors and refused connections</small></h2>
 <div id="log"></div>
 </section>
 </main>

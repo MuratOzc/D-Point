@@ -13,6 +13,7 @@ import { Effects } from './effects.ts';
 import { sendSnapshots } from './snapshots.ts';
 import { sendEvents } from './events.ts';
 import { Updates } from './updates.ts';
+import { Duels } from '../stats/duels.ts';
 import { Handover } from './handover.ts';
 
 const SNAP_TICKS = Math.round(1 / TICK / SNAP_HZ);
@@ -23,6 +24,7 @@ export class Battle {
   readonly crew: Crew | null;
   readonly sight: Sightings;
   readonly handover: Handover;
+  readonly duels = new Duels();
   private readonly table = new ShellTable();
   private readonly effects: Effects;
   private readonly updates: Updates;
@@ -78,6 +80,7 @@ export class Battle {
     if (tick % SNAP_TICKS === 0) sendSnapshots(sim, seats, this.sight, post, tick);
   }
   private collect(events: SimEvent[]) {
+    this.duels.see(this.sim.world, events);
     this.effects.shells(events);
     for (const e of events) {
       this.effects.event(e);

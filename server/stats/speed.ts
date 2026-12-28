@@ -1,7 +1,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { REPORT_DAYS, cleanReport, type Report } from '../../src/net/report.ts';
-import { mapName } from './digest.ts';
+import { mapName } from './names.ts';
 import { REPORT_FILE } from './reports.ts';
 
 const DAY = 86_400_000, SLOW_FPS = 40, ENOUGH = 3, WORST = 12, FAULTS = 15, ROWS = 20;

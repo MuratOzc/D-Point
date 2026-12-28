@@ -1,7 +1,8 @@
 import type { Team, VehicleId } from '../../src/core/types/ids.ts';
-import { getDef, picked } from '../../src/content/index.ts';
-import { isMapId, mapInfo } from '../../src/world/maps/list.ts';
+import { picked } from '../../src/content/index.ts';
+import { balanceOf, type Balance } from './balance.ts';
 import type { Fighter, Happening, Line, Refusal } from './lines.ts';
+import { mapName, vehicleName } from './names.ts';
 
 const SAME_VISIT_MS = 10 * 60_000, SOLO_MAX_MS = 90 * 60_000, SAME_TROUBLE_MS = 3_600_000;
 const HOUR = 3_600_000, DAY = 86_400_000;
@@ -26,6 +27,9 @@ export interface Digest {
   unit: 'day' | 'week' | 'month';
   days: { day: string; people: number; visits: number }[];
   hours: { people: number; visits: number }[];
+  /** People at the same time on average, Monday first, one number an hour; null where the hour has not come yet. */
+  week: (number | null)[][];
+  balance: Balance;
   people: Rows<PersonRow>; visits: Rows<VisitRow>; battles: Rows<BattleRow>; log: Rows<LogRow>;
 }
 
@@ -40,8 +44,6 @@ const WHY: Record<Refusal, string> = {
   full: 'Turned away: the server was full', address: 'Turned away: too many connections from one address', version: 'Turned away: page older than the server, had to reload',
   password: 'Wrong password on this page', flood: 'Not recorded: too many visits from one address',
 };
-export const vehicleName = (id: string | null): string | null => { try { return id && getDef(id as VehicleId).name; } catch { return id; } };
-export const mapName = (id: string): string => (isMapId(id) ? mapInfo(id).name : id);
 const most = <K>(m: Map<K, number>) => { let best: K | null = null, n = 0; for (const [k, v] of m) if (v > n) { best = k; n = v; } return best; };
 const add = <K>(m: Map<K, number>, k: K, n: number) => { m.set(k, (m.get(k) ?? 0) + n); };
 const usedMost = (f: Pick<Fighter, 'used'>) => most(new Map(Object.entries(f.used)));
@@ -143,7 +145,7 @@ export class Archive {
         people: people.length, fresh: people.filter((p) => p.isNew).length, visits: visits.length, ms: spans.reduce((a, b) => a + b, 0), online: fights.length, solo: alone.length,
         usualMs: spans.length ? spans[Math.floor((spans.length - 1) / 2)] : 0, longest: long && { ms: long.to - long.from, name: this.name(long.who), at: long.from }, most: this.crowd(visits, q),
       },
-      ...this.calendar(visits, q),
+      ...this.calendar(visits, q), week: this.week(visits, q), balance: balanceOf(fights.map((f) => f.b), alone.map((s) => s.b)),
       people: { total: people.length, rows: people.slice(0, q.people) },
       visits: { total: visits.length, rows: visits.slice(0, q.visits).map((v) => this.visitRow(v, fights, alone)) },
       battles: { total: battles.length, rows: battles.slice(0, q.battles) },
@@ -198,6 +200,19 @@ export class Archive {
     }
     const count = (s: Slot): { people: number; visits: number } => ({ people: s.who.size, visits: s.visits });
     return { unit, days: [...days].map(([d, s]) => ({ day: new Date(d * DAY).toISOString().slice(0, 10), ...count(s) })), hours: hours.map(count) };
+  }
+  private week(visits: Visit[], q: Query): Digest['week'] {
+    const local = clockOf(q.zone), begin = q.from || (this.since ?? q.now), grid = () => Array.from({ length: 7 }, () => Array<number>(24).fill(0)), here = grid(), passed = grid();
+    const into = (g: number[][], from: number, to: number) => {
+      for (let t = from; t < to;) {
+        const l = local(t), end = Math.min(to, t + HOUR - (l % HOUR));
+        g[(Math.floor(l / DAY) + 3) % 7]![Math.floor(l / HOUR) % 24]! += end - t;
+        t = end;
+      }
+    };
+    into(passed, begin, q.now);
+    for (const v of visits) into(here, Math.max(v.from, begin), Math.min(v.to, q.now));
+    return here.map((d, i) => d.map((ms, h) => (passed[i]![h] ? ms / passed[i]![h]! : null)));
   }
   private visitRow(v: Visit, fights: Fight[], alone: Alone[]): VisitRow {
     const here = (x: { from: number; to: number }): boolean => x.from <= v.to && x.to >= v.from;

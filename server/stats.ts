@@ -11,10 +11,11 @@ import { REPORT_DAYS, cleanReport } from '../src/net/report.ts';
 import { Bucket, clientIp } from './limits.ts';
 import type { Lobby } from './lobbies.ts';
 import type { BattleNote } from './stats/battle.ts';
-import { mapName, vehicleName, type Query } from './stats/digest.ts';
+import type { Query } from './stats/digest.ts';
 import { Door } from './stats/door.ts';
 import { Ledger } from './stats/ledger.ts';
 import type { BattleEnd, Fighter, Happening, Line, Refusal, SoloEnd } from './stats/lines.ts';
+import { mapName, vehicleName } from './stats/names.ts';
 import { Reports } from './stats/reports.ts';
 import type { Answer, Ask, Question } from './stats/reader.ts';
 
@@ -144,7 +145,7 @@ export class Book {
       people.set(who, f);
     }
     if (!people.size) return;
-    this.write({ what: 'battle', battle: b.id, from: new Date(n.from).toISOString(), lobby: lobby.name, private: lobby.private, map: n.map, era: lobby.era, secs: Math.round(n.secs), end, winner: end === n.end ? n.winner : null, bots: n.bots, people: [...people.values()] });
+    this.write({ what: 'battle', battle: b.id, from: new Date(n.from).toISOString(), lobby: lobby.name, private: lobby.private, map: n.map, era: lobby.era, secs: Math.round(n.secs), end, winner: end === n.end ? n.winner : null, bots: n.bots, people: [...people.values()], ...(end !== 'open' && { duels: n.duels }) });
   }
   private solo(text: string, address: string) {
     let m: Record<string, unknown>;

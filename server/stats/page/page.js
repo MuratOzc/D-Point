@@ -149,9 +149,10 @@ async function past() {
   const mine = ++turn;
   $('past').classList.add('waiting');
   let p;
-  try { p = await get(`/stats/past?${new URLSearchParams({ from: period ? midnight(period - 1) : 0, zone, ...limits })}`); } catch (e) { if (mine === turn) { $('past').classList.remove('waiting'); $('log').replaceChildren(el('p', { class: 'empty' }, `The history could not be read. ${e.message}`)); } return; }
+  try { p = await get(`/stats/past?${new URLSearchParams({ from: period ? midnight(period - 1) : 0, zone, ...limits })}`); } catch (e) { if (mine === turn) { $('past').classList.remove('waiting'); $('unread').hidden = false; $('unread').textContent = `The history could not be read. ${e.message}`; } return; }
   if (mine !== turn) return;
   $('past').classList.remove('waiting');
+  $('unread').hidden = true;
   last = p;
   if (p) show(p); else { $('past').hidden = true; $('log').replaceChildren(el('p', { class: 'empty' }, 'Nothing is recorded, so there is nothing to show.')); }
 }
@@ -170,6 +171,9 @@ function show(p) {
   $('days').closest('figure').hidden = p.days.length < 2;
   $('days-title').textContent = { day: 'Per day', week: 'Per week', month: 'Per month' }[p.unit];
   charts();
+  $('week-block').hidden = p.days.length < 2 || !t.visits;
+  week(p.week);
+  balance(p.balance);
   table('people', p.people.rows, [
     ['Name', 'who', (x) => [named(x.name, x.also.length > 0 && `also ${x.also.slice(0, 4).join(', ')}`), x.here ? 'on' : '']],
     ['Last here', 'when span', (x) => (x.here ? 'Now' : when(x.last))],
@@ -205,6 +209,73 @@ function show(p) {
     ['', 'wide text', (l) => (l.times > 1 ? `${l.text} (${number.format(l.times)} times)` : l.text)],
   ], 'Nothing happened in this period.', moreOf('log', p.log));
   if (p.broken) $('log').append(el('p', { class: 'note' }, `${many(p.broken, 'line')} of the record could not be read and ${p.broken === 1 ? 'was' : 'were'} left out, as happens when the power fails in the middle of writing.`));
+}
+function week(rows) {
+  const most = Math.max(...rows.flat()), days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], two = (h) => String(h % 24).padStart(2, '0'), one = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
+  const say = (v) => (v === null ? 'not yet' : v === 0 ? 'nobody' : v < 0.1 ? 'less than 0.1' : one.format(v));
+  const cell = (d, v, h) => {
+    const c = el('td', { 'aria-label': say(v), tabindex: v ? 0 : null, class: v ? 'some' : null }), show = () => {
+      const box = $('week');
+      box.querySelector('.tip')?.remove();
+      const t = el('div', { class: 'tip' }, el('div', {}, `${days[d]}, ${two(h)}:00 to ${two(h + 1)}:00`), el('b', {}, say(v)));
+      box.append(t);
+      t.style.left = `${Math.min(Math.max(0, c.offsetLeft + c.offsetWidth / 2 - t.offsetWidth / 2), box.clientWidth - t.offsetWidth)}px`;
+      t.style.top = `${c.offsetTop - t.offsetHeight - 6}px`;
+    }, hide = () => $('week').querySelector('.tip')?.remove();
+    if (v) c.style.setProperty('--much', `${Math.round(15 + 85 * v / most)}%`);
+    for (const e of ['pointerenter', 'focus']) c.addEventListener(e, show);
+    for (const e of ['pointerleave', 'blur']) c.addEventListener(e, hide);
+    return c;
+  };
+  $('week').replaceChildren(el('table', { class: 'heat' },
+    el('thead', {}, el('tr', {}, el('td'), rows[0].map((_, h) => el('th', { scope: 'col' }, two(h))))),
+    el('tbody', {}, rows.map((r, d) => el('tr', {}, el('th', { scope: 'row' }, days[d].slice(0, 3)), r.map((v, h) => cell(d, v, h)))))));
+}
+function balance({ eras, maps }) {
+  const share = (n, of) => (of ? `${Math.round(n / of * 100)} %` : null), each = (k, d) => (k + d ? (d ? (k / d).toFixed(1) : `${k} to 0`) : null), foes = (l) => l.map((f) => `${f.name} (${number.format(f.times)})`).join(', ');
+  const count = (n) => (n ? number.format(n) : null);
+  $('balance').replaceChildren(...(eras.length ? eras.flatMap(({ era }) => ['vehicles', 'foes', 'pairs'].map((x) => el('div', { class: 'block' }, el('h3', {}, { vehicles: 'What people drive', foes: 'Who dies to whom', pairs: 'One-sided duels' }[x], el('small', {}, era === 'ww2' ? 'Second World War' : 'Modern')), el('div', { id: `${x}-${era}` })))) : [el('p', { class: 'empty' }, 'No battles in this period.')]));
+  for (const { era, vehicles, unused, pairs } of eras) {
+    const driven = vehicles.filter((v) => v.secs), fought = vehicles.filter((v) => v.beats.length || v.losesTo.length || v.unaided);
+    table(`vehicles-${era}`, driven, [
+      ['Vehicle', 'who', (v) => named(v.name, v.kind)],
+      ['Time', 'num', (v) => long(v.secs * 1000)],
+      ['Share', 'num', (v) => share(v.share, 1)],
+      ['People', 'num', (v) => number.format(v.people)],
+      ['Battles online', 'num', (v) => number.format(v.battles)],
+      ['Won', 'num', (v) => share(v.won, v.decided)],
+      ['Battles alone', 'num', (v) => number.format(v.alone)],
+      ['Kills', 'num', (v) => count(v.kills)],
+      ['Losses', 'num', (v) => count(v.deaths)],
+      ['Kills per loss', 'num', (v) => each(v.kills, v.deaths)],
+      ['The same for bots', 'num', (v) => each(v.botKills, v.botDeaths)],
+    ], 'Nobody drove anything.', unused.length ? el('p', { class: 'note' }, `Never driven: ${unused.join(', ')}.`) : null);
+    table(`foes-${era}`, fought.sort((a, b) => b.deaths + b.botDeaths - a.deaths - a.botDeaths), [
+      ['Vehicle', 'who', (v) => named(v.name, v.kind)],
+      ['Losses', 'num', (v) => number.format(v.deaths + v.botDeaths)],
+      ['Mostly to', 'wide', (v) => foes(v.losesTo)],
+      ['To no enemy', 'num', (v) => count(v.unaided)],
+      ['Kills', 'num', (v) => number.format(v.kills + v.botKills)],
+      ['Mostly of', 'wide', (v) => foes(v.beats)],
+    ], 'No kills on record yet.', el('p', { class: 'note' }, 'Battles online, people and bots together. No enemy means a crash, a fall, deep water or leaving the battle area.'));
+    table(`pairs-${era}`, pairs, [
+      ['Winner', 'who', (r) => named(r.strong, r.strongKind)],
+      ['Loser', 'who', (r) => named(r.weak, r.weakKind)],
+      ['Kills', 'num', (r) => number.format(r.wins)],
+      ['The other way', 'num', (r) => number.format(r.losses)],
+      ['Share', 'num', (r) => share(r.wins, r.wins + r.losses)],
+    ], 'None yet: a pair counts from ten kills on, when one side has at least 70 % of them.');
+  }
+  table('balance-maps', maps, [
+    ['Map', 'who', (m) => m.name],
+    ['Battles online', 'num', (m) => number.format(m.battles)],
+    ['Blue won', 'num', (m) => number.format(m.blue)],
+    ['Red won', 'num', (m) => number.format(m.red)],
+    ['Draws', 'num', (m) => number.format(m.draw)],
+    ['Not finished', 'num', (m) => number.format(m.unfinished)],
+    ['Usual length', 'num', (m) => (m.secs === null ? null : long(m.secs * 1000))],
+    ['Battles alone', 'num', (m) => number.format(m.alone)],
+  ], 'No battles in this period.');
 }
 function result(b) {
   const side = SIDE[b.winner];
@@ -273,7 +344,7 @@ function tip(svg, x, d) {
   t.style.top = `${svg.getBoundingClientRect().top - box.getBoundingClientRect().top - t.offsetHeight + 6}px`;
 }
 
-if (location.search) history.replaceState(null, '', '/stats');
+if (location.search) history.replaceState(null, '', `/stats${location.hash}`);
 for (const r of document.querySelectorAll('input[name=period]')) {
   r.checked = Number(r.value) === period;
   r.addEventListener('change', () => {
@@ -284,6 +355,16 @@ for (const r of document.querySelectorAll('input[name=period]')) {
     void speed();
   });
 }
+function tab() {
+  const links = [...document.querySelectorAll('nav a')], on = links.find((a) => a.hash === location.hash) ?? links[0];
+  for (const a of links) if (a === on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  for (const s of document.querySelectorAll('section')) s.hidden = `#/${s.dataset.tab}` !== on.hash;
+  document.querySelector('.period').hidden = on.hash === '#/now';
+  charts();
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', tab);
+tab();
 $('table').href = `/stats/table?${new URLSearchParams({ zone, comma: (1.5).toLocaleString().includes(',') ? ';' : ',' })}`;
 let width = 0;
 new ResizeObserver(() => { if (innerWidth !== width) { width = innerWidth; charts(); } }).observe(document.body);
