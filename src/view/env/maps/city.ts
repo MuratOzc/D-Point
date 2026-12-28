@@ -44,6 +44,7 @@ export const look: MapLook = {
   wide: { from: 640, dry: -0.05, lane: 2.6, laneFrom: 700, laneTone: [0.8, 0.76, 0.72], road: 5, tone: [0.55, 0.55, 0.56], deep: [0.018, 0.024, 0.02] },
   glsl: { pars: farmGlsl(21), before: BEYOND, after: STREETS_BEYOND },
   crown: [[0.05, 0.043, 0.028], [0.13, 0.1, 0.055], [0.045, 0.05, 0.03]],
+  damp: 0.9,
   water: { shallow: [0.055, 0.062, 0.042], deep: [0.018, 0.024, 0.02], clarity: 0.9, swell: 0, chop: 0.25, foam: 0.1 },
   grass: { species: 'steppe', height: 0.7, density: 0.7, low: [0.036, 0.038, 0.016], tip: [0.098, 0.098, 0.044], dryLow: [0.06, 0.05, 0.024], dryTip: [0.15, 0.125, 0.066], reeds: false },
   extras,

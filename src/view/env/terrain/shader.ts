@@ -129,11 +129,16 @@ if ( airWet > 0.0 ) {
   detailN = normalize( mix( detailN, baseN, film * 0.6 ) );
 }
 #ifndef HD_LITE
-if ( airPuddles > 0.0 && gDist < 420.0 ) {
+vec3 calm = vec3( 0.0, 1.0, 0.0 );
+float pooled = 0.0, puddles = max( airPuddles, DAMP );
+if ( puddles > 0.0 && gDist < 420.0 ) {
   float level = smoothstep( 0.985, 0.9985, baseN.y ), bowl = q1.b * 0.42 + q0.g * 0.33 + ( 1.0 - g.h ) * 0.25;
   bowl += mix( roadCover > 0.5 ? 0.05 : -0.02, -0.07, max( s4.g, paved ) ) + 0.17 * rut;
-  float pool = smoothstep( 0.0, 0.09, bowl + airPuddles * 0.21 - 0.70 ) * level * mix( 1.0, 0.3, smoothstep( 15.0, 90.0, gDist ) ) * ( 1.0 - smoothstep( 240.0, 420.0, gDist ) );
+  float rise = bowl + puddles * 0.21 - 0.70, soaked = DAMP * smoothstep( -0.13, -0.01, rise ) * level * ( 1.0 - airWet ) * ( 1.0 - smoothstep( 240.0, 420.0, gDist ) );
+  g.c *= 1.0 - 0.45 * soaked; g.r *= 1.0 - 0.5 * soaked;
+  float pool = smoothstep( 0.0, 0.035, rise ) * level * mix( 1.0, 0.75, smoothstep( 15.0, 90.0, gDist ) ) * ( 1.0 - smoothstep( 240.0, 420.0, gDist ) );
   if ( pool > 0.0 ) {
+    pooled = pool;
     vec3 still = vec3( 0.0, 1.0, 0.0 );
     if ( airRain > 0.02 && gDist < 45.0 ) {
       vec2 cell = P * 2.6, ic = floor( cell );
@@ -143,7 +148,8 @@ if ( airPuddles > 0.0 && gDist < 420.0 ) {
       still.xz += rr / max( d, 1e-3 ) * ring * 0.35 * ( 1.0 - smoothstep( 20.0, 45.0, gDist ) );
     }
     g.c = mix( g.c, g.c * vec3( 0.42, 0.40, 0.36 ), pool ); g.r = mix( g.r, 0.05, pool );
-    detailN = normalize( mix( detailN, normalize( still ), pool ) );
+    calm = normalize( still );
+    detailN = normalize( mix( detailN, calm, smoothstep( 0.0, 0.35, pool ) ) );
     tAO = mix( tAO, open * 0.74, pool );
   }
 }
@@ -155,4 +161,4 @@ const ground = ({ glsl }: MapLook) => `${FRAME}
 ${glsl?.before ?? ''}${LAYERS}
 ${glsl?.after ?? ''}${ICE_AND_PAVING}${WIDE_LINES}${ROADS}${RUNWAYS}${STONES_AND_WOODS}${SHADE}
 ${glsl?.cover ?? FALLEN}${WETNESS}`;
-export const groundShader = (look: MapLook): { pars: string; main: string } => ({ pars: `${SOIL_PARS}\n${WIDE_PARS}${WIDE_TILT}\n${look.glsl?.pars ?? ''}`, main: ground(look) });
+export const groundShader = (look: MapLook): { pars: string; main: string } => ({ pars: `const float DAMP = ${(look.damp ?? 0).toFixed(3)};\n${SOIL_PARS}\n${WIDE_PARS}${WIDE_TILT}\n${look.glsl?.pars ?? ''}`, main: ground(look) });

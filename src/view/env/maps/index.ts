@@ -19,6 +19,7 @@ export interface MapLook {
   uniforms?(map: GameMap): Record<string, THREE.IUniform>;
   crown?: [V3, V3, V3];
   snowLine?: [number, number];
+  damp?: number;
   water?: Partial<WaterLook>;
   grass?: GrassLook | null;
   props?: Partial<Record<PropKind, PropArt>>;
