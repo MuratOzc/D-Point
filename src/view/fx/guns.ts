@@ -28,7 +28,7 @@ export function cannonShot(s: FxStage, v: VehicleState | undefined, shell: Shell
     const L = c * (1.5 + i * 0.75), w = c * (0.75 + i * 0.12);
     sp.add(LIT, x + dx * L * 0.92, y + dy * L * 0.92, z + dz * L * 0.92, 0.07 + 0.022 * i, 4).vel(dx * 18, dy * 18, dz * 18).size(w * 0.75, w * 1.35, 2).move(3, 0, 0).rgb(0.3, 0.28, 0.26).fade(1, 0, 0.35).fire(2.0 - i * 0.3, 9, 0.12).still('jet').along(dx, dy, dz, 1.85);
   }
-  fireball(s, x, y, z, c, vx, vz, own ? 0.26 : 0.34);
+  fireball(s, x, y, z, c, vx, vz, own ? 0.62 : 1.05);
   sp.add(LIT, x + dx * 0.5 * c, y + dy * 0.5 * c, z + dz * 0.5 * c, 0.07, 4).size(c * 1.2, c * 2.1).move(0).rgb(0.2, 0.2, 0.2).fade(1, 0, 0.4).fire(1.9, 5, 0.05).still('star');
   const braked = !!v && !!groundTraits(v.defId)?.muzzleBrake;
   if (braked) for (let side = -1; side <= 1; side += 2) for (let i = 0; i < 2; i++) {
@@ -73,8 +73,8 @@ function fireball(s: FxStage, x: number, y: number, z: number, c: number, vx: nu
   const dx = _d.x, dy = _d.y, dz = _d.z;
   for (let i = 0; i < 9; i++) {
     const f = i / 8, d = cone(0.55), at = c * (0.5 + 2.1 * f), q = c * (5 + 11 * f), w = c * (0.62 + 0.75 * Math.sin(Math.PI * (0.2 + 0.7 * f))) * rand(0.85, 1.15), out = c * 0.55 * Math.sin(Math.PI * Math.min(1, 0.15 + f));
-    s.sp.add(LIT, x + dx * at + (d.x - dx) * out, y + dy * at + (d.y - dy) * out, z + dz * at + (d.z - dz) * out, life * rand(0.7, 1.15), 4).vel(vx + d.x * q, d.y * q + 0.6, vz + d.z * q).size(w * 0.62, w * 1.25, 5).move(7, 1.5, 0.3)
-      .rgb(0.1, 0.085, 0.07).fade(1, 0, 0.45).fire(rand(0.98, 1.22), 2.1, 0.75).tile(i & 1 ? 'blast' : 'blast2', 0, 3).spin(srand() * 1.5);
+    s.sp.add(LIT, x + dx * at + (d.x - dx) * out, y + dy * at + (d.y - dy) * out, z + dz * at + (d.z - dz) * out, life * rand(0.75, 1.3), 4).vel(vx + d.x * q, d.y * q + 0.6, vz + d.z * q).size(w * 0.62, w * 1.45, 7).move(7, 1.5, 0.5)
+      .rgb(0.16, 0.14, 0.12).rgbEnd(0.5, 0.48, 0.45).fade(1, 0, 0.22).fire(rand(1.15, 1.45), rand(1.3, 4.6), 0.75).tile(i & 1 ? 'blast' : 'blast2', 0, 3).spin(srand() * 1.5);
   }
 }
 
