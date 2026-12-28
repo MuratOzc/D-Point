@@ -43,6 +43,10 @@ export const HULL_LIGHT = /* glsl */ `
 #if defined( HD_SUN ) && defined( USE_FOG ) && defined( RE_IndirectDiffuse )
   if ( uHull[ 0 ].w > 0.0 ) {
     float under = hdUnderHull( vFogRel + cameraPosition );
+    #ifdef HD_LITE
+      reflectedLight.directDiffuse *= under;
+      reflectedLight.directSpecular *= under;
+    #endif
     irradiance *= under;
     iblIrradiance *= under;
     #ifdef RE_IndirectSpecular

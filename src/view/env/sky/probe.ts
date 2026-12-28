@@ -9,7 +9,7 @@ export const PROBE_W = W, PROBE_H = H * 3 + 1;
 type RGB = [number, number, number];
 const EARTH: RGB = [0.13, 0.125, 0.085], SNOW: RGB = [0.74, 0.77, 0.82], DUST: RGB = [0.98, 0.76, 0.52];
 const WHITE_GAIN = 14;
-const DECK_LIFT = 0.9, HIGH_GAIN = 0.58;
+const DECK_LIFT = 0.7, HIGH_GAIN = 0.5, SNOW_GAIN = 0.76;
 const lum = (c: ArrayLike<number>, o = 0) => c[o] * 0.2126 + c[o + 1] * 0.7152 + c[o + 2] * 0.0722;
 
 export const L = { sh: 0, fog: 27, broad: 30, narrow: 33, beam: 36, high: 39, top: 42, bottom: 45, earth: 48, disc: 51, gain: 54, seen: 55, ice: 56, size: 59 } as const;
@@ -77,7 +77,7 @@ export function readLight(px: Float32Array, sun: THREE.Vector3, look: Look, dust
     const l = r * 0.2126 + g * 0.7152 + b * 0.0722, grey = lerp(0.3, 0.6, look.broken);
     out[i * 3] = lerp(r, l, grey); out[i * 3 + 1] = lerp(g, l, grey); out[i * 3 + 2] = lerp(b, l, grey);
   }
-  const meter = lerp(1, HIGH_GAIN, smooth(150, 1500, eyeY)) * (1 + DECK_LIFT * look.deck * smooth(3, 18, el / DEG)) * 18 * (Math.max(1e-4, 0.04 * light + 0.55 * lum(mean(px, 2, 0, 40, false))) / 0.045) ** -0.36;
+  const meter = lerp(1, HIGH_GAIN, smooth(100, 900, eyeY)) * lerp(1, SNOW_GAIN, cover) * (1 + DECK_LIFT * look.deck * smooth(3, 18, el / DEG)) * 18 * (Math.max(1e-4, 0.04 * light + 0.55 * lum(mean(px, 2, 0, 40, false))) / 0.045) ** -0.36;
   out[L.gain] = meter * ((0.85 * (WHITE_GAIN / meter) ** 0.4) / (Math.max(5e-4, lum(side)) * meter)) ** (0.85 * look.white);
   out[L.seen] = near;
 }
