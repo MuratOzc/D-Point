@@ -6,21 +6,22 @@ import { arc, barrel, bent, both, crew, facetTop, loftPlates, mod, panel, ringDe
 
 const T55 = Math.tan((55 * Math.PI) / 180), T30 = Math.tan(Math.PI / 6);
 export const PZ5 = { belly: 0.56, nose: 1.03, noseZ: 3.12, floorF: 1.42, floorR: 1.26, deck: 1.81, top: 1.32, tub: 0.92, rearZ: -3.33 };
-export const PZ5_SKIRT = { x: 1.7, y: [0.86, 1.5], z: [-0.68, -1.86] };
+export const PZ5_SKIRT = { x: 1.7, tall: 0.64, tilt: 0.014, joints: [2.5, 1.68, 0.5, -0.68, -1.86, -3.04] };
+export const pz5SkirtTop = (z: number): number => 1.5 - (z + 1.27) * PZ5_SKIRT.tilt;
 const glacisZ = (y: number) => PZ5.noseZ - (y - PZ5.nose) * T55;
 const rearZ = (y: number) => PZ5.rearZ + (PZ5.deck - y) * T30;
 export const pz5HalfW = (y: number): number => PZ5.top + (PZ5.deck - y) * T30;
 export const pz5Glacis = glacisZ, pz5Rear = rearZ;
 
 function chassis(engineZ: number) {
-  const { belly, nose, noseZ, floorF, floorR, deck, tub, top, rearZ: tail } = PZ5, wf = pz5HalfW(floorF), wr = pz5HalfW(floorR), { x, y, z } = PZ5_SKIRT;
+  const { belly, nose, noseZ, floorF, floorR, deck, tub, top, rearZ: tail } = PZ5, wf = pz5HalfW(floorF), wr = pz5HalfW(floorR), { x, tall, joints } = PZ5_SKIRT, z0 = joints[0]!, z1 = joints.at(-1)!, y0 = pz5SkirtTop(z0), y1 = pz5SkirtTop(z1);
   return [
     ...panel('Glacis toe', 'hull', 'x', { y: nose, o: noseZ, lo: -tub, hi: tub }, { y: floorF, o: glacisZ(floorF), lo: -tub, hi: tub }, { mm: 80, name: 'Upper glacis' }),
     ...panel('Lower front plate', 'hull', 'x', { y: belly, o: noseZ - (nose - belly) * T55, lo: -tub, hi: tub }, { y: nose, o: noseZ, lo: -tub, hi: tub }, { mm: 60 }),
     ...both([
       plate('lower_side', 'hull', [[tub, belly, noseZ - (nose - belly) * T55], [tub, nose, noseZ], [tub, floorF, glacisZ(floorF)], [tub, floorR, rearZ(floorR)], [tub, belly, rearZ(belly)]], { mm: 40, name: 'Left lower side' }),
       plate('pannier_floor', 'hull', [[tub, floorF, glacisZ(floorF)], [wf, floorF, glacisZ(floorF)], [wr, floorR, rearZ(floorR)], [tub, floorR, rearZ(floorR)]], { mm: 16, name: 'Left pannier floor' }, [1.2, 1.7, 0]),
-      plate('skirt_l', 'hull', [[x, y[0]!, z[0]!], [x, y[1]!, z[0]!], [x, y[1]!, z[1]!], [x, y[0]!, z[1]!]], { mm: 5, mat: 'spaced', name: 'Left Schürze', hidden: true }),
+      plate('skirt_l', 'hull', [[x, y0 - tall, z0], [x, y0, z0], [x, y1, z1], [x, y1 - tall, z1]], { mm: 5, mat: 'spaced', name: 'Left Schürze', hidden: true }),
     ]),
     ...panel('Rear plate', 'hull', 'x', { y: floorR, o: rearZ(floorR), lo: -wr, hi: wr }, { y: deck, o: tail, lo: -top, hi: top }, { mm: 40 }),
     ...panel('Lower rear plate', 'hull', 'x', { y: belly, o: rearZ(belly), lo: -tub, hi: tub }, { y: floorR, o: rearZ(floorR), lo: -tub, hi: tub }, { mm: 40 }),

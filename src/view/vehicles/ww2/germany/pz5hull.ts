@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { V3 } from '../../../../core/types/ids.ts';
-import { PZ5, PZ5_SKIRT, pz5Floor, pz5Glacis, pz5HalfW, pz5Rear } from '../../../../content/ww2/germany/panther.ts';
+import { PZ5, PZ5_SKIRT, pz5Floor, pz5Glacis, pz5HalfW, pz5Rear, pz5SkirtTop } from '../../../../content/ww2/germany/panther.ts';
 import type { Stain } from '../../kit.ts';
 import { mg34Barrel } from '../german.ts';
 import type { Shop } from '../shop.ts';
@@ -52,14 +52,16 @@ function nose(s: Shop) {
 }
 
 function sides(s: Shop) {
-  const from = pz5Glacis(1.45), to = pz5Rear(1.5), tilt = 0.014, { x: skirtX, y: [low, high], z: [z0, z1] } = PZ5_SKIRT;
+  const from = pz5Glacis(1.45), to = pz5Rear(1.5), { x: skirtX, tall, tilt, joints } = PZ5_SKIRT;
   const shelf = (z: number) => 1.462 + (from - z) * tilt;
   s.both(() => {
     const m = (from + to) / 2, y = shelf(m), x0 = pz5HalfW(y) - 0.02;
     s.slab('paint', [(x0 + 1.7) / 2, y, m], [1.7 - x0, 0.034, from - to], [tilt, 0, 0], 0);
-    for (const z of [2.3, 1.6, 0.45, -0.72, -1.48, -1.95, -2.6]) s.slab('paint', [1.675, shelf(z) - 0.045, z], [0.05, 0.075, 0.07], 0.008);
-    s.slab('paint', [skirtX, (low! + high!) / 2, (z0! + z1!) / 2], [0.034, high! - low!, z0! - z1!], 0.004);
-    for (const z of [z0! - 0.1, z1! + 0.1]) s.slab('dark', [skirtX + 0.02, high! - 0.06, z], [0.012, 0.05, 0.03]);
+    for (let i = 0; i + 1 < joints.length; i++) {
+      const a = joints[i]!, b = joints[i + 1]!, mid = (a + b) / 2;
+      s.slab('paint', [skirtX, pz5SkirtTop(mid) - tall / 2, mid], [0.034, tall, a - b - 0.016], [tilt, 0, 0], 0);
+      for (const z of [a - 0.1, b + 0.1]) s.slab('paint', [1.675, shelf(z) - 0.045, z], [0.05, 0.075, 0.07], 0).slab('dark', [skirtX + 0.02, pz5SkirtTop(z) - 0.06, z], [0.012, 0.05, 0.03], 0);
+    }
     const zf = pz5Glacis(PZ5.floorF), zr = pz5Rear(PZ5.floorR);
     s.weld([pz5HalfW(PZ5.deck), PZ5.deck, pz5Glacis(PZ5.deck)], [pz5HalfW(PZ5.floorF), PZ5.floorF, zf], 0.013);
     s.slab('dark', [PZ5.tub + 0.01, pz5Floor(-0.4) - 0.12, -0.4], [0.02, 0.05, 0.05]);
