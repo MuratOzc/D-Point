@@ -46,46 +46,6 @@ export const innerDisc = (r: number, w: number, tyre = 0.05): PartGeo => part((s
   back(s, 'base', [[ri, -h * 0.8], [0, -h * 0.2]], 12);
 });
 
-export const t34Wheel = (r: number): PartGeo => part((s) => {
-  const ri = r - 0.055;
-  for (const [x0, x1, face] of [[0.05, 0.21, 1], [-0.21, -0.05, 0]] as const) {
-    tyre(s, 'rubber', ri, r, x0, x1, 26, 0.014);
-    s.spin('base', [[ri + 0.002, x1 - 0.004], [ri - 0.026, x1], [ri - 0.034, x1 - 0.05], [0.145, x1 - 0.075], [0.13, x1 - 0.03]], face ? 26 : 12);
-    back(s, 'base', [[ri, x0 + 0.004], [0.12, x0 + 0.03], [0.05, x0 + 0.03]], 12);
-  }
-  s.spokes(12, () => {
-    s.block('base', [0.158, 0.25, 0], [0.05, 0.2, 0.024], 'XYZz');
-    s.add(s.g, 'dark', new THREE.CircleGeometry(0.036, 8).rotateY(HALF), xf([0.1545, Math.cos(Math.PI / 12) * 0.268, Math.sin(Math.PI / 12) * 0.268]));
-  });
-  s.spin('base', [[0.13, 0.18], [0.115, 0.2], [0.085, 0.215], [0.082, 0.235], [0.03, 0.246], [0, 0.246]], 20);
-  rimBolts(s, 6, 0.1, 0.206, 0.013);
-  s.spin('steel', [[0.09, -0.05], [0.09, 0.05]], 14);
-});
-export const t34Idler = (r: number): PartGeo => part((s) => {
-  for (const [x0, x1] of [[0.06, 0.2], [-0.2, -0.06]] as const) {
-    tyre(s, 'steel', r - 0.04, r, x0, x1, 26);
-    s.spin('base', [[r - 0.04, x1 - 0.004], [r - 0.05, x1 - 0.03], [0.13, x1 - 0.07], [0.11, x1 - 0.02], [0, x1 - 0.015]], 24);
-    back(s, 'base', [[r - 0.04, x0 + 0.01], [0.05, x0 + 0.05]], 14);
-  }
-  s.spokes(8, () => { s.add(s.g, 'dark', new THREE.CircleGeometry(0.036, 8).rotateY(HALF), xf([0.154, r * 0.62, 0])); });
-  s.spin('base', [[0.075, 0.18], [0.07, 0.215], [0, 0.222]], 14);
-  rimBolts(s, 6, 0.092, 0.182, 0.011);
-});
-export const t34Sprocket = (r: number): PartGeo => part((s) => {
-  for (const [x0, x1] of [[0.075, 0.205], [-0.205, -0.075]] as const) {
-    tyre(s, 'steel', r - 0.05, r, x0, x1, 30);
-    s.spin('base', [[r - 0.05, x1 - 0.004], [r - 0.06, x1 - 0.03], [0.17, x1 - 0.06], [0.15, x1 - 0.01], [0, x1 - 0.01]], 26);
-    back(s, 'base', [[r - 0.05, x0 + 0.01], [0.05, x0 + 0.03]], 16);
-  }
-  s.spokes(6, () => {
-    s.rod('steel', [-0.1, r - 0.075, 0], [0.1, r - 0.075, 0], 0.045, 9);
-    s.bolt([0.176, r - 0.075, 0], [1, 0, 0], 0.03, 0.016, 'base');
-    s.slab('base', [0.155, 0.2, 0], [0.03, 0.1, 0.03], [0, 0, 0]);
-  });
-  s.spin('base', [[0.12, 0.19], [0.11, 0.225], [0.05, 0.24], [0, 0.24]], 16);
-  rimBolts(s, 8, 0.135, 0.194, 0.012);
-});
-
 export function twinWheel(r: number, w: number, gap: number, o: { hub: number; tyre: number; bolts: number; ribs?: number; cap?: number; seg?: number; mat?: MatKey }): PartGeo {
   return part((s) => {
     const ri = r - o.tyre, seg = o.seg ?? 24, m = o.mat ?? 'base', out = gap / 2 + w;

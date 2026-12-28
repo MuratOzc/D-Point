@@ -79,7 +79,7 @@ const onSkis = (t: GroundTraits): GroundTraits => ({ ...t, voice: { ...t.voice, 
 
 export const GROUND_TRAITS: Record<GroundId, GroundTraits> = {
   t34_85: {
-    livery: 'soviet', muzzleBrake: false, recoilM: 0.3, crownM: 2.72, burst: burst(3.12, 4, 0.34, 1.25, 0.03, 0.02, 0.8, 0.16), exhaust: [[0.5, 1.05, -3.05], [-0.5, 1.05, -3.05]], fuel: 'diesel', engine: 'vee',
+    livery: 'soviet', muzzleBrake: false, recoilM: 0.3, crownM: 2.86, burst: burst(3.12, 4, 0.34, 1.25, 0.03, 0.02, 0.8, 0.16), exhaust: [[0.51, 1.07, -2.76], [-0.51, 1.07, -2.76]], fuel: 'diesel', engine: 'vee',
     voice: { motor: V2, run: 'steel', turret: 'turret_electric' }, gunLoop: null, flanker: false, decal: [at('turret', 2.02, -0.32, 0.9), at('turret', 2.0, 0.4, 0.86)],
   },
   sherman76: {
@@ -119,7 +119,7 @@ export const GROUND_TRAITS: Record<GroundId, GroundTraits> = {
     voice: { motor: { ...PETROL, pitch: 1.2, top: 2500 }, run: 'steel', turret: 'turret_hydraulic' }, gunLoop: null, flanker: true, decal: [at('turret', 1.98, 0.02, 0.5)],
   },
   su100: {
-    livery: 'soviet', muzzleBrake: false, recoilM: 0.52, crownM: 2.3, burst: burst(3.72, 4, 0.4, 1.2, 0.04, 0.02, 0.9, 0.15), exhaust: [[0.5, 1.05, -3.05], [-0.5, 1.05, -3.05]], fuel: 'diesel', engine: 'vee',
+    livery: 'soviet', muzzleBrake: false, recoilM: 0.52, crownM: 2.33, burst: burst(3.72, 4, 0.4, 1.2, 0.04, 0.02, 0.9, 0.15), exhaust: [[0.51, 1.07, -2.76], [-0.51, 1.07, -2.76]], fuel: 'diesel', engine: 'vee',
     voice: { motor: V2, run: 'steel', turret: 'turret_crank' }, gunLoop: null, flanker: false, decal: [at('hull', 1.46, 0.66, 0.74), at('hull', 1.42, 0.3, 0.62)],
   },
   stug3g: {
