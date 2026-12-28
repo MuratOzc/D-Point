@@ -7,7 +7,7 @@ interface Slot { v: VehicleState; p0: Vector3; p1: Vector3; q0: Quaternion; q1: 
 /** `restore` must run before the next tick: `blend` leaves in-between poses in the live state. */
 export class Smoother {
   private slots = new Map<number, Slot>();
-  private shells: { s: ShellState; p: Vector3 }[] = [];
+  private shells: { s: ShellState; p: Vector3; dist: number }[] = [];
   private blended = false;
 
   before(w: WorldState) {
@@ -35,8 +35,10 @@ export class Smoother {
     }
     this.shells.length = 0;
     for (const s of w.shells.values()) {
-      this.shells.push({ s, p: s.pos.clone() });
-      s.pos.addScaledVector(s.vel, -Math.min((1 - k) * TICK, s.age));
+      this.shells.push({ s, p: s.pos.clone(), dist: s.dist });
+      const back = Math.min((1 - k) * TICK, s.age);
+      s.pos.addScaledVector(s.vel, -back);
+      s.dist = Math.max(0, s.dist - back * s.vel.length());
     }
     this.blended = true;
   }
@@ -49,6 +51,6 @@ export class Smoother {
       v.turretYaw = a[2];
       v.gunPitch = a[3];
     }
-    for (const { s, p } of this.shells) s.pos.copy(p);
+    for (const { s, p, dist } of this.shells) { s.pos.copy(p); s.dist = dist; }
   }
 }
