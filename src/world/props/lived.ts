@@ -61,7 +61,7 @@ function along(s: Scatter, rng: Rng, habits: Habits, b: Placed, w: Wall, near: r
     if (a > w.length || w.openings.some((o) => o.s1 > mid - hx - 0.1 && o.s0 < mid + hx + 0.1 && o.y0 < Math.max(0.5, hy * 2 - 0.25))) continue;
     const p = world(mid, hz + 0.06), clear = [-1, 0, 1].every((u) => [0, 1, 2].every((v) => {
       const d = v * hz + 0.06, q = world(mid + u * hx, d);
-      return s.t.edge(q.x, q.z) >= 0.6 && (d <= APRON || !s.taken(q.x, q.z)) && !near.some((o) => within(o, q.x, q.z));
+      return s.t.edge(q.x, q.z) >= 0.6 && s.t.slope(q.x, q.z) < 0.3 && (d <= APRON || !s.taken(q.x, q.z)) && !near.some((o) => within(o, q.x, q.z));
     }));
     if (!clear || quiet(p.x, p.z) || !s.dry(p.x, p.z, 3) || s.t.slope(p.x, p.z) > 0.2) continue;
     s.add({ kind, x: p.x, z: p.z, yaw: yaw + (hx === hz ? sway : 0), half: [hx, hy, hz], ...rest, variant });

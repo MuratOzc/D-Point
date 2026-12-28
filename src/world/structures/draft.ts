@@ -6,7 +6,7 @@ import type { Cell, CellMat, CellPart, Form, Plane, Topple, Wall } from './types
 export type Sup = [cell: number, weight: number][];
 export interface Patch { i: number; s0: number; s1: number; y0: number; y1: number; }
 export interface Rect { x0: number; x1: number; z0: number; z1: number; }
-export interface Grain { coarse: boolean; step: number; wide: number; }
+export interface Grain { coarse: boolean; bulk: boolean; step: number; wide: number; }
 export interface CellOpts { hp?: number; crushT?: number; need?: number; solid?: boolean; slope?: number; yaw?: number; massT?: number; }
 const round = (v: number, n = 3) => { const k = 10 ** n; return Math.round(v * k) / k + 0; };
 export const overlap = (a0: number, a1: number, b0: number, b1: number): number => Math.min(a1, b1) - Math.max(a0, b0);

@@ -56,24 +56,30 @@ export function raiseWall(d: Draft, grain: Grain, wi: number, o: CellOpts = {}) 
       });
       continue;
     }
+    const panes = grain.bulk ? ops.filter((q) => q.y0 >= yl && q.y1 <= yt - 0.1 && !isHole(q.kind) && !(q.kind in DOORS)) : [], ways = ops.filter((q) => !panes.includes(q));
+    for (const q of panes) glazed.add(q);
     let s = 0;
-    for (const q of [...ops, null]) {
-      const e = q ? q.s0 : w.length;
-      if (e - s > 0.06) for (let i = 0, n = Math.max(1, Math.ceil((e - s) / grain.wide)); i < n; i++) piers.push({ i: -1, s0: lerp(s, e, i / n), s1: lerp(s, e, (i + 1) / n) });
+    for (const q of [...ways, null]) {
+      const e = q ? q.s0 : w.length, inside = panes.filter((x) => x.s0 > s && x.s1 < e);
+      if (e - s > 0.06) {
+        const n = Math.max(1, Math.ceil((e - s) / grain.wide)), at = [s];
+        for (let i = 1; i < n; i++) { const c = lerp(s, e, i / n), x = inside.find((v) => c > v.s0 - 0.2 && c < v.s1 + 0.2), to = x ? (c < (x.s0 + x.s1) / 2 ? x.s0 - 0.3 : x.s1 + 0.3) : c; if (to > at[at.length - 1] + 0.5 && to < e - 0.3 && !inside.some((v) => to > v.s0 - 0.05 && to < v.s1 + 0.05)) at.push(to); }
+        [...at, e].forEach((c, i, all) => { if (i) piers.push({ i: -1, s0: all[i - 1], s1: c }); });
+      }
       if (q) s = Math.max(s, q.s1);
     }
     const lower = patches.slice();
     piers.forEach((p, j) => {
       const below = k ? share(lower, p.s0, p.s1, yl) : ground(p.s0, p.s1), a = piers[j - 1], b = piers[j + 1], side = k ? [...(a ? share(lower, a.s0, a.s1, yl) : []), ...(b ? share(lower, b.s0, b.s1, yl) : [])] : [];
-      p.i = put(`${k}.${j}`, p.s0, p.s1, yl, yt, k, k ? [...scaled(below, 0.6), ...scaled(side, 0.4)] : below);
+      p.i = put(`${k}.${j}`, p.s0, p.s1, yl, yt, k, k ? [...scaled(below, 0.6), ...scaled(side, 0.4)] : below, panes.filter((q) => q.s0 > p.s0 && q.s1 < p.s1).map((q) => w.openings.indexOf(q)));
     });
     const beside = (a: number, b: number): Sup => piers.filter((p) => Math.abs(p.s1 - a) < 0.05 || Math.abs(p.s0 - b) < 0.05).map((p) => [p.i, 0.5]), next: typeof open = [];
     for (const q of open) {
-      const up = ops.find((x) => Math.abs(x.s0 - q.s0) < 0.03 && Math.abs(x.s1 - q.s1) < 0.03 && x.y0 >= yl - 0.01);
+      const up = ways.find((x) => Math.abs(x.s0 - q.s0) < 0.03 && Math.abs(x.s1 - q.s1) < 0.03 && x.y0 >= yl - 0.01);
       const y1 = up ? up.y0 : yl;
       if (y1 - q.y0 > 0.12) put(`${q.k}.o${Math.round(q.s0 * 10)}`, q.s0, q.s1, q.y0, y1, q.k, q.sup);
     }
-    for (const q of ops) {
+    for (const q of ways) {
       const merged = open.some((x) => Math.abs(x.s0 - q.s0) < 0.03 && Math.abs(x.s1 - q.s1) < 0.03);
       if (!merged && q.y0 > yl + 0.12) put(`${k}.u${Math.round(q.s0 * 10)}`, q.s0, q.s1, yl, q.y0, k, k ? [...beside(q.s0, q.s1), ...scaled(share(lower, q.s0, q.s1, yl), 0.6)] : ground(q.s0, q.s1));
       if (q.y1 < yt - 0.02) next.push({ s0: q.s0, s1: q.s1, y0: q.y1, k, sup: beside(q.s0, q.s1) });

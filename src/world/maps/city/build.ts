@@ -35,7 +35,7 @@ export class Town {
   private readonly s: Scatter;
   private readonly L: Layout;
   private k = 0;
-  private readonly dice = new Rng(4711);
+  private readonly dice = new Rng(4719);
   constructor(s: Scatter, L: Layout) { this.s = s; this.L = L; }
 
   put(id: HouseId, x: number, z: number, yaw: number, tints: Tints, o: { gap?: number; margin?: number; level?: number } = {}) {
@@ -166,30 +166,30 @@ export class Town {
   }
   private rows() {
     const q = this.L.streets, T = TINTS, both = (r: Omit<Row, 'side'>, other: Partial<Row> = {}): Row[] => [{ ...r, side: 1 }, { ...r, side: -1, ...other }];
-    const list = (...h: HouseId[]): readonly HouseId[] => h, GAB = list('gabA', 'gabB', 'gabC'), GAB_R = list('gabR1', 'gabR2'), TEN = list('tenA', 'tenB', 'tenC'), STORE = list('store26', 'tenB', 'hallS');
-    const GRAND = list('grandA', 'lodgeB', 'grandB', 'lodgeC', 'lodgeA'), GRAND_R = list('grandR1', 'lodgeR3', 'grandCut', 'frontA', 'grandR2', 'lodgeR2', 'grandSide', 'frontC'), BURNT = list('lodgeR1', 'frontC', 'lodgeR2', 'frontB', 'lodgeR3');
-    const TEN_R = list('tenR1', 'frontB', 'tenR2'), STORE_R = list('storeR', 'frontB', 'tenR2'), VILLA = list('villa', 'house'), VILLA_R = list('houseR');
+    const list = (...h: HouseId[]): readonly HouseId[] => h, GAB = list('gabA', 'gabB', 'gabC'), GAB_R = list('gabR1', 'gabR2'), TEN = list('tenA', 'tenB', 'tenC'), STORE = list('tenB', 'store26', 'tenA', 'hallS');
+    const GRAND = list('grandA', 'lodgeB', 'grandB', 'lodgeC', 'lodgeA'), GRAND_R = list('grandR1', 'lodgeR3', 'grandCut', 'frontA', 'grandR2', 'lodgeR2', 'lodgeR1', 'frontC'), BURNT = list('lodgeR1', 'lodgeR2', 'frontC', 'lodgeR3');
+    const TEN_R = list('tenR1', 'tenR2', 'tenR1', 'frontB', 'tenR2'), STORE_R = list('storeR', 'tenR2', 'tenR1', 'storeR', 'frontB', 'tenR2'), VILLA = list('villa', 'house'), VILLA_R = list('houseR');
     const rows: Row[] = [
-      ...both({ road: q.alleeS, from: 290, to: -66, tints: T.grand, whole: GRAND, hurt: GRAND_R, mix: [1.7, 4, 3, 0.8] }),
-      ...both({ road: q.alleeN, from: 60, to: -290, tints: T.grand, whole: GRAND, hurt: GRAND_R, mix: [1.7, 4, 3, 0.8] }),
-      ...both({ road: q.alleeS, from: 62, to: 288, tints: T.grand, whole: ['lodgeA', 'lodgeB'], hurt: BURNT, mix: [0.12, 1.4, 6.4, 1.4] }),
-      ...both({ road: q.alleeN, from: -288, to: -62, tints: T.grand, whole: ['lodgeB', 'lodgeA'], hurt: BURNT, mix: [0.12, 1.4, 6.4, 1.4] }),
-      ...both({ road: q.bahnE, from: 72, to: -30, tints: T.bahn, whole: ['corner', 'lodgeB', 'lodgeC'], hurt: ['grandCut', 'lodgeR1', 'cornerR', 'frontC', 'lodgeR2'], mix: [1.6, 4, 3, 1] }),
-      ...both({ road: q.bahnW, from: 24, to: -62, tints: T.bahn, whole: ['tenB', 'corner', 'tenA'], hurt: ['lodgeR2', 'tenR1', 'cornerR', 'frontB', 'tenCut'], mix: [0.8, 3.6, 4, 1.2] }),
-      ...both({ road: q.huetten, from: 340, to: -340, tints: T.brick, whole: TEN, hurt: ['tenR1', 'frontB', 'tenCut', 'tenR2'], mix: [0.45, 2.1, 6.2, 1.4] }),
-      ...both({ road: q.huetten, from: 70, to: 336, tints: T.brick, whole: TEN, hurt: TEN_R, mix: [0, 0.9, 6.6, 1.8] }),
-      ...both({ road: q.huetten, from: -336, to: -70, tints: T.brick, whole: TEN, hurt: TEN_R, mix: [0, 0.9, 6.6, 1.8] }),
-      ...both({ road: q.ring, from: 340, to: -340, tints: T.brick, whole: STORE, hurt: STORE_R, mix: [0.45, 2.1, 6.2, 1.4] }),
-      ...both({ road: q.ring, from: 70, to: 336, tints: T.brick, whole: STORE, hurt: STORE_R, mix: [0, 0.9, 6.6, 1.8] }),
-      ...both({ road: q.ring, from: -336, to: -70, tints: T.brick, whole: STORE, hurt: STORE_R, mix: [0, 0.9, 6.6, 1.8] }),
-      ...both({ road: q.buch, from: 30, to: -20, tints: T.old, whole: GAB, hurt: GAB_R, mix: [2.2, 3.4, 3, 0.8] }),
-      { road: q.quayE, side: 1, from: 20, to: -20, tints: T.quay, whole: [...GAB, 'store26'], hurt: [...GAB_R, 'frontC', 'storeR'], mix: [0.25, 1.3, 5.8, 1.6] },
-      { road: q.quayW, side: -1, from: 20, to: -20, tints: T.quay, whole: ['store26', ...GAB], hurt: [...GAB_R, 'storeR', 'frontB'], mix: [0.25, 1.3, 5.8, 1.6] },
-      ...both({ road: q.gerber, from: 20, to: -36, tints: T.old, whole: [...GAB, 'tenC'], hurt: [...GAB_R, 'tenR2'], mix: [0.22, 1.2, 6, 1.6] }),
-      ...both({ road: q.gerberN, from: 30, to: -20, tints: T.old, whole: [...GAB, 'tenC'], hurt: [...GAB_R, 'tenR2'], mix: [0.22, 1.2, 6, 1.6] }),
-      ...both({ road: q.crossS, from: 20, to: -20, tints: T.old, whole: ['lodgeB', 'tenB'], hurt: ['frontC', 'tenR1', 'lodgeR3', 'frontB'], mix: [0, 1.2, 6.4, 1.6] }),
-      ...both({ road: q.crossN, from: 20, to: -20, tints: T.old, whole: ['tenB', 'lodgeB'], hurt: ['frontB', 'lodgeR3', 'tenR1', 'frontC'], mix: [0, 1.2, 6.4, 1.6] }),
-      ...both({ road: q.post, from: 24, to: -16, tints: T.bahn, whole: ['lodgeB'], hurt: ['lodgeR3', 'tenR2', 'frontC'], mix: [0.3, 1.7, 5, 1.4] }),
+      ...both({ road: q.alleeS, from: 290, to: -66, tints: T.grand, whole: GRAND, hurt: GRAND_R, mix: [2.6, 3.8, 1.2, 0.4] }),
+      ...both({ road: q.alleeN, from: 60, to: -290, tints: T.grand, whole: GRAND, hurt: GRAND_R, mix: [2.6, 3.8, 1.2, 0.4] }),
+      ...both({ road: q.alleeS, from: 62, to: 288, tints: T.grand, whole: ['lodgeA', 'lodgeB'], hurt: BURNT, mix: [1.3, 3.4, 2.6, 0.7] }),
+      ...both({ road: q.alleeN, from: -288, to: -62, tints: T.grand, whole: ['lodgeB', 'lodgeA'], hurt: BURNT, mix: [1.3, 3.4, 2.6, 0.7] }),
+      ...both({ road: q.bahnE, from: 72, to: -30, tints: T.bahn, whole: ['corner', 'lodgeB', 'lodgeC'], hurt: ['grandCut', 'lodgeR1', 'cornerR', 'frontC', 'lodgeR2'], mix: [2.4, 3.8, 1.4, 0.5] }),
+      ...both({ road: q.bahnW, from: 24, to: -62, tints: T.bahn, whole: ['tenB', 'corner', 'tenA'], hurt: ['lodgeR2', 'tenR1', 'cornerR', 'frontB', 'tenCut'], mix: [1.8, 3.8, 2, 0.6] }),
+      ...both({ road: q.huetten, from: 340, to: -340, tints: T.brick, whole: TEN, hurt: ['tenR1', 'frontB', 'tenCut', 'tenR2'], mix: [1.1, 2.8, 3.5, 0.9] }),
+      ...both({ road: q.huetten, from: 70, to: 336, tints: T.brick, whole: TEN, hurt: TEN_R, mix: [0.6, 2, 4.4, 1] }),
+      ...both({ road: q.huetten, from: -336, to: -70, tints: T.brick, whole: TEN, hurt: TEN_R, mix: [0.6, 2, 4.4, 1] }),
+      ...both({ road: q.ring, from: 340, to: -340, tints: T.brick, whole: STORE, hurt: STORE_R, mix: [1.1, 2.8, 3.5, 0.9] }),
+      ...both({ road: q.ring, from: 70, to: 336, tints: T.brick, whole: STORE, hurt: STORE_R, mix: [0.6, 2, 4.4, 1] }),
+      ...both({ road: q.ring, from: -336, to: -70, tints: T.brick, whole: STORE, hurt: STORE_R, mix: [0.6, 2, 4.4, 1] }),
+      ...both({ road: q.buch, from: 30, to: -20, tints: T.old, whole: GAB, hurt: GAB_R, mix: [3.4, 3, 1.2, 0.4] }),
+      { road: q.quayE, side: 1, from: 20, to: -20, tints: T.quay, whole: [...GAB, 'store26'], hurt: [...GAB_R, 'frontC', 'storeR'], mix: [1.4, 2.5, 3.2, 0.9] },
+      { road: q.quayW, side: -1, from: 20, to: -20, tints: T.quay, whole: ['store26', ...GAB], hurt: [...GAB_R, 'storeR', 'frontB'], mix: [1.4, 2.5, 3.2, 0.9] },
+      ...both({ road: q.gerber, from: 20, to: -36, tints: T.old, whole: [...GAB, 'tenC'], hurt: [...GAB_R, 'tenR2'], mix: [1.4, 2.4, 3.4, 0.9] }),
+      ...both({ road: q.gerberN, from: 30, to: -20, tints: T.old, whole: [...GAB, 'tenC'], hurt: [...GAB_R, 'tenR2'], mix: [1.4, 2.4, 3.4, 0.9] }),
+      ...both({ road: q.crossS, from: 20, to: -20, tints: T.old, whole: ['lodgeB', 'tenB'], hurt: ['frontC', 'tenR1', 'lodgeR3', 'frontB'], mix: [1, 2.6, 3.3, 0.9] }),
+      ...both({ road: q.crossN, from: 20, to: -20, tints: T.old, whole: ['tenB', 'lodgeB'], hurt: ['frontB', 'lodgeR3', 'tenR1', 'frontC'], mix: [1, 2.6, 3.3, 0.9] }),
+      ...both({ road: q.post, from: 24, to: -16, tints: T.bahn, whole: ['lodgeB'], hurt: ['lodgeR3', 'tenR2', 'frontC'], mix: [1.4, 2.8, 2.4, 0.8] }),
       ...both({ road: q.parkN, from: 40, to: -24, tints: T.villa, set: 4, whole: VILLA, hurt: ['houseR', 'lodgeR2'], mix: [1, 2, 0.6, 6] }, { set: 9 }),
       ...both({ road: q.parkE, from: 24, to: -20, tints: T.villa, set: 5, whole: VILLA, hurt: VILLA_R, mix: [0.6, 1.2, 2, 5] }),
       ...both({ road: q.garden, from: 20, to: -20, tints: T.villa, set: 5, whole: VILLA, hurt: VILLA_R, mix: [0.6, 1.2, 2, 5] }),
