@@ -1,12 +1,16 @@
 import child from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { freemem, tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { alivePipe, alone, answers, pipe } from './pipes.mjs';
 
-const execSync = child.execSync;
+const { exec, execSync } = child;
 child.execSync = (cmd, o) => execSync(cmd, { windowsHide: true, ...o });
+child.exec = (cmd, o, done) => (typeof o === 'function' ? exec(cmd, { windowsHide: true }, o) : exec(cmd, { windowsHide: true, ...o }, done));
+// Vite imports exec by name, and only this call changes named imports.
+syncBuiltinESMExports();
 const ROOT = join(tmpdir(), 'dpoint-slots'), MOST = 3, GRACE_MS = 20_000, TELL_MS = 30_000, MEMORY = 3e9;
 const nap = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const list = (dir) => { try { return readdirSync(dir); } catch { return []; } }, read = (file) => { try { return readFileSync(file, 'utf8'); } catch { return ''; } };
