@@ -23,7 +23,7 @@ export class Effects {
     const w = this.sim.world, shots = events.filter((e) => e.t === 'shot');
     for (const b of w.shells.values()) {
       if (this.live.has(b.id)) continue;
-      const guided = b.def.guidance !== undefined && b.def.guidance.kind !== 'none';
+      const guided = b.def.type === 'NUKE' || (b.def.guidance !== undefined && b.def.guidance.kind !== 'none');
       this.live.set(b.id, { guided, owner: b.ownerId });
       const i = shots.findIndex((e) => e.vehicleId === b.ownerId && e.shell.id === b.def.id), shot = i < 0 ? null : shots.splice(i, 1)[0];
       this.queue({ k: 'shell', id: b.id, def: b.def, ownerId: b.ownerId, team: b.team, weapon: shot?.weapon ?? null, pos: b.pos, vel: b.vel, age: b.age }, b.ownerId, b.pos, b.def.caliberMm < 24);

@@ -20,6 +20,17 @@ test('the shock wave of the bomb reaches the camera where it is by then, and the
   assert.ok(g.names().includes('ui_win'));
   assert.deepEqual(g.quiet.map((q) => q[0]), ['hush', 'unhush']);
 });
+test('stopping the falling nuke cuts the siren and plays feedback', () => {
+  const c = new Cues(), g = stage();
+  c.nuke(g.s, { t: 'nuke', stage: 'released', team: 'red', by: 'x', vehicleId: 1, pos: [0, 500, 0] });
+  assert.equal(g.names().filter((n) => n === 'nuke_siren').length, 1);
+  c.nuke(g.s, { t: 'nuke', stage: 'stopped', team: 'red', by: 'me', vehicleId: 2, pos: [0, 400, 0] });
+  assert.ok(g.stopped.includes('nuke_siren'));
+  assert.ok(g.names().includes('ui_ready'));
+  g.s.now = 20;
+  c.update(g.s);
+  assert.equal(g.names().filter((n) => n === 'nuke_siren').length, 1);
+});
 test('praise rises with the chain and holds at its top', () => {
   const c = new Cues(), g = stage(), louder: number[] = [];
   for (const level of [1, 2, 3, 4, 5, 6, 7, 40, 0]) c.praise(g.s, level);

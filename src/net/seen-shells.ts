@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from 'three';
-import { clamp } from '../core/math.ts';
+import { clamp, damp } from '../core/math.ts';
 import type { ShellState, WorldState } from '../core/types/state.ts';
 import { getDef } from '../content/index.ts';
 import { stepShell } from '../battle/ballistics.ts';
@@ -46,10 +46,11 @@ export class SeenShells {
     s.def = r.def;
     s.pos.copy(r.pos);
     s.vel.copy(r.vel);
-    for (let left = lead, age = r.age; left > 1e-4;) { const h = Math.min(TICK, left); stepShell(s.pos, s.vel, s.def, age, h, this.world.weather.wind); left -= h; age += h; }
+    if (s.def.type === 'NUKE') s.pos.addScaledVector(s.vel, lead);
+    else for (let left = lead, age = r.age; left > 1e-4;) { const h = Math.min(TICK, left); stepShell(s.pos, s.vel, s.def, age, h, this.world.weather.wind); left -= h; age += h; }
     if (this.isGuided(s)) this.guided.set(localId, { pos: s.pos.clone(), vel: s.vel.clone(), at: this.world.time, own: true });
   }
-  private isGuided(s: ShellState) { return s.def.guidance !== undefined && s.def.guidance.kind !== 'none'; }
+  private isGuided(s: ShellState) { return s.def.type === 'NUKE' || (s.def.guidance !== undefined && s.def.guidance.kind !== 'none'); }
   fx(r: FxRecord, at: number, own: boolean) {
     const w = this.world;
     switch (r.k) {
@@ -61,7 +62,11 @@ export class SeenShells {
         }
         const s: ShellState = { id: r.id, def: r.def, ownerId: r.ownerId, team: r.team, pos, vel, age: r.age, dist: 0, targetId: null };
         const late = clamp((own ? this.timing.clock.server : this.timing.clock.render) - at, 0, 0.3);
-        if (late > 0) { stepShell(pos, vel, r.def, s.age, late, this.world.weather.wind); s.age += late; }
+        if (late > 0) {
+          if (r.def.type === 'NUKE') pos.addScaledVector(vel, late);
+          else stepShell(pos, vel, r.def, s.age, late, this.world.weather.wind);
+          s.age += late;
+        }
         w.shells.set(r.id, s);
         break;
       }
@@ -86,7 +91,7 @@ export class SeenShells {
   step(dt: number, mine: number) {
     const w = this.world;
     for (const s of w.shells.values()) {
-      const g = this.guided.get(s.id);
+      const g = this.guided.get(s.id), nuke = s.def.type === 'NUKE';
       _a.copy(s.pos);
       if (g) {
         const target = (g.own ? this.timing.clock.server + this.timing.rtt : this.timing.clock.render) - g.at;
@@ -94,10 +99,15 @@ export class SeenShells {
         s.pos.addScaledVector(g.vel, dt);
         _b.copy(g.pos).addScaledVector(g.vel, clamp(target, 0, 0.5));
         if (_b.distanceTo(s.pos) > 60) s.pos.copy(_b); else s.pos.lerp(_b, 1 - Math.exp(-9 * dt));
+      } else if (nuke) {
+        s.vel.x = damp(s.vel.x, 0, 0.55, dt);
+        s.vel.z = damp(s.vel.z, 0, 0.55, dt);
+        s.pos.addScaledVector(s.vel, dt);
       } else stepShell(s.pos, s.vel, s.def, s.age, dt, this.world.weather.wind);
+      if (nuke) s.pos.y = Math.max(s.pos.y, Math.max(this.map.height(s.pos.x, s.pos.z), this.map.waterLevel) + 5);
       s.age += dt;
       s.dist += _a.distanceTo(s.pos);
-      if (s.age > MAX_SHELL_S || Math.abs(s.pos.x) > 20000 || Math.abs(s.pos.z) > 20000 || (s.ownerId === mine && this.blocked(_a, s))) { w.shells.delete(s.id); this.guided.delete(s.id); }
+      if (s.age > MAX_SHELL_S || Math.abs(s.pos.x) > 20000 || Math.abs(s.pos.z) > 20000 || (!nuke && s.ownerId === mine && this.blocked(_a, s))) { w.shells.delete(s.id); this.guided.delete(s.id); }
     }
   }
   private blocked(from: Vector3, s: ShellState) {

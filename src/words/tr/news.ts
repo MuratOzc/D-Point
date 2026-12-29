@@ -62,6 +62,7 @@ export const news: Speech = {
   'The {0} does not fight for {1}': '{0} {1} tarafında savaşmıyor',
   'Your team has dropped the nuclear bomb. It goes off in {0} seconds.': 'Takımın nükleer bombayı bıraktı. {0} saniye sonra patlayacak.',
   'The enemy has dropped the nuclear bomb. It goes off in {0} seconds.': 'Düşman nükleer bombayı bıraktı. {0} saniye sonra patlayacak.',
+  '{0} stopped the nuclear bomb.': '{0} nükleer bombayı durdurdu.',
   'The graphics are now on {0}, which is easier on the graphics card.': 'Grafikler {0} ayarına alındı. Bu, ekran kartını daha az yorar.',
   'Graphics set to {0}, the last battle was slow': 'Son savaş yavaş olduğu için grafikler {0} ayarına alındı',
   'The server did not send the map ({0}). Try again': 'Sunucu haritayı göndermedi ({0}). Tekrar dene',

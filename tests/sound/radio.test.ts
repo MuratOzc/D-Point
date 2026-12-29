@@ -242,7 +242,7 @@ test('planes: a friend once, an enemy when he is near, neither of them twice', (
   assert.deepEqual(b.pass(5), []);
 });
 test('nothing is said from the falling bomb to the end of the nuke view; then comes the verdict', () => {
-  const b = battle('tiger1', [tank(2, 'panther_g', 'blue')]), nuke = (stage: 'inbound' | 'released' | 'detonated'): SimEvent => ({ t: 'nuke', stage, team: 'red', by: 'X', vehicleId: 9, pos: [0, 0, 0] });
+  const b = battle('tiger1', [tank(2, 'panther_g', 'blue')]), nuke = (stage: 'inbound' | 'released' | 'stopped' | 'detonated'): SimEvent => ({ t: 'nuke', stage, team: 'red', by: 'X', vehicleId: 9, pos: [0, 0, 0] });
   b.pass();
   b.send(nuke('inbound'));
   assert.deepEqual(b.take(), ['nukeFoe']);
@@ -256,6 +256,14 @@ test('nothing is said from the falling bomb to the end of the nuke view; then co
   b.w.clock = RESTART_S - 0.1;
   assert.deepEqual(b.pass(), ['defeat']);
   assert.deepEqual(b.pass(10), []);
+});
+test('stopping a falling nuke un-mutes the radio', () => {
+  const b = battle('tiger1', [tank(2, 'panther_g', 'blue')]), nuke = (stage: 'released' | 'stopped'): SimEvent => ({ t: 'nuke', stage, team: 'red', by: 'X', vehicleId: 9, pos: [0, 0, 0] });
+  b.pass();
+  b.send(nuke('released'));
+  assert.equal(b.send({ t: 'radio', msg: 'yes', team: 'blue', by: 'P2' }), false);
+  b.send(nuke('stopped'));
+  assert.equal(b.send({ t: 'radio', msg: 'yes', team: 'blue', by: 'P2' }), true);
 });
 test('messages are for the own team only, bots count for less, and the choice in the settings holds', () => {
   const b = battle('tiger1', [tank(2, 'panther_g', 'blue', 2600), tank(3, 't34_85', 'red')]), radio = (by: string, team: 'blue' | 'red') => b.send({ t: 'radio', msg: 'attackB', team, by });

@@ -81,6 +81,7 @@ export interface ShellRt {
   trail: Trail;
   clear: number;
   sinkMs: number;
+  hp: number;
 }
 export interface Flare { pos: Vector3; vel: Vector3; bornAt: number; }
 export interface Barrage { x: number; z: number; r: number; startAt: number; left: number; by: Blame; }

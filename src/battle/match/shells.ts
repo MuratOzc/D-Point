@@ -16,12 +16,12 @@ import { penAt, stepShell } from '../ballistics.ts';
 import { probeArmor, resolveHit, sweepVehicle } from '../damage/index.ts';
 import { blastPart, explode, isExplosive, wound } from './blast.ts';
 import { breach, strengthOf } from './breach.ts';
-import { REWIND_FADE_S, SHELL_CAP } from './consts.ts';
+import { NUKE, REWIND_FADE_S, SHELL_CAP } from './consts.ts';
 import { emit, isAir, mountOf, type Blame, type Core, type ShellRt, type VehRt } from './core.ts';
 import { Trail, type Shot } from './film.ts';
 import { guideShell } from './guide.ts';
 import { applyReport } from './kill.ts';
-import { stepNuke } from './nuke.ts';
+import { hitNuke, stepNuke } from './nuke.ts';
 import { posePast, type PastPose } from './poses.ts';
 import { knockWreck } from './wrecks.ts';
 
@@ -52,7 +52,7 @@ export function launch(c: Core, o: Launch): ShellRt {
   const sh: ShellRt = {
     s: { id, def: o.shell, ownerId: o.by.vehicleId, team: o.by.team, pos: o.pos.clone(), vel: o.vel.clone(), age: 0, dist: 0, targetId: o.targetId ?? null },
     by: o.by, from: o.from?.clone() ?? null, firstDt: o.advance, life: lifeOf(o.shell), rewind: o.rewind ?? 0,
-    guided: !!o.shell.guidance && o.shell.guidance.kind !== 'none', blocked: 0, check: 0, mark: new Vector3(), marked: false, decoy: null, bounced: false, shot: o.shot ?? null, trail: new Trail(o.pos), clear: 0, sinkMs: 0,
+    guided: !!o.shell.guidance && o.shell.guidance.kind !== 'none', blocked: 0, check: 0, mark: new Vector3(), marked: false, decoy: null, bounced: false, shot: o.shot ?? null, trail: new Trail(o.pos), clear: 0, sinkMs: 0, hp: o.shell.type === 'NUKE' ? NUKE.hp : 0,
   };
   w.shells.set(id, sh.s);
   c.shells.set(id, sh);
@@ -72,6 +72,8 @@ const touches: Touch[] = [];
 const DOWN = new Vector3(0, -1, 0);
 
 export function stepShells(c: Core, dt: number): void {
+  let hasNuke = false;
+  for (const sh of c.shells.values()) if (sh.s.def.type === 'NUKE') { hasNuke = true; break; }
   for (const sh of c.shells.values()) {
     const s = sh.s, def = s.def;
     let h = dt;
@@ -83,7 +85,7 @@ export function stepShells(c: Core, dt: number): void {
     stepShell(s.pos, s.vel, def, s.age, h, c.world.weather.wind);
     s.dist += prev.distanceTo(s.pos);
     if (sh.from) { prev.copy(sh.from); sh.from = null; }
-    if (sweep(c, sh, dt)) continue;
+    if (sweep(c, sh, dt, hasNuke)) continue;
     sh.trail.follow(s.age, s.pos);
     if (s.age > sh.life) { expire(c, sh); continue; }
     const lim = c.map.airHalf * 1.35;
@@ -97,7 +99,7 @@ function expire(c: Core, sh: ShellRt) {
   drop(c, sh);
 }
 
-function sweep(c: Core, sh: ShellRt, dt: number) {
+function sweep(c: Core, sh: ShellRt, dt: number, hasNuke: boolean) {
   const s = sh.s, def = s.def, map = c.map, w = c.world;
   dir.copy(s.pos).sub(prev);
   const len = dir.length();
@@ -121,6 +123,7 @@ function sweep(c: Core, sh: ShellRt, dt: number) {
   }
   const touched = gatherTouches(c, sh, best, dt);
   if (low < 40) graze(c, sh, Math.min(best, len, touched ? touches[0]!.t : Infinity));
+  if (hasNuke && hitNuke(c, sh, prev, dir, len, Math.min(best, len, touched ? touches[0]!.t : Infinity), dt, rewindOf(sh))) return true;
   if (touched) for (const t of touches) if (strike(c, sh, t, dt)) return true;
   if (def.proximityM && proximity(c, sh, Math.min(best, len), dt)) return true;
   if (kind === 'none') return false;

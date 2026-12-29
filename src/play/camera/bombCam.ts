@@ -61,7 +61,7 @@ export class BombCam {
   update(w: WorldState, map: BattleMap, dt: number) {
     const s = this.id < 0 ? undefined : w.shells.get(this.id);
     if (s) this.track(s, map, w.weather.wind);
-    else if (this.id >= 0) { this.id = -1; this.fallS = this.altM = 0; this.hold = blastSize(this.def!.tntKg).riseS + 1.2; if (this.at.distanceTo(this.hit) > this.stand) this.hit.copy(this.at); }
+    else if (this.id >= 0) { this.id = -1; this.fallS = this.altM = 0; this.hold = this.def!.type === 'NUKE' ? 2.5 : blastSize(this.def!.tntKg).riseS + 1.2; if (this.at.distanceTo(this.hit) > this.stand) this.hit.copy(this.at); }
     else if ((this.hold -= dt) <= 0) return false;
     this.frame(1 - Math.exp(-7 * dt), dt);
     const floor = Math.max(map.height(this.eye.x, this.eye.z), map.waterLevel) + 4;

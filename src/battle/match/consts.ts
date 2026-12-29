@@ -55,7 +55,7 @@ export const CONVERGENCE_M = 400;
 export const AIR_CEILING_M = 7000;
 
 export const ARTY = { cooldownS: 60, delayS: 6, overS: 10, rounds: 12, nearM: 300, leastM: 20, farM: 2500, mostM: 80, spawnGuardM: 220 };
-export const NUKE = { fallS: 25, burstAglM: 60, minAglM: 120, viewS: 14 };
+export const NUKE = { fallS: 25, burstAglM: 60, minAglM: 120, viewS: 14, hitRadiusM: 2.5, hp: 100 };
 
 export const ARTY_SHELL: ShellDef = {
   id: 'arty_he', name: 'Artillery HE', type: 'HE', caliberMm: 122, massKg: 22, velocity: 300, drag: 0.00006, pen: [[0, 30]], tntKg: 3.4, ricochet: [80, 85, 90], tracer: false,

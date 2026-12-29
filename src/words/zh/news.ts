@@ -62,6 +62,7 @@ export const news: Speech = {
   'The {0} does not fight for {1}': '{0} 不属于{1}阵营',
   'Your team has dropped the nuclear bomb. It goes off in {0} seconds.': '我方已投下核弹，{0} 秒后引爆。',
   'The enemy has dropped the nuclear bomb. It goes off in {0} seconds.': '敌方已投下核弹，{0} 秒后引爆。',
+  '{0} stopped the nuclear bomb.': '{0} 拦截了核弹。',
   'The graphics are now on {0}, which is easier on the graphics card.': '画质已调整为“{0}”，以减轻显卡负担。',
   'Graphics set to {0}, the last battle was slow': '上一场战斗较卡顿，画质已调整为“{0}”',
   'The server did not send the map ({0}). Try again': '服务器未能发送地图（{0}），请重试',

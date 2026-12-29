@@ -51,6 +51,7 @@ export class Watch {
     const p = me === null ? undefined : w.players.get(me);
     if (e.t === 'phase') { this.phase(e.phase, e.winner, p?.team ?? null, now); return false; }
     if (e.t === 'nuke' && e.stage === 'detonated') { this.silent = true; return false; }
+    if (e.t === 'nuke' && e.stage === 'stopped') { this.silent = false; return false; }
     if (this.mode === 'off' || this.silent || !p) return false;
     const { team } = p, own = p.vehicleId === null ? undefined : w.vehicles.get(p.vehicleId);
     if (e.t === 'radio') {

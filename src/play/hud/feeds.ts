@@ -102,7 +102,9 @@ export class Feeds {
       case 'radio': if (e.team === team) this.line({ at, who: e.by, team: e.team, text: told(RADIO[e.msg]), all: false }); break;
       case 'chat': if (!e.teamOnly || e.team === team) this.line({ at, who: e.by, team: e.team, text: e.text, all: !e.teamOnly }); break;
       case 'nuke':
-        if (e.stage === 'ready') { if (e.by === me?.name || e.by === s.localPlayerId) say(phrase`Nuclear bomber ready on the deploy screen`, 'good', true); } else this.nuke = { stage: e.stage, team: e.team, by: e.by, vehicleId: e.vehicleId, at, killed: 0 };
+        if (e.stage === 'ready') { if (e.by === me?.name || e.by === s.localPlayerId) say(phrase`Nuclear bomber ready on the deploy screen`, 'good', true); }
+        else if (e.stage === 'stopped') { this.nuke = null; say(phrase`${e.by} stopped the nuclear bomb`, e.team === team ? 'bad' : 'good', true); }
+        else this.nuke = { stage: e.stage, team: e.team, by: e.by, vehicleId: e.vehicleId, at, killed: 0 };
         break;
       case 'phase': if (e.phase === 'battle') { const own = this.ownDeath; this.reset(); this.ownDeath = own; } else if (e.phase === 'warmup') this.reset(); break;
     }
@@ -119,7 +121,7 @@ export class Feeds {
   tick(dt: number) {
     this.clock += dt;
     for (let i = this.notes.length - 1; i >= 0; i--) { const n = this.notes[i]; n.age = this.clock - n.at; if (n.age > NOTE_S[n.kind]) this.notes.splice(i, 1); }
-    if (this.nuke && this.clock - this.nuke.at > (this.nuke.stage === 'inbound' ? 90 : 20)) this.nuke = null;
+    if (this.nuke && this.clock - this.nuke.at > (this.nuke.stage === 'inbound' ? 90 : this.nuke.stage === 'released' ? 45 : 20)) this.nuke = null;
   }
 }
 const fade = (age: number, life: number) => clamp((life - age) / 0.8, 0, 1);
@@ -145,7 +147,7 @@ export function drawNuke(p: Pen, f: HudFrame, fd: Feeds, y: number): number {
   if (!n || n.stage === 'detonated') return y;
   const ours = n.team === f.me.team, mine = ours && n.by === f.me.name, bomb = n.stage === 'released' ? fallingNuke(f.session.world) : null, bomber = n.vehicleId === null ? undefined : f.session.world.vehicles.get(n.vehicleId), from = f.vehicle?.pos ?? f.camera.position;
   const away = bomber && !mine ? `, ${(Math.hypot(bomber.pos.x - from.x, bomber.pos.z - from.z) / 1000).toFixed(1)} km` : '';
-  if (n.stage === 'released') return alarm(p, y, ours ? phrase`Our nuclear bomb is falling` : phrase`Enemy nuclear bomb is falling`, bomb ? phrase`${Math.ceil(nukeLeft(bomb))} s` : '', teamColor(n.team)) + 0.2 * r;
+  if (n.stage === 'released') return alarm(p, y, ours ? phrase`Our nuclear bomb is falling` : phrase`Enemy nuclear bomb is falling`, ours ? (bomb ? phrase`${Math.ceil(nukeLeft(bomb))} s` : '') : (bomb ? phrase`Shoot it down, ${Math.ceil(nukeLeft(bomb))} s` : phrase`Shoot it down`), teamColor(n.team)) + 0.2 * r;
   return alarm(p, y, mine ? phrase`You carry the nuclear bomb` : ours ? phrase`Our nuclear bomber` : phrase`Enemy nuclear bomber`, mine ? phrase`Drop it over the battle` : ours ? phrase`Protect ${n.by}` + away : phrase`Shoot down ${n.by}` + away, teamColor(n.team));
 }
 export function drawAlarms(p: Pen, f: HudFrame, fd: Feeds, top: number): number {

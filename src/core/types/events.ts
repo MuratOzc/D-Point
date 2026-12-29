@@ -32,7 +32,7 @@ export type SimEvent =
   | { t: 'mark'; why: 'spotted' | 'hit'; foe: number; def: VehicleId; pos: V3; team: Team; by: string }
   | { t: 'radio'; msg: RadioMsg; team: Team; by: string }
   | { t: 'chat'; text: string; by: string; team: Team; teamOnly: boolean }
-  | { t: 'nuke'; stage: 'ready' | 'inbound' | 'released' | 'detonated'; team: Team; by: string; vehicleId: number | null; pos: V3 | null }
+  | { t: 'nuke'; stage: 'ready' | 'inbound' | 'released' | 'stopped' | 'detonated'; team: Team; by: string; vehicleId: number | null; pos: V3 | null }
   | { t: 'notice'; to: string | null; text: string; tone: 'info' | 'good' | 'bad' }
   | { t: 'wait'; to: string; what: Spam; s: number }
   | { t: 'reward'; to: string; label: string; sp: number; score: number; fall?: { id: number; name: string; def: VehicleId; by: { name: string; def: VehicleId } | null } }
