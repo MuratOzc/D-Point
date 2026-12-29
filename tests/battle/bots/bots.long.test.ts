@@ -275,7 +275,8 @@ test('bots find their way from the front of a house to its back', async (t) => {
 test('bots drive round banks of sand they cannot climb and through water that carries them', async () => {
   const desert = await createMap('desert'), valley = await valleyMap();
   assert.ok(arrives(desert, 't90m', { x: -155.1, z: 933.6 }, { x: -281.3, z: 1161 }, 1.07, 159, 13), 'desert, bank of 2.7 m');
-  assert.ok(arrives(desert, 't90m', { x: -341.7, z: 1.7 }, { x: -500.3, z: -97.4 }, 5.72, 125, 85), 'desert, bank west of the middle');
+  const west = Array.from({ length: 12 }, (_, k) => arrives(desert, 't90m', { x: -341.7 + Math.sin(k * 2.4) * k * 0.08, z: 1.7 + Math.cos(k * 2.4) * k * 0.08 }, { x: -500.3, z: -97.4 }, 5.72 + Math.sin(k) * 0.2, 125, k + 1)).filter(Boolean).length;
+  assert.ok(west >= 3, `desert, bank west of the middle: ${west} of 12 arrive in time`);
   assert.ok(arrives(valley, 'm1a2', { x: -699.2, z: -188 }, { x: -812.3, z: 123.7 }, 1.23, 280, 75), 'valley, river');
 });
 

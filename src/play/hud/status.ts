@@ -2,6 +2,7 @@ import type { ModuleType } from '../../core/types/armour.ts';
 import type { ShellType } from '../../core/types/weapons.ts';
 import type { GroundDef, VehicleDef } from '../../core/types/vehicles.ts';
 import type { VehicleState } from '../../core/types/state.ts';
+import { DAMAGED } from '../../battle/damage/tick.ts';
 import { towedBy } from '../../battle/ground/tow.ts';
 import { repairSeconds } from '../../battle/match/actions.ts';
 import { drawFlight } from './flight.ts';
@@ -16,6 +17,15 @@ const LOST: Partial<Record<ModuleType, string>> = {
   traverse: 'Turret drive broken', elevation: 'Gun drive broken', optics: 'Sight broken', radiator: 'Radiator holed', autoloader: 'Autoloader jammed', fuel: 'Fuel tank holed', radar: 'Radar dead',
   wing_l: 'Left wing failing', wing_r: 'Right wing failing', tail: 'Tail failing', controls: 'Controls cut', gear: 'Landing gear gone', launcher: 'Launcher dead', ammo: 'Ammunition rack gone', radio: 'Radio dead', rotor: 'Main rotor gone', tail_rotor: 'Tail rotor gone',
 };
+const HURT: Partial<Record<ModuleType, string>> = { engine: 'Engine damaged', transmission: 'Transmission damaged', track_l: 'Left track damaged', track_r: 'Right track damaged', radiator: 'Radiator damaged' };
+export function troubles(v: Pick<VehicleState, 'modules'>, def: Pick<VehicleDef, 'kind' | 'modules'>): string[] {
+  const broken: string[] = [], hurt: string[] = [];
+  def.modules.forEach(({ type }, i) => {
+    const { hp, max } = v.modules[i], word = hp <= 0 ? LOST[type] : def.kind === 'ground' && hp < max * DAMAGED ? HURT[type] : undefined;
+    if (word) (hp <= 0 ? broken : hurt).push(word);
+  });
+  return [...new Set([...broken, ...hurt])];
+}
 export const SHELL_KIND: Record<ShellType, string> = {
   AP: 'solid shot', APHE: 'bursts inside', APCR: 'tungsten core', APDS: 'sabot', APFSDS: 'long rod', HEAT: 'shaped charge', HE: 'high explosive', HESH: 'squash head',
   ATGM: 'guided missile', SAP: 'explosive', HEVT: 'proximity fuse', ROCKET: 'rocket', BOMB: 'bomb', GBU: 'guided bomb', IRAAM: 'heat seeker', NUKE: 'nuclear', MG: 'ball',
@@ -67,7 +77,6 @@ export class StatusPanel {
     }
     const tag = (text: string) => { p.plate(x, y - 2.5 * r, p.width(text, T.t5) + 2 * r, 3.6 * r, C.amber); p.text(text, x + r, y + 2 * k, T.t5, C.ink, -1, 'text', 0); y -= 4.1 * r; };
     if (alive < def.crew.length && def.crew.length > 1) tag(`Crew ${alive} of ${def.crew.length}`);
-    let n = 0;
-    for (let i = 0; i < def.modules.length && n < 3; i++) { const word = v.modules[i].hp > 0 ? undefined : LOST[def.modules[i].type]; if (word) { tag(word); n++; } }
+    for (const word of troubles(v, def).slice(0, 3)) tag(word);
   }
 }

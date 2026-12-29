@@ -8,6 +8,7 @@ import { NUKE_KILLS, getDef } from '../../src/content/index.ts';
 import { Feeds } from '../../src/play/hud/feeds.ts';
 import { Pen } from '../../src/play/hud/pen.ts';
 import { CHAIN_S, Praise } from '../../src/play/hud/praise.ts';
+import { troubles } from '../../src/play/hud/status.ts';
 
 type Kill = Extract<SimEvent, { t: 'kill' }>;
 interface Stage { s: GameSession; me: PlayerState; other: PlayerState; }
@@ -144,4 +145,21 @@ test('the points of a shot go to that shot, points for anything else to the note
   fd.tick(1);
   fd.onEvent(pay('Hit'), g.s);
   assert.deepEqual(fd.rewards.map((r) => r.label), ['Hit', 'Target scouted'], 'a hit of a vehicle already left is still told');
+});
+
+test('the status names broken parts first and then damaged ones that slow a tank down', () => {
+  const def = getDef('tiger1'), modules = def.modules.map((m) => ({ hp: m.hp, max: m.hp }));
+  const hit = (type: string, share: number) => { def.modules.forEach((m, i) => { if (m.type === type) modules[i]!.hp = modules[i]!.max * share; }); };
+  hit('engine', 0.7);
+  assert.deepEqual(troubles({ modules }, def), []);
+  hit('engine', 0.5);
+  hit('transmission', 0.3);
+  assert.deepEqual(new Set(troubles({ modules }, def)), new Set(['Engine damaged', 'Transmission damaged']));
+  hit('track_l', 0);
+  assert.equal(troubles({ modules }, def)[0], 'Left track broken');
+  hit('engine', 0);
+  assert.ok(troubles({ modules }, def).includes('Engine dead'));
+  assert.ok(!troubles({ modules }, def).includes('Engine damaged'));
+  hit('radiator', 0.2);
+  assert.equal(troubles({ modules }, def).filter((t) => t === 'Radiator damaged').length, 1, 'two radiators share one line');
 });

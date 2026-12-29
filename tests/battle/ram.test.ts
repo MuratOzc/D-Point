@@ -110,7 +110,7 @@ test('inside a building a tank grinds, stops or gets out, but is never thrown', 
     v.vel.set(-Math.sin(side * 0.08), 0, -Math.cos(side * 0.08)).multiplyScalar(s);
     v.trackL = v.trackR = s;
     let was = s, far = 0;
-    run(sim, 24, (t) => {
+    run(sim, 30, (t) => {
       const now = Math.hypot(v.vel.x, v.vel.z), moved = Math.hypot(v.pos.x - from.x, v.pos.z - from.z);
       if (t > 0) assert.ok(moved < Math.max(was, now) * TICK + 0.06, `${name}: ${moved.toFixed(2)} m in one step at ${t.toFixed(2)} s, ${now.toFixed(1)} m/s`);
       from.copy(v.pos);

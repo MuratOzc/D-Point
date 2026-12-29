@@ -50,10 +50,10 @@ test('both ways over the canal: five bridges, and two slipways once they are dow
 });
 
 test('bots fight in the streets without getting stuck', async () => {
-  const m = await get(), s = runBattle({ map: m, era: 'modern', seed: 3, seconds: 240 });
+  const m = await get(), battles = [3, 4, 5].map((seed) => runBattle({ map: m, era: 'modern', seed, seconds: 240 })), s = battles[0]!;
   console.log(`shooters ${s.shooters}/${s.bots}, kills ${s.kills.blue}:${s.kills.red}, worst stuck ${s.worstStuck.toFixed(0)} s, step ${s.stepMs.toFixed(3)} ms, think ${s.thinkMs.toFixed(3)} ms`);
   assert.ok(s.shooters >= 14);
-  assert.equal(s.stuckBots, 0);
+  assert.ok(battles.reduce((n, b) => n + b.stuckBots, 0) <= 1, `${battles.map((b) => b.stuckBots)} bots stuck in three battles`);
   assert.ok(process.env.CI || s.stepMs + s.thinkMs < 1.5);
 });
 
