@@ -4,7 +4,7 @@ import { DEG } from '../../../core/math.ts';
 import type { MapProp } from '../../../world/types.ts';
 import { Houses } from '../../../view/env/houses/index.ts';
 import { SkyView } from '../../../view/env/sky/index.ts';
-import { QUALITY, type QualityTier } from '../../../view/gpu/quality.ts';
+import { QUALITY, at, type QualityTier } from '../../../view/gpu/quality.ts';
 import { blankWeather, weatherAt, weatherFrom } from '../../../world/weather.ts';
 import { classic, defineBuilding, legs, loosened, raiseBuildings, skinOf, type BuildingShape, type BuildingSpec, type Loose, type Placed } from '../../../world/structures/index.ts';
 import type { Bench } from '../main.ts';
@@ -31,7 +31,7 @@ export default function run({ scene, camera, renderer, params, onFrame }: Bench)
   ground.receiveShadow = true;
   scene.add(ground);
   const placed: Placed[] = names.map((n, i) => ({ shape: shapeOf(n, v + (SPECS[n] ? 0 : names.slice(0, i).filter((x) => x === n).length)), x: (i - (names.length - 1) / 2) * gap, y: 0, z: 0, yaw, skin: SPECS[n] ? undefined : skinOf(i + v) })), props: MapProp[] = [], buildings = raiseBuildings(props, placed);
-  const t0 = performance.now(), houses = new Houses(buildings, q, () => 0);
+  const t0 = performance.now(), houses = new Houses(buildings, at(q, 'distance'), () => 0);
   console.log(`[lab] ${buildings.length} houses, ${props.length} cells, ${houses.stats.houseVerts} vertices, ${(performance.now() - t0).toFixed(0)} ms`);
   scene.add(houses.group);
   scene.traverse((o) => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) sky.setupMaterial(x); });

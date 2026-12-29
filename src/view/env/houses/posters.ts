@@ -92,6 +92,8 @@ export function hang(id: MapId, buildings: readonly Building[], height: (x: numb
   return out;
 }
 
+export const posterMaterial = (map: THREE.Texture): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ map, roughness: 0.92, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+
 export class Posters {
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
   private readonly runs = new Map<number, [start: number, count: number][]>();
@@ -112,7 +114,7 @@ export class Posters {
     const blank = new THREE.DataTexture(new Uint8Array([200, 190, 170, 0]), 1, 1);
     blank.colorSpace = THREE.SRGBColorSpace;
     blank.needsUpdate = true;
-    const m = new THREE.MeshStandardMaterial({ map: blank, roughness: 0.92, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+    const m = posterMaterial(blank);
     this.mesh = Object.assign(new THREE.Mesh(g, m), { receiveShadow: true, visible: idx.length > 0, renderOrder: -10 });
     if (idx.length) void pack.texture('houses/posters.webp', { srgb: true }).then((t) => { m.map = t; blank.dispose(); }, () => {});
   }

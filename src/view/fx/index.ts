@@ -76,9 +76,9 @@ export class FxSystem {
     const u = this.u, k = q.particles, g = this.group;
     this.full = k;
     const lowFx = q.levels.effects === 'low';
-    this.sprites = new Sprites(Math.round(5200 * Math.max(0.22, k)), u, q.levels.effects === 'ultra' ? 9 : q.levels.effects === 'high' ? 4 : 2, lowFx ? 0.32 : 0.5, lowFx);
+    this.sprites = new Sprites(Math.round(5200 * Math.max(0.22, k)), u, q.levels.effects === 'high' ? 4 : 2, lowFx ? 0.32 : 0.5, lowFx);
     this.grab = new FrameGrab(u, !lowFx);
-    this.shade = lowFx ? null : new Shade(u, { low: 192, medium: 256, high: 384, ultra: 512 }[q.levels.effects], this.sprites.shapes, q.levels.effects === 'medium' ? 4 : 12);
+    this.shade = lowFx ? null : new Shade(u, { low: 192, medium: 256, high: 384 }[q.levels.effects], this.sprites.shapes, q.levels.effects === 'medium' ? 4 : 12);
     this.under = new UnderShade(u, q.shadowCascades === 0);
     const rb = new Ribbons(Math.round(2600 * Math.max(0.5, k)), u), gd = new GroundDecals(80, Math.round(7000 * Math.max(0.8, k)), map, u), pk = new Pocks(u), ds = new Distort(u);
     const li = new FlashLights(flashCount(q.levels.effects), g, u), bits = new Bits(Math.round(900 * k), map, u, g);

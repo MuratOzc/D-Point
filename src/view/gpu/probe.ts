@@ -62,7 +62,7 @@ async function probe(r: THREE.WebGLRenderer, live: () => boolean): Promise<numbe
   }
 }
 
-const COST: [QualityTier, number][] = [['ultra', 28], ['high', 14], ['medium', 0.3], ['low', 0]];
+const COST: [QualityTier, number][] = [['ultra', 20], ['high', 11], ['medium', 0.3], ['low', 0]];
 export const lower = (t: QualityTier): QualityTier => TIERS[Math.max(0, TIERS.indexOf(t) - 1)];
 
 export class Adviser {
@@ -76,17 +76,21 @@ export class Adviser {
     this.r = r;
     this.card = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
   }
-  get knows(): boolean { return this.ms !== null || handheld() || /swiftshader|llvmpipe|software|basic render/i.test(this.card); }
-  measure(live: () => boolean): Promise<void> {
+  /** The browser draws on the processor. */
+  get software(): boolean { return /swiftshader|llvmpipe|software|basic render/i.test(this.card); }
+  private get given(): boolean { return handheld() || this.software; }
+  get knows(): boolean { return this.ms !== null || this.given; }
+  /** A busy card looks slower than it is, never faster: of several tests the best one counts. */
+  measure(live: () => boolean, again = false): Promise<void> {
     const gl = this.r.getContext(), there = () => live() && !gl.isContextLost();
-    if (this.knows || !there()) return Promise.resolve();
-    return this.asking ??= probe(this.r, there).then((ms) => { if (!gl.isContextLost()) this.ms = ms; }, () => {}).finally(() => { this.asking = null; });
+    if ((again ? this.given : this.knows) || !there()) return Promise.resolve();
+    return this.asking ??= probe(this.r, there).then((ms) => { if (ms !== null && !gl.isContextLost()) this.ms = Math.min(ms, this.ms ?? Infinity); }, () => {}).finally(() => { this.asking = null; });
   }
   tooMuch(t: QualityTier): QualityTier { return this.most = lower(t); }
   get step(): Step {
     if (handheld()) return 'phone';
     const own = this.card;
-    if (/swiftshader|llvmpipe|software|basic render/i.test(own)) return 'low';
+    if (this.software) return 'low';
     const small = /intel(?!.*\barc\b)|uhd|iris|mali|adreno|vega \d\b|radeon\(tm\) graphics|radeon graphics/i.test(own), cap = (t: QualityTier) => TIERS[Math.min(TIERS.indexOf(t), TIERS.indexOf(this.most), small ? 1 : 3)];
     if (this.ms === null) return cap('high');
     const area = (innerWidth * innerHeight * Math.min(devicePixelRatio, 2) ** 2) / (1920 * 1080);

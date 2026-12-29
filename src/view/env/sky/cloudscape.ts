@@ -3,7 +3,7 @@ import { DEG, clamp, lerp, smooth } from '../../../core/math.ts';
 import type { Climate } from '../../../core/types/ids.ts';
 import type { WeatherNow, WeatherPlan } from '../../../core/types/weather.ts';
 import { blankWeather, weatherAt } from '../../../world/weather.ts';
-import type { QualityTier } from '../../gpu/quality.ts';
+import type { Rank } from '../../gpu/quality.ts';
 import { draw, pass } from './gpu.ts';
 import { brokenClouds } from './look.ts';
 
@@ -114,7 +114,7 @@ void main(){
   gl_FragColor=vec4(exp(-od*sigma*.3),rain*smoothstep(.05,.3,mass),0.,1.);
 }`;
 
-const SIZES: Record<QualityTier, [res: number, layers: number]> = { low: [96, 20], medium: [224, 40], high: [352, 60], ultra: [416, 72] };
+const SIZES: Record<Rank, [res: number, layers: number]> = { low: [96, 20], medium: [224, 40], high: [352, 60] };
 export const scapePasses = (): THREE.ShaderMaterial[] => [SHAPE, LIGHT, DETAIL, COLUMN].map((f) => pass(f, {}));
 
 const BASE: Record<Climate, number> = { temperate: 1250, coastal: 1050, arid: 1900, snow: 1100 };
@@ -149,7 +149,7 @@ export class Cloudscape {
   private readonly layers: number;
   private done = 0;
 
-  constructor(r: THREE.WebGLRenderer, plan: WeatherPlan, tier: QualityTier) {
+  constructor(r: THREE.WebGLRenderer, plan: WeatherPlan, tier: Rank) {
     this.plan = plan;
     const [res, layers] = SIZES[tier];
     this.layers = layers;

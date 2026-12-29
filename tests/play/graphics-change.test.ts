@@ -40,6 +40,33 @@ test('many choices make one new scene, and the sign goes when it stands', async 
   t.end();
 });
 
+test('what is chosen is prepared while the settings are open, once, and a new choice ends the old work', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const going: { q: Quality; live: () => boolean; done: () => void }[] = [];
+  const s = stand('online', { prepare: (q, live) => new Promise((done) => { going.push({ q, live, done }); }) }), rest = async () => { for (let i = 0; i < 20; i++) { t.mock.timers.tick(200); await Promise.resolve(); } };
+  choose(preset('high')); s.change.ahead();
+  choose(preset('ultra')); s.change.ahead();
+  await rest();
+  assert.deepEqual(going.map((x) => x.q.tier), ['ultra'], 'not what was only passed');
+  choose(preset('medium')); s.change.ahead();
+  assert.equal(going[0]!.live(), false);
+  await rest();
+  assert.deepEqual(s.log, [], 'the battle keeps its scene');
+  const run = s.change.ask();
+  await rest();
+  assert.deepEqual(going.map((x) => x.q.tier), ['ultra', 'medium']);
+  assert.equal(going[1]!.live(), true);
+  going[1]!.done();
+  await rest();
+  await run;
+  assert.deepEqual(s.log, ['drop', 'build medium']);
+  choose(preset('high')); s.change.ahead();
+  choose(preset('medium')); s.change.ahead();
+  await rest();
+  assert.equal(going.length, 2, 'back at the start there is nothing to do');
+  s.end();
+});
+
 test('online the old picture lives until the new scene is built, and what was chosen meanwhile follows', async () => {
   const t = stand('online');
   choose(preset('high'));

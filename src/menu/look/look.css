@@ -119,3 +119,5 @@ html[data-pad] .scr,html[data-pad] .scr *{cursor:none}
 .await:has(~.pics){display:none}
 .held{position:fixed;inset:0;z-index:5;background:rgba(14,17,19,.6);pointer-events:auto}.quiet{pointer-events:none}
 .signs:not(:has([data-fo])) button:nth-of-type(1){color:var(--ink);text-shadow:none}
+aside.nocard{display:flex;align-items:center;justify-content:space-between;gap:2rem;padding:1.4rem 1.6rem 1.4rem 2.2rem;background:rgba(14,17,19,.94);border-left:.6rem solid var(--amber);font-weight:650}.nocard .opt{height:5.2rem;padding:0 1.8rem;flex-shrink:0;background:var(--amber);color:var(--ink)}.form>.nocard{grid-column:1/-1}.scr>.nocard{right:var(--mx);bottom:7.2rem;width:74rem}
+.ph aside.nocard{gap:1rem;padding:.8rem .8rem .8rem 1.2rem}.ph .nocard .opt{height:4.8rem;padding:0 1.2rem}.ph .scr>.nocard{bottom:1.6rem;width:42rem}.ph .form>.nocard{margin-bottom:.6rem}.sure .fix{display:block}

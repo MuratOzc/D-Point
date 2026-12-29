@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { DEPTH_GLSL } from '../../gpu/depth.ts';
 import type { WeatherNow, WeatherPlan } from '../../../core/types/weather.ts';
-import { ENOUGH, type QualityTier } from '../../gpu/quality.ts';
+import { ENOUGH, type Rank } from '../../gpu/quality.ts';
 import { smooth } from '../../../core/math.ts';
 import { wallLeft } from '../../../world/weather.ts';
 import { AIR_GLSL, airUniform } from '../air.ts';
@@ -192,13 +192,13 @@ void main(){
   gl_FragColor=cloudMarch(vec3(eye.x,20.,eye.z),rd.xzy,1e6,.5,d);
 }`;
 
-const DETAILS: Record<QualityTier, { steps: number; scale: number; pano: number; share: number }> = { low: { steps: 40, scale: 0.33, pano: 60, share: 1 }, medium: { steps: 48, scale: 0.36, pano: 60, share: 2 }, high: { steps: 96, scale: 0.55, pano: 90, share: 1 }, ultra: { steps: 140, scale: 0.55, pano: 90, share: 1 } };
+const DETAILS: Record<Rank, { steps: number; scale: number; pano: number; share: number }> = { low: { steps: 40, scale: 0.33, pano: 60, share: 1 }, medium: { steps: 48, scale: 0.36, pano: 60, share: 2 }, high: { steps: 96, scale: 0.55, pano: 90, share: 1 } };
 const TURNS = [[0, 0], [1, 1], [1, 0], [0, 1]] as const;
 const defines = (steps: number): Record<string, unknown> => ({ CLOUD_STEPS: steps, CLOUD_GAIN: '5.4', ...(steps > 60 ? { CLOUD_RELIEF: '' } : {}) });
 const panoDefines = (steps: number) => ({ ...defines(steps), NO_HAZE: '' });
 const marcher = ({ steps, share }: { steps: number; share: number }, uniforms: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FS_VERT, fragmentShader: LIVE, defines: { ...defines(steps), CLOUD_SHARE: share.toFixed(1) }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms });
 const blender = (share: number, uniforms: Record<string, THREE.IUniform>) => (share === 1 ? pass(RESOLVE, uniforms) : Object.assign(pass(RESOLVE_SHARED, uniforms), { glslVersion: THREE.GLSL3 }));
-export const cloudPasses = (t: QualityTier, live: boolean): THREE.ShaderMaterial[] => [...scapePasses(), pass(PANORAMA, {}, panoDefines(DETAILS[t].pano)), ...(live ? [marcher(DETAILS[t], {}), blender(DETAILS[t].share, {})] : [])];
+export const cloudPasses = (t: Rank, live: boolean): THREE.ShaderMaterial[] => [...scapePasses(), pass(PANORAMA, {}, panoDefines(DETAILS[t].pano)), ...(live ? [marcher(DETAILS[t], {}), blender(DETAILS[t].share, {})] : [])];
 
 const SLICES = 32;
 class Panorama {
@@ -254,7 +254,7 @@ export class Clouds {
   private frame = 0;
   private fresh = true;
 
-  constructor(r: THREE.WebGLRenderer, plan: WeatherPlan, tier: QualityTier, live: boolean) {
+  constructor(r: THREE.WebGLRenderer, plan: WeatherPlan, tier: Rank, live: boolean) {
     this.live = live;
     this.plan = plan;
     const q = DETAILS[tier];

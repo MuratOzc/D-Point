@@ -74,22 +74,23 @@ export class Picture {
     phone.on = this.quality.phone;
   }
   finish() {
-    const { stage } = this.battle, { aa, ao } = store.get().settings.graphics, built = { ...this.built, aa, ao }, q = qualityOf(built);
+    const { stage } = this.battle, { aa, ao, up } = store.get().settings.graphics, built = { ...this.built, aa, ao, up }, q = qualityOf(built);
     if (!stage?.linked || !this.stale || q !== this.wanted) return;
     this.built = built;
     this.quality = q;
     stage.finish(q).catch((e: unknown) => { console.warn('the picture keeps its old finish', e); });
   }
-  get large(): boolean { const ratio = fullRatio(); return ratio >= 1.3 || isLarge(innerWidth * innerHeight * ratio * ratio); }
+  get large(): boolean { const ratio = fullRatio(); return isLarge(innerWidth * innerHeight * ratio * ratio, ratio); }
   get size(): { drawn: [number, number]; window: [number, number]; fps: number } {
-    const c = this.renderer.domElement, ratio = fullRatio();
-    return { drawn: [c.width, c.height], window: [Math.round(innerWidth * ratio), Math.round(innerHeight * ratio)], fps: this.fps };
+    const { x, y } = this.renderer.getDrawingBufferSize(new THREE.Vector2()), ratio = fullRatio();
+    return { drawn: [x, y], window: [Math.round(innerWidth * ratio), Math.round(innerHeight * ratio)], fps: this.fps };
   }
 
   resize() {
     const w = innerWidth, h = innerHeight;
     if (!w || !h) return;
     const { graphics } = store.get().settings, sharp = fullRatio(), share = this.battle.autoplay ? this.quality.pixelRatio : graphics.scale, full = sharp * (handheld() ? Math.min(1, share) : share), post = this.battle.stage?.post, gathers = post?.gathers ?? false;
+    this.pace.up = graphics.up;
     if (post) this.pace.gathers = gathers;
     const ratio = full * this.pace.scale, across = Math.floor(w * (gathers ? full : ratio)), down = Math.floor(h * (gathers ? full : ratio)), key = `${w}x${h}@${ratio}>${across}x${down}`;
     this.pace.lines = h * full;

@@ -14,7 +14,9 @@ export interface Site {
 }
 export interface ChangeParts { battle: Pick<Battle, 'session'>; picture: Pick<Picture, 'stale' | 'wanted' | 'built' | 'adopt' | 'lost'>; input: Pick<Input, 'release'>; site: Site; }
 
-const AHEAD = 0.35, UNDONE = 'These graphics did not work here. You have the former ones back.';
+interface Early { q: Quality; f: number; tell: Part; run: Promise<void>; }
+
+const AHEAD = 0.35, CHOSEN_MS = 400, UNDONE = 'These graphics did not work here. You have the former ones back.';
 const weight = (g: Graphics): number => { const q = qualityOf(g); return q.phone ? -1 : TIERS.indexOf(q.tier); };
 const painted = (): Promise<unknown> => (typeof document === 'undefined' || document.hidden ? Promise.resolve() : Promise.race([new Promise((r) => { requestAnimationFrame(() => setTimeout(r)); }), new Promise((r) => { setTimeout(r, 200); })]));
 
@@ -25,6 +27,8 @@ export class Change {
   private closed = false;
   private former: Graphics | null = null;
   private undone = false;
+  private early: Early | null = null;
+  private timer: ReturnType<typeof setTimeout> | undefined;
   private readonly parts: ChangeParts;
 
   constructor(parts: ChangeParts) { this.parts = parts; }
@@ -35,6 +39,21 @@ export class Change {
     if (this.running) return this.running;
     const run = this.work().finally(() => { if (this.running === run) this.running = null; });
     return this.running = run;
+  }
+  /** Prepares what is chosen while the settings are still open, so that `ask` has less left to do. */
+  ahead(): void {
+    const { picture } = this.parts;
+    clearTimeout(this.timer);
+    if (this.running) return;
+    if (this.early?.q !== picture.wanted) this.early = null;
+    this.timer = setTimeout(() => { if (!this.closed && !this.running && !picture.lost && picture.stale) this.prepare(picture.wanted); }, CHOSEN_MS);
+  }
+  private prepare(q: Quality): Early {
+    if (this.early?.q === q) return this.early;
+    const { turn } = this, own: Early = this.early = { q, f: 0, tell: () => {}, run: Promise.resolve() };
+    own.run = this.parts.site.prepare(q, () => turn === this.turn && this.early === own, (f) => { own.f = f; own.tell(f); });
+    own.run.catch(() => { if (this.early === own) this.early = null; });
+    return own;
   }
   stop(): void {
     this.closed = false;
@@ -60,7 +79,8 @@ export class Change {
   private cut() {
     this.turn++;
     this.anyway = false;
-    this.running = this.former = null;
+    clearTimeout(this.timer);
+    this.running = this.former = this.early = null;
     if (store.get().changing) store.set({ changing: null });
   }
   private restore(to: Graphics) {
@@ -90,7 +110,11 @@ export class Change {
       sign(0);
       await painted();
       if (!live()) return;
-      await site.prepare(picture.wanted, live, (f) => sign(AHEAD * f));
+      const early = this.prepare(picture.wanted);
+      early.tell = (f) => sign(AHEAD * f);
+      early.tell(early.f);
+      await early.run;
+      if (this.early === early) this.early = null;
       if (!live()) return;
       if (!session) { picture.adopt(); return; }
       input.release();

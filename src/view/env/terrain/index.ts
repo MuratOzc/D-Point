@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ORDER } from '../order.ts';
 import type { Crater } from '../../../core/types/state.ts';
 import type { GameMap } from '../../../world/map.ts';
-import type { Quality } from '../../gpu/quality.ts';
+import type { Quality, Rank } from '../../gpu/quality.ts';
 import type { Pieces } from '../../gpu/pieces.ts';
 import { send } from '../../gpu/send.ts';
 import { squeeze, squeezing, type Fill } from '../../gpu/squeeze.ts';
@@ -25,7 +25,7 @@ import { tiledGroundMaterial } from './tiledGround.ts';
 import { WIDE } from '../../../world/design/wide.ts';
 import { FARM_SIDE } from '../../../world/terrain/farm.ts';
 
-const REACH: Record<Quality['tier'], readonly [low: number, high: number]> = { low: [1.5, 2.5], medium: [3.0, 3.6], high: [5.2, 5.2], ultra: [7, 7] };
+const REACH: Record<Rank, readonly [low: number, high: number]> = { low: [1.5, 2.5], medium: [3.0, 3.6], high: [7, 7] };
 
 function patchGeometry(nodes: Float32Array) {
   const g = new THREE.InstancedBufferGeometry(), n = PATCH + 1, pos = new Float32Array(n * n * 3), index = new Uint16Array(PATCH * PATCH * 6);

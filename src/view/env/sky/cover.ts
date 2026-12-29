@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { MapProp } from '../../../world/types.ts';
 import type { V3 } from '../../../core/types/ids.ts';
-import type { QualityTier } from '../../gpu/quality.ts';
+import type { Rank } from '../../gpu/quality.ts';
 import { thermalUniform } from '../../vehicles/kit.ts';
 import { OPEN_COLS, OPEN_SLICES, openBox, openMap } from './skylight.ts';
 import { draw, pass, target } from './gpu.ts';
@@ -146,7 +146,7 @@ export class SkyCover {
   private due = false;
   private passed = 0;
   private turn: Layer;
-  constructor(tier: QualityTier, over: Overhead, height: (x: number, z: number, y?: number) => number) {
+  constructor(tier: Rank, over: Overhead, height: (x: number, z: number, y?: number) => number) {
     const low = tier === 'low', n = low ? 96 : 160, size = low ? 1.6 : 1;
     this.over = over;
     this.height = height;

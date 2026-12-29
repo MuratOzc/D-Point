@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import type { QualityTier } from '../gpu/quality.ts';
+import type { Rank } from '../gpu/quality.ts';
 import { MAX_LIGHTS, type FxUniforms } from './common.ts';
 
 interface Flash { i: number; r: number; g: number; b: number; x: number; y: number; z: number; range: number; decay: number; id: number; }
-export const flashCount = (t: QualityTier): number => (t === 'low' ? 2 : t === 'medium' ? 3 : 4);
+export const flashCount = (t: Rank): number => (t === 'low' ? 2 : t === 'medium' ? 3 : 4);
 // The light count must never change at runtime: three recompiles every lit material when it does.
 export class FlashLights {
   readonly lights: THREE.PointLight[] = [];

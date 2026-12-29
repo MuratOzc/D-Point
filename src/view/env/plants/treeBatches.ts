@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import type { Quality } from '../../gpu/quality.ts';
+import type { Rank } from '../../gpu/quality.ts';
 import { ORDER } from '../order.ts';
 import { NOWHERE, castBy } from '../sky/csm.ts';
 import { makeTreeDepthMaterial, makeTreeMaterial } from './foliageMaterial.ts';
 import { STEPS, type PlantUniforms } from './treeGeom.ts';
 
 export const CASCADES = 4;
-const FALL = 1.2, BLEND = { low: 0.08, medium: 0.25, high: 0.25, ultra: 0.25 } as const;
+const FALL = 1.2, BLEND = { low: 0.08, medium: 0.25, high: 0.25 } as const;
 export interface Batch { mesh: THREE.InstancedMesh; outline?: THREE.InstancedMesh; mat: Float32Array; inst: THREE.InstancedBufferAttribute; n: number; }
 export interface Casters extends Batch { ids: Int32Array; fades: Float32Array; keeps: Float32Array; first: Uint8Array; upTo: Uint32Array; }
 export interface Trees { mats: Float32Array; look: Float32Array; luck: Float32Array; }
@@ -22,14 +22,14 @@ export class TreeBatches {
   private readonly outline: THREE.MeshStandardMaterial | null = null;
   private readonly depth: THREE.MeshDepthMaterial;
 
-  constructor(group: THREE.Group, uniforms: PlantUniforms, tier: Quality['tier'], full: number, trees: Trees) {
+  constructor(group: THREE.Group, uniforms: PlantUniforms, tier: Rank, full: number, trees: Trees) {
     this.group = group;
     this.trees = trees;
     this.full = full;
     this.blend = BLEND[tier];
     this.from = STEPS.map((s) => this.full * s.keep ** (-1 / FALL));
     this.mat = makeTreeMaterial(uniforms);
-    if (tier === 'high' || tier === 'ultra') {
+    if (tier === 'high') {
       this.outline = makeTreeMaterial(uniforms, true);
       Object.assign(this.mat, { depthFunc: THREE.EqualDepth, depthWrite: false });
     }

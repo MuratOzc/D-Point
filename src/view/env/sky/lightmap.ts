@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { QualityTier } from '../../gpu/quality.ts';
+import type { Rank } from '../../gpu/quality.ts';
 import { lightBox, lightMap } from './sunlight.ts';
 import { PERIOD, type Cloudscape } from './cloudscape.ts';
 import { draw, pass, target } from './gpu.ts';
@@ -32,13 +32,12 @@ void main(){
   a.a=mix(rest,1.,mix(texture2D(cColA,u).r,texture2D(cColB,u).r,cBlend));
   gl_FragColor=a;
 }`;
-const CEIL_CFG: Record<QualityTier, { n: number; steps: number; grow: string; cycle: number }> = {
+const CEIL_CFG: Record<Rank, { n: number; steps: number; grow: string; cycle: number }> = {
   low: { n: 256, steps: 32, grow: '1.225', cycle: 4 },
   medium: { n: 512, steps: 48, grow: '1.148', cycle: 2 },
   high: { n: 1024, steps: 92, grow: '1.075', cycle: 1 },
-  ultra: { n: 1024, steps: 92, grow: '1.075', cycle: 1 },
 };
-export const lightMapPasses = (tier: QualityTier = 'high'): THREE.ShaderMaterial[] => {
+export const lightMapPasses = (tier: Rank = 'high'): THREE.ShaderMaterial[] => {
   const c = CEIL_CFG[tier];
   return [pass(CEILING, {}, { CEIL_STEPS: c.steps, CEIL_GROW: c.grow }), pass(GATHER, {})];
 };
@@ -62,7 +61,7 @@ export class LightMap {
   private done = 0;
   private clock = 0;
   private readonly cycleS: number;
-  constructor(tier: QualityTier, relief: Relief | null, scape: Cloudscape) {
+  constructor(tier: Rank, relief: Relief | null, scape: Cloudscape) {
     const cfg = CEIL_CFG[tier], n = cfg.n;
     this.cycleS = cfg.cycle;
     this.map = target(n, n, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });

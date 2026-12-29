@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { Game } from '../../play/Game.ts';
 import type { Hangar } from '../../view/scenes/hangar.ts';
 import { Board, Screen, Signs, Top, usePhone } from '../look/parts.tsx';
+import { NoCard } from '../NoCard.tsx';
 import { Options } from '../options/Options.tsx';
 import { NameTag, useNaming } from './NameTag.tsx';
 
@@ -23,6 +24,7 @@ export function Main({ game, hangar, onPage }: { game: Game; hangar: Hangar | nu
         { id: 'settings', name: 'Settings', onGo: () => setSettings(true) },
       ]} />
       <NameTag of={naming} />
+      <NoCard game={game} />
     </Screen>
   );
 }

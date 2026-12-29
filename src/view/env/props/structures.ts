@@ -8,7 +8,7 @@ import { TRACK_M, heftOf, tripS } from '../../../world/props/heft.ts';
 import { aboutFace, choose, fitRows, standMatrix } from '../../../world/props/models.ts';
 import { PRESSED, RUBBLE } from '../../../world/props/remains.ts';
 import { topOf } from '../../../world/props/shape.ts';
-import type { Quality, QualityTier } from '../../gpu/quality.ts';
+import type { At, Rank } from '../../gpu/quality.ts';
 import { lookOf } from '../maps/index.ts';
 import { covers } from '../sky/cover.ts';
 import { atOnce, type Pieces } from '../../gpu/pieces.ts';
@@ -43,7 +43,7 @@ interface Slide { t: number; time: number; from: MapProp; to: MapProp; hop: numb
 
 const FADE_S = 0.8, SHADES = 32, HOLD = 0.04;
 const JUMP_M = 30, JUMP_ZOOM = 1.1;
-const REACH = { low: [1.2, 0.8, 0.6], medium: [2.2, 1.2, 0.8], high: [4, 1.8, 1], ultra: [5.5, 2.4, 1.4] } as const;
+const REACH = { low: [1.2, 0.8, 0.6], medium: [2.2, 1.2, 0.8], high: [5.5, 2.4, 1.4] } as const;
 const SHAKE_S = 0.35;
 const RAISED_M = 0.35, FALLEN: V3 = [0, -0.3, 0], near: MapProp[] = [];
 const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _v = new THREE.Vector3(), _q2 = new THREE.Quaternion();
@@ -68,14 +68,14 @@ export class Structures {
   private readonly shakes = new Map<Item, { t: number; power: number; ax: THREE.Vector3 }>();
   private readonly eye = new THREE.Vector3();
   private zoom = 1;
-  private readonly tier: QualityTier;
+  private readonly tier: Rank;
   private flown = 0;
   private readonly due: Float64Array;
   private readonly fading = new Set<Item>();
   private readonly press: Press;
   private readonly hulls = new Map<Model, Hull>();
 
-  constructor(map: GameMap, q: Quality, burst: (p: MapProp, dir: V3) => void) {
+  constructor(map: GameMap, q: At<'distance'>, burst: (p: MapProp, dir: V3) => void) {
     this.map = map;
     this.tier = q.tier;
     this.burst = burst;

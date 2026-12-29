@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { GameMap } from '../../world/map.ts';
-import type { Quality } from '../gpu/quality.ts';
+import type { At } from '../gpu/quality.ts';
 import { air } from '../env/air.ts';
 import { FIRE_RAMP, FX_PARS, HAZE, mainView, rand, srand, type FxUniforms } from './common.ts';
 import type { Distort } from './distort.ts';
@@ -200,12 +200,12 @@ export class NukeFx {
   private readonly map: GameMap;
   private shockHit = false;
   private emit = 0;
-  constructor(map: GameMap, q: Quality, u: FxUniforms) {
+  constructor(map: GameMap, q: At<'effects'>, u: FxUniforms) {
     this.map = map;
-    this.scale = q.tier === 'low' ? 0.28 : q.tier === 'medium' ? 0.36 : q.tier === 'high' ? 0.42 : 0.5;
+    this.scale = q.tier === 'low' ? 0.28 : q.tier === 'medium' ? 0.36 : 0.42;
     this.low = new LowRes(u, 26, { smooth: true });
-    const [side, levels] = { low: [32, 24], medium: [40, 32], high: [56, 40], ultra: [72, 48] }[q.tier], pass = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>): THREE.Mesh => {
-      const m = new THREE.Mesh(fullTriangle(), new THREE.ShaderMaterial({ vertexShader: FULL_VERT, fragmentShader, uniforms, defines: { STEPS: { low: 64, medium: 88, high: 128, ultra: 160 }[q.tier] }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false }));
+    const [side, levels] = { low: [32, 24], medium: [40, 32], high: [56, 40] }[q.tier], pass = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>): THREE.Mesh => {
+      const m = new THREE.Mesh(fullTriangle(), new THREE.ShaderMaterial({ vertexShader: FULL_VERT, fragmentShader, uniforms, defines: { STEPS: { low: 64, medium: 88, high: 128 }[q.tier] }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false }));
       m.frustumCulled = false;
       return m;
     };

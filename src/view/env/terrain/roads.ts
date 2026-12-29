@@ -32,12 +32,22 @@ function bar(s: Strip, rows: readonly (readonly [number, number, number])[][], f
 }
 
 const HEAD = [-0.03, 0.028], GROOVE = [0.028, 0.066], LIP = [0.066, 0.084], FLUSH = 0.024;
+const patchy = (m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => {
+  patchMaterial(m, 'patchy', (s) => {
+    s.fragmentShader = `#define HD_BARE smoothstep( 0.34, 0.60, hdValue( wp.xz * 1.1 ) * 0.45 + hdValue( wp.xz * 0.21 + 5.0 ) * 0.55 - 0.9 * ( 1.0 - gn.y ) )\n${s.fragmentShader}`
+      .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_NORMALMAP\nvec4 bedN = texture2D( normalMap, vNormalMapUv );\ndiffuseColor.rgb *= mix( 0.55, 1.0, bedN.b );\n#endif')
+      .replace('#include <normal_fragment_maps>', '#ifdef USE_NORMALMAP\nvec2 bedT = bedN.ag * 2.0 - 1.0;\nnormal = normalize( tbn * vec3( bedT, sqrt( max( 0.0, 1.0 - dot( bedT, bedT ) ) ) ) );\n#endif');
+  });
+  return m;
+};
+export const woodMaterial = (): THREE.MeshStandardMaterial => patchy(new THREE.MeshStandardMaterial({ color: new THREE.Color(0.058, 0.044, 0.032), roughness: 0.95 }));
+export const ballastMaterial = (): THREE.MeshStandardMaterial => patchy(new THREE.MeshStandardMaterial({ color: new THREE.Color(0.74, 0.64, 0.53), roughness: 0.94 }));
 export class RoadTrim {
   readonly group = new THREE.Group();
   private readonly stone = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.205, 0.198, 0.182), roughness: 0.86 });
   private readonly iron = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.17, 0.145, 0.125), roughness: 0.5, metalness: 0.75 });
-  private readonly wood = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.058, 0.044, 0.032), roughness: 0.95 });
-  private readonly bed = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.74, 0.64, 0.53), roughness: 0.94 });
+  private readonly wood = woodMaterial();
+  private readonly bed = ballastMaterial();
   private readonly tiles: { mesh: THREE.Object3D; x: number; z: number }[] = [];
   private readonly map: GameMap;
   private readonly pack = new AssetPack();
@@ -139,14 +149,9 @@ export class RoadTrim {
     return new THREE.Mesh(g, mat);
   }
   load() {
-    const { bed, wood } = this, o = { repeat: true, flipY: false };
+    const { bed } = this, o = { repeat: true, flipY: false };
     for (const [slot, name, srgb] of [['map', 'mason_ballast', true], ['normalMap', 'mason_ballast_n', false]] as const)
       this.pack.texture(`props/${name}.webp`, { ...o, srgb }).then((x) => { bed[slot] = x; bed.needsUpdate = true; }, (e: unknown) => { console.warn(`${name} unavailable`, e); });
-    for (const m of [bed, wood]) patchMaterial(m, 'patchy', (s) => {
-      s.fragmentShader = `#define HD_BARE smoothstep( 0.34, 0.60, hdValue( wp.xz * 1.1 ) * 0.45 + hdValue( wp.xz * 0.21 + 5.0 ) * 0.55 - 0.9 * ( 1.0 - gn.y ) )\n${s.fragmentShader}`
-        .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_NORMALMAP\nvec4 bedN = texture2D( normalMap, vNormalMapUv );\ndiffuseColor.rgb *= mix( 0.55, 1.0, bedN.b );\n#endif')
-        .replace('#include <normal_fragment_maps>', '#ifdef USE_NORMALMAP\nvec2 bedT = bedN.ag * 2.0 - 1.0;\nnormal = normalize( tbn * vec3( bedT, sqrt( max( 0.0, 1.0 - dot( bedT, bedT ) ) ) ) );\n#endif');
-    });
   }
   private planks(list: readonly THREE.Matrix4[]): THREE.InstancedMesh {
     const m = new THREE.InstancedMesh(new THREE.BoxGeometry(0.24, 0.18, 2.5), this.wood, list.length);

@@ -264,8 +264,8 @@ export class Undergrowth {
     this.field = field;
     this.species = q.grass > 0 ? look.grass === null ? null : look.grass?.species ?? 'meadow' : null;
     this.reeds = look.grass?.reeds !== false && !(look.water?.swell && look.water.swell > 0.1);
-    this.density = q.tier === 'low' ? 0.5 : q.tier === 'medium' ? 0.75 : 1;
-    this.reach = q.tier === 'low' ? 0.45 : q.tier === 'medium' ? 0.7 : q.tier === 'ultra' ? 1.2 : 1;
+    this.density = { low: 0.5, medium: 0.75, high: 1, ultra: 1.4 }[q.tier];
+    this.reach = { low: 0.45, medium: 0.7, high: 1, ultra: 1.5 }[q.tier];
     this.sheets = [sheets.color, sheets.normal];
     this.mat = herbMaterial({ ...field.uniforms, ...trample.uniforms, tHerb: { value: sheets.color }, tHerbN: { value: sheets.normal }, uFaded: { value: look.grass?.species === 'winter' ? 0.9 : 0 } });
     if (!this.species) return;

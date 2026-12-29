@@ -9,7 +9,7 @@ import type { Building, BuildingShape, Cell } from '../../../world/structures/ty
 import { AssetPack } from '../../gpu/assets.ts';
 import { Crowd } from '../../gpu/crowd.ts';
 import type { Pieces } from '../../gpu/pieces.ts';
-import type { Quality, QualityTier } from '../../gpu/quality.ts';
+import type { At, Rank } from '../../gpu/quality.ts';
 import { drop } from '../../gpu/drop.ts';
 import { letGo } from '../../gpu/send.ts';
 import { Chunks, type Ground, type Hull } from './chunks.ts';
@@ -36,17 +36,17 @@ import { layerOf, linear } from './surfaces.ts';
 import type { TearDone, TearJob } from './tear.worker.ts';
 
 const GONE = 0, STANDS = 1, POSES = 1024;
-const REACH = { low: [30, 60], medium: [35, 140], high: [60, 320], ultra: [90, 450] } as const;
+const REACH = { low: [30, 60], medium: [35, 140], high: [90, 450] } as const;
 const CALM_S = 10, FADE_S = 0.8, HOLD = 0.03, TWINS = 96;
 const AHEAD = 170;
-const CAST_M = { low: 0, medium: 25, high: 45, ultra: 60 } as const;
+const CAST_M = { low: 0, medium: 25, high: 60 } as const;
 const FALLS_M = 700;
 const DECK_M = 1.35;
 const BESIDE_M = 4;
 const HULLS_M = 200;
 const STRAY_M = 14;
 const INTACT = 0.6, INTACT_M = 30;
-const LOOSE = { low: 160, medium: 900, high: 2400, ultra: 3600 } as const, RIMS = { low: 120, medium: 550, high: 1400, ultra: 2200 } as const, RUBBLE = { low: 400, medium: 2800, high: 8000, ultra: 12000 } as const, RICH = { low: 0.25, medium: 0.55, high: 1, ultra: 1.25 } as const;
+const LOOSE = { low: 160, medium: 900, high: 2400 } as const, RIMS = { low: 120, medium: 550, high: 1400 } as const, RUBBLE = { low: 400, medium: 2800, high: 8000 } as const, RICH = { low: 0.25, medium: 0.55, high: 1 } as const;
 
 interface House { b: Building; base: number; hurt: number; row: number; lod: Detail; twin: number; other: Detail; fade: number; r: number; matrix: THREE.Matrix4; nearCast: boolean; dressedHurt: number; distant: boolean; }
 interface Shapes { all: number; clean: number; distant: number; shade: number; }
@@ -75,7 +75,7 @@ export class Houses {
   private readonly casts: Int32Array;
   private readonly castM: number;
   private readonly useDistant: boolean;
-  private readonly tier: QualityTier;
+  private readonly tier: Rank;
   private readonly torn = new Map<BuildingShape, Torn>();
   private readonly asked = new Set<BuildingShape>();
   private readonly shapes: BuildingShape[];
@@ -111,7 +111,7 @@ export class Houses {
   private readonly spare: number[] = [];
   private readonly matrixOf = new Map<number, THREE.Matrix4>();
   private readonly occluders: HouseOccluders;
-  constructor(buildings: readonly Building[], q: Quality, height: (x: number, z: number, y?: number) => number, posters: MapId | null = null) {
+  constructor(buildings: readonly Building[], q: At<'distance'>, height: (x: number, z: number, y?: number) => number, posters: MapId | null = null) {
     const cells = buildings.reduce((a, b) => a + b.count, 0), rows = Math.max(1, Math.ceil(cells / STATE_W)), look = floats(HOUSE_TEXELS, buildings.length + TWINS), at = look.image.data as unknown as Float32Array, t0 = performance.now();
     this.state = new Uint16Array(rows * STATE_W).fill(STANDS);
     this.pierced = new Uint16Array(rows * STATE_W);

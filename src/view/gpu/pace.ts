@@ -1,11 +1,14 @@
 import type * as THREE from 'three';
 import { handheld } from '../../core/handheld.ts';
+import type { Upscaling } from './quality.ts';
 
-const STEPS: readonly number[] = [1, 0.92, 0.84, 0.76, 0.69, 0.62, 0.55], DEEP: readonly number[] = [...STEPS, 0.5, 0.46, 0.42, 0.38, 0.34, 0.3], FIRST = DEEP.indexOf(0.5);
+const STEPS: readonly number[] = [1, 0.92, 0.84, 0.76, 0.69, 0.62, 0.55], SMALL: readonly number[] = [0.84, 0.76, 0.67, 0.62, 0.58, 0.54, 0.5, 0.46, 0.42, 0.38, 0.34, 0.3], FIRST = 0.5;
+/** The largest and the smallest picture that each kind of upscaling draws. They never overlap, so that each looks and runs unlike the others. */
+export const DRAWN: Record<Exclude<Upscaling, 'off'>, readonly [most: number, least: number]> = { quality: [0.84, 0.67], balanced: [0.67, 0.5], performance: [0.5, 0.3] };
 /** What the graphics card may take of a frame: aimed at, too much, and little enough to draw larger. */
 const LOOSE = [0.75, 0.852, 0.636] as const, TIGHT = [0.86, 0.95, 0.8] as const;
 const WINDOW_MS = 500;
-const ENOUGH_FPS = 60, LEAST = 440, LEAST_GATHERED = 350, LEAST_ON_PHONE = 0.76;
+const ENOUGH_FPS = 60, LEAST = 440, LEAST_GATHERED = 350, LEAST_ON_PHONE = 0.76, SLOW_FPS = 40;
 
 interface Timer { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number; }
 
@@ -16,6 +19,8 @@ export class Pace {
   private judged = 0;
   private floor = 0;
   private many = false;
+  private kind: Upscaling = 'off';
+  private steps = STEPS;
   lines = Infinity;
   private frameMs = 1000 / 60;
   private readonly gl: WebGL2RenderingContext;
@@ -42,19 +47,31 @@ export class Pace {
     this.ext = this.gl.getExtension('EXT_disjoint_timer_query_webgl2') as Timer | null;
   }
   hold(floor: number, cap: number) {
-    const goal = floor || ENOUGH_FPS;
+    const goal = floor || ENOUGH_FPS, turned = (this.floor > 0) !== (floor > 0);
     this.floor = floor;
+    if (turned && this.many) this.reset();
     if (this.fixed) this.at = 0;
     this.frameMs = 1000 / (cap ? Math.min(goal, cap) : goal);
   }
   /** The picture gathers its full size from several small ones, so a smaller one costs it little. */
   get gathers(): boolean { return this.many; }
   set gathers(on: boolean) { if (on !== this.many) { this.many = on; this.reset(); } }
+  set up(kind: Upscaling) { if (kind !== this.kind) { this.kind = kind; this.reset(); } }
   private get fixed(): boolean { return !this.floor && !this.gathers; }
-  private get steps(): readonly number[] { return this.gathers ? DEEP : STEPS; }
-  get scale(): number { return this.off || this.fixed ? 1 : this.steps[Math.min(this.at, this.bottom)]; }
+  private range(): readonly number[] {
+    if (!this.many) return STEPS;
+    const [most, least] = DRAWN[this.kind === 'off' ? 'balanced' : this.kind];
+    return SMALL.filter((s) => s <= most && (this.floor > 0 || s >= least));
+  }
+  get scale(): number { return this.fixed ? 1 : this.steps[this.off ? 0 : Math.min(this.at, this.bottom)]; }
   get worn(): boolean { return this.strain > 6 && (this.floor > 0 && !this.gathers || this.strain > this.judged * 0.2); }
-  reset() { this.slow = this.easy = this.strain = this.judged = this.from = this.last = 0; this.at = this.many ? FIRST : 0; this.patience = this.many ? 3 : 8; this.seen.length = 0; }
+  reset() {
+    this.steps = this.range();
+    this.slow = this.easy = this.strain = this.judged = this.from = this.last = 0;
+    this.at = this.many ? this.steps.filter((s) => s >= FIRST).length - 1 : 0;
+    this.patience = this.many ? 3 : 8;
+    this.seen.length = 0;
+  }
   begin() {
     this.started = performance.now();
     if (this.off || !this.ext || this.waiting.length > 3) return;
@@ -103,7 +120,7 @@ export class Pace {
     if (ms > over) {
       this.easy = 0;
       this.slow++;
-      if (this.at >= last && (!this.gathers || ms > this.frameMs)) this.strain += WINDOW_MS / 1000;
+      if (this.at >= last && (!this.gathers || ms > (this.floor ? this.frameMs : Math.max(this.frameMs, 1000 / SLOW_FPS)))) this.strain += WINDOW_MS / 1000;
       if (this.at >= last || (this.slow < 2 && (this.phone || ms < over * 1.8))) return false;
       const want = here * Math.sqrt(budget / ms);
       let to = this.at + 1;

@@ -23,7 +23,6 @@ export interface PostParams {
   glass: number;
   cabin?: boolean;
 }
-const SMAA = { low: SMAAPreset.LOW, medium: SMAAPreset.MEDIUM, high: SMAAPreset.HIGH, ultra: SMAAPreset.ULTRA };
 const _v = new THREE.Vector3();
 
 export class PostFX {
@@ -47,8 +46,8 @@ export class PostFX {
 
   constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, q: Quality, sunDir: THREE.Vector3, before: PostFX | null = null) {
     this.renderer = renderer; this.camera = camera; this.sunDir = sunDir; this.scene = scene;
-    const gathers = q.aa && q.levels.aa === 'medium' && !look('nosmooth');
-    this.smooth = q.aa && !gathers && !look('nosmooth') ? new SmoothPass(SMAA[q.levels.aa]) : null;
+    const gathers = q.gathers && !look('nosmooth');
+    this.smooth = q.aa && !gathers && !look('nosmooth') ? new SmoothPass(q.phone ? SMAAPreset.LOW : SMAAPreset.HIGH) : null;
     this.old = before?.old ?? { tone: renderer.toneMapping, auto: renderer.autoClear };
     renderer.toneMapping = THREE.NoToneMapping;
     const sky = scene.userData.sky as SkyView | undefined;

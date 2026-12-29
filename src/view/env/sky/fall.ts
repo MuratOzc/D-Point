@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { WeatherNow } from '../../../core/types/weather.ts';
-import type { QualityTier } from '../../gpu/quality.ts';
+import type { Rank } from '../../gpu/quality.ts';
 import { AIR_GLSL, airUniform } from '../air.ts';
 import { OPEN_GLSL, openBox, openMap } from './skylight.ts';
 
@@ -82,8 +82,8 @@ class Flakes {
 export class Fall {
   readonly group = new THREE.Group();
   private readonly all: Flakes[];
-  constructor(tier: QualityTier, kinds: readonly ('rain' | 'snow' | 'dust')[]) {
-    this.all = kinds.map((k) => new Flakes(KINDS[k], { low: 0.36, medium: 0.7, high: 1, ultra: 1.3 }[tier]));
+  constructor(tier: Rank, kinds: readonly ('rain' | 'snow' | 'dust')[]) {
+    this.all = kinds.map((k) => new Flakes(KINDS[k], { low: 0.36, medium: 0.7, high: 1 }[tier]));
     this.group.add(...this.all.map((f) => f.mesh));
   }
   update(cam: THREE.PerspectiveCamera, dt: number, w: WeatherNow, share: number, indoors: boolean) { for (const f of this.all) f.update(cam, dt, w, share, indoors); }

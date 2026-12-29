@@ -163,7 +163,7 @@ export class Life {
   }
   private roll(wreck: number) {
     const { battle, picture } = this.parts, st = battle.stage!, s = battle.session!, { levels, tier } = picture.quality;
-    this.film.start(this.death!, { scene: st.scene, fx: st.fx, map: s.map, rigs: st.rigs, world: s.world, adopt: (o) => st.adopt(o), crisp: levels.shadows === 'high' || levels.shadows === 'ultra', pixels: FILM_PIXELS[tier] }, wreck);
+    this.film.start(this.death!, { scene: st.scene, fx: st.fx, map: s.map, rigs: st.rigs, world: s.world, adopt: (o) => st.adopt(o), crisp: levels.shadows === 'high', pixels: FILM_PIXELS[tier] }, wreck);
   }
   skip(): boolean {
     const w = this.parts.battle.session!.world;

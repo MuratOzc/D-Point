@@ -14,7 +14,7 @@ Object.assign(globalThis, {
   createImageBitmap: () => Promise.resolve({ width: 1, height: 1, close() {} }),
   fetch: (u: string | { url: string }) => Promise.resolve(new Response(readFileSync(`public${typeof u === 'string' ? u : u.url}`))),
 });
-const { QUALITY } = await import('../../src/view/gpu/quality.ts'), { loadLook } = await import('../../src/view/env/maps/index.ts');
+const { QUALITY, at } = await import('../../src/view/gpu/quality.ts'), { loadLook } = await import('../../src/view/env/maps/index.ts');
 const { BAKED, loadBaked } = await import('../../src/view/env/props/baked.ts'), { Structures } = await import('../../src/view/env/props/structures.ts');
 const { PROP_ART } = await import('../../src/view/env/props/registry.ts');
 export const topples = (p: MapProp): boolean => !!(BAKED[p.kind] ?? PROP_ART[p.kind])?.topple;
@@ -28,7 +28,7 @@ export async function build(map: GameMap): Promise<Raised> {
   await loadLook(map.id);
   const baked = await loadBaked(map, QUALITY.high);
   baked.uploads = function* () {};
-  const view = new Structures(map, QUALITY.high, () => {});
+  const view = new Structures(map, at(QUALITY.high, 'distance'), () => {});
   view.group.traverse((o) => { if ((o as THREE.BatchedMesh).isBatchedMesh) meshes.push(o as THREE.BatchedMesh); });
   return { map, view, items: (view as unknown as { items: Placed[] }).items, meshes, megabytes: baked.megabytes, look: (cam, vehicles = [], dt = 1 / 60) => { cam.updateMatrixWorld(); view.update(cam, dt, null as never, vehicles); } };
 }

@@ -10,6 +10,8 @@ export interface Hands {
   back?: () => void;
   first?: string;
   live?: boolean;
+  /** Hears the `data-k` of what the hand moves onto. */
+  at?: (k: string) => void;
   steps?: boolean;
   calm?: number;
   bump?: (by: 1 | -1) => void;
@@ -69,7 +71,7 @@ class HandsOn implements PadMenu {
   }
 
   put(n: HTMLElement | null, quiet = false): void {
-    if (this.focus !== n) { this.focus?.removeAttribute('data-fo'); this.focus = n; }
+    if (this.focus !== n) { this.focus?.removeAttribute('data-fo'); this.focus = n; this.now?.does.at?.(n?.dataset.k ?? ''); }
     n?.setAttribute('data-fo', '');
     if (n && !quiet) n.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
   }
@@ -180,7 +182,14 @@ class HandsOn implements PadMenu {
     on<PointerEvent>('pointerdown', (e, p) => {
       this.mouse = e.pointerType !== 'touch';
       const slide = of(e, '[data-slide]');
-      if (slide && p.el.contains(slide)) { this.held.set(e.pointerId, { x: 0, y: 0, slide }); this.slide(e, slide); e.preventDefault(); return; }
+      if (slide && p.el.contains(slide)) {
+        const row = of(e, REACH);
+        if (row) this.put(row, true);
+        this.held.set(e.pointerId, { x: 0, y: 0, slide });
+        this.slide(e, slide);
+        e.preventDefault();
+        return;
+      }
       if (p.does.drag && !of(e, '[data-f], button, input, .scroll, [data-nodrag]')) this.held.set(e.pointerId, { x: e.clientX, y: e.clientY, slide: null });
     });
     for (const t of ['pointerup', 'pointercancel']) on<PointerEvent>(t, (e, p) => { const h = this.held.get(e.pointerId); if (!this.held.delete(e.pointerId)) return; if (!h!.slide) p.does.drop?.(); if (!this.held.size) root.classList.remove('grab'); });

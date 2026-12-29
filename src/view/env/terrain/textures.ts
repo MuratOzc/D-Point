@@ -91,7 +91,7 @@ export function soilFor(q: Quality, soils: Soils = soilsOf(lookOf('valley'))): P
   return soil;
 }
 
-export const anisotropyFor = (q: Quality): number => ({ low: 2, medium: 4, high: 8, ultra: 16 }[q.levels.textures]);
+export const anisotropyFor = (q: Quality): number => ({ low: 2, medium: 4, high: 16 }[q.levels.textures]);
 
 let noise: THREE.DataTexture | null = null, waves: THREE.DataTexture | null = null;
 function tile(data: Uint8Array) {

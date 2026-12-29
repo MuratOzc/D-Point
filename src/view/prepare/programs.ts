@@ -25,8 +25,11 @@ import { makeTreeDepthMaterial, makeTreeMaterial } from '../env/plants/foliageMa
 import { bladeMaterial } from '../env/plants/grass.ts';
 import { herbMaterial } from '../env/plants/undergrowth.ts';
 import { bakeMaterial, makeImpostorDepthMaterial, makeImpostorMaterial } from '../env/plants/impostor.ts';
-import { makeChunkDepthMaterial, makeChunkMaterial } from '../env/houses/loose.ts';
+import { makeBedMaterial, makeChunkDepthMaterial, makeChunkMaterial } from '../env/houses/loose.ts';
 import { houseUniforms, makeHouseDepthMaterial, makeHouseMaterial } from '../env/houses/material.ts';
+import { posterMaterial } from '../env/houses/posters.ts';
+import { trampleMaterial } from '../env/plants/trample.ts';
+import { ballastMaterial, woodMaterial } from '../env/terrain/roads.ts';
 import { makePressDepthMaterial, strips } from '../env/props/press.ts';
 import { makeBakedMaterial, makePaneMaterial, makeStructMaterial } from '../env/props/structMaterial.ts';
 import { wireMaterial } from '../env/props/wires.ts';
@@ -92,6 +95,11 @@ function compileBare(r: THREE.WebGLRenderer, mats: Iterable<THREE.Material>) {
   compile(r, last, new THREE.Scene(), null);
 }
 
+function several(m: THREE.Material, painted: boolean) {
+  const s = new THREE.InstancedMesh(geometry, m, 1);
+  if (painted) s.setColorAt(0, new THREE.Color());
+  return s;
+}
 function batch(m: THREE.Material, tinted: boolean) {
   const b = new THREE.BatchedMesh(1, 3, 3, m);
   if (tinted) b.setColorAt(b.addInstance(b.addGeometry(geometry)), new THREE.Color());
@@ -101,6 +109,9 @@ function drop(s: Stock) {
   for (const m of s.lit) m.dispose();
   for (const m of s.bare) m.dispose();
 }
+
+/** A program that goes while it is still being linked leaves errors behind, and the effects take those for their own. */
+function dropLinked(r: THREE.WebGLRenderer, mats: Iterable<THREE.Material>) { void ready(r).then(() => { for (const m of mats) m.dispose(); }); }
 
 /** For a card that has lost all programs: there is nothing left to give back. */
 export function forgetPrograms(): void { stock = coming = earth = null; }
@@ -117,14 +128,14 @@ function* primed(r: THREE.WebGLRenderer, q: Quality, snow: boolean): Pieces<void
   try {
     yield* gather();
     whole = true;
-  } finally { if (!whole) drop({ key, lit: [...mats, ...seen], bare, held: [] }); }
-  if (coming) drop(coming);
+  } finally { if (!whole) dropLinked(r, [...mats, ...seen, ...bare]); }
+  if (coming) dropLinked(r, [...coming.lit, ...coming.bare]);
   coming = { key, lit: [...mats, ...seen], bare, held: [] };
   function* gather(): Pieces<void> {
-    const put = (m: THREE.Material, as: 'mesh' | 'many' | 'batch' | 'tinted' | 'boned' = 'mesh') => {
+    const put = (m: THREE.Material, as: 'mesh' | 'many' | 'painted' | 'batch' | 'tinted' | 'boned' = 'mesh') => {
       adoptMaterial(m, sunTaps(q.levels.shadows), snow, isLite(q));
       mats.push(m);
-      (m instanceof THREE.MeshDepthMaterial ? dark : lit).add(as === 'mesh' ? new THREE.Mesh(geometry, m) : as === 'boned' ? new THREE.SkinnedMesh(geometry, m) : as === 'many' ? new THREE.InstancedMesh(geometry, m, 1) : batch(m, as === 'tinted'));
+      (m instanceof THREE.MeshDepthMaterial ? dark : lit).add(as === 'mesh' ? new THREE.Mesh(geometry, m) : as === 'boned' ? new THREE.SkinnedMesh(geometry, m) : as === 'many' || as === 'painted' ? several(m, as === 'painted') : batch(m, as === 'tinted'));
     };
     const shadow = (side: THREE.Side): THREE.Material => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side });
     const back = <M extends THREE.Material>(m: M): M => Object.assign(m, { side: THREE.BackSide });
@@ -136,14 +147,17 @@ function* primed(r: THREE.WebGLRenderer, q: Quality, snow: boolean): Pieces<void
     for (const m of [paintMaterial({ base: 0, camo: [0, 0] }), makeTreeMaterial(), makeTreeDepthMaterial(), makeHouseMaterial(houseUniforms()), back(makeHouseDepthMaterial(houseUniforms())), makeChunkMaterial(houseUniforms()), back(makeChunkDepthMaterial()), shadow(THREE.BackSide)]) put(m, 'many');
     yield;
     for (const m of [makeStructMaterial(), makeBakedMaterial(), makePaneMaterial(), back(makePressDepthMaterial(strips(1)))]) put(m, 'tinted');
-    for (const m of [makeHouseMaterial(houseUniforms()), makeHouseDepthMaterial(houseUniforms()), shadow(THREE.BackSide)]) put(m, 'batch');
+    for (const m of [makeHouseMaterial(houseUniforms()), back(makeHouseDepthMaterial(houseUniforms())), shadow(THREE.BackSide)]) put(m, 'batch');
+    for (const m of [new THREE.MeshStandardMaterial(), Object.assign(ballastMaterial(), { map: new THREE.Texture(), normalMap: new THREE.Texture() }), posterMaterial(new THREE.Texture()), makeBedMaterial(houseUniforms()), woodMaterial()]) put(m);
+    for (const m of [woodMaterial(), makeStructMaterial()]) put(m, 'many');
+    put(new THREE.MeshStandardMaterial(), 'painted');
     yield;
     for (const cabin of [undefined, 'b29'] as const) put(makeMenMaterial(cabin), 'boned');
     put(makeMenMaterial());
     if (q.grass > 0) { put(bladeMaterial({}), 'batch'); put(herbMaterial({})); }
     yield;
     const scene = new THREE.Scene();
-    for (const m of [...cloudPasses(q.levels.clouds, q.clouds), ...skyPasses(), ...lightMapPasses(q.levels.shadows), ...(q.levels.shadows === 'low' ? [] : coverPasses()), ...envPasses(r), ...atlasPasses(), bakeMaterial(), squeezeMaterial(), casterMaterial()]) bare.add(m);
+    for (const m of [...cloudPasses(q.levels.clouds, q.clouds), ...skyPasses(), ...lightMapPasses(q.levels.shadows), ...(q.levels.shadows === 'low' ? [] : coverPasses()), ...envPasses(r), ...atlasPasses(), bakeMaterial(), squeezeMaterial(), casterMaterial(), trampleMaterial({})]) bare.add(m);
     const sky = [...bare];
     yield* barePieces(r, sky);
     const fx = new FxSystem(FLAT, q), lights: THREE.Object3D[] = [];
@@ -170,13 +184,13 @@ export async function primeGround(r: THREE.WebGLRenderer, q: Quality, id: MapId,
   if (was?.key === key) return;
   const own = earth = { key, mats: [] as THREE.Material[] };
   const look = knownLook(id) ?? await readLook(id);
-  if (earth !== own) { was?.mats.forEach((m) => m.dispose()); return; }
+  if (earth !== own) { dropLinked(r, was?.mats ?? []); return; }
   const at = layoutOf(id), baked = bakes(q, at), day = stand(q), lit = [groundMaterial({}, at, look), ...(baked ? [bakedGroundMaterial({}, at, look, tiled(q))] : []), ...(tiled(q) ? [tiledGroundMaterial({}, at, look)] : []), waterMaterial({}, at), ...(at.ledges ? [groundMaterial({}, at, look, true)] : []), ...(at.iceFields ? [iceGround(groundMaterial({}, at, look, true), at.iceFields, {}), iceWater(waterMaterial({}, at), at.iceFields, {})] : [])];
   for (const m of lit) { adoptMaterial(m, sunTaps(q.levels.shadows), snow, isLite(q)); compile(r, new THREE.Mesh(geometry, m), day, main); }
   own.mats.push(...lit);
   if (baked) { const m = tiled(q) ? tileMaterial({}, at, look) : bakeGroundMaterial({}, at, look); compileBare(r, [m]); own.mats.push(m); }
   if (q.shadowCascades > 0) { const m = Object.assign(groundDepth({}, at), { side: THREE.BackSide }); compile(r, new THREE.Mesh(geometry, m), stand(q, false)); own.mats.push(m); }
-  was?.mats.forEach((m) => m.dispose());
+  dropLinked(r, was?.mats ?? []);
 }
 
 function reach(from: unknown, seen: Set<unknown>, out: Set<THREE.Material>, depth = 0) {

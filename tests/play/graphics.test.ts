@@ -7,22 +7,25 @@ import { cleanSettings } from '../../src/play/store.ts';
 import { Halved } from '../../src/view/env/terrain/halved.ts';
 import { RoadTrim } from '../../src/view/env/terrain/roads.ts';
 import { FxSystem } from '../../src/view/fx/index.ts';
-import { Pace } from '../../src/view/gpu/pace.ts';
-import { LEVELS, PARTS, TIERS, TUNES, cleanGraphics, preset, presetFor, qualityOf, type Graphics, type Part } from '../../src/view/gpu/quality.ts';
+import { DRAWN, Pace } from '../../src/view/gpu/pace.ts';
+import { LEVELS, PARTS, TIERS, TUNES, UPSCALING, cleanGraphics, preset, presetFor, qualityOf, type Graphics, type Part } from '../../src/view/gpu/quality.ts';
 import { createMap, type GameMap } from '../helpers/maps.ts';
 
-test('every preset names itself, holds only levels its page can show and costs no less than the one below', () => {
-  let below: Graphics | null = null;
+test('every preset names itself, holds only levels its page can show and shows more than the one below', () => {
+  const drawn = (g: Graphics) => g.scale * (g.up === 'off' ? 1 : DRAWN[g.up][0]);
+  const below: (Graphics | null)[] = [null, null];
   for (const t of TIERS) for (const large of [false, true]) {
     const g = preset(t, large), q = qualityOf(g);
     assert.equal(g.preset, t);
     for (const p of PARTS) assert.ok(LEVELS[p].includes(g[p]), `${t}: ${p} ${g[p]}`);
     for (const [k, [lo, hi]] of Object.entries(TUNES)) assert.ok(g[k as keyof typeof TUNES] >= lo && g[k as keyof typeof TUNES] <= hi, `${t}: ${k}`);
+    assert.equal(q.tier, t);
     assert.ok(preset(t, true).scale < preset(t, false).scale, `${t}: a large window draws fewer pixels for each of its own`);
-    if (large || !below) { below = large ? below : g; continue; }
-    const o = qualityOf(below);
-    assert.ok(g.scale > below.scale && q.grass >= o.grass && q.particles > o.particles && q.shadowMap * q.shadowCascades > o.shadowMap * o.shadowCascades, t);
-    below = g;
+    const less = below[+large];
+    below[+large] = g;
+    if (!less) continue;
+    const o = qualityOf(less);
+    assert.ok(drawn(g) > drawn(less) && q.grass > o.grass && q.particles >= o.particles && q.shadowMap >= o.shadowMap, t);
   }
 });
 
@@ -35,7 +38,7 @@ test('a new scene is needed for a level and never for a slider', () => {
 test('Phone is Low with small textures, stays chosen and ends with better textures', () => {
   const g = preset('phone'), q = qualityOf(g), low = qualityOf(preset('low'));
   assert.notEqual(q, low);
-  assert.deepEqual({ ...q, key: '', phone: false }, { ...low, key: '', aa: true, pixelRatio: g.scale });
+  assert.deepEqual({ ...q, key: '', phone: false }, { ...low, key: '', aa: true, gathers: false, pixelRatio: g.scale, levels: { ...low.levels, aa: 'high' } });
   for (const t of TIERS) assert.equal(qualityOf(preset(t)).phone, false, t);
   for (const kept of [g, { ...g, preset: 'auto' }, { ...g, preset: 'custom', grass: 'low' }]) assert.deepEqual(cleanGraphics(JSON.parse(JSON.stringify(kept))), kept);
   assert.equal(qualityOf({ ...g, textures: 'high' }).phone, false);
@@ -77,7 +80,7 @@ test('each part follows its own level and "off" takes it away', () => {
   }
   assert.equal(qualityOf({ ...g, distance: 'low' }).tier, 'low');
   assert.ok(qualityOf({ ...g, shadows: 'low' }).shadowMap < qualityOf(g).shadowMap);
-  assert.ok(qualityOf({ ...g, effects: 'ultra' }).particles > qualityOf(g).particles);
+  assert.ok(qualityOf({ ...g, effects: 'medium' }).particles < qualityOf(g).particles);
 });
 
 test('saved graphics come back as they were, whatever else is in the file', () => {
@@ -88,6 +91,16 @@ test('saved graphics come back as they were, whatever else is in the file', () =
   for (const raw of [undefined, null, 7, 'high', []]) assert.deepEqual(cleanGraphics(raw), { ...preset('high'), preset: 'auto' }, String(raw));
   const odd = cleanGraphics({ preset: 'best', textures: 'off', clouds: 'huge', scale: 99, bloom: -4, sharpen: NaN, grain: '1', floor: 61, cap: 1000, shafts: 'no', extra: 1 });
   assert.deepEqual(odd, { ...preset('high'), preset: 'auto', scale: TUNES.scale[1], bloom: TUNES.bloom[0] });
+});
+
+test('upscaling is a choice of its own, and older files keep what they had', () => {
+  assert.deepEqual([...TIERS, 'phone' as const].map((t) => preset(t).up), ['performance', 'balanced', 'off', 'off', 'off']);
+  const g = preset('high'), q = qualityOf(g);
+  assert.deepEqual([q.gathers, qualityOf({ ...g, up: 'quality' }).gathers], [false, true]);
+  for (const up of UPSCALING) if (up !== 'off') assert.equal(qualityOf({ ...g, up }), qualityOf({ ...g, up: 'quality' }), 'only the size differs');
+  const upOf = (raw: Partial<Graphics>) => { const { up: _, ...old } = { ...g, ...raw }; return cleanGraphics(old).up; };
+  assert.deepEqual([upOf({}), upOf({ preset: 'custom', aa: 'medium' }), upOf({ ...preset('medium'), preset: 'auto', aa: 'medium' })], ['off', 'balanced', 'balanced']);
+  for (const up of UPSCALING) assert.equal(cleanGraphics({ ...preset('medium'), up }).up, up);
 });
 
 test('the single level of older versions becomes its preset', () => {
@@ -122,6 +135,31 @@ test('the resolution stays as it is until the player asks for less', () => {
   assert.deepEqual(floorOf({ ...old, floor: 30, floorSet: true }), [30, true], 'chosen with a preset');
   const kept = presetFor('low', false, { ...preset('ultra'), floor: 45, floorSet: true, cap: 90 });
   assert.deepEqual([kept.floor, kept.floorSet, kept.cap, kept.grass], [45, true, 90, 'off']);
+});
+
+test('each kind of upscaling keeps to its own sizes, unless a frame rate has to be held', () => {
+  const upscaled = (up: keyof typeof DRAWN, floor: number, ms: number, seconds = 30) => {
+    const p = new Pace({ getContext: () => ({ getExtension: () => null }) } as unknown as WebGLRenderer);
+    p.hold(floor, 0);
+    Object.assign(p, { lines: 1200, up, gathers: true });
+    for (let t = 1000; t < 1000 + seconds * 1000; t += ms) p.tick(t);
+    return p;
+  };
+  for (const [up, [most, least]] of Object.entries(DRAWN) as [keyof typeof DRAWN, readonly [number, number]][]) {
+    assert.equal(upscaled(up, 0, 1000 / 44).scale, least, up);
+    assert.equal(upscaled(up, 0, 1000 / 60, 120).scale, most, up);
+    assert.ok(upscaled(up, 60, 1000 / 44).scale < 0.5, up);
+  }
+  assert.equal(upscaled('balanced', 0, 1000 / 44).worn, false, 'Automatic stays on Medium at 44 frames');
+  assert.ok(upscaled('balanced', 0, 1000 / 30).worn, 'but not at 30');
+  assert.ok(upscaled('balanced', 60, 1000 / 44).worn);
+});
+
+test('levels that are gone become the one that looked the same', () => {
+  const now = (raw: object) => cleanGraphics({ ...preset('high'), preset: 'custom', ...raw });
+  assert.deepEqual(PARTS.map((p) => now(Object.fromEntries(PARTS.map((k) => [k, 'ultra'])))[p]), PARTS.map((p) => (p === 'grass' ? 'ultra' : 'high')));
+  const old = now({ shadows: 'low', clouds: 'low', ao: 'low', aa: 'low' });
+  assert.deepEqual([old.shadows, old.clouds, old.ao, old.aa], ['off', 'off', 'high', 'high']);
 });
 
 test('a card that is too slow is noticed while the resolution stays', () => {

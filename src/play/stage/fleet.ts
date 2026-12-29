@@ -42,7 +42,7 @@ export class Fleet {
         } else {
           reused?.dispose();
           r = createRig(v.defId, v.look);
-          r.enlist(quality.levels.shadows === 'high' || quality.levels.shadows === 'ultra');
+          r.enlist(quality.levels.shadows === 'high');
         }
         const worn = this.worn.get(v.id);
         if (worn) r.wear = worn;

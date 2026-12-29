@@ -9,7 +9,7 @@ import type { V3 } from '../../../core/types/ids.ts';
 import type { GameMap } from '../../../world/map.ts';
 import { PLANTS, isPlant, type PlantKind } from '../../../world/props/plants.ts';
 import type { Pieces } from '../../gpu/pieces.ts';
-import type { Quality, QualityTier } from '../../gpu/quality.ts';
+import type { At, Rank } from '../../gpu/quality.ts';
 import { CRUSH } from './foliageMaterial.ts';
 import { FarTrees, type Stand } from './farTrees.ts';
 import { impostorHalf, type ImpostorSource } from './impostor.ts';
@@ -18,7 +18,7 @@ import { TreeBatches, type Batch, type Casters } from './treeBatches.ts';
 import { NEEDLES, loadedPlants, shapeFor, type PlantSet, type Shape } from './treeGeom.ts';
 
 const CELL = 64, REGION = 256, FAR = 8500;
-const REACH = { low: [8, 52], medium: [26, 220], high: [40, 350], ultra: [56, 450] } as const;
+const REACH = { low: [8, 52], medium: [26, 220], high: [56, 450] } as const;
 const SHADOW = 2;
 const CAPS = [400, 800, 1500, 3000, 6000], SHADOW_CAPS = [60, 200, 500, 1500, 6000], PHONE_CAP = 1000;
 const CLEAR: Partial<Record<PlantKind, number>> = { willow: 0.998, birch: 0.998, baretree: 0.998, pine: 0.998, bush: 0.78, apple: 0.7, poplar: 0.65, palm: 0.6, spruce: 0.4, cypress: 0.4, oak: 0.38, linden: 0.34, acacia: 0.3, olive: 0.28, hedge: 0.38, vine: 0.15, stonepine: 0.02 };
@@ -71,8 +71,8 @@ export class Forest {
     const { tFol, tFolN } = this.set.uniforms;
     for (const { value } of [tFol, tFolN]) if (value) { renderer.initTexture(value); yield; }
   }
-  private readonly tier: QualityTier;
-  constructor(props: MapProp[], map: GameMap, q: Quality) {
+  private readonly tier: Rank;
+  constructor(props: MapProp[], map: GameMap, q: At<'distance'>) {
     this.map = map;
     this.set = loadedPlants();
     this.tier = q.tier;

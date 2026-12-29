@@ -148,7 +148,7 @@ export class Grass {
   constructor(map: GameMap, q: Quality, field: Field, trample: Trample, look: GrassLook | null = MEADOW) {
     this.map = map;
     this.field = field;
-    this.base = Math.min(field.reach, q.tier === 'ultra' ? 150 : q.tier === 'high' ? 130 : 90);
+    this.base = Math.min(field.reach, q.tier === 'ultra' ? 220 : q.tier === 'high' ? 140 : 90);
     this.tier = q.tier;
     if (q.grass <= 0 || !look) return;
     const { low, tip, dryLow, dryTip } = look, row = (c: readonly number[] | undefined, w: number) => [...(c ?? [0, 0, 0]), w];

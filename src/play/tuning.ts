@@ -1,5 +1,6 @@
 import type { AudioEngine } from '../sound/index.ts';
 import { presetFor, type Graphics, type Step } from '../view/gpu/quality.ts';
+import { needs } from '../view/prepare/needs.ts';
 import type { Input } from './input/Input.ts';
 import type { Battle } from './session/battle.ts';
 import type { Launch } from './session/launch.ts';
@@ -7,7 +8,8 @@ import { floorFor } from './slowness.ts';
 import type { Picture } from './stage/picture.ts';
 import { store, type Screen, type Settings } from './store.ts';
 
-const FIGHTS = new Set<Screen>(['deploy', 'battle', 'results']);
+const FIGHTS = new Set<Screen>(['deploy', 'battle', 'results']), REST = new Set<Screen>(['menu', 'solo', 'online', 'hangar']);
+const REST_MS = 3000, TESTS = 2;
 
 export interface TuningParts { battle: Battle; picture: Picture; launch: Launch; audio: AudioEngine; input: Input; }
 
@@ -34,6 +36,7 @@ export class Tuning {
     store.set({ settings: { ...store.get().settings, ...patch } });
     if (patch.fullScreen !== undefined) void this.parts.input.grip.setFull(patch.fullScreen).catch(() => {});
     this.apply();
+    if (patch.graphics && this.pages) this.parts.launch.change.ahead();
   }
   async start() {
     const { picture, battle } = this.parts, { graphics } = store.get().settings;
@@ -41,6 +44,21 @@ export class Tuning {
     if (battle.session) return;
     if (graphics.preset !== 'custom') this.choose(graphics.preset);
     picture.adopt();
+    void this.testAgain();
+  }
+  /** The first test runs while the page still loads, and that makes a card look slow. */
+  private async testAgain() {
+    const { picture: { adviser }, battle } = this.parts, may = () => store.get().settings.graphics.preset === 'auto' && !battle.session && REST.has(store.get().screen);
+    for (let left = TESTS; left > 0;) {
+      await new Promise((r) => { setTimeout(r, REST_MS); });
+      const { got, all } = needs(), { step } = adviser;
+      if (!may() || document.hidden || got < all) continue;
+      left--;
+      await adviser.measure(may, true);
+      if (adviser.step === step || !may()) continue;
+      this.choose('auto');
+      this.settle();
+    }
   }
   edit(on: boolean) {
     this.pages += on ? 1 : -1;
