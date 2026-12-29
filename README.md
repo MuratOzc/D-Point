@@ -116,6 +116,8 @@ npm start
 
 Then open http://localhost:8788. Set `PORT` to use another port.
 
+Many effects are silent in your copy, such as explosions, tracks and breaking walls. They are made with recordings from the free [#GameAudioGDC bundle](https://sonniss.com/gameaudiogdc/) of Sonniss, which may be used in the game but not published here.
+
 ## Working on it
 
 | Command | What it does |

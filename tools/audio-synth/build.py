@@ -3,7 +3,8 @@
     python tools/audio-synth/build.py [name ...] [--wav DIR]
 
 Needs numpy, scipy and ffmpeg. The recordings lie in art/_work/audio (HD_AUDIO_SRC overrides); its SOURCES.md says where each came from.
-Naming sounds re-renders only those; the manifest keeps the rest. Without names it needs every recording, also those that can only be fetched by hand."""
+Naming sounds re-renders only those; the manifest keeps the rest. Without names it needs every recording, also those that can only be fetched by hand.
+Afterwards run node tools/sounds.ts save: git ignores the sounds that may not be public."""
 import json
 import os
 import re

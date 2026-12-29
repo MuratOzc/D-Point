@@ -7,6 +7,9 @@ export function asset(path: string): string {
   return v ? `/assets/${path}${path.endsWith('.glb') ? '.bin' : ''}?v=${v}` : `/assets/${path}`;
 }
 
+/** A public copy of the game is built without the sounds that may not be public. */
+export const shipped = (path: string): boolean => !hashes || path in hashes;
+
 declare const MADE_MAPS: Record<string, string>;
 declare const MADE_VEHICLES: Record<string, string>;
 export const madeMap = (id: string): string => `/maps/${typeof MADE_MAPS === 'undefined' ? `${id}.bin` : MADE_MAPS[id]}`;

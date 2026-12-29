@@ -6,13 +6,17 @@ import type { SoundName } from '../../src/content/sounds/names.ts';
 import { PLACE_SOUNDS, STRAYS } from '../../src/sound/beds.ts';
 import { MANIFEST } from '../../src/content/sounds/manifest.ts';
 import { MAPS } from '../../src/world/maps/list.ts';
+import { PRIVATE } from '../../tools/sounds.ts';
 
 const DIR = 'public/assets/audio/';
-const kb = (names: readonly SoundName[]) => names.reduce((n, k) => n + MANIFEST[k].reduce((m: number, _, i) => m + statSync(DIR + fileOf(k, i)).size, 0), 0) / 1024;
+const kb = (names: readonly SoundName[]) => names.reduce((n, k) => n + MANIFEST[k].reduce((m: number, _, i) => m + (statSync(DIR + fileOf(k, i), { throwIfNoEntry: false })?.size ?? 0), 0), 0) / 1024;
 const NAMES = Object.keys(MANIFEST) as SoundName[];
 
-test('every sound of the manifest is on disk and no file is left over', () => {
-  for (const n of NAMES) for (const f of MANIFEST[n].map((_, i) => fileOf(n, i))) assert.ok(existsSync(DIR + f), f);
+test('every public sound of the manifest is on disk, and of the private ones all or none', () => {
+  const hidden = new Set(PRIVATE), there = PRIVATE.filter((f) => existsSync(DIR + f));
+  assert.ok(hidden.size > 0);
+  for (const n of NAMES) for (const f of MANIFEST[n].map((_, i) => fileOf(n, i))) assert.ok(hidden.has(f) || existsSync(DIR + f), f);
+  assert.ok(!there.length || there.length === PRIVATE.length, `${there.length} of ${PRIVATE.length} private sounds, run node tools/sounds.ts`);
 });
 const BATTLE_KB = (35 * 1024) / 3;
 test('the menu loads only its own sounds; a battle stays within its share', () => {

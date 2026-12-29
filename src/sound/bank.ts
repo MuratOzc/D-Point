@@ -1,6 +1,6 @@
 import { LOOP_PRE_S, MANIFEST } from '../content/sounds/manifest.ts';
 import type { SoundName } from '../content/sounds/names.ts';
-import { asset } from '../core/files.ts';
+import { asset, shipped } from '../core/files.ts';
 import type { Era, MapId } from '../core/types/ids.ts';
 import { PLACE_SOUNDS } from './beds.ts';
 
@@ -65,6 +65,7 @@ export class Bank {
     return { buffer, lufs: lufs + (buffer.numberOfChannels > 1 ? 3 : 0), dur, loop };
   }
   private async read(file: string, use: (bytes: ArrayBuffer) => Promise<void>): Promise<void> {
+    if (!shipped(`audio/${file}`)) return;
     if (this.busy >= PARALLEL) await new Promise<void>((r) => { this.waiting.push(r); });
     this.busy++;
     try {
