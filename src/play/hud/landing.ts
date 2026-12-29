@@ -7,6 +7,7 @@ import { drawBits, hintBits, lineWidth } from './hint.ts';
 import { C } from '../../view/colours.ts';
 import type { Pen } from './pen.ts';
 import { spot, toScreen } from './project.ts';
+import { named, phrase } from '../../words/index.ts';
 
 type Service = NonNullable<VehicleState['service']>;
 interface Cell { name: string; value: string; note: string; tone: Tone; arrow?: 'up' | 'down' | 'left' | 'right'; share?: number; }
@@ -91,21 +92,21 @@ function panel(p: Pen, line: string, tone: Tone, tail: string, cells: readonly C
 
 const metres = (m: number) => `${Math.round(Math.abs(m) / 5) * 5} m`;
 function flightCells(g: Guidance): Cell[] {
-  const fast = g.speed > g.want * 1.15, slow = g.speed < g.want * 0.88, gear: Cell = { name: 'Landing gear', value: g.gear === 'down' ? 'Down' : g.gear === 'up' ? 'Up' : 'Gone', note: '', tone: g.gear === 'down' ? 'good' : g.gear === 'gone' ? 'bad' : g.leg === 'flare' ? 'bad' : 'act' };
-  const speed: Cell = { name: `Speed, aim for ${kmh10(g.want)}`, value: String(Math.round(g.speed * 3.6)), note: fast || slow ? '' : 'km/h', tone: fast || slow ? 'act' : 'good', ...(fast ? { arrow: 'down' as const } : slow ? { arrow: 'up' as const } : {}) };
-  const off = Math.abs(g.across) > g.slack.across, line: Cell = { name: 'Centre line', value: off ? metres(g.across) : 'On it', note: '', tone: off ? 'act' : 'good', ...(off ? { arrow: g.across > 0 ? 'left' as const : 'right' as const } : {}) };
+  const fast = g.speed > g.want * 1.15, slow = g.speed < g.want * 0.88, gear: Cell = { name: phrase`Landing gear`, value: g.gear === 'down' ? phrase`Down` : g.gear === 'up' ? phrase`Up` : phrase`Gone`, note: '', tone: g.gear === 'down' ? 'good' : g.gear === 'gone' ? 'bad' : g.leg === 'flare' ? 'bad' : 'act' };
+  const speed: Cell = { name: phrase`Speed, aim for ${kmh10(g.want)}`, value: String(Math.round(g.speed * 3.6)), note: fast || slow ? '' : named('km/h'), tone: fast || slow ? 'act' : 'good', ...(fast ? { arrow: 'down' as const } : slow ? { arrow: 'up' as const } : {}) };
+  const off = Math.abs(g.across) > g.slack.across, line: Cell = { name: phrase`Centre line`, value: off ? metres(g.across) : phrase`On it`, note: '', tone: off ? 'act' : 'good', ...(off ? { arrow: g.across > 0 ? 'left' as const : 'right' as const } : {}) };
   if (g.leg === 'flare') {
     const hard = g.sink > g.sinkMax * 0.8;
-    return [speed, { name: 'Wheels above ground', value: `${Math.max(0, Math.round(g.wheels))} m`, note: '', tone: 'good' }, { name: `Sinking, limit ${g.sinkMax.toFixed(1)}`, value: g.sink.toFixed(1), note: hard ? '' : 'm/s', tone: g.sink > g.sinkMax ? 'bad' : hard ? 'act' : 'good', ...(hard ? { arrow: 'up' as const } : {}) }, gear];
+    return [speed, { name: phrase`Wheels above ground`, value: `${Math.max(0, Math.round(g.wheels))} m`, note: '', tone: 'good' }, { name: phrase`Sinking, limit ${g.sinkMax.toFixed(1)}`, value: g.sink.toFixed(1), note: hard ? '' : 'm/s', tone: g.sink > g.sinkMax ? 'bad' : hard ? 'act' : 'good', ...(hard ? { arrow: 'up' as const } : {}) }, gear];
   }
   const high = g.high > g.slack.high, low = g.high < -g.slack.high;
-  return [speed, { name: high ? 'Above the path' : low ? 'Below the path' : 'Glide path', value: high || low ? metres(g.high) : 'On it', note: '', tone: low && g.high < -g.slack.high * 1.6 ? 'bad' : high || low ? 'act' : 'good', ...(high ? { arrow: 'down' as const } : low ? { arrow: 'up' as const } : {}) }, line, gear];
+  return [speed, { name: high ? phrase`Above the path` : low ? phrase`Below the path` : phrase`Glide path`, value: high || low ? metres(g.high) : phrase`On it`, note: '', tone: low && g.high < -g.slack.high * 1.6 ? 'bad' : high || low ? 'act' : 'good', ...(high ? { arrow: 'down' as const } : low ? { arrow: 'up' as const } : {}) }, line, gear];
 }
-const work = (name: string, share: number): Cell => ({ name, value: share >= 0.999 ? 'Done' : `${Math.floor(share * 100)} %`, note: '', tone: share >= 0.999 ? 'good' : 'act', share });
+const work = (name: string, share: number): Cell => ({ name, value: share >= 0.999 ? phrase`Done` : phrase`${Math.floor(share * 100)} %`, note: '', tone: share >= 0.999 ? 'good' : 'act', share });
 
 export function drawService(p: Pen, s: Service, line: string, floor: number): void {
-  const cells = [work('Repair', s.repair), work('Ammunition', s.rearm)];
-  if (s.fuel < 1) cells.push(work('Fuel', s.fuel));
+  const cells = [work(phrase`Repair`, s.repair), work(phrase`Ammunition`, s.rearm)];
+  if (s.fuel < 1) cells.push(work(phrase`Fuel`, s.fuel));
   panel(p, line, 'good', '', cells, floor);
 }
 export function drawLanding(p: Pen, g: Guidance, s: Service | null, floor: number): void {

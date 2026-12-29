@@ -21,7 +21,7 @@ export function holdPicture(map: MapId): void {
   im.src = loadPicture(map);
   im.decode().catch(() => { held.delete(map); });
 }
-const sky = (map: MapId, weather: WeatherChoice, daytime: Daytime): string => `solo/${map}-${weather === 'changing' ? 'fair' : weather}-${DAYTIME.findIndex((d) => d.id === daytime)}`;
+const sky = (map: MapId, weather: WeatherChoice, daytime: Daytime): string => `solo/${map}-${weather === 'changing' ? 'fair' : weather}-${DAYTIME.indexOf(daytime)}`;
 export const skyPicture = (map: MapId, weather: WeatherChoice, daytime: Daytime): string => backdrop(sky(map, weather, daytime));
 export const mapPicture = (map: MapId, daytime: Daytime): string => asset(`menu/${sky(map, 'clear', daytime)}.webp`);
 type Marks = readonly (readonly [letter: string, name: string, x: number, y: number])[];

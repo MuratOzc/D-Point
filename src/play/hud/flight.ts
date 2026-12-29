@@ -5,6 +5,7 @@ import { heliReadout } from '../../battle/air/heli.ts';
 import type { HudFrame } from './frame.ts';
 import { C } from '../../view/colours.ts';
 import { SOFT, type Pen } from './pen.ts';
+import { named, phrase } from '../../words/index.ts';
 
 export const nose = { x: 0, y: 0, z: 1 };
 export const att = { pitch: 0, roll: 0 };
@@ -34,14 +35,14 @@ export function drawFlight(p: Pen, f: HudFrame, v: VehicleState, def: AirDef, at
     p.text(tail, x + p.width(value, at.big / k, 'head') + at.small * 0.3, y, at.small / k, C.paper, -1, 'text', SOFT);
   };
   const line = (x: number, n: number, text: string, color: string = C.paper) => { p.text(text, x, low - row * n, at.small / k, color, -1, 'text', SOFT); };
-  big(first, thousands(kmh), 'km/h', kmh > def.vne * 3.6 * 0.93 ? C.red : C.paper);
+  big(first, thousands(kmh), named('km/h'), kmh > def.vne * 3.6 * 0.93 ? C.red : C.paper);
   big(second, thousands(high), 'm', C.paper);
-  line(first, 1, heli ? (heli.hover ? 'Hovering' : `Power ${Math.round(heli.torque * 100)} %`) : v.throttle > 1 ? (def.thrust.prop ? (at.short ? 'Emergency' : 'Emergency power') : 'Afterburner') : `Throttle ${Math.round(v.throttle * 100)} %`, heli && !heli.hover && heli.torque > 0.985 ? C.amber : C.paper);
-  line(first, 0, `Fuel ${Math.round(fuel * 100)} %`, fuel < NO_FUEL ? C.red : fuel < LOW_FUEL ? C.amber : C.paper);
-  line(second, 1, Math.abs(climb) < 3 ? 'Level' : `${climb > 0 ? (at.short ? 'Climb' : 'Climbing') : at.short ? 'Sink' : 'Sinking'} ${Math.abs(climb)} m/s`);
-  if (turns < 88 && !v.grounded) line(second, 0, `Rotor ${turns} %`, C.red);
+  line(first, 1, heli ? (heli.hover ? phrase`Hovering` : phrase`Power ${Math.round(heli.torque * 100)} %`) : v.throttle > 1 ? (def.thrust.prop ? (at.short ? phrase`Emergency` : phrase`Emergency power`) : phrase`Afterburner`) : phrase`Throttle ${Math.round(v.throttle * 100)} %`, heli && !heli.hover && heli.torque > 0.985 ? C.amber : C.paper);
+  line(first, 0, phrase`Fuel ${Math.round(fuel * 100)} %`, fuel < NO_FUEL ? C.red : fuel < LOW_FUEL ? C.amber : C.paper);
+  line(second, 1, Math.abs(climb) < 3 ? phrase`Level` : climb > 0 ? (at.short ? phrase`Climb ${climb} m/s` : phrase`Climbing ${climb} m/s`) : at.short ? phrase`Sink ${-climb} m/s` : phrase`Sinking ${-climb} m/s`);
+  if (turns < 88 && !v.grounded) line(second, 0, phrase`Rotor ${turns} %`, C.red);
   else if (v.gLoad > def.gLimit[1] * 0.9 || v.gLoad < def.gLimit[0] * 0.9) line(second, 0, `${v.gLoad.toFixed(1)} g`, C.red);
-  else if (agl < 500) { const m = Math.max(0, Math.round(agl)); line(second, 0, at.short ? `Ground ${m} m` : `${m} m to ground`); }
+  else if (agl < 500) { const m = Math.max(0, Math.round(agl)); line(second, 0, at.short ? phrase`Ground ${m} m` : phrase`${m} m to ground`); }
 }
 
 function horizon(p: Pen, x: number, y: number, r: number) {

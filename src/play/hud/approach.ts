@@ -7,6 +7,7 @@ import { stallNow } from '../../battle/air/index.ts';
 import { flapNext, indicated } from '../../battle/air/flaps.ts';
 import { airSpec, health } from '../../battle/air/spec.ts';
 import { cap } from './hint.ts';
+import { phrase } from '../../words/index.ts';
 
 export const PATH = Math.tan(4 * DEG);
 const AWAY_M = 2500, FINAL_M = 5200, ROOM_M = 2600, TURN_BACK_M = 4400, BRAKE = 8;
@@ -101,59 +102,59 @@ export class Approach {
   }
 
   private homeCue(g: Guidance, track: number, run: number, stall: number, flapsOut: boolean): Cue {
-    const out = this.outbound, turn = wrapPi(track - run - Math.atan2(g.across - (out ? this.lane : 0), out ? -1500 : Math.max(700, Math.abs(g.across) * 0.9, g.ahead - 3400))), side = turn > 0 ? 'right' : 'left';
+    const out = this.outbound, turn = wrapPi(track - run - Math.atan2(g.across - (out ? this.lane : 0), out ? -1500 : Math.max(700, Math.abs(g.across) * 0.9, g.ahead - 3400)));
     this.turning = Math.abs(turn) > (this.turning ? 0.12 : out ? 0.6 : 0.3);
-    if (g.speed < stall * 1.2) return { text: `Too slow. Add power with ${cap('powerUp')}`, tone: 'bad' };
-    if (out && g.gear === 'down' && g.ahead < 1500) return { text: `${cap('landingGear')} raises the landing gear. Then come round again`, tone: 'act' };
-    if (out && flapsOut && g.ahead < 1500) return { text: `${cap('flaps')} raises the flaps`, tone: 'act' };
-    if (this.turning) return { text: out ? `Turn ${side} and fly away from the runway to make room` : `Turn ${side} for the airfield`, tone: 'act' };
-    if (out) return { text: `Fly on for ${(Math.ceil((TURN_BACK_M - g.ahead) / 500) / 2).toFixed(1)} km, then turn back to the runway`, tone: 'act' };
-    if (g.ahead < 8000 && g.speed > stall * 2.2) return { text: `Hold ${cap('powerDown')} and slow down to ${kmh10(g.want)} km/h`, tone: 'act' };
-    return { text: 'On course for the airfield', tone: 'good' };
+    if (g.speed < stall * 1.2) return { text: phrase`Too slow. Add power with ${cap('powerUp')}`, tone: 'bad' };
+    if (out && g.gear === 'down' && g.ahead < 1500) return { text: phrase`${cap('landingGear')} raises the landing gear. Then come round again`, tone: 'act' };
+    if (out && flapsOut && g.ahead < 1500) return { text: phrase`${cap('flaps')} raises the flaps`, tone: 'act' };
+    if (this.turning) return { text: out ? (turn > 0 ? phrase`Turn right and fly away from the runway to make room` : phrase`Turn left and fly away from the runway to make room`) : turn > 0 ? phrase`Turn right for the airfield` : phrase`Turn left for the airfield`, tone: 'act' };
+    if (out) return { text: phrase`Fly on for ${(Math.ceil((TURN_BACK_M - g.ahead) / 500) / 2).toFixed(1)} km, then turn back to the runway`, tone: 'act' };
+    if (g.ahead < 8000 && g.speed > stall * 2.2) return { text: phrase`Hold ${cap('powerDown')} and slow down to ${kmh10(g.want)} km/h`, tone: 'act' };
+    return { text: phrase`On course for the airfield`, tone: 'good' };
   }
   private finalCue(g: Guidance, stall: number, level: number): Cue {
-    const far = Math.max(0, g.ahead), slack = g.slack.high, off = Math.abs(g.across), line = g.slack.across, steer: Cue = { text: `Steer ${g.across > 0 ? 'left' : 'right'} to the centre line`, tone: 'act' };
+    const far = Math.max(0, g.ahead), slack = g.slack.high, off = Math.abs(g.across), line = g.slack.across, steer: Cue = { text: g.across > 0 ? phrase`Steer left to the centre line` : phrase`Steer right to the centre line`, tone: 'act' };
     this.turning = off > (this.turning ? line * 0.4 : line);
-    if (g.speed < stall * 1.14) return { text: `Too slow. Add power with ${cap('powerUp')}`, tone: 'bad' };
-    if ((g.ahead < 700 && (g.speed > stall * 2 || g.high > 90)) || (g.ahead < 1500 && off > 60 + far * 0.35)) return { text: `This will not fit. Go around with ${cap('powerUp')}`, tone: 'bad' };
-    if (g.sink > g.sinkMax * 1.6 && g.wheels < g.sink * 7) return { text: 'Sinking too fast. Raise the nose', tone: 'bad' };
-    if (g.high < -slack * 1.6) return { text: 'Too low. Climb back to the frames', tone: 'bad' };
+    if (g.speed < stall * 1.14) return { text: phrase`Too slow. Add power with ${cap('powerUp')}`, tone: 'bad' };
+    if ((g.ahead < 700 && (g.speed > stall * 2 || g.high > 90)) || (g.ahead < 1500 && off > 60 + far * 0.35)) return { text: phrase`This will not fit. Go around with ${cap('powerUp')}`, tone: 'bad' };
+    if (g.sink > g.sinkMax * 1.6 && g.wheels < g.sink * 7) return { text: phrase`Sinking too fast. Raise the nose`, tone: 'bad' };
+    if (g.high < -slack * 1.6) return { text: phrase`Too low. Climb back to the frames`, tone: 'bad' };
     if (off > line * 3) return steer;
-    if (g.gear === 'up' && g.ahead < 4200) return { text: `${cap('landingGear')} lowers the landing gear`, tone: 'act' };
-    if (g.flaps && g.ahead < 3800 && g.ias < g.flaps * 0.97) return { text: `${cap('flaps')} lowers the flaps`, tone: 'act' };
-    if (g.speed > g.want * (g.ahead < 1500 ? 1.12 : 1.22)) return { text: `Hold ${cap('powerDown')} and slow down to ${kmh10(g.want)} km/h`, tone: 'act' };
-    if (g.high > slack) return { text: 'Too high. Less power, nose down a little', tone: 'act' };
-    if (g.high < -slack) return { text: 'A little low. Raise the ring', tone: 'act' };
+    if (g.gear === 'up' && g.ahead < 4200) return { text: phrase`${cap('landingGear')} lowers the landing gear`, tone: 'act' };
+    if (g.flaps && g.ahead < 3800 && g.ias < g.flaps * 0.97) return { text: phrase`${cap('flaps')} lowers the flaps`, tone: 'act' };
+    if (g.speed > g.want * (g.ahead < 1500 ? 1.12 : 1.22)) return { text: phrase`Hold ${cap('powerDown')} and slow down to ${kmh10(g.want)} km/h`, tone: 'act' };
+    if (g.high > slack) return { text: phrase`Too high. Less power, nose down a little`, tone: 'act' };
+    if (g.high < -slack) return { text: phrase`A little low. Raise the ring`, tone: 'act' };
     if (this.turning) return steer;
-    if (level < 0.88 && g.wheels < 150) return { text: 'Level the wings', tone: 'act' };
-    return { text: g.gear === 'gone' ? 'The gear is gone. Come in flat on the belly' : 'Good. Hold it like this', tone: 'good' };
+    if (level < 0.88 && g.wheels < 150) return { text: phrase`Level the wings`, tone: 'act' };
+    return { text: g.gear === 'gone' ? phrase`The gear is gone. Come in flat on the belly` : phrase`Good. Hold it like this`, tone: 'good' };
   }
   private standing(v: VehicleState, map: BattleMap, g: Guidance) {
     const s = v.service, f = map.spawns[v.team].airfield, dx = v.pos.x - f.x, dz = v.pos.z - f.z, sin = Math.sin(f.yaw), cos = Math.cos(f.yaw);
     this.wasFinal = this.flaring = false;
     if (s) {
-      if (s.left > 0) { this.served = true; g.leg = 'serve'; g.cue = { text: 'The ground crew is at work', tone: 'good' }; return g; }
+      if (s.left > 0) { this.served = true; g.leg = 'serve'; g.cue = { text: phrase`The ground crew is at work`, tone: 'good' }; return g; }
       if (!this.served) return null;
       this.away = false;
       g.leg = 'ready';
-      g.cue = { text: `Ready. Hold ${cap('powerUp')} to take off`, tone: 'good' };
+      g.cue = { text: phrase`Ready. Hold ${cap('powerUp')} to take off`, tone: 'good' };
       return g;
     }
     if (!this.away) return null;
     const inside = Math.abs(dx * sin + dz * cos) <= f.length / 2 + 80 && Math.abs(dx * cos - dz * sin) <= 120;
     g.dist = Math.hypot(dx, dz);
     g.leg = inside ? 'roll' : 'stray';
-    if (inside && v.fire > 0 && g.speed < 1.5) { g.cue = { text: 'The ground crew waits until the fire is out', tone: 'bad' }; return g; }
-    g.cue = inside ? (v.throttle > 0.03 ? { text: `Cut the power with ${cap('powerDown')}`, tone: 'act' } : { text: `Down. Keep ${cap('powerDown')} held until you stop`, tone: 'good' }) : { text: 'Roll back to the airfield. The ground crew waits there', tone: 'act' };
+    if (inside && v.fire > 0 && g.speed < 1.5) { g.cue = { text: phrase`The ground crew waits until the fire is out`, tone: 'bad' }; return g; }
+    g.cue = inside ? (v.throttle > 0.03 ? { text: phrase`Cut the power with ${cap('powerDown')}`, tone: 'act' } : { text: phrase`Down. Keep ${cap('powerDown')} held until you stop`, tone: 'good' }) : { text: phrase`Roll back to the airfield. The ground crew waits there`, tone: 'act' };
     return g;
   }
 }
 
 function flareCue(g: Guidance, stall: number, room: number): Cue {
-  if (g.wheels > 4 && room + g.ahead < g.speed ** 2 / BRAKE) return { text: `Runway is ending. Go around with ${cap('powerUp')}`, tone: 'bad' };
-  if (Math.abs(g.across) > 90) return { text: `Beside the runway. Go around with ${cap('powerUp')}`, tone: 'bad' };
-  if (g.speed > stall * 2.1) return { text: `Too fast to touch down. Hold ${cap('powerDown')}`, tone: 'bad' };
-  if (g.gear === 'up') return { text: `${cap('landingGear')} lowers the landing gear, or go around with ${cap('powerUp')}`, tone: 'bad' };
-  if (g.sink > g.sinkMax * 0.8 && g.wheels < g.sink * 3) return g.sink > g.sinkMax ? { text: 'Sinking too fast. Raise the nose', tone: 'bad' } : { text: 'Raise the nose a little', tone: 'act' };
-  return g.wheels > 9 ? { text: `Hold ${cap('powerDown')} and raise the nose gently`, tone: 'act' } : { text: `Hold ${cap('powerDown')} and let it settle`, tone: 'good' };
+  if (g.wheels > 4 && room + g.ahead < g.speed ** 2 / BRAKE) return { text: phrase`Runway is ending. Go around with ${cap('powerUp')}`, tone: 'bad' };
+  if (Math.abs(g.across) > 90) return { text: phrase`Beside the runway. Go around with ${cap('powerUp')}`, tone: 'bad' };
+  if (g.speed > stall * 2.1) return { text: phrase`Too fast to touch down. Hold ${cap('powerDown')}`, tone: 'bad' };
+  if (g.gear === 'up') return { text: phrase`${cap('landingGear')} lowers the landing gear, or go around with ${cap('powerUp')}`, tone: 'bad' };
+  if (g.sink > g.sinkMax * 0.8 && g.wheels < g.sink * 3) return g.sink > g.sinkMax ? { text: phrase`Sinking too fast. Raise the nose`, tone: 'bad' } : { text: phrase`Raise the nose a little`, tone: 'act' };
+  return g.wheels > 9 ? { text: phrase`Hold ${cap('powerDown')} and raise the nose gently`, tone: 'act' } : { text: phrase`Hold ${cap('powerDown')} and let it settle`, tone: 'good' };
 }

@@ -4,6 +4,7 @@ import type { ArmourMap, FaceHit } from '../xray/heat.ts';
 import { css, INK } from '../xray/palette.ts';
 import type { Measure } from './hangarLegend.ts';
 import type { PartHit } from './partPick.ts';
+import { named } from '../../words/index.ts';
 
 const STACK = '"Bahnschrift","DIN Alternate","DIN 2014","Roboto Condensed","Arial Narrow",sans-serif';
 
@@ -65,17 +66,17 @@ export class HangarLabels {
     }
   }
   private tag(part: PartHit, k: number) {
-    const { c } = this, p = this.project(part.point), px = 15 * k, left = p.x > this.w * 0.68, dir = left ? -1 : 1, x = p.x + dir * 58 * k, y = p.y - 52 * k;
+    const { c } = this, name = named(part.name), p = this.project(part.point), px = 15 * k, left = p.x > this.w * 0.68, dir = left ? -1 : 1, x = p.x + dir * 58 * k, y = p.y - 52 * k;
     c.strokeStyle = css(INK.line);
     c.lineWidth = 1.3 * k;
     c.beginPath(); c.arc(p.x, p.y, 3 * k, 0, 7); c.moveTo(p.x + dir * 3 * k, p.y - 3 * k); c.lineTo(x, y); c.lineTo(x + dir * 14 * k, y); c.stroke();
     c.font = `600 ${px}px ${STACK}`;
-    const w = c.measureText(part.name).width + 20 * k, bx = left ? x - 14 * k - w : x + 14 * k;
+    const w = c.measureText(name).width + 20 * k, bx = left ? x - 14 * k - w : x + 14 * k;
     c.fillStyle = css(INK.line);
     c.fillRect(bx, y - px * 0.85, w, px * 1.7);
     c.fillStyle = css(INK.paper);
     c.textAlign = 'left';
     c.textBaseline = 'middle';
-    c.fillText(part.name, bx + 10 * k, y + 0.5 * k);
+    c.fillText(name, bx + 10 * k, y + 0.5 * k);
   }
 }

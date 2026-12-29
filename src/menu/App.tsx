@@ -7,6 +7,7 @@ import type { Game } from '../play/Game.ts';
 import { setAddress } from '../play/touch/back.ts';
 import { setTeamPalette } from '../play/hud/pen.ts';
 import { shown, store } from '../play/store.ts';
+import { t, told } from '../words/index.ts';
 import { invitedTo, type InviteLink } from '../net/client.ts';
 import { Hangar } from '../view/scenes/hangar.ts';
 import { Battle } from './battle/Battle.tsx';
@@ -85,14 +86,14 @@ function Backdrop({ id, page, quiet, onReady }: { id: VehicleId; page: string; q
     const t = setTimeout(() => keepStill(canvas.current!), STILL_MS);
     return () => clearTimeout(t);
   }, [stands, page, look, paints]);
-  return <><canvas ref={canvas} className={`backdrop backdrop-${page}`} /><i className={`key-art ${stood ? 'gone' : ''}`} /><Wait on={stood !== wanted && !COVERED.has(page) && !quiet && !hangarOut && !pictureLost}>Loading the vehicle</Wait></>;
+  return <><canvas ref={canvas} className={`backdrop backdrop-${page}`} /><i className={`key-art ${stood ? 'gone' : ''}`} /><Wait on={stood !== wanted && !COVERED.has(page) && !quiet && !hangarOut && !pictureLost}>{t().start.loadingVehicle}</Wait></>;
 }
 function Toast() {
   const { toast, pictureLost } = useStore();
   useEffect(() => { if (!toast) return; const t = setTimeout(() => store.set({ toast: null }), 6000); return () => clearTimeout(t); }, [toast]);
-  if (pictureLost) return <Sure title="The graphics card has dropped the picture" yes="Reload" no="Close" onYes={() => location.reload()} onNo={() => store.set({ pictureLost: false })} />;
+  if (pictureLost) return <Sure title={t().start.pictureLost} yes={t().common.reload} no={t().common.close} onYes={() => location.reload()} onNo={() => store.set({ pictureLost: false })} />;
   if (!toast) return null;
-  return <div className="say toast" role="alert"><p>{shown(toast)}</p><button type="button" onClick={() => store.set({ toast: null })}>Close</button></div>;
+  return <div className="say toast" role="alert"><p>{told(shown(toast))}</p><button type="button" onClick={() => store.set({ toast: null })}>{t().common.close}</button></div>;
 }
 export function App({ game }: { game: Game }) {
   const s = useStore(), [shown, setShown] = useState<VehicleId>(lastSeen), [hangar, setHangar] = useState<Hangar | null>(null);

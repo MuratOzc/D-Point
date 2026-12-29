@@ -1,4 +1,5 @@
 import { ACTIONS, REALMS, assign, cleanKeys, codesOf, lend, noChoice, type ActionId, type Grasp, type GraspChoice, type KeyChoice, type KeySeat, type Realm } from '../keys.ts';
+import { named } from '../../../words/index.ts';
 import { signOf, wordOf } from './signs.ts';
 
 export type PadKind = 'xbox' | 'ps';
@@ -54,11 +55,11 @@ export const hand = {
   instead: { extinguish: 'repair', store5: 'switchWeapon' } as Partial<Record<ActionId, ActionId>>,
   has: (code: string) => code.startsWith('Pad'),
   graspOf(id: ActionId, start: Grasp): Grasp { return this.grasps[id] ?? GRASP[id] ?? start; },
-  label(code: string): string { return named(code, signOf); },
+  label(code: string): string { return layered(code, signOf); },
 };
 lend(hand);
-const named = (code: string, how: typeof signOf) => { const layer = code[3] === '2', name = code.slice(layer ? 4 : 3), it = how(name, hand.kind); return layer ? `${how('LB', hand.kind)}\u2009${it}` : it; };
-export const padWords = (code: string): string => named(code, wordOf).replace('\u2009', ' + ');
+const layered = (code: string, how: typeof signOf) => { const layer = code[3] === '2', name = code.slice(layer ? 4 : 3), it = how(name, hand.kind); return layer ? `${how('LB', hand.kind)}\u2009${it}` : it; };
+export const padWords = (code: string): string => layered(code, wordOf).replace('\u2009', ' + ');
 export function applyPad(choice: KeyChoice, grasps: GraspChoice): void { hand.keys = padTable(choice); hand.grasps = grasps; }
 
 /** With the layer button held, a button without a second meaning keeps its first one. */
@@ -68,4 +69,4 @@ export function codeFor(name: string, layer: boolean, realm: 'ground' | 'air'): 
   return used(realm) || used('common') ? code : codeAt(name, false);
 }
 /** What a hint names: the key while the keys are used, the button while the controller is. */
-export const either = (key: string, button: string): string => (hand.on ? signOf(button, hand.kind) : key);
+export const either = (key: string, button: string): string => (hand.on ? signOf(button, hand.kind) : named(key));

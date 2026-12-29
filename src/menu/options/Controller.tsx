@@ -3,24 +3,24 @@ import type { Game } from '../../play/Game.ts';
 import { ACTIONS, codesOf, type KeyChoice, type Realm } from '../../play/input/keys.ts';
 import { codeAt, hand, padTable } from '../../play/input/pad/layout.ts';
 import { loadSigns } from '../../play/input/pad/signs.ts';
+import { named, smallFirst, t } from '../../words/index.ts';
 import { RowSlide, RowSwitch } from '../look/rows.tsx';
 import { useStore } from '../parts.tsx';
 import type { Tab } from './Keys.tsx';
 import { pct, times, useSettings } from './Settings.tsx';
-import { SHORT } from './short.ts';
 import './controller.css';
 
 const LEFT = ['LT', 'LB', 'Ls', 'L3', 'Up', 'Left', 'Right', 'Down', 'View'], RIGHT = ['RT', 'RB', 'Y', 'X', 'B', 'A', 'Rs', 'R3', 'Menu'];
 
 function meaning(table: KeyChoice, tab: Tab, name: string, layer: boolean): string {
-  const realm: Realm = tab === 'rotor' || tab === 'air' ? 'air' : 'ground', codes = name === 'Ls' ? ['LsUp', 'LsDown', 'LsLeft', 'LsRight'].map((n) => codeAt(n, layer)) : [codeAt(name, layer)];
+  const actions = t().options.actions, realm: Realm = tab === 'rotor' || tab === 'air' ? 'air' : 'ground', codes = name === 'Ls' ? ['LsUp', 'LsDown', 'LsLeft', 'LsRight'].map((n) => codeAt(n, layer)) : [codeAt(name, layer)];
   const all = ACTIONS.filter((a) => (a[realm] || a.common) && codesOf(a.id, a[realm] ? realm : 'common', table).some((c) => codes.includes(c)));
-  const said = all.map((a) => { const s = SHORT[a.id]; return a.air && a.air.rotor === null && tab === 'rotor' ? '' : typeof s === 'string' ? s : s?.[tab === 'rotor' ? 1 : 0] ?? ''; });
-  return [...new Set(said.filter(Boolean))].map((t, i) => (i ? t[0]!.toLowerCase() + t.slice(1) : t)).join(', ');
+  const said = all.map((a) => { const s = actions[a.id]; return a.air && a.air.rotor === null && tab === 'rotor' ? '' : typeof s === 'string' ? s : s?.[tab === 'rotor' ? 1 : 0] ?? ''; });
+  return [...new Set(said.filter(Boolean))].map((word, i) => (i ? smallFirst(word) : word)).join(', ');
 }
 function Row({ table, tab, name }: { table: KeyChoice; tab: Tab; name: string }) {
-  const first = name === 'LB' ? 'Hold for the second line' : name === 'Rs' ? 'Aim' : name === 'Menu' ? 'Menu' : meaning(table, tab, name, false), second = name === 'LB' || name === 'Rs' ? '' : meaning(table, tab, name, true);
-  return <li><kbd>{hand.label(codeAt(name, false))}</kbd><span>{first || '–'}{second && <small>{second}</small>}</span></li>;
+  const p = t().options.pad, first = name === 'LB' ? p.holdSecond : name === 'Rs' ? p.aim : name === 'Menu' ? p.menu : meaning(table, tab, name, false), second = name === 'LB' || name === 'Rs' ? '' : meaning(table, tab, name, true);
+  return <li><kbd>{named(hand.label(codeAt(name, false)))}</kbd><span>{first || '–'}{second && <small>{second}</small>}</span></li>;
 }
 export function PadPicture({ tab }: { tab: Tab }) {
   const table = padTable(useStore().settings.padKeys), side = (names: readonly string[]) => <ul>{names.map((n) => <Row key={n} table={table} tab={tab} name={n} />)}</ul>;
@@ -41,17 +41,17 @@ export function PadPicture({ tab }: { tab: Tab }) {
   );
 }
 export function ControllerPage({ game }: { game: Game }) {
-  const { s, set } = useSettings(game), { pad } = useStore(), [, drawn] = useState(false);
+  const { s, set } = useSettings(game), { pad } = useStore(), [, drawn] = useState(false), m = t().options.mouse, p = t().options.pad;
   useEffect(() => loadSigns(() => drawn(true)), []);
   return (
     <div className="form">
-      <RowSlide k="psens" label="Sensitivity" value={s.padSensitivity} min={0.2} max={3} step={0.05} show={times} onChange={(v) => set({ padSensitivity: v })} />
-      <RowSlide k="psight" label="Sensitivity in the sight" value={s.padSightSensitivity} min={0.2} max={3} step={0.05} show={times} onChange={(v) => set({ padSightSensitivity: v })} />
-      <RowSlide k="rumble" label="Vibration" value={s.rumble} min={0} max={1} step={0.1} show={(v) => (v ? pct(v) : 'Off')} onChange={(v) => set({ rumble: v })} />
-      <RowSwitch k="pinvert" label="Invert when aiming" value={s.padInvert} onChange={(v) => set({ padInvert: v })} />
-      <RowSwitch k="ppitch" label="Invert pitch when flying" value={s.padInvertPitch} onChange={(v) => set({ padInvertPitch: v })} />
+      <RowSlide k="psens" label={m.sensitivity} value={s.padSensitivity} min={0.2} max={3} step={0.05} show={times} onChange={(v) => set({ padSensitivity: v })} />
+      <RowSlide k="psight" label={m.sightSensitivity} value={s.padSightSensitivity} min={0.2} max={3} step={0.05} show={times} onChange={(v) => set({ padSightSensitivity: v })} />
+      <RowSlide k="rumble" label={p.vibration} value={s.rumble} min={0} max={1} step={0.1} show={(v) => (v ? pct(v) : t().common.off)} onChange={(v) => set({ rumble: v })} />
+      <RowSwitch k="pinvert" label={p.invertAim} value={s.padInvert} onChange={(v) => set({ padInvert: v })} />
+      <RowSwitch k="ppitch" label={m.invertPitch} value={s.padInvertPitch} onChange={(v) => set({ padInvertPitch: v })} />
       <PadPicture tab="ground" />
-      <p className="readout">{pad ? 'Tanks, Aircraft and Helicopters above show and change the buttons.' : 'Connect a controller and press any button to use it.'}</p>
+      <p className="readout">{pad ? p.connected : p.disconnected}</p>
     </div>
   );
 }

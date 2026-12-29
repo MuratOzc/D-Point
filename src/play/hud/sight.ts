@@ -6,6 +6,7 @@ import { C } from '../../view/colours.ts';
 import type { Pen } from './pen.ts';
 import type { HudFrame } from './frame.ts';
 import { activeWeapon, hasLadder, milStep, rangeMarks, type Active, type RangeMark } from './reticle.ts';
+import { named, phrase } from '../../words/index.ts';
 
 const CHOKE_M = 2.5;
 const CHOKE_AT = [400, 600, 800, 1000, 1500];
@@ -114,12 +115,12 @@ export class Ww2Sight {
     });
     p.ink(col, 1.25, 1.8);
     CHOKE_AT.forEach((m, i) => p.text(String(m / 100), x + i * dx + 8.5 * k, y + 15 * k, 12, col, 0, 'text', 2.4));
-    p.text('Tank height, range × 100 m', x - 6 * k, y + 31 * k, 12, col, -1, 'text', 2.4);
+    p.text(phrase`Tank height, range × 100 m`, x - 6 * k, y + 31 * k, 12, col, -1, 'text', 2.4);
   }
   private setting(p: Pen, f: HudFrame, a: Active, x: number, cy: number) {
     const { c, k } = p, wd = 104 * k, hd = 132 * k, y = cy - hd / 2, gap = 34 * k;
     this.drum = Math.abs(this.drum - f.zeroM) > 600 ? f.zeroM : damp(this.drum, f.zeroM, 16, f.dt);
-    p.text('Sight set to', x, y - 14 * k, 14, C.dim, -1, 'text', 0);
+    p.text(phrase`Sight set to`, x, y - 14 * k, 14, C.dim, -1, 'text', 0);
     c.save();
     p.clip(x, y, wd, hd);
     p.rect(x, y, wd, hd, '#121713');
@@ -140,9 +141,9 @@ export class Ww2Sight {
     p.path.to(x - 9 * k, cy + 6 * k);
     p.path.fill(C.signal);
     const tx = x, ty = y + hd;
-    p.text(`Scale for ${a.shell.name}`, tx, ty + 24 * k, 14, C.dim, -1, 'text', 0);
-    if (f.vehicle!.rangeM !== null) p.text(`Estimated ${metres(Math.round(f.vehicle!.rangeM / 50) * 50)}`, tx, ty + 46 * k, 16, C.paper, -1, 'text', 0);
-    p.text(`Magnification ${f.zoom}×`, tx, ty + (f.vehicle!.rangeM !== null ? 68 : 46) * k, 16, C.paper, -1, 'text', 0);
+    p.text(phrase`Scale for ${named(a.shell.name)}`, tx, ty + 24 * k, 14, C.dim, -1, 'text', 0);
+    if (f.vehicle!.rangeM !== null) p.text(phrase`Estimated ${metres(Math.round(f.vehicle!.rangeM / 50) * 50)}`, tx, ty + 46 * k, 16, C.paper, -1, 'text', 0);
+    p.text(phrase`Magnification ${f.zoom}×`, tx, ty + (f.vehicle!.rangeM !== null ? 68 : 46) * k, 16, C.paper, -1, 'text', 0);
   }
 }
 
@@ -195,8 +196,8 @@ export class ModernSight {
       p.path.to(cx, cy + arm * 0.45);
       p.ink(col, 1.25, 1.8);
       const life = a.shell.guidance?.rangeM;
-      p.text(a.shell.guidance?.kind === 'laser' ? 'Keep the laser on the target' : 'Keep the cross on the target', cx, cy + arm * 0.45 + 20 * k, 13, col, 0, 'dial', 2.4);
-      if (life) p.text(`Reach ${metres(life)}`, cx, cy + arm * 0.45 + 38 * k, 13, col, 0, 'dial', 2.4);
+      p.text(a.shell.guidance?.kind === 'laser' ? phrase`Keep the laser on the target` : phrase`Keep the cross on the target`, cx, cy + arm * 0.45 + 20 * k, 13, col, 0, 'dial', 2.4);
+      if (life) p.text(phrase`Reach ${metres(life)}`, cx, cy + arm * 0.45 + 38 * k, 13, col, 0, 'dial', 2.4);
     }
     if (f.lead) {
       p.arc(f.lead.x, f.lead.y, 13 * k, 0, 7, C.signal, 2);
@@ -209,10 +210,10 @@ export class ModernSight {
   private readouts(p: Pen, f: HudFrame, cx: number, cy: number, hw: number, hh: number, arm: number) {
     if (touching.on) return;
     const { k } = p, v = f.vehicle!, near = arm + 26 * k, top = cy - hh + 34 * k;
-    this.cell(p, 'Sight set to', metres(f.zeroM), cx - near, cy + 14 * k, 1);
-    this.cell(p, f.def?.kind === 'ground' && f.def.optics.lrf ? 'Laser' : 'Distance', v.rangeM === null ? `${keyLabel('range')} to measure` : metres(v.rangeM), cx + near, cy + 14 * k, -1, v.rangeM !== null);
-    this.cell(p, 'Magnification', `${f.zoom.toFixed(1)}×`, cx - hw + 40 * k, top, -1);
-    this.cell(p, 'Channel', f.thermal && f.def?.kind === 'ground' && f.def.optics.thermal ? `Thermal, ${IMAGERS[f.def.optics.thermal].cols} × ${IMAGERS[f.def.optics.thermal].rows}` : 'Day', cx + hw - 40 * k, top, 1);
+    this.cell(p, phrase`Sight set to`, metres(f.zeroM), cx - near, cy + 14 * k, 1);
+    this.cell(p, f.def?.kind === 'ground' && f.def.optics.lrf ? phrase`Laser` : phrase`Distance`, v.rangeM === null ? phrase`${keyLabel('range')} to measure` : metres(v.rangeM), cx + near, cy + 14 * k, -1, v.rangeM !== null);
+    this.cell(p, phrase`Magnification`, `${f.zoom.toFixed(1)}×`, cx - hw + 40 * k, top, -1);
+    this.cell(p, phrase`Channel`, f.thermal && f.def?.kind === 'ground' && f.def.optics.thermal ? phrase`Thermal, ${IMAGERS[f.def.optics.thermal].cols} × ${IMAGERS[f.def.optics.thermal].rows}` : phrase`Day`, cx + hw - 40 * k, top, 1);
   }
   private cell(p: Pen, name: string, value: string, x: number, y: number, align: number, strong = true) {
     p.text(name, x, y - 21 * p.k, 12, C.dim, align, 'dial', 2.2);

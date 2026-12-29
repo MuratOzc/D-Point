@@ -14,6 +14,7 @@
 .ph .s-solo .side{width:25rem;top:1.2rem;gap:.8rem}.ph .s-solo h2{margin-bottom:.4rem;font-size:var(--t6)}.ph .s-solo h2 em{font-size:var(--t6)}.ph .marks{display:none}.ph .s-solo .side .opt{font-size:var(--t6);font-stretch:85%}.ph .day .ic{width:2.6rem;height:2.6rem}
 .ph .wx{left:calc(var(--mx) + 20rem);right:calc(var(--mx) + 26.6rem);bottom:1.8rem}.ph .wx .seg{width:auto;height:4.8rem}.ph .wx .opt{flex-basis:calc((100% - 1.8rem)/7)}.ph .wx .opt span{display:none}.ph .wx .ic{width:2.4rem;height:2.4rem}.ph .wx em{display:inline;margin-left:1rem}
 .ph .s-solo>.more{right:auto;left:calc(var(--mx) + 21.2rem);top:var(--my);height:4.8rem;padding:0 1.6rem;font-size:var(--t6)}
+:root.ph:not([lang=en]) .s-solo>.more{left:calc(var(--mx) + 25rem)}
 .ph .s-solo>.start{right:var(--mx);bottom:1.8rem;width:25rem;font-size:var(--t3)}
 .ph .more-rows{top:7.4rem;width:66rem}.ph .more-rows .row{height:5.2rem;grid-template-columns:24rem 1fr 6rem}
 .scr.over.s-solo-more>.shade.a{background:rgba(14,17,19,.94)}

@@ -1,5 +1,5 @@
 @font-face{font-family:Archivo;src:url(/fonts/archivo.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-:root{--acc:#ead94e;--bone:#f4f1ea;--g:rgba(14,17,19,.72);--us:#5cadff;--them:#ff6a5c;--amber:#ffa347;--pts:var(--bone);--out:cubic-bezier(.2,.7,.2,1);--face:Archivo,'HD Signs',sans-serif;--u:min(100vw/192,100vh/108)}
+:root{--acc:#ead94e;--bone:#f4f1ea;--g:rgba(14,17,19,.72);--us:#5cadff;--them:#ff6a5c;--amber:#ffa347;--pts:var(--bone);--out:cubic-bezier(.2,.7,.2,1);--face:Archivo,'HD Signs','Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif;--u:min(100vw/192,100vh/108)}
 :root.ph{--u:min(100vw/91.5,100vh/41.2)}
 :root[data-teams=wide]{--us:#8cc8ff;--them:#f0382c}
 :root.look{--ink:#0e1113;--dim:#c3c6c0;--t1:11rem;--t2:6rem;--t3:4.6rem;--t4:3.2rem;--t5:2.4rem;--t6:2rem;--mx:max(7.2rem,env(safe-area-inset-left,0px));--my:4.8rem;--tap:5.6rem;--line:.5rem;font-size:min(100vw/192,100vh/108)}

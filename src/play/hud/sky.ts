@@ -1,6 +1,7 @@
 import type { WeatherKind } from '../../core/types/weather.ts';
 import type { WorldState } from '../../core/types/state.ts';
 import { blankWeather, dustAt, sightRange, weatherAt } from '../../world/weather.ts';
+import { phrase, told } from '../../words/index.ts';
 
 export const SKY: Record<WeatherKind, string> = { clear: 'Clear', fair: 'Some cloud', overcast: 'Overcast', rain: 'Rain', storm: 'Thunderstorm', fog: 'Fog', snow: 'Snow', blizzard: 'Blizzard', dust: 'Dust storm' };
 const ROUGH = new Set<WeatherKind>(['rain', 'storm', 'fog', 'snow', 'blizzard', 'dust']);
@@ -13,11 +14,11 @@ export function forecast(w: WorldState): Change | null {
   for (let s = STEP_S; s <= LOOK_S; s += STEP_S) {
     const kind = weatherAt(w.weatherPlan, w.time + s, then).kind;
     if (kind === now || (!ROUGH.has(kind) && !ROUGH.has(now)) || weatherAt(w.weatherPlan, w.time + s + 30, then).kind === now) continue;
-    return { text: ROUGH.has(kind) ? SKY[kind] : `${SKY[now]} ends`, inS: s };
+    return { text: ROUGH.has(kind) ? told(SKY[kind]) : phrase`${told(SKY[now])} ends`, inS: s };
   }
   return null;
 }
-export const inWords = (s: number): string => (s < 50 ? `in ${Math.round(s / 10) * 10} s` : `in ${Math.max(1, Math.round(s / 60))} min`);
+export const inWords = (s: number): string => (s < 50 ? phrase`in ${Math.round(s / 10) * 10} s` : phrase`in ${Math.max(1, Math.round(s / 60))} min`);
 
 export class Sky {
   private at = -1e9;
@@ -30,4 +31,4 @@ export class Sky {
     this.soon = forecast(w);
   }
 }
-export const sightText = (w: WorldState, at: { x: number; z: number }): string | null => { const m = sightRange(w.weather, dustAt(w.weatherPlan, w.weather, at.x, at.z)); return m > 2500 ? null : `Visibility ${Math.round(m / 50) * 50} m`; };
+export const sightText = (w: WorldState, at: { x: number; z: number }): string | null => { const m = sightRange(w.weather, dustAt(w.weatherPlan, w.weather, at.x, at.z)); return m > 2500 ? null : phrase`Visibility ${Math.round(m / 50) * 50} m`; };

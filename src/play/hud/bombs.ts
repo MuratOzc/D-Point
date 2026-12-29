@@ -9,11 +9,12 @@ import { touching } from '../input/touching.ts';
 import type { Pen } from './pen.ts';
 import { spot, toScreen } from './project.ts';
 import { fieldRadius, roundMask } from './sight.ts';
+import { named, phrase } from '../../words/index.ts';
 
 const at = spot();
 const thousands = (n: number) => (n >= 1000 ? `${Math.floor(n / 1000)} ${String(n % 1000).padStart(3, '0')}` : String(n));
 const STEPS = [10, 20, 50, 100, 200, 500, 1000];
-const plural = (n: number) => `${n} ${n === 1 ? 'vehicle' : 'vehicles'}`;
+const lost = (n: number) => (n === 1 ? phrase`1 vehicle destroyed` : phrase`${n} vehicles destroyed`);
 
 export const fallingNuke = (w: WorldState): ShellState | null => { for (const s of w.shells.values()) if (s.def.type === 'NUKE') return s; return null; };
 export const nukeLeft = (s: ShellState): number => Math.max(0, NUKE.fallS - s.age);
@@ -57,7 +58,7 @@ export class BombView {
     for (let i = 1; i * px < R * 0.62; i++) for (const s of [-1, 1]) { p.path.move(x + s * i * px, y - 6 * k); p.path.to(x + s * i * px, y + 6 * k); }
     for (let i = 1; y - i * px > Math.max(0, cy - R); i++) { p.path.move(x - 6 * k, y - i * px); p.path.to(x + 6 * k, y - i * px); }
     p.ink(col, 1.2, 1.8);
-    p.text(`${step} m between marks`, x - R * 0.62, y - 12 * k, 13, col, -1, face, 2.4);
+    p.text(phrase`${step} m between marks`, x - R * 0.62, y - 12 * k, 13, col, -1, face, 2.4);
 
     const n = b.armed, len = (n - 1) * (wd?.salvoGapS ?? 0.12) * b.speedMs * scale;
     if (n > 0) {
@@ -89,12 +90,12 @@ export class BombView {
       p.text(unit, side < 0 ? cxx + vw + 5 * k : cxx, yy, 13, C.dim, side);
     };
     if (!touching.on) {
-      cell('Height above target', thousands(Math.round(b.altM / 10) * 10), 'm', left, cy - 60 * k, -1);
-      cell('Speed over ground', String(Math.round(b.speedMs * 3.6)), 'km/h', left, cy, -1);
-      cell('Bombs fall for', b.fallS.toFixed(1), 's', left, cy + 60 * k, -1);
+      cell(phrase`Height above target`, thousands(Math.round(b.altM / 10) * 10), 'm', left, cy - 60 * k, -1);
+      cell(phrase`Speed over ground`, String(Math.round(b.speedMs * 3.6)), named('km/h'), left, cy, -1);
+      cell(phrase`Bombs fall for`, b.fallS.toFixed(1), named('s'), left, cy + 60 * k, -1);
     }
-    cell('Wind', String(Math.round(Math.hypot(wind[0], wind[1]) * 3.6)), 'km/h', right, cy, 1);
-    cell('Magnification', `${f.zoom.toFixed(1)}×`, '', right, cy + 60 * k, 1);
+    cell(phrase`Wind`, String(Math.round(Math.hypot(wind[0], wind[1]) * 3.6)), named('km/h'), right, cy, 1);
+    cell(phrase`Magnification`, `${f.zoom.toFixed(1)}×`, '', right, cy + 60 * k, 1);
   }
 
   call(p: Pen, f: HudFrame) {
@@ -102,8 +103,8 @@ export class BombView {
     if (!b || !st || !f.aim.visible) return;
     const { k, w, h } = p, scale = (f.pxPerMrad * 1000) / Math.max(1, f.camera.position.y - b.hit[1]), y = h - 228 * k;
     toScreen(f.camera, w, h, b.hit[0], b.hit[1], b.hit[2], at);
-    const go = dropCall((at.y - f.aim.y) / scale, (f.aim.x - at.x) / scale, b.speedMs), wait = b.armed === 0 ? 'No bombs left' : st.reload > 0.4 ? `Next bombs in ${Math.ceil(st.reload)} s` : null;
-    const text = wait ?? (go.now ? 'Drop now' : go.s > 0 ? `Drop in ${Math.ceil(go.s)} s` : ''), size = go.now && !wait ? 34 : 26, side = Math.abs(go.side) * scale > 14 * k ? `${Math.round(Math.abs(go.side))} m to the ${go.side > 0 ? 'right' : 'left'}` : '';
+    const go = dropCall((at.y - f.aim.y) / scale, (f.aim.x - at.x) / scale, b.speedMs), wait = b.armed === 0 ? phrase`No bombs left` : st.reload > 0.4 ? phrase`Next bombs in ${Math.ceil(st.reload)} s` : null;
+    const text = wait ?? (go.now ? phrase`Drop now` : go.s > 0 ? phrase`Drop in ${Math.ceil(go.s)} s` : ''), size = go.now && !wait ? 34 : 26, side = Math.abs(go.side) * scale > 14 * k ? (go.side > 0 ? phrase`${Math.round(Math.abs(go.side))} m to the right` : phrase`${Math.round(Math.abs(go.side))} m to the left`) : '';
     if (!text) return;
     const bw = Math.max(p.width(text, size, 'head'), p.width(side, 15)) + 28 * k;
     p.rect(w / 2 - bw / 2, y - 30 * k, bw, (side ? 62 : 40) * k, C.plate);
@@ -135,9 +136,9 @@ export class BombView {
         p.arc(at.x, at.y, 2 * k, 0, 7, C.paper, 2, 2);
       }
       p.text(b.fallS.toFixed(1), w / 2, y, 58, b.fallS < 1.5 ? C.signal : C.paper, 0, 'head', 4.4);
-      p.text('seconds to impact', w / 2, y + 22 * k, 16, C.paper, 0);
+      p.text(phrase`seconds to impact`, w / 2, y + 22 * k, 16, C.paper, 0);
       p.text(`${thousands(Math.round(b.altM))} m`, w / 2 - 130 * k, y, 30, C.paper, 1, 'head', 3.6);
-      p.text('to fall', w / 2 - 130 * k, y + 22 * k, 14, C.dim, 1);
+      p.text(phrase`to fall`, w / 2 - 130 * k, y + 22 * k, 14, C.dim, 1);
       p.text(`${Math.round(b.speedMs * 3.6)} km/h`, w / 2 + 130 * k, y, 30, C.paper, -1, 'head', 3.6);
       p.text('speed', w / 2 + 130 * k, y + 22 * k, 14, C.dim, -1);
       p.back(w / 2 - 250 * k, y - 50 * k, 500 * k, 82 * k);
@@ -146,8 +147,8 @@ export class BombView {
     const age = fd.clock - this.struckAt, kills = fd.kills.reduce((n, q) => n + (q.mine && q.at >= this.struckAt - 0.3 ? 1 : 0), 0);
     if (age < 0.7) return;
     c.globalAlpha = smooth(0.7, 1, age);
-    p.text(kills ? `${plural(kills)} destroyed` : 'Nobody destroyed', w / 2, y, 40, kills ? C.signal : C.paper, 0, 'head', 4);
-    if (!kills && this.near < 400) p.text(`The nearest enemy was ${Math.round(this.near)} m from the impact`, w / 2, y + 24 * k, 16, C.paper, 0);
+    p.text(kills ? lost(kills) : phrase`Nobody destroyed`, w / 2, y, 40, kills ? C.signal : C.paper, 0, 'head', 4);
+    if (!kills && this.near < 400) p.text(phrase`The nearest enemy was ${Math.round(this.near)} m from the impact`, w / 2, y + 24 * k, 16, C.paper, 0);
     p.back(w / 2 - 200 * k, y - 38 * k, 400 * k, (!kills && this.near < 400 ? 72 : 50) * k);
     c.globalAlpha = 1;
   }
@@ -161,9 +162,9 @@ export class BombView {
     c.globalAlpha = a;
     p.rect(x - 22 * k, y - 54 * k, 5 * k, 134 * k, C.halo);
     p.rect(x - 21 * k, y - 53 * k, 3 * k, 132 * k, teamColor(n.team));
-    p.text('Nuclear strike', x, y - 10 * k, 60, C.paper, -1, 'wide', 2);
-    p.text(`Dropped by ${n.by}. ${plural(shown)} destroyed`, x, y + 26 * k, 22, C.paper, -1, 'text', 3.4);
-    p.text(ours ? 'We win the battle' : 'The enemy wins the battle', x, y + 66 * k, 30, teamColor(n.team), -1, 'head', 3.8);
+    p.text(phrase`Nuclear strike`, x, y - 10 * k, 60, C.paper, -1, 'wide', 2);
+    p.text(phrase`Dropped by ${n.by}. ${lost(shown)}`, x, y + 26 * k, 22, C.paper, -1, 'text', 3.4);
+    p.text(ours ? phrase`We win the battle` : phrase`The enemy wins the battle`, x, y + 66 * k, 30, teamColor(n.team), -1, 'head', 3.8);
     c.globalAlpha = 1;
   }
 }

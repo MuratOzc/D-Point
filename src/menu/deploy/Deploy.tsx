@@ -10,6 +10,7 @@ import { enlisted, getDef, nukeCarrier, startsForward } from '../../content/inde
 import type { NetSession } from '../../net/client.ts';
 import type { Game } from '../../play/Game.ts';
 import { lookOf, store } from '../../play/store.ts';
+import { t } from '../../words/index.ts';
 import { Sure } from '../look/parts.tsx';
 import { uiSound, useStore, useTick } from '../parts.tsx';
 import { openPause } from '../war/keys.ts';
@@ -21,7 +22,7 @@ import { Where, type Point } from './Where.tsx';
 
 type Step = 'teams' | 'vehicle' | 'where';
 const usual = { vehicle: {} as Partial<Record<Era | Bloc, VehicleId>>, ground: 1 as number, air: 'air' as 'air' | 'runway', source: 'new' as Source };
-const short = (why: string | null) => why?.replace(/^Not enough spawn points: (\d+) needed, (\d+) available$/, (_, need: string, have: string) => `${Number(need) - Number(have)} points short`) ?? null;
+const short = (why: string | null) => why?.replace(/^Not enough spawn points: (\d+) needed, (\d+) available$/, (_, need: string, have: string) => t().common.pointsShort(Number(need) - Number(have))) ?? null;
 const refusal = (s: GameSession) => (s as Partial<NetSession>).refused ?? null;
 const offersOf = (s: GameSession) => (s as Partial<NetSession>).offers ?? null;
 const firstPick = (list: readonly VehicleDef[], sp: number, last: VehicleId | undefined): VehicleId => {
@@ -61,7 +62,7 @@ function Desk({ game, session, me }: { game: Game; session: GameSession; me: Pla
   useEffect(() => { setError(null); }, [id, from, point, bot, step]);
 
   const mix = mixOf(def), stores = storesOf(def), opts: SpawnOptions = { point, look: lookOf(def), ...(mix && { ammo: mix }), ...(def.kind === 'air' && !nuke && { stores }), ...(nuke && { nuke: true }) };
-  const wait = w.phase === 'ended' ? 0 : Math.max(0, me.respawnAt - w.time), cost = spawnCost(def, nuke), poor = cost > me.sp ? `${Math.ceil(cost - me.sp)} points short` : null;
+  const wait = w.phase === 'ended' ? 0 : Math.max(0, me.respawnAt - w.time), cost = spawnCost(def, nuke), poor = cost > me.sp ? t().common.pointsShort(Math.ceil(cost - me.sp)) : null;
   const deploy = () => {
     usual.source = from;
     const e = game.spawn(def.id, opts);
@@ -72,11 +73,11 @@ function Desk({ game, session, me }: { game: Game; session: GameSession; me: Pla
   };
   const take = () => { if (chosen === null) return; usual.source = 'bot'; const e = game.takeOver(chosen); if (e) { setError(e); uiSound('error'); } };
   const pickSide = (side: Team) => { const e = me.choosing || side !== team ? game.chooseTeam(side) : null; if (e) { uiSound('error'); store.set({ toast: e }); return; } setAsked(side); };
-  const back = life.canRide ? 'Watch' : free ? 'Teams' : 'Pause';
+  const back = life.canRide ? t().deploy.watch : free ? t().deploy.teams : t().deploy.pause;
   if (step === 'teams') return (
     <>
       <Teams game={game} session={session} onSide={pickSide} onBack={() => { if (me.choosing) setLeaving(true); else openPause(); }} />
-      {leaving && <Sure title="Leave battle?" yes="Leave battle" onYes={() => game.leave()} onNo={() => setLeaving(false)} />}
+      {leaving && <Sure title={t().common.leaveBattleQ} yes={t().common.leaveBattle} onYes={() => game.leave()} onNo={() => setLeaving(false)} />}
     </>
   );
   if (step === 'where') return <Where game={game} session={session} air={aloft} point={point} wait={wait} why={wait > 0 ? null : short(error ?? spawnError(w, session.map, me.id, def.id, opts))} onPoint={(p) => { if (typeof p === 'number') setGround(usual.ground = p); else setAir(usual.air = p); }} onDeploy={deploy} onBack={() => setStep('vehicle')} />;

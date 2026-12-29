@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { t } from '../../words/index.ts';
 import { uiSound } from '../parts.tsx';
 import { Field, Notch, Seg, type Choice } from './parts.tsx';
 
@@ -15,7 +16,7 @@ export function RowStep<T extends string | number>({ k, label, of, value, text, 
   return <Field k={k} press bare className="row step" lr={(d) => go(near(d))} onPick={() => go(near(1) ?? of[0])}><span>{label}</span><span className="val">{arrow(-1, '‹')}<b>{of[at]?.name ?? text}</b>{arrow(1, '›')}</span></Field>;
 }
 export const RowSwitch = ({ k, label, value, onChange, off }: { k: string; label: string; value: boolean; onChange: (v: boolean) => void; off?: string | false }) => (
-  <Field k={k} press off={!!off} className="row" lr={(d) => { if (!off && d > 0 !== value) onChange(!value); }} onPick={() => onChange(!value)}><span>{label}</span><span className={`swt ${value && !off ? 'on' : ''}`}><i /></span><b>{off || (value ? 'On' : 'Off')}</b></Field>
+  <Field k={k} press off={!!off} className="row" lr={(d) => { if (!off && d > 0 !== value) onChange(!value); }} onPick={() => onChange(!value)}><span>{label}</span><span className={`swt ${value && !off ? 'on' : ''}`}><i /></span><b>{off || (value ? t().common.on : t().common.off)}</b></Field>
 );
 export const RowSeg = <T extends string>({ k, label, of, value, onChange }: { k: string; label: ReactNode; of: readonly Choice<T>[]; value: T; onChange: (v: T) => void }) => (
   <div className="row wide"><span>{label}</span><Seg g={k} of={of} value={value} onPick={onChange} /></div>

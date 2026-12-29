@@ -17,6 +17,7 @@ import { drawFrom, lookDial } from './threats.ts';
 import { spot, toScreen } from './project.ts';
 import { keyLabel } from '../input/keys.ts';
 import { touching } from '../input/touching.ts';
+import { phrase } from '../../words/index.ts';
 
 const at = spot(), bt = spot();
 const DRIFT_EVERY_S = 0.2;
@@ -126,7 +127,7 @@ export class AirHud {
     p.path.start();
     p.path.move(ex, ey - q); p.path.to(ex + q, ey); p.path.to(ex, ey + q); p.path.to(ex - q, ey); p.path.close();
     p.ink(C.amber, 1.8, 2);
-    p.text(`Wind ${Math.round(m)} m`, (left ? Math.min(ex - q, x - r - 9 * k) : Math.max(ex + q, x + r + 9 * k)) + (left ? -7 : 7) * k, ey + 5 * k, 14, C.amber, left ? 1 : -1);
+    p.text(phrase`Wind ${Math.round(m)} m`, (left ? Math.min(ex - q, x - r - 9 * k) : Math.max(ex + q, x + r + 9 * k)) + (left ? -7 : 7) * k, ey + 5 * k, 14, C.amber, left ? 1 : -1);
   }
   private lock(p: Pen, f: HudFrame, v: VehicleState, def: AirDef, col: string) {
     const { k, w, h } = p, wd = def.weapons[v.activeWeapon], seeker = wd?.kind === 'aam' ? wd.ammo[0]?.shell.guidance?.seekerDeg : undefined;
@@ -153,28 +154,28 @@ export class AirHud {
     }
     p.ink(done ? C.signal : col, done ? 2.6 : 1.8, 2.2);
     const glass = f.view === 'cockpit' && def.era === 'modern';
-    p.text(!done ? 'Locking' : touching.on ? 'Locked' : `Locked, ${keyLabel('drop', 'air')} to launch`, glass ? f.bore.x : at.x, glass ? f.bore.y + 176 * k : at.y + r + 22 * k, 16.6, done ? C.signal : col, 0);
+    p.text(!done ? phrase`Locking` : touching.on ? phrase`Locked` : phrase`Locked, ${keyLabel('drop', 'air')} to launch`, glass ? f.bore.x : at.x, glass ? f.bore.y + 176 * k : at.y + r + 22 * k, 16.6, done ? C.signal : col, 0);
   }
   private warnings(p: Pen, f: HudFrame, v: VehicleState, def: AirDef, agl: number, landing: boolean) {
     const sp = v.vel.length(), map = f.session.map, away = missileOn(f, v);
     let n = 0;
     const say = (head: string, line = '') => { if (n++ < 2) this.top = alarm(p, this.top, head, line); };
     if (away) {
-      say(`Missile ${Math.max(1, Math.ceil(away.s))} s`, v.flares > 0 ? (touching.on ? 'Flares' : `[${keyLabel('flares', 'air')}] Flares`) : 'Turn hard');
+      say(phrase`Missile ${Math.max(1, Math.ceil(away.s))} s`, v.flares > 0 ? (touching.on ? phrase`Flares` : phrase`[${keyLabel('flares', 'air')}] Flares`) : phrase`Turn hard`);
       drawFrom(p, Math.atan2(away.x, -away.z), lookDial(p, f), 1);
     }
     if (def.rotor) {
       const r = heliReadout(v);
-      if (agl > def.gearHeight + 1.5 && r.turns < 0.8) say('Rotor too slow');
-      else if (r.gliding) say('Engines out', 'Ring level, let it glide');
-      else if (r.ring > 0.45) say('Falling in your own wind', 'Fly ahead');
+      if (agl > def.gearHeight + 1.5 && r.turns < 0.8) say(phrase`Rotor too slow`);
+      else if (r.gliding) say(phrase`Engines out`, phrase`Ring level, let it glide`);
+      else if (r.ring > 0.45) say(phrase`Falling in your own wind`, phrase`Fly ahead`);
     }
     let ground = false;
     for (let t = 1; t <= 5 && !v.gearDown; t += 2) if (v.pos.y + v.vel.y * t < map.height(v.pos.x + v.vel.x * t, v.pos.z + v.vel.z * t) + 4) ground = true;
-    if (ground && agl > 3) say('Pull up');
-    if (flapStrain(v, def) > 0.93) say('Too fast for the flaps', touching.on ? '' : `[${keyLabel('flaps', 'air')}] Flaps up`);
-    if (!landing && !def.rotor && agl > 6 && (sp < stallNow(v, def) * 1.08 || Math.abs(v.aoa) > (def.aero.clMax / def.aero.clAlpha) * 1.12)) say('Stall', 'Nose down');
-    if (sp > def.vne * 0.93) say('Too fast', 'The airframe will break');
+    if (ground && agl > 3) say(phrase`Pull up`);
+    if (flapStrain(v, def) > 0.93) say(phrase`Too fast for the flaps`, touching.on ? '' : phrase`[${keyLabel('flaps', 'air')}] Flaps up`);
+    if (!landing && !def.rotor && agl > 6 && (sp < stallNow(v, def) * 1.08 || Math.abs(v.aoa) > (def.aero.clMax / def.aero.clAlpha) * 1.12)) say(phrase`Stall`, phrase`Nose down`);
+    if (sp > def.vne * 0.93) say(phrase`Too fast`, phrase`The airframe will break`);
   }
   private collimated(p: Pen, f: HudFrame, v: VehicleState, def: AirDef, agl: number) {
     const { k, c, w, h } = p, cam = f.camera, o = cam.position, bx = f.bore.x, by = f.bore.y, col = C.phosphor, bw = 252 * k, bh = 218 * k;
@@ -229,7 +230,7 @@ export class AirHud {
     this.tape(p, Math.round(v.pos.y - f.session.map.waterLevel), 100, rx, by, 1, col);
     p.text(`G ${v.gLoad.toFixed(1)}`, lx - 62 * k, by + 104 * k, 14, col, -1, 'dial', 1);
     p.text(def.rotor ? `NR ${Math.round(v.rpm * 100)}` : `M ${(sp / 340).toFixed(2)}`, lx - 62 * k, by + 122 * k, 14, col, -1, 'dial', 1);
-    p.text(def.rotor ? `TQ ${Math.round(heliReadout(v).torque * 100)}` : v.throttle > 1 ? 'AB' : `${Math.round(v.throttle * 100)} %`, lx - 62 * k, by + 140 * k, 14, col, -1, 'dial', 1);
+    p.text(def.rotor ? `TQ ${Math.round(heliReadout(v).torque * 100)}` : v.throttle > 1 ? 'AB' : phrase`${Math.round(v.throttle * 100)} %`, lx - 62 * k, by + 140 * k, 14, col, -1, 'dial', 1);
     if (agl < 1500) p.text(`R ${Math.max(0, Math.round(agl))}`, rx + 62 * k, by + 104 * k, 14, col, 1, 'dial', 1);
     if (wd) {
       let cnt = 0;

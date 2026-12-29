@@ -5,6 +5,7 @@ import type { HudFrame } from './frame.ts';
 import { C, teamColor } from '../../view/colours.ts';
 import { glow } from './marks.ts';
 import type { Pen } from './pen.ts';
+import { t } from '../../words/index.ts';
 
 const TITLE = 90, IN_S = 0.22;
 
@@ -24,15 +25,15 @@ export class VerdictSign {
     c.restore();
   }
   private paint(p: Pen, v: Verdict, top: number, s: number, age: number) {
-    const { c, w } = p, t = s / p.k, cx = w / 2, on = smooth(0, IN_S, age), size = TITLE * t, half = Math.max(p.width(v.title, size, 'wide'), p.width(v.why, 20 * t)) / 2, zoom = 1 + 0.27 * (1 - on), mid = top + 74 * s;
+    const { c, w } = p, title = t().war.verdict[v.title], unit = s / p.k, cx = w / 2, on = smooth(0, IN_S, age), size = TITLE * unit, half = Math.max(p.width(title, size, 'wide'), p.width(v.why, 20 * unit)) / 2, zoom = 1 + 0.27 * (1 - on), mid = top + 74 * s;
     c.globalAlpha = on;
     glow(p, cx, mid + 14 * s, half * 3 + 80 * s, 300 * s);
     c.save();
     c.translate(cx, mid);
     c.scale(zoom, zoom);
-    p.text(v.title, 0, 32 * s, size, teamColor(v.winner), 0, 'wide', 2);
+    p.text(title, 0, 32 * s, size, teamColor(v.winner), 0, 'wide', 2);
     p.restore();
-    p.text(v.why, cx, mid + 74 * s, 20 * t, C.paper, 0);
+    p.text(v.why, cx, mid + 74 * s, 20 * unit, C.paper, 0);
     c.globalAlpha = 1;
     return top + 176 * s;
   }

@@ -1,5 +1,6 @@
 import type { VehicleDef } from '../../core/types/vehicles.ts';
 import { KIND_SIGN, kindOf, type Kind } from '../../play/hud/glyphs.ts';
+import { t } from '../../words/index.ts';
 
 export { kindOf, type Kind };
 
@@ -29,9 +30,8 @@ const SIGNS = {
   back: '<path d="M15 4l-8 8 8 8" stroke-width="3"/>', next: '<path d="M9 4l8 8-8 8" stroke-width="3"/>',
 };
 export type Sign = keyof typeof SIGNS;
-const KIND_NAME: Record<Kind, string> = { light: 'Light tank', car: 'Armoured car', medium: 'Medium tank', heavy: 'Heavy tank', mbt: 'Battle tank', ifv: 'Fighting vehicle', td: 'Tank destroyer', spaa: 'Anti-aircraft', sled: 'Sled', fighter: 'Fighter', attacker: 'Attack aircraft', bomber: 'Bomber', helicopter: 'Helicopter' };
-export const KIND_GROUP: Record<Kind, string> = { light: 'Light', car: 'Light', medium: 'Medium', heavy: 'Heavy', mbt: 'Battle tanks', ifv: 'Fighting vehicles', td: 'Tank destroyers', spaa: 'Anti-aircraft', sled: 'Sleds', fighter: 'Fighters', attacker: 'Attack aircraft', bomber: 'Bombers', helicopter: 'Helicopters' };
-export const kindName = (d: VehicleDef): string => KIND_NAME[kindOf(d)];
+export const kindName = (d: VehicleDef): string => t().common.kinds[kindOf(d)];
+export const kindGroup = (k: Kind): string => t().common.groups[k];
 
 const Svg = ({ d, className }: { d: string; className: string }) => <svg className={className} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: d }} />;
 export const Icon = ({ name, className = '' }: { name: Sign; className?: string }) => <Svg d={SIGNS[name]} className={`ic ${className}`} />;

@@ -14,6 +14,7 @@ import { C, teamColor } from '../../view/colours.ts';
 import { T, type Pen } from './pen.ts';
 import type { Room } from './small.ts';
 import { Praise } from './praise.ts';
+import { phrase, told } from '../../words/index.ts';
 
 export const RADIO: Record<RadioMsg, string> = {
   attackA: 'Attack A', attackB: 'Attack B', attackD: 'Attack D', defendA: 'Defend A', defendB: 'Defend B', defendD: 'Defend D', cover: 'Cover me', yes: 'Yes', no: 'No',
@@ -79,9 +80,9 @@ export class Feeds {
         if (this.rewards.length > 5) this.rewards.pop();
         break;
       }
-      case 'notice': if (!e.text.startsWith('Return to the battle area') && (e.to === null || e.to === s.localPlayerId) && !(this.nuke?.stage === 'inbound' && this.nuke.at === at)) say(e.text, e.tone); break;
+      case 'notice': if (!e.text.startsWith('Return to the battle area') && (e.to === null || e.to === s.localPlayerId) && !(this.nuke?.stage === 'inbound' && this.nuke.at === at)) say(told(e.text), e.tone); break;
       case 'wait': {
-        const text = `${TOO_MUCH[e.what]}. Again in`, old = this.notices.findIndex((n) => n.text === text);
+        const text = told(TOO_MUCH[e.what]!), old = this.notices.findIndex((n) => n.text === text);
         if (old >= 0) this.notices.splice(old, 1);
         say(text, 'bad');
         this.notices.at(-1)!.until = at + e.s;
@@ -91,17 +92,17 @@ export class Feeds {
         const ours = e.team === team, taken = e.state === 'captured';
         let points = 0;
         if (ours && taken && me && e.by.includes(me.name)) for (let i = this.rewards.length - 1; i >= 0; i--) { const r = this.rewards[i]; if (r.at === at && r.label.startsWith(`Site ${e.zone}`)) { points += r.sp; this.rewards.splice(i, 1); } }
-        say(taken ? `${ours ? 'We' : 'They'} took ${e.zone}` : `${ours ? 'They' : 'We'} lost ${e.zone}`, ours ? 'good' : 'bad');
+        say(taken ? (ours ? phrase`We took ${e.zone}` : phrase`They took ${e.zone}`) : ours ? phrase`They lost ${e.zone}` : phrase`We lost ${e.zone}`, ours ? 'good' : 'bad');
         Object.assign(this.notices.at(-1)!, { site: { id: e.zone, owner: taken ? e.team : null, control: taken ? (e.team === 'blue' ? 1 : -1) : 0 }, ...(points && { points }) });
         break;
       }
       case 'ping': if (e.team === team) this.note({ x: e.x, z: e.z, age: 0, at, kind: 'ping', team: e.team, by: e.by }); break;
       case 'mark': if (e.team === team) this.note({ x: e.pos[0], z: e.pos[2], age: 0, at, kind: e.why, team: e.team === 'blue' ? 'red' : 'blue', by: e.by, foe: { id: e.foe, def: e.def, y: e.pos[1] } }); break;
       case 'artillery': this.note({ x: e.x, z: e.z, age: 0, at, kind: 'artillery', r: e.r, team: e.team, by: e.by }); break;
-      case 'radio': if (e.team === team) this.line({ at, who: e.by, team: e.team, text: RADIO[e.msg], all: false }); break;
+      case 'radio': if (e.team === team) this.line({ at, who: e.by, team: e.team, text: told(RADIO[e.msg]), all: false }); break;
       case 'chat': if (!e.teamOnly || e.team === team) this.line({ at, who: e.by, team: e.team, text: e.text, all: !e.teamOnly }); break;
       case 'nuke':
-        if (e.stage === 'ready') { if (e.by === me?.name || e.by === s.localPlayerId) say('Nuclear bomber ready on the deploy screen', 'good', true); } else this.nuke = { stage: e.stage, team: e.team, by: e.by, vehicleId: e.vehicleId, at, killed: 0 };
+        if (e.stage === 'ready') { if (e.by === me?.name || e.by === s.localPlayerId) say(phrase`Nuclear bomber ready on the deploy screen`, 'good', true); } else this.nuke = { stage: e.stage, team: e.team, by: e.by, vehicleId: e.vehicleId, at, killed: 0 };
         break;
       case 'phase': if (e.phase === 'battle') { const own = this.ownDeath; this.reset(); this.ownDeath = own; } else if (e.phase === 'warmup') this.reset(); break;
     }
@@ -130,10 +131,10 @@ export function drawChat(p: Pen, fd: Feeds, open: boolean, room: Room['chat'] | 
     const l = fd.chat[i], a = open ? 1 : fade(fd.clock - l.at, 12);
     if (a <= 0) break;
     c.globalAlpha = a;
-    const who = p.width(l.who, size), all = l.all ? p.width('to all', T.t6, 'slim') + 14 * k : 8 * k;
+    const who = p.width(l.who, size), all = l.all ? p.width(phrase`to all`, T.t6, 'slim') + 14 * k : 8 * k;
     p.plate(x, y - high * 0.74, who + all + p.width(l.text, size) + 18 * k, high, C.plate);
     p.text(l.who, x + 9 * k, y, size, teamColor(l.team), -1, 'text', 0);
-    if (l.all) p.text('to all', x + who + 16 * k, y, T.t6, C.dim, -1, 'slim', 0);
+    if (l.all) p.text(phrase`to all`, x + who + 16 * k, y, T.t6, C.dim, -1, 'slim', 0);
     p.text(l.text, x + 9 * k + who + all, y, size, C.paper, -1, 'text', 0);
     c.globalAlpha = 1;
     y -= high + 4 * k;
@@ -144,12 +145,12 @@ export function drawNuke(p: Pen, f: HudFrame, fd: Feeds, y: number): number {
   if (!n || n.stage === 'detonated') return y;
   const ours = n.team === f.me.team, mine = ours && n.by === f.me.name, bomb = n.stage === 'released' ? fallingNuke(f.session.world) : null, bomber = n.vehicleId === null ? undefined : f.session.world.vehicles.get(n.vehicleId), from = f.vehicle?.pos ?? f.camera.position;
   const away = bomber && !mine ? `, ${(Math.hypot(bomber.pos.x - from.x, bomber.pos.z - from.z) / 1000).toFixed(1)} km` : '';
-  if (n.stage === 'released') return alarm(p, y, ours ? 'Our nuclear bomb is falling' : 'Enemy nuclear bomb is falling', bomb ? `${Math.ceil(nukeLeft(bomb))} s` : '', teamColor(n.team)) + 0.2 * r;
-  return alarm(p, y, mine ? 'You carry the nuclear bomb' : ours ? 'Our nuclear bomber' : 'Enemy nuclear bomber', mine ? 'Drop it over the battle' : ours ? `Protect ${n.by}${away}` : `Shoot down ${n.by}${away}`, teamColor(n.team));
+  if (n.stage === 'released') return alarm(p, y, ours ? phrase`Our nuclear bomb is falling` : phrase`Enemy nuclear bomb is falling`, bomb ? phrase`${Math.ceil(nukeLeft(bomb))} s` : '', teamColor(n.team)) + 0.2 * r;
+  return alarm(p, y, mine ? phrase`You carry the nuclear bomb` : ours ? phrase`Our nuclear bomber` : phrase`Enemy nuclear bomber`, mine ? phrase`Drop it over the battle` : ours ? phrase`Protect ${n.by}` + away : phrase`Shoot down ${n.by}` + away, teamColor(n.team));
 }
 export function drawAlarms(p: Pen, f: HudFrame, fd: Feeds, top: number): number {
   const v = f.vehicle, y = drawNuke(p, f, fd, top);
-  return v && f.def?.kind === 'ground' && fd.notes.some((q) => q.kind === 'artillery' && Math.hypot(q.x - v.pos.x, q.z - v.pos.z) <= q.r! + 126) ? alarm(p, y, 'Artillery', 'Move') : y;
+  return v && f.def?.kind === 'ground' && fd.notes.some((q) => q.kind === 'artillery' && Math.hypot(q.x - v.pos.x, q.z - v.pos.z) <= q.r! + 126) ? alarm(p, y, phrase`Artillery`, phrase`Move`) : y;
 }
 export function drawNotices(p: Pen, fd: Feeds, top: number, busy: boolean): number {
   const { c } = p;
@@ -157,8 +158,8 @@ export function drawNotices(p: Pen, fd: Feeds, top: number, busy: boolean): numb
   const line = (a: number, draw: () => number) => { if (a <= 0 || n >= (busy ? 1 : 2)) return; c.globalAlpha = a; y = draw(); c.globalAlpha = 1; n++; };
   for (let i = fd.notices.length - 1; i >= 0; i--) {
     const q = fd.notices[i];
-    if (fd.clock < (q.until ?? Infinity)) line(fade(fd.clock - q.at, q.big ? 7 : 4), () => note(p, y, q.until === undefined ? q.text : `${q.text} ${Math.ceil(q.until - fd.clock)} s`, q.site ?? null, q.points ? `+${q.points}` : '', q.big ? C.signal : C.paper));
+    if (fd.clock < (q.until ?? Infinity)) line(fade(fd.clock - q.at, q.big ? 7 : 4), () => note(p, y, q.until === undefined ? q.text : phrase`${q.text}. Again in ${Math.ceil(q.until - fd.clock)} s`, q.site ?? null, q.points ? `+${q.points}` : '', q.big ? C.signal : C.paper));
   }
-  for (const r of fd.rewards) line(fade(fd.clock - r.at, 4) * smooth(0, 0.12, fd.clock - r.bornAt), () => note(p, y, r.n > 1 ? `${r.label} × ${r.n}` : r.label, null, `+${Math.round(r.sp || r.score)}`));
+  for (const r of fd.rewards) line(fade(fd.clock - r.at, 4) * smooth(0, 0.12, fd.clock - r.bornAt), () => note(p, y, r.n > 1 ? `${told(r.label)} × ${r.n}` : told(r.label), null, `+${Math.round(r.sp || r.score)}`));
   return y;
 }

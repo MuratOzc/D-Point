@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { t } from '../../words/index.ts';
 import { useStore } from '../parts.tsx';
 import { hands, type Hands, type Place } from './hands.ts';
 import { Arrows, PadSign, Turn } from './signs.tsx';
@@ -76,5 +77,5 @@ export function Picture({ src, pos, drift = true, style, silent = false }: { src
     im.decode().then(show, show);
     return () => { live = false; };
   }, [src]);
-  return <><div className="pics" style={style}>{layers.map((s) => <i key={s} className={drift ? 'drift' : ''} style={{ backgroundImage: `url(${s})`, backgroundPosition: pos }} />)}</div><Wait on={!silent && done !== src}>Loading the picture</Wait></>;
+  return <><div className="pics" style={style}>{layers.map((s) => <i key={s} className={drift ? 'drift' : ''} style={{ backgroundImage: `url(${s})`, backgroundPosition: pos }} />)}</div><Wait on={!silent && done !== src}>{t().start.loadingPicture}</Wait></>;
 }

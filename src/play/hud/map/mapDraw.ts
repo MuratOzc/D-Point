@@ -9,6 +9,7 @@ import { pin, unit as unitMark } from '../marks.ts';
 import { mapImage } from './mapImage.ts';
 import { C, teamColor } from '../../../view/colours.ts';
 import { T, type Pen } from '../pen.ts';
+import { named, phrase } from '../../../words/index.ts';
 
 export interface MapView { x: number; y: number; size: number; cx: number; cz: number; half: number; }
 export interface MapNote { x: number; z: number; age: number; kind: 'ping' | 'artillery' | 'spotted' | 'hit'; team: Team; by: string; r?: number; foe?: { id: number; def: VehicleId; y: number }; }
@@ -66,7 +67,7 @@ function drawStrike(p: Pen, m: MapView, n: MapNote, zones: GameSession['map']['z
   c.globalAlpha = 1;
   p.path.stroke(teamColor(n.team), 1.5 * k);
   if (m.size < 400 * k) return;
-  const word = left > 0 ? `Shells in ${Math.ceil(left)} s` : 'Shells falling';
+  const word = left > 0 ? phrase`Shells in ${Math.ceil(left)} s` : phrase`Shells falling`;
   p.text(word, x, strikeWordY(p, m, zones, x, y, r, p.width(word, 13)), 13, C.paper, 0);
 }
 export function drawMapUnits(p: Pen, s: GameSession, m: MapView, mine: VehicleState | null, team: Team, { notes, nuke }: Pick<Feeds, 'notes' | 'nuke'>, unit: number): void {
@@ -99,9 +100,9 @@ export function drawMapName(p: Pen, s: GameSession, m: MapView, mine: VehicleSta
     const q = toMapX(m, wx), r = toMapY(m, wz), d = Math.hypot(q - px, r - py);
     if (d < near) { near = d; name = text(); x = q; y = r - up; }
   };
-  for (const z of s.map.zones) look(z.x, z.z, toMapY(m, z.z) - letterY(p, m, z) + (LETTER / 2 + 6) * k, () => z.label);
+  for (const z of s.map.zones) look(z.x, z.z, toMapY(m, z.z) - letterY(p, m, z) + (LETTER / 2 + 6) * k, () => named(z.label));
   for (const v of s.world.vehicles.values()) if (v.alive && v !== mine && v.team === team) look(v.pos.x, v.pos.z, 12 * k, () => `${v.name}, ${getDef(v.defId).short}`);
-  for (const n of notes) if (n.foe) look(n.x, n.z, 16 * k, () => `${getDef(n.foe!.def).short}, ${Math.round(n.age)} s ago`);
+  for (const n of notes) if (n.foe) look(n.x, n.z, 16 * k, () => phrase`${getDef(n.foe!.def).short}, ${Math.round(n.age)} s ago`);
   if (!name) return;
   const half = p.width(name, T.t6) / 2 + 4 * k;
   p.text(name, clamp(x, m.x + half, m.x + m.size - half), Math.max(y, m.y + 20 * k), T.t6, C.paper, 0);

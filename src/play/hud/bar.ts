@@ -17,7 +17,8 @@ import { C } from '../../view/colours.ts';
 import { REM, T, type Pen } from './pen.ts';
 import { Pictures, gunArt, roundArt, storeArt, type ArtId } from './pictures.ts';
 import { roundSlots, storeSlots } from './slots.ts';
-import { SHELL_KIND, isLow } from './status.ts';
+import { isLow } from './status.ts';
+import { named, phrase, t, told } from '../../words/index.ts';
 
 export const FLAP_NAME = ['Up', 'Combat', 'Take-off', 'Landing'] as const;
 export const BAR_HIGH = 16.8 * REM;
@@ -52,23 +53,23 @@ export function groundSlots(f: HudFrame, v: VehicleState, def: GroundDef, full: 
     if (most <= 0 && !loaded) return;
     if (w.byHandS) {
       const left = s.magazine, spare = n - left;
-      out.push({ id: `round${i}`, key: `round${i + 1}` as ActionId, picture: art[i], amount: String(left), tone: left ? undefined : 'none', lit: left > 0, on: held, ...(spare > 0 && !reloading(s) && { tag: `+${spare}` }), ...running(s), why: n > 0 ? 'Stand still and the commander hangs up new rockets' : `${w.name}: none left` });
+      out.push({ id: `round${i}`, key: `round${i + 1}` as ActionId, picture: art[i], amount: String(left), tone: left ? undefined : 'none', lit: left > 0, on: held, ...(spare > 0 && !reloading(s) && { tag: `+${spare}` }), ...running(s), why: n > 0 ? phrase`Stand still and the commander hangs up new rockets` : phrase`${named(w.name)}: none left` });
       return;
     }
     out.push({
       id: `round${i}`, key: `round${i + 1}` as ActionId, picture: art[i], ...(art.filter((a) => a === art[i]).length > 1 && { name: w.ammo[ammo].shell.name.replace(/^\d+ cm /, '').split(' ')[0] }), amount: String(n), tone: n === 0 ? 'none' : isLow(n, most) ? 'low' : undefined, lit: n > 0, on: held && loaded, next: held && !loaded && ammo === s.next,
-      ...(loaded && n > 0 && running(s)), why: `${w.ammo[ammo].shell.name}: none left`,
+      ...(loaded && n > 0 && running(s)), why: phrase`${w.ammo[ammo].shell.name}: none left`,
     });
   });
   if (def.smokeSalvos) out.push({ id: 'smoke', key: 'smoke', group: 1, picture: 'smoke', amount: String(v.smoke), tone: v.smoke ? undefined : 'none', lit: v.smoke > 0 });
   out.push({
     id: 'artillery', key: 'artillery', group: 1, picture: 'artillery', on: store.get().mapMode === 'artillery', lit: offer.can,
-    ...(offer.readyInS > 0 ? { progress: 1 - offer.readyInS / ARTY.cooldownS, clock: String(Math.ceil(offer.readyInS)), amount: `${offer.cost} SP`, tone: offer.can ? 'small' as const : 'none' as const } : { amount: offer.can ? 'Free' : '', tone: 'small' as const }),
+    ...(offer.readyInS > 0 ? { progress: 1 - offer.readyInS / ARTY.cooldownS, clock: String(Math.ceil(offer.readyInS)), amount: phrase`${offer.cost} SP`, tone: offer.can ? 'small' as const : 'none' as const } : { amount: offer.can ? phrase`Free` : '', tone: 'small' as const }),
   });
-  out.push({ id: 'repair', key: 'repair', group: 1, picture: 'repair', lit: work > 0 && v.fire <= 0, amount: work > 0 && busy.kind !== 'repair' ? `${Math.ceil(work)} s` : '', tone: 'small', ...(busy.kind === 'repair' && done) });
+  out.push({ id: 'repair', key: 'repair', group: 1, picture: 'repair', lit: work > 0 && v.fire <= 0, amount: work > 0 && busy.kind !== 'repair' ? phrase`${Math.ceil(work)} s` : '', tone: 'small', ...(busy.kind === 'repair' && done) });
   if (def.fpe) out.push({ id: 'extinguisher', key: 'extinguish', group: 1, picture: 'extinguisher', lit: v.fire > 0 && (v.fpe > 0 || busy.kind === 'extinguish'), alarm: v.fire > 0, amount: String(v.fpe), tone: v.fpe ? undefined : 'none', ...(busy.kind === 'extinguish' && done) });
   const tied = !!v.tow || towedBy(f.session.world, v) !== null;
-  out.push({ id: 'tow', key: 'tow', group: 1, picture: 'tow', lit: towOffer(f.session.world, v).otherId !== null, on: tied, amount: tied ? 'Let go' : '', tone: 'small' });
+  out.push({ id: 'tow', key: 'tow', group: 1, picture: 'tow', lit: towOffer(f.session.world, v).otherId !== null, on: tied, amount: tied ? phrase`Let go` : '', tone: 'small' });
   if (def.optics.thermal) out.push({ id: 'thermal', key: 'thermal', group: 1, picture: 'thermal', lit: true, on: f.thermal, amount: '' });
   return out;
 }
@@ -79,22 +80,22 @@ export function airSlots(v: VehicleState, def: AirDef, taken: readonly boolean[]
     const w = def.weapons[i], s = v.weapons[i], left = sum(s), on = i === v.activeWeapon, salvo = Math.min(salvoOf(w, s), left);
     out.push({ id: `store${i}`, key: `store${n + 1}` as ActionId, picture: storeArt(w, def.era), amount: String(left), tone: left ? undefined : 'none', lit: left > 0, on, ...(on && salvo > 1 && { tag: `${salvo}×` }), ...(left > 0 && running(s)) });
   });
-  if (def.flares) out.push({ id: 'flares', key: 'flares', group: 1, picture: 'flares', amount: String(v.flares), tone: v.flares === 0 ? 'none' : isLow(v.flares, def.flares) ? 'low' : undefined, lit: v.flares > 0, why: 'No flares left' });
+  if (def.flares) out.push({ id: 'flares', key: 'flares', group: 1, picture: 'flares', amount: String(v.flares), tone: v.flares === 0 ? 'none' : isLow(v.flares, def.flares) ? 'low' : undefined, lit: v.flares > 0, why: phrase`No flares left` });
   if (def.flaps) {
     const torn = v.flaps === undefined, mine = !torn && !def.flaps.auto, further = flapNext(v, def);
-    out.push({ id: 'flaps', key: 'flaps', group: 1, picture: 'flaps', amount: torn ? 'Gone' : mine ? FLAP_NAME[set] : 'Auto', tone: torn ? 'none' : 'small', lit: mine && (set > 0 || (further !== null && indicated(v) <= further.ms)), on: mine && set > 0 });
+    out.push({ id: 'flaps', key: 'flaps', group: 1, picture: 'flaps', amount: torn ? phrase`Gone` : mine ? told(FLAP_NAME[set]) : phrase`Auto`, tone: torn ? 'none' : 'small', lit: mine && (set > 0 || (further !== null && indicated(v) <= further.ms)), on: mine && set > 0 });
   }
   if (def.rotor) {
     const on = heliReadout(v).hover;
-    out.push({ id: 'hover', key: 'flaps', group: 1, picture: 'hover', amount: on ? 'On' : 'Hover', tone: 'small', lit: !v.grounded, on });
-  } else out.push({ id: 'gear', key: 'landingGear', group: 1, picture: 'gear', amount: gone ? 'Gone' : v.gearDown ? 'Down' : 'Up', tone: gone ? 'none' : 'small', lit: !v.grounded && !gone, on: v.gearDown && !v.grounded, why: gone ? 'The landing gear is gone' : 'The gear stays down on the ground' });
-  out.push({ id: 'service', key: null, group: 1, picture: 'service', amount: `${Math.round(fuel * 100)} %`, tone: fuel < 0.2 ? 'none' : 'small', lit: serve !== null || needOf(v, def) !== null, ...(serve && { progress: Math.min(serve.repair, serve.rearm, serve.fuel), clock: String(Math.ceil(serve.left)) }) });
+    out.push({ id: 'hover', key: 'flaps', group: 1, picture: 'hover', amount: on ? phrase`On` : phrase`Hover`, tone: 'small', lit: !v.grounded, on });
+  } else out.push({ id: 'gear', key: 'landingGear', group: 1, picture: 'gear', amount: gone ? phrase`Gone` : v.gearDown ? phrase`Down` : phrase`Up`, tone: gone ? 'none' : 'small', lit: !v.grounded && !gone, on: v.gearDown && !v.grounded, why: gone ? phrase`The landing gear is gone` : phrase`The gear stays down on the ground` });
+  out.push({ id: 'service', key: null, group: 1, picture: 'service', amount: phrase`${Math.round(fuel * 100)} %`, tone: fuel < 0.2 ? 'none' : 'small', lit: serve !== null || needOf(v, def) !== null, ...(serve && { progress: Math.min(serve.repair, serve.rearm, serve.fuel), clock: String(Math.ceil(serve.left)) }) });
   return out;
 }
 
 const LONE = new Set(['repair', 'tow', 'service']);
 /** What cannot be used now and needs no watching stays out of the bar. */
-export const needed = (s: Slot): boolean => (s.id === 'flaps' ? s.amount !== 'Auto' : !LONE.has(s.id) || s.lit || s.on === true || s.progress !== undefined);
+export const needed = (s: Slot): boolean => (s.id === 'flaps' ? s.amount !== phrase`Auto` : !LONE.has(s.id) || s.lit || s.on === true || s.progress !== undefined);
 
 interface Caption { text: string; share: number | null; }
 const REPAIR = { none: '', repair: 'Repairing', extinguish: 'Putting out the fire', crew: 'Crew changing seats' };
@@ -164,7 +165,7 @@ export class ActionBar {
     p.plate(x, y, w, h, hot ? C.amber : s.on ? C.paper : touched < 0.14 ? 'rgba(96,103,103,.86)' : 'rgba(20,26,28,.74)');
     if (moving) { const q = p.snap(h * clamp(s.progress!, 0, 1)); p.rect(x, y + h - q, w, q, lit ? 'rgba(14,17,19,.2)' : 'rgba(244,241,234,.24)'); }
     this.art(p, s.picture, x + (w - art) / 2, y + 1.3 * r, art, !s.lit && !moving);
-    if (s.key) this.keycap(p, s.key, x + 0.7 * r, y + 2.2 * r, 3.4 * r, ink); else p.text('Fuel', x + 0.7 * r, y + 2.2 * r, 14, ink, -1, 'text', 0);
+    if (s.key) this.keycap(p, s.key, x + 0.7 * r, y + 2.2 * r, 3.4 * r, ink); else p.text(phrase`Fuel`, x + 0.7 * r, y + 2.2 * r, 14, ink, -1, 'text', 0);
     const tag = s.tag ?? s.name;
     if (tag) this.squeezed(p, tag, x + w - 0.6 * r, y + 2.1 * r, 14, 4 * r, ink, 1);
     const amount = moving ? s.clock! : s.amount, small = !moving && /[a-z%]/i.test(amount);
@@ -221,15 +222,16 @@ export class ActionBar {
   private held(v: VehicleState, def: VehicleDef) {
     const s = v.weapons[v.activeWeapon], w = def.weapons[v.activeWeapon], shell = w?.ammo[s?.next ?? 0]?.shell;
     if (!s || !w || !shell) return '';
-    if (def.kind === 'air') return this.full[v.activeWeapon]?.some((n) => n > 0) && w.mount !== 'fixed' ? `${w.name}${salvoOf(w, s) > 1 ? `, ${salvoOf(w, s)} at once` : ''}` : '';
-    return shell.name.includes(SHELL_KIND[shell.type]) ? shell.name : `${shell.name}, ${SHELL_KIND[shell.type]}`;
+    if (def.kind === 'air') return this.full[v.activeWeapon]?.some((n) => n > 0) && w.mount !== 'fixed' ? `${named(w.name)}${salvoOf(w, s) > 1 ? phrase`, ${salvoOf(w, s)} at once` : ''}` : '';
+    const name = named(shell.name), kind = t().common.shellKind[shell.type];
+    return name.includes(kind) ? name : `${name}, ${kind}`;
   }
 
   private words(f: HudFrame, v: VehicleState, bail: number): Caption | null {
     const safe = v.invulnerableUntil - f.session.world.time, r = v.repair;
-    if (bail > 0) return { text: 'Leaving the vehicle', share: bail };
-    if (r.kind !== 'none' && r.total > 0) return { text: `${REPAIR[r.kind]}, ${seconds(r.left)} s`, share: 1 - r.left / r.total };
-    if (safe > 0) return { text: `Safe until you fire, ${seconds(safe)} s`, share: safe / SPAWN_PROTECT_S };
+    if (bail > 0) return { text: phrase`Leaving the vehicle`, share: bail };
+    if (r.kind !== 'none' && r.total > 0) return { text: phrase`${told(REPAIR[r.kind])}, ${seconds(r.left)} s`, share: 1 - r.left / r.total };
+    if (safe > 0) return { text: phrase`Safe until you fire, ${seconds(safe)} s`, share: safe / SPAWN_PROTECT_S };
     return null;
   }
 }

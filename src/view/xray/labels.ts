@@ -7,11 +7,12 @@ import { css, INK } from './palette.ts';
 import { TONE } from './overlay.ts';
 import { judge, type PartBeat, type Story, type Verdict } from './story.ts';
 import { RANK } from './turn.ts';
+import { capitals, named, phrase, told } from '../../words/index.ts';
 
 const STACK = "Bahnschrift, 'DIN Alternate', 'Barlow Semi Condensed', 'Roboto Condensed', 'Arial Narrow', sans-serif";
 const VERDICT_TONE: Record<Verdict['tone'], number> = { kill: INK.destroyed, pen: INK.pass, hold: INK.hold, glance: INK.glance, minor: INK.line };
 const num = (v: number) => (v < 10 ? v.toFixed(1) : String(Math.round(v)));
-const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const title = (s: string) => capitals(s.charAt(0)) + s.slice(1);
 
 export interface Pen {
   c: CanvasRenderingContext2D;
@@ -137,7 +138,7 @@ export function drawSection(p: Pen, x: number, y: number, w: number, h: number, 
 
 export function drawBalance(p: Pen, x: number, y: number, w: number, hit: PlateHit, f: number, big: boolean): void {
   const { c, k } = p, max = Math.max(hit.penMm, hit.effectiveMm, 1), px = (big ? 13 : 10.5) * k, row = (big ? 24 : 15) * k, bh = (big ? 9 : 6) * k, lab = (big ? 92 : 42) * k, tail = (big ? 60 : 44) * k;
-  const rows: [string, number, number][] = [[big ? 'Penetration' : 'Pen', hit.penMm, TONE[hit.result]], [big ? 'Armour' : 'Armour', hit.effectiveMm, INK.steel]];
+  const rows: [string, number, number][] = [[big ? phrase`Penetration` : phrase`Pen`, hit.penMm, TONE[hit.result]], [big ? phrase`Armour` : phrase`Armour`, hit.effectiveMm, INK.steel]];
   rows.forEach(([name, v, col], i) => {
     const yy = y + i * row, g = smooth(0.1 + i * 0.15, 0.75 + i * 0.15, f), len = Math.max(2 * k, ((w - lab - tail) * v) / max) * g;
     text(p, name, x, yy + bh, px, css(INK.line, 0.82), { halo: 3 * k, alpha: smooth(0, 0.3, f) });
@@ -181,7 +182,7 @@ function shellLine(s: Story) {
 
 export function drawInset(p: Pen, stories: Story[], t: number, folded: number): void {
   const struck = folded + stories.filter((s) => t >= s.strike).length;
-  if (struck > 1) text(p, `${struck} hits`, p.w - 14 * p.k, 24 * p.k, 16 * p.k, css(INK.line), { weight: 600, align: 'right', halo: 3.5 * p.k });
+  if (struck > 1) text(p, phrase`${struck} hits`, p.w - 14 * p.k, 24 * p.k, 16 * p.k, css(INK.line), { weight: 600, align: 'right', halo: 3.5 * p.k });
 }
 export function merge(parts: PartBeat[]): PartBeat[] {
   const by = new Map<number, PartBeat>();
@@ -209,7 +210,7 @@ export function drawFilm(p: Pen, s: Story, t: number, project: Project, box: Rec
         c.arc(at.x, at.y, 3.6 * k, 0, 7);
         c.fillStyle = tone;
         c.fill();
-        text(p, title(b.name), x, y, px, css(INK.line), { weight: 600, align: side < 0 ? 'right' : 'left', halo: 4 * k, alpha: f });
+        text(p, title(named(b.name)), x, y, px, css(INK.line), { weight: 600, align: side < 0 ? 'right' : 'left', halo: 4 * k, alpha: f });
       }
       y += gap;
     }
@@ -253,7 +254,7 @@ export function placeCallouts(parts: PartBeat[], project: Project, w: number, h:
 function columns(p: Pen, calls: Callout[], m: number) {
   const { c, k, w } = p;
   c.font = `600 ${15 * k}px ${STACK}`;
-  const wide = (left: boolean) => Math.max(...calls.filter((q) => q.left === left).map((q) => c.measureText(q.part.name).width), 100 * k) + 40 * k;
+  const wide = (left: boolean) => Math.max(...calls.filter((q) => q.left === left).map((q) => c.measureText(named(q.part.name)).width), 100 * k) + 40 * k;
   return { left: m + wide(true), right: w - m - wide(false) };
 }
 export function drawBig(p: Pen, stories: Story[], t: number, project: Project, calls: Callout[], reveal: number): void {
@@ -272,7 +273,7 @@ export function drawBig(p: Pen, stories: Story[], t: number, project: Project, c
 
   const x0 = m + 20 * k, v = judge(s), shown = smooth(s.verdict, s.verdict + 0.5, t) * frame, before = (1 - smooth(s.verdict - 0.2, s.verdict + 0.1, t)) * frame;
   if (before > 0) {
-    text(p, r.shell, x0, m + 46 * k, 30 * k, ink, { weight: 600, alpha: before });
+    text(p, named(r.shell), x0, m + 46 * k, 30 * k, ink, { weight: 600, alpha: before });
     text(p, shellLine(s), x0, m + 70 * k, 15 * k, css(INK.line, 0.8), { alpha: before });
   }
   if (shown > 0) {
@@ -284,7 +285,7 @@ export function drawBig(p: Pen, stories: Story[], t: number, project: Project, c
   if (key) {
     const f = clamp((t - key.t) / 1.6, 0, 1), bw = 312 * k, bh = 236 * k, y = h - m - bh;
     if (f > 0) panel(p, { x: m, y, w: bw, h: bh }, smooth(0, 0.15, f) * frame, 0.88);
-    text(p, `Section: ${title(key.hit.name)}`, m + 12 * k, y + 19 * k, 13 * k, css(INK.line, 0.85), { alpha: smooth(0, 0.2, f) * frame });
+    text(p, phrase`Section: ${title(named(key.hit.name))}`, m + 12 * k, y + 19 * k, 13 * k, css(INK.line, 0.85), { alpha: smooth(0, 0.2, f) * frame });
     drawSection(p, m + 1, y + 28 * k, bw - 2, 150 * k, key.hit, f * frame, true);
     drawBalance(p, m + 12 * k, y + 188 * k, bw - 20 * k, key.hit, f * frame, true);
     if (t >= key.t) angleMark(p, s, t, project);
@@ -312,8 +313,8 @@ export function drawBig(p: Pen, stories: Story[], t: number, project: Project, c
     c.globalAlpha = 1;
     text(p, String(q.no), bx, q.y + 4.6 * k, 13 * k, ink, { align: 'center', weight: 600, alpha: f });
     const tx = bx + (q.left ? -R - 8 * k : R + 8 * k), al: CanvasTextAlign = q.left ? 'right' : 'left';
-    text(p, q.part.name, tx, q.y - 1 * k, 15 * k, ink, { align: al, weight: 600, alpha: f, halo: 3 * k });
-    text(p, title(state(q.part)), tx, q.y + 14 * k, 12.5 * k, col, { align: al, alpha: f, halo: 3 * k });
+    text(p, named(q.part.name), tx, q.y - 1 * k, 15 * k, ink, { align: al, weight: 600, alpha: f, halo: 3 * k });
+    text(p, title(told(state(q.part))), tx, q.y + 14 * k, 12.5 * k, col, { align: al, alpha: f, halo: 3 * k });
   }
   titleBlock(p, s, frame, m);
   c.restore();
@@ -344,7 +345,7 @@ function angleMark(p: Pen, s: Story, t: number, project: Project) {
 function titleBlock(p: Pen, s: Story, f: number, m: number) {
   const { c, w, h, k } = p, r = s.report, name = (id: typeof r.victimDef) => { try { return getDef(id).name; } catch { return id; } };
   const rows: [string, string][] = [
-    ['Target', name(r.victimDef)], ['Fired by', r.shooterName ? `${r.shooterName}, ${name(r.shooterDef)}` : name(r.shooterDef)], ['Round', r.shell], ['Range', shellLine(s).split('  ·  ').slice(1).join(', ')],
+    [phrase`Target`, name(r.victimDef)], [phrase`Fired by`, r.shooterName ? `${r.shooterName}, ${name(r.shooterDef)}` : name(r.shooterDef)], [phrase`Round`, named(r.shell)], [phrase`Range`, shellLine(s).split('  ·  ').slice(1).join(', ')],
   ];
   const bw = 300 * k, rh = 24 * k, x = w - m - bw, y = h - m - rows.length * rh;
   c.globalAlpha = f;

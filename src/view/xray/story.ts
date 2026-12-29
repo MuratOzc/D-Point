@@ -9,6 +9,7 @@ import type { V3 } from '../../core/types/ids.ts';
 import { clamp } from '../../core/math.ts';
 import type { Subject } from './subject.ts';
 import { HOLD_S, harmed } from './turn.ts';
+import { capitals, lower, named, phrase, told } from '../../words/index.ts';
 
 export type Pace = 'inset' | 'quick' | 'big' | 'film';
 interface Tempo { strike: number; reach: number; hold: number; core: number; ray: number; gap: number; verdict: number; tail: number; }
@@ -234,7 +235,6 @@ export function roundAt(s: Story, t: number, pos: THREE.Vector3, dir: THREE.Vect
   return !prev.jet && s.report.outcome !== 'ricochet' && t < s.end;
 }
 
-const lower = (s: string) => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 const mm = (v: number) => (v < 10 ? v.toFixed(1) : String(Math.round(v)));
 export interface Verdict { title: string; reason: string; tone: 'kill' | 'pen' | 'hold' | 'glance' | 'minor'; }
 const DEATH: Record<DeathCause, string> = {
@@ -243,22 +243,22 @@ const DEATH: Record<DeathCause, string> = {
 };
 export function judge(s: Story): Verdict {
   const r = s.report, k = s.key?.hit;
-  const sum = k ? `${mm(k.penMm)} mm of penetration against ${mm(k.effectiveMm)} mm of effective armour` : '';
+  const sum = k ? phrase`${mm(k.penMm)} mm of penetration against ${mm(k.effectiveMm)} mm of effective armour` : '';
   const lost = r.parts.filter((p) => p.killed), down = lost.length, crew = lost.filter((p) => p.kind === 'crew').length;
   switch (r.outcome) {
     case 'kill': {
-      const how = k?.result === 'pen' ? `Through the ${lower(k.name)}, ${mm(k.penMm)} mm against ${mm(k.effectiveMm)} mm` : '', rack = s.finale?.name;
+      const how = k?.result === 'pen' ? phrase`Through the ${lower(named(k.name))}, ${mm(k.penMm)} mm against ${mm(k.effectiveMm)} mm` : '', rack = s.finale?.name;
       const what: Partial<Record<DeathCause, string>> = {
-        ammo: rack ? `setting off the ${lower(rack)}` : 'setting off the ammunition', crew: crew ? `knocking out ${crew} of ${s.crew} crew` : 'no crew left to fight on', overpressure: 'the blast wave reached the crew',
-        fuel: 'igniting the fuel', fire: 'starting a fire that spread', breakup: `tearing away the ${lower(lost.find((p) => /wing|tail/i.test(p.name))?.name ?? 'airframe')}`,
+        ammo: rack ? phrase`setting off the ${lower(named(rack))}` : phrase`setting off the ammunition`, crew: crew ? phrase`knocking out ${crew} of ${s.crew} crew` : phrase`no crew left to fight on`, overpressure: phrase`the blast wave reached the crew`,
+        fuel: phrase`igniting the fuel`, fire: phrase`starting a fire that spread`, breakup: phrase`tearing away the ${lower(named(lost.find((p) => /wing|tail/i.test(p.name))?.name ?? 'airframe'))}`,
       };
-      const why = what[r.deathCause ?? 'crash'] ?? 'critical damage';
-      return { title: r.deathCause ? DEATH[r.deathCause] : 'Destroyed', reason: how ? `${how}: ${why}` : why.charAt(0).toUpperCase() + why.slice(1), tone: 'kill' };
+      const why = what[r.deathCause ?? 'crash'] ?? phrase`critical damage`;
+      return { title: r.deathCause ? told(DEATH[r.deathCause]) : phrase`Destroyed`, reason: how ? `${how}: ${why}` : capitals(why.charAt(0)) + why.slice(1), tone: 'kill' };
     }
-    case 'pen': return { title: 'Penetrated', reason: r.parts.length ? sum : sum ? `${sum}; nothing vital in the path` : 'Nothing vital in the path', tone: 'pen' };
-    case 'ricochet': return { title: 'Ricochet', reason: k ? `${Math.round(k.angleDeg)}° on the ${lower(k.name)}: too shallow to bite` : 'Struck too shallow to bite', tone: 'glance' };
-    case 'nopen': return { title: 'Stopped by armour', reason: k ? sum : 'The plate held', tone: 'hold' };
-    case 'external': return { title: 'External damage', reason: k && k.result !== 'pen' ? sum : 'The hit stayed outside the hull', tone: 'minor' };
-    case 'splash': return { title: down ? 'Fragments struck home' : 'Near miss', reason: 'Blast and splinters from a close burst', tone: down ? 'pen' : 'minor' };
+    case 'pen': return { title: phrase`Penetrated`, reason: r.parts.length ? sum : sum ? phrase`${sum}; nothing vital in the path` : phrase`Nothing vital in the path`, tone: 'pen' };
+    case 'ricochet': return { title: phrase`Ricochet`, reason: k ? phrase`${Math.round(k.angleDeg)}° on the ${lower(named(k.name))}: too shallow to bite` : phrase`Struck too shallow to bite`, tone: 'glance' };
+    case 'nopen': return { title: phrase`Stopped by armour`, reason: k ? sum : phrase`The plate held`, tone: 'hold' };
+    case 'external': return { title: phrase`External damage`, reason: k && k.result !== 'pen' ? sum : phrase`The hit stayed outside the hull`, tone: 'minor' };
+    case 'splash': return { title: down ? phrase`Fragments struck home` : phrase`Near miss`, reason: phrase`Blast and splinters from a close burst`, tone: down ? 'pen' : 'minor' };
   }
 }

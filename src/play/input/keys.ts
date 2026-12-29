@@ -1,3 +1,4 @@
+import { named } from '../../words/index.ts';
 import { SPOKEN, codeFor, touching } from './touching.ts';
 
 export type Realm = 'ground' | 'air' | 'common';
@@ -138,10 +139,10 @@ export function codeNow(id: ActionId, realm?: Realm): string | undefined {
   const c = codesOf(id, realm, inUse())[0], twin = other?.on ? other.instead[id] : undefined;
   return c ?? (twin && codesOf(twin, realm, other!.keys)[0]);
 }
-export const keyLabel = (id: ActionId, realm?: Realm): string => { const spoken = touching.on && SPOKEN[id]; if (spoken) return spoken; const c = codeNow(id, realm); return c === undefined ? NO_KEY : codeLabel(c); };
+export const keyLabel = (id: ActionId, realm?: Realm): string => { const spoken = touching.on && SPOKEN[id]; if (spoken) return named(spoken); const c = codeNow(id, realm); return named(c === undefined ? NO_KEY : codeLabel(c)); };
 export function pairLabel(a: ActionId, b: ActionId, realm?: Realm): string {
   const x = codeNow(a, realm), y = codeNow(b, realm);
-  return x?.startsWith('Wheel') && y?.startsWith('Wheel') ? 'Wheel' : `${keyLabel(a, realm)} / ${keyLabel(b, realm)}`;
+  return x?.startsWith('Wheel') && y?.startsWith('Wheel') ? named('Wheel') : `${keyLabel(a, realm)} / ${keyLabel(b, realm)}`;
 }
 
 export interface KeySeat { realm: Realm; id: ActionId; }

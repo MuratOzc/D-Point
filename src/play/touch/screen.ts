@@ -15,6 +15,7 @@ import type { Fingers } from './fingers.ts';
 import { layoutOf, mapBox, tilesOf, unitOf, type Area, type Button, type Layout } from './layout.ts';
 import { handOf, wishesOf } from './needs.ts';
 import { drawSlider, drawStick, drawTile, drawTrigger, faceOf, type Face, type Shot } from './paint.ts';
+import { named, phrase, told as wordFor } from '../../words/index.ts';
 
 export interface Controls { area(): Area; power(): number; leaving(): number; }
 
@@ -49,7 +50,7 @@ export class TouchScreen implements SmallScreen {
     if (f.vehicle && layout.buttons.some((b) => b.place === 'map')) this.state(p, f, told, layout);
     if (hand === 'strike') this.order(p, f, told, area);
     if (store.get().scoreboard) return;
-    if (layout.stick) drawStick(p, layout, this.fingers.stick, hand === 'heli' ? ['Climb', 'Sink'] : null);
+    if (layout.stick) drawStick(p, layout, this.fingers.stick, hand === 'heli' ? [phrase`Climb`, phrase`Sink`] : null);
     if (layout.slider) drawSlider(p, layout.slider, layout.unit, this.controls.power(), false);
     for (const b of layout.buttons) this.button(p, f, told, layout, b);
     if (f.view === 'sight' && f.def?.kind === 'ground') this.distance(p, f, layout);
@@ -72,14 +73,14 @@ export class TouchScreen implements SmallScreen {
     return { art, ready: false, share: 1 - s.reload / s.reloadTotal, clock: seconds(s.reload) };
   }
   private face(f: HudFrame, told: Told, b: Button): Face {
-    const v = f.vehicle, def = f.def, slot = told.slots.find((s) => s.id === b.id), word = WORDS[b.id], held = told.slots.find((s) => s.id === `store${v?.activeWeapon}`);
+    const v = f.vehicle, def = f.def, slot = told.slots.find((s) => s.id === b.id), word = WORDS[b.id] && wordFor(WORDS[b.id]!), held = told.slots.find((s) => s.id === `store${v?.activeWeapon}`);
     if (slot && b.place === 'round') return { ...faceOf(slot), progress: undefined, clock: undefined };
     if (slot) return faceOf(slot);
     if (b.id === 'leave') return { text: word, hot: true, ...(this.controls.leaving() > 0 && { progress: this.controls.leaving() }) };
-    if (b.id === 'deploy' && f.ride?.backS) return { text: `Ready in ${f.ride.backS}` };
+    if (b.id === 'deploy' && f.ride?.backS) return { text: phrase`Ready in ${f.ride.backS}` };
     if (word) return { text: word, on: (b.id === 'lock' && !!v?.lock) || b.id === 'call', lit: b.id !== 'call' || !told.cursor.why };
     if (b.id === 'mg') { const i = def!.weapons.findIndex((w, n) => w.kind === 'mg' && n !== v!.activeWeapon); return { art: gunArt(def!.weapons[Math.max(0, i)]) }; }
-    if (b.id === 'range') return { text: (def as GroundDef).optics.lrf ? 'Laser' : 'Range' };
+    if (b.id === 'range') return { text: (def as GroundDef).optics.lrf ? phrase`Laser` : phrase`Range` };
     if (b.id === 'magnify') return { text: `${f.zoom}×` };
     if (b.id === 'salvo') return { text: `${salvoOf(def!.weapons[v!.activeWeapon], v!.weapons[v!.activeWeapon])}×` };
     if (b.id === 'drop' && b.act === 'fire') return { art: this.shot(f, told).art };
@@ -97,7 +98,7 @@ export class TouchScreen implements SmallScreen {
       const kmh = String(Math.round((Math.abs(v.trackL + v.trackR) / 2) * 3.6));
       p.text(kmh, x + 32 * u, low, big, C.paper, -1, 'head');
       const beside = x + 32 * u + p.width(kmh, big, 'head') + 4;
-      p.text('km/h', beside, low, less, C.paper);
+      p.text(named('km/h'), beside, low, less, C.paper);
       p.text(gearWord(v, def), beside, low - 15 * u, less, C.paper);
     } else drawFlight(p, f, v, def, { x: x + 53 * u, low, round: 19 * u, first: x + 76 * u, second: x + 152 * u, row: 16 * u, big: 20 * u, small: 11.5 * u, short: true });
   }
@@ -106,13 +107,13 @@ export class TouchScreen implements SmallScreen {
     if (!a || !b) return;
     const x = (a.x + a.w + b.x) / 2, y = a.y + a.h / 2;
     p.text(`${Math.round(f.zeroM)} m`, x, y + 3, 19 * l.unit / p.k, C.paper, 0, 'head', 0);
-    p.text(v.rangeM === null ? 'Sight' : `Target ${Math.round(v.rangeM / 10) * 10}`, x, y + 18 * l.unit, 12 * l.unit / p.k, v.rangeM === null ? C.dim : C.signal, 0, 'text', 0);
+    p.text(v.rangeM === null ? phrase`Sight` : phrase`Target ${Math.round(v.rangeM / 10) * 10}`, x, y + 18 * l.unit, 12 * l.unit / p.k, v.rangeM === null ? C.dim : C.signal, 0, 'text', 0);
     p.back(a.x + a.w / 2, a.y + 4, b.x - a.x, a.h - 8);
   }
   private order(p: Pen, f: HudFrame, told: Told, a: Area) {
     const offer = artilleryOffer(f.session.world, f.me), x = a.left + 14, wide = told.cursor.left - 34 - x, y = a.top + 40, { why } = told.cursor;
-    p.text('Artillery', x, y, 25 / p.k, C.signal, -1, 'head', 3);
-    p.text(offer.cost ? `${offer.cost} SP` : 'Free', x, y + 32, 26 / p.k, offer.can ? C.paper : C.red, -1, 'head', 3);
-    for (const [i, row] of p.rows(why ?? 'Drag the ring to the target', wide, 15 / p.k).entries()) p.text(row, x, y + 60 + i * 19, 15 / p.k, why ? C.red : C.paper);
+    p.text(phrase`Artillery`, x, y, 25 / p.k, C.signal, -1, 'head', 3);
+    p.text(offer.cost ? phrase`${offer.cost} SP` : phrase`Free`, x, y + 32, 26 / p.k, offer.can ? C.paper : C.red, -1, 'head', 3);
+    for (const [i, row] of p.rows(why ?? phrase`Drag the ring to the target`, wide, 15 / p.k).entries()) p.text(row, x, y + 60 + i * 19, 15 / p.k, why ? C.red : C.paper);
   }
 }

@@ -1,29 +1,29 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import type { GameSession } from '../../battle/session.ts';
-import { sideName } from '../../battle/match/seats.ts';
 import { freeRoam } from '../../battle/match/size.ts';
 import type { PlayerState, WorldState } from '../../core/types/state.ts';
 import type { Team } from '../../core/types/ids.ts';
 import { otherSide } from '../../net/sides.ts';
 import { shown } from '../../play/store.ts';
+import { t } from '../../words/index.ts';
 import { Icon, usePhone } from '../look/parts.tsx';
 import { useTick } from '../parts.tsx';
 import { ownTeam, sideOf } from './Score.tsx';
 
-type Column = readonly [name: string, of: (p: PlayerState) => number];
-const SCORE: Column = ['Score', (p) => Math.round(p.score)], KILLS: Column = ['Kills', (p) => p.kills], LOST: Column = ['Lost', (p) => p.deaths];
-const WIDE: readonly Column[] = [SCORE, KILLS, ['Assists', (p) => p.assists], ['Sites', (p) => p.captures], LOST], NARROW: readonly Column[] = [SCORE, KILLS, LOST];
+type Column = readonly [id: string, name: string, of: (p: PlayerState) => number];
 const SMALL_ROWS = 16;
 
 export const ranked = (w: Pick<WorldState, 'players'>, team: Team): PlayerState[] => [...w.players.values()].filter((p) => !p.choosing && p.team === team).sort((a, b) => b.score - a.score || b.kills - a.kills || a.name.localeCompare(b.name));
 
 function Side({ session, team }: { session: GameSession; team: Team }) {
-  const w = session.world, columns = usePhone() ? NARROW : WIDE;
+  const w = session.world, own = ownTeam(session), words = t(), wr = words.war, bloc = w.blocs?.[team], name = bloc ? words.common.blocs[bloc] : words.common.sides[team === own ? 'blue' : 'red'];
+  const scoreCol: Column = ['score', wr.score, (p) => Math.round(p.score)], killsCol: Column = ['kills', wr.kills, (p) => p.kills], lostCol: Column = ['lost', wr.lost, (p) => p.deaths];
+  const columns: readonly Column[] = usePhone() ? [scoreCol, killsCol, lostCol] : [scoreCol, killsCol, ['assists', wr.assists, (p) => p.assists], ['sites', wr.sites, (p) => p.captures], lostCol];
   return (
     <table className="tb">
-      <thead><tr><th scope="col"><b className={sideOf(team, ownTeam(session))}>{sideName(w, team, ownTeam(session))}{!freeRoam(w) && ` ${Math.max(0, Math.ceil(w.tickets[team]))}`}</b></th>{columns.map(([name]) => <th key={name} scope="col">{name}</th>)}</tr></thead>
+      <thead><tr><th scope="col"><b className={sideOf(team, own)}>{name}{!freeRoam(w) && ` ${Math.max(0, Math.ceil(w.tickets[team]))}`}</b></th>{columns.map(([id, label]) => <th key={id} scope="col">{label}</th>)}</tr></thead>
       <tbody>{ranked(w, team).map((p) => (
-        <tr key={p.id} className={p.id === session.localPlayerId ? 'me' : p.bot ? 'bot' : ''}><th scope="row">{shown(p.name)}{p.bot && <Icon name="bot" />}</th>{columns.map(([name, of]) => <td key={name}>{of(p)}</td>)}</tr>
+        <tr key={p.id} className={p.id === session.localPlayerId ? 'me' : p.bot ? 'bot' : ''}><th scope="row">{shown(p.name)}{p.bot && <Icon name="bot" />}</th>{columns.map(([id, , of]) => <td key={id}>{of(p)}</td>)}</tr>
       ))}</tbody>
     </table>
   );

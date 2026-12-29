@@ -11,6 +11,7 @@ import { decisive } from './panels.ts';
 import { C } from '../../view/colours.ts';
 import { BARE, EDGE, type Pen } from './pen.ts';
 import type { Room } from './small.ts';
+import { told } from '../../words/index.ts';
 
 export interface Loss { sign: Harm; out: boolean; }
 const SIGN: Record<ModuleType, Harm> = {
@@ -118,11 +119,11 @@ export class LossPlate implements Listener {
     c.globalAlpha = 1;
   }
   say(best: HitReport, alive: boolean): { word: string; why: string; color: string } {
-    if (best.outcome === 'kill') return { word: wordOf(best), why: DIED[best.deathCause!] ?? '', color: C.signal };
+    if (best.outcome === 'kill') return { word: told(wordOf(best)), why: told(DIED[best.deathCause!] ?? ''), color: C.signal };
     const worst = worstOf(getDef(best.victimDef), this.broken);
-    if (worst) return { word: worst, why: '', color: C.amber };
-    if (best.parts.some((x) => x.after < x.before)) return { word: 'Hit', why: '', color: C.paper };
-    return { word: wordOf(best), why: this.why ??= whyOf(best, alive, !!this.now?.length), color: C.dim };
+    if (worst) return { word: told(worst), why: '', color: C.amber };
+    if (best.parts.some((x) => x.after < x.before)) return { word: told('Hit'), why: '', color: C.paper };
+    return { word: told(wordOf(best)), why: this.why ??= told(whyOf(best, alive, !!this.now?.length)), color: C.dim };
   }
   private paint(p: Pen, { word, why, color }: { word: string; why: string; color: string }, points: number, list: readonly Loss[], x: number, top: number, wide: number, unit: number) {
     const least = 11 / p.k, room = wide * 1.25, full = Math.max(13 / p.k, (WORD_REM * unit) / p.k), big = Math.max(least, full * Math.min(1, room / p.width(word, full, 'head'))), size = Math.max(least, (1.75 * unit) / p.k), rows = why ? p.rows(why, room, size) : [], ww = p.width(word, big, 'head'), pay = points > 0 ? `+${Math.round(points)}` : '', fits = !pay || ww + unit + p.width(pay, big, 'head') <= room;

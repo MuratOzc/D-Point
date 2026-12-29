@@ -4,6 +4,7 @@ import type { Team } from '../../core/types/ids.ts';
 import { getDef } from '../../content/index.ts';
 import { C, teamColor } from '../../view/colours.ts';
 import { BARE, T, type Pen } from './pen.ts';
+import { told } from '../../words/index.ts';
 
 type Fall = NonNullable<Extract<SimEvent, { t: 'reward' }>['fall']>;
 export interface Assist { at: number; shownAt: number | null; y: number | null; label: string; points: number; team: Team; fall: Fall; }
@@ -30,10 +31,10 @@ export class AssistStack {
   }
 }
 function drawAssist(p: Pen, a: Assist, now: number, y: number) {
-  const { c, k, w } = p, age = now - a.shownAt!, car = getDef(a.fall.def).short, points = `+${a.points}`, gap = 9 * k, base = y + 20 * k, hw = p.width(a.label, T.t5, 'head'), vw = p.width(car, T.t5, 'head'), full = hw + vw + p.width(points, T.t5, 'head') + gap * 2;
+  const { c, k, w } = p, age = now - a.shownAt!, label = told(a.label), car = getDef(a.fall.def).short, points = `+${a.points}`, gap = 9 * k, base = y + 20 * k, hw = p.width(label, T.t5, 'head'), vw = p.width(car, T.t5, 'head'), full = hw + vw + p.width(points, T.t5, 'head') + gap * 2;
   const x = p.snap(w / 2 - full / 2);
   c.globalAlpha = smooth(0, 0.18, age) * clamp((HOLD_S + OUT_S - age) / OUT_S, 0, 1);
-  p.text(a.label, x, base, T.t5, C.paper, -1, 'head', BARE);
+  p.text(label, x, base, T.t5, C.paper, -1, 'head', BARE);
   p.text(car, x + gap + hw, base, T.t5, teamColor(a.team), -1, 'head', BARE);
   p.text(points, x + full, base, T.t5, C.signal, 1, 'head', BARE);
   c.globalAlpha = 1;

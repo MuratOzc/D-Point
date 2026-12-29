@@ -33,6 +33,7 @@ import { VerdictSign } from './verdict.ts';
 import { BOUNDARY_S, lastStand } from '../../battle/match/consts.ts';
 import { touching } from '../input/touching.ts';
 import { store } from '../store.ts';
+import { phrase } from '../../words/index.ts';
 
 export type { HudFrame, ScreenPoint, ViewMode } from './frame.ts';
 
@@ -133,7 +134,7 @@ export class HudOverlay {
       if (!small) this.status.draw(p, f, dpr);
       floor = room?.floor ?? this.bar.draw(p, f, fd, this.cursor.bail);
       if (home && !away) drawLanding(p, home, v.service ?? null, floor);
-      else if (v.service && (ground || v.service.left > 0) && f.view === 'chase') drawService(p, v.service, 'Taking on ammunition and repairing', floor);
+      else if (v.service && (ground || v.service.left > 0) && f.view === 'chase') drawService(p, v.service, phrase`Taking on ammunition and repairing`, floor);
       if (!store.get().scoreboard && !small) drawMinimap(p, f, fd);
       this.hint.draw(p, this.chatOpen || store.get().scoreboard || (ground && f.vehicle!.fire > 0) || (small && (this.stamp.busy || y > small.room.top || fd.notices.some((n) => fd.clock - n.at < FRESH_S) || lastStand(f.session.world))) ? null : hint, small ? 'middle' : 3 * p.r, room?.hint ?? f.height - 27 * p.r, f.dt);
     }
@@ -151,8 +152,8 @@ export class HudOverlay {
     const v = f.vehicle!, { map } = f.session, ground = f.def!.kind === 'ground', half = ground ? map.groundHalf : map.airHalf, far = Math.max(Math.abs(v.pos.x), Math.abs(v.pos.z));
     let y = top;
     this.outS = far > half ? this.outS + f.dt : 0;
-    if (far > (ground ? half - EDGE_M : homeward ? half : half * 0.94)) y = alarm(p, y, 'Turn back', this.outS > 0 ? `${Math.max(0, Math.ceil(BOUNDARY_S - this.outS))} s` : '');
-    if (ground && v.fire > 0 && v.repair.kind !== 'extinguish') y = alarm(p, y, 'Fire', v.fpe <= 0 ? 'No extinguisher left' : touching.on ? 'Put it out' : `${cap('extinguish', 'ground')} Put it out`);
+    if (far > (ground ? half - EDGE_M : homeward ? half : half * 0.94)) y = alarm(p, y, phrase`Turn back`, this.outS > 0 ? phrase`${Math.max(0, Math.ceil(BOUNDARY_S - this.outS))} s` : '');
+    if (ground && v.fire > 0 && v.repair.kind !== 'extinguish') y = alarm(p, y, phrase`Fire`, v.fpe <= 0 ? phrase`No extinguisher left` : touching.on ? phrase`Put it out` : phrase`${cap('extinguish', 'ground')} Put it out`);
     return y;
   }
   clear() { const c = this.pen.c; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.canvas.width, this.canvas.height); this.bar.id = this.approach.id = -1; this.threats.clear(); }

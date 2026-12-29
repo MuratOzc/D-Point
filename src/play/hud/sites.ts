@@ -9,6 +9,7 @@ import { pin } from './marks.ts';
 import { T, type Pen } from './pen.ts';
 import { spot, toScreen, type Spot } from './project.ts';
 import type { Room } from './small.ts';
+import { phrase, told } from '../../words/index.ts';
 
 export interface Lanes { left: number; right: number; top: number; bottom: number; sideTop: number; sideBottom: number; lowLeft: number; lowRight: number; }
 export type Edge = 'left' | 'right' | 'top' | 'bottom';
@@ -83,8 +84,8 @@ export function drawSites(p: Pen, f: HudFrame, home: Guidance | null, nuke: Feed
   for (const z of s.world.zones) if (air || !f.vehicle || Math.hypot(z.x - from.x, z.z - from.z) > z.radius) mark(z.x, s.map.height(z.x, z.z) + (air ? 0 : ABOVE_M), z.z, null, (x, y, out) => pin(p, z, x, y, size, !out, true));
   if (home && (home.leg === 'home' || home.leg === 'stray')) {
     const a = s.map.spawns[f.me.team].airfield;
-    mark(a.x, s.map.height(a.x, a.z), a.z, home.need ? REASON[home.need] : 'Airfield', (x, y) => fieldBoard(p, x, y, size, teamColor(f.me.team)));
+    mark(a.x, s.map.height(a.x, a.z), a.z, home.need ? told(REASON[home.need]) : phrase`Airfield`, (x, y) => fieldBoard(p, x, y, size, teamColor(f.me.team)));
   }
   const carrier = nuke && nuke.stage !== 'detonated' ? (nuke.stage === 'released' ? fallingNuke(s.world) : nuke.vehicleId === null || nuke.vehicleId === f.vehicle?.id ? null : s.world.vehicles.get(nuke.vehicleId)) : null;
-  if (nuke && carrier) mark(carrier.pos.x, carrier.pos.y + 14, carrier.pos.z, nuke.stage === 'released' ? 'Bomb' : 'Nuclear bomber', (x, y) => strikeBoard(p, x, y, size, teamColor(nuke.team)));
+  if (nuke && carrier) mark(carrier.pos.x, carrier.pos.y + 14, carrier.pos.z, nuke.stage === 'released' ? phrase`Bomb` : phrase`Nuclear bomber`, (x, y) => strikeBoard(p, x, y, size, teamColor(nuke.team)));
 }

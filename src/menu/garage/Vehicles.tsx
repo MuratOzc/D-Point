@@ -5,9 +5,9 @@ import type { Era, VehicleId } from '../../core/types/ids.ts';
 import type { Game } from '../../play/Game.ts';
 import type { Hangar, HangarLegend, HangarMode, HangarPick } from '../../view/scenes/hangar.ts';
 import { mapInfo } from '../../world/maps/list.ts';
+import { named, t } from '../../words/index.ts';
 import { Board, KindIcon, Opt, Screen, Tabs, Top, hands, kindName, kindOf, usePhone } from '../look/parts.tsx';
 import { useStore } from '../parts.tsx';
-import { ERA_NAME } from '../words.ts';
 import { Facts } from './Facts.tsx';
 import { Rounds, Verdict } from './Hit.tsx';
 import { roundsOf } from './measure.ts';
@@ -17,9 +17,9 @@ import { Strip, type Tool } from './Strip.tsx';
 import { useKeysHeld } from './held.ts';
 import './garage.css';
 
-const TOOLS: { id: Tool; name: string; mode: HangarMode; gap?: boolean }[] = [
-  { id: 'stats', name: 'Stats', mode: 'showcase' }, { id: 'paint', name: 'Paint', mode: 'showcase' }, { id: 'badge', name: 'Badge', mode: 'showcase' }, { id: 'crew', name: 'Crew', mode: 'showcase' }, { id: 'bush', name: 'Bushes', mode: 'showcase' },
-  { id: 'armour', name: 'Armour', mode: 'armor', gap: true }, { id: 'xray', name: 'X-ray', mode: 'xray' }, { id: 'hit', name: 'Hit test', mode: 'protection' },
+const TOOLS: { id: Tool; mode: HangarMode; gap?: boolean }[] = [
+  { id: 'stats', mode: 'showcase' }, { id: 'paint', mode: 'showcase' }, { id: 'badge', mode: 'showcase' }, { id: 'crew', mode: 'showcase' }, { id: 'bush', mode: 'showcase' },
+  { id: 'armour', mode: 'armor', gap: true }, { id: 'xray', mode: 'xray' }, { id: 'hit', mode: 'protection' },
 ];
 const FIRST: Record<Era, { shown: VehicleId; by: VehicleId; dist: number }> = { ww2: { shown: 'tiger1', by: 'panzer4h', dist: 500 }, modern: { shown: 't90m', by: 'leopard2a7', dist: 1500 } };
 const TURN_PX = 620, CLOSER = 90, AIM = { x: 0.6, y: 1 }, NEAR = 0.55;
@@ -32,11 +32,11 @@ type Plate = 'target' | 'by';
 
 function Tip({ pick, along }: { pick: HangarPick; along: boolean }) {
   const mm = Math.round(pick.thicknessMm);
-  return <div className="tip hold">{pick.plate}{mm > 0 && <>, {mm} mm<small>From here {along && `${Math.round(pick.effectiveMm)} mm, `}at {Math.round(pick.angleDeg)}°</small></>}</div>;
+  return <div className="tip hold">{named(pick.plate)}{mm > 0 && <>, {mm} mm<small>{t().garage.tipFromHere(along, Math.round(pick.effectiveMm), Math.round(pick.angleDeg))}</small></>}</div>;
 }
 export function Vehicles({ game, hangar, id, onPick, onBack }: { game: Game; hangar: Hangar | null; id: VehicleId; onPick: (id: VehicleId) => void; onBack: () => void }) {
-  const { solo } = useStore(), ph = usePhone(), def = getDef(fielded(id, mapInfo(solo.map).climate)), { era } = def, own = picked(id);
-  const [tool, setTool] = useState<Tool>('stats'), { mode } = TOOLS.find((t) => t.id === tool)!, hit = tool === 'hit', [facts, setFacts] = useState(false);
+  const { solo } = useStore(), ph = usePhone(), g = t().garage, c = t().common, def = getDef(fielded(id, mapInfo(solo.map).climate)), { era } = def, own = picked(id);
+  const [tool, setTool] = useState<Tool>('stats'), { mode } = TOOLS.find((x) => x.id === tool)!, hit = tool === 'hit', [facts, setFacts] = useState(false);
   const [plate, setPlate] = useState<Plate>('by'), [byId, setBy] = useState<VehicleId>(FIRST[era].by), by = getDef(getDef(byId).era === era ? byId : FIRST[era].by), list = useMemo(() => roundsOf(by), [by]);
   const [shellId, setShell] = useState<string | null>(null), shell = list.find((s) => s.id === shellId) ?? list[0], [dist, setDist] = useState(FIRST[era].dist);
   const [pick, setPick] = useState<HangarPick | null>(null), [along, setAlong] = useState(false), [legend, setLegend] = useState<HangarLegend | null>(null), close = useRef(false);
@@ -64,21 +64,21 @@ export function Vehicles({ game, hangar, id, onPick, onBack }: { game: Game; han
 
   return (
     <>
-      <Screen name="vehicles" className={facts ? 'away' : ''} shades="ll r b" board={go} back={onBack} first={`[data-k="v-${marked}"]`} bump={(d) => { const i = TOOLS.findIndex((t) => t.id === tool) + d; if (TOOLS[i]) open(TOOLS[i].id); }} trig={turnTo}
+      <Screen name="vehicles" className={facts ? 'away' : ''} shades="ll r b" board={go} back={onBack} first={`[data-k="v-${marked}"]`} bump={(d) => { const i = TOOLS.findIndex((x) => x.id === tool) + d; if (TOOLS[i]) open(TOOLS[i].id); }} trig={turnTo}
         y={() => { close.current = !close.current; hangar?.zoomTo(close.current ? NEAR : 1); }} stick={(x, y) => hangar?.turn(x * TURN_PX, y * TURN_PX)} lstick={(x, y) => { if (!hit || !(x || y)) return false; aim(x, y); return true; }}>
-        <Top title="Vehicles" />
+        <Top title={g.title} />
         {hit
-          ? <div className="plates">{([['target', 'Target', def.short], ['by', 'Shot by', by.short]] as const).map(([p, word, name]) => <Opt key={p} k={`plate-${p}`} g="plate" on={plate === p} onPick={() => setPlate(p)}><span className="dim">{word}</span>{name}</Opt>)}</div>
-          : <Tabs g="era" className="eras" of={(['ww2', 'modern'] as const).map((e) => ({ id: e, name: ERA_NAME[e] }))} value={era} onPick={change} keys={['', 'LT', 'Tab', 'RT']} />}
-        <Rack era={era} value={marked} other={hit ? (plate === 'by' ? own : by.id) : undefined} otherIs={plate === 'by' ? 'Target' : 'Shoots'} onPick={choose} />
-        <div className={`vi sh in2 ${hit ? 'hitv' : ''}`}><h1>{def.short}</h1><p className="cl"><KindIcon kind={kindOf(def)} />{kindName(def)}</p><p className="pts">{def.cost} points</p></div>
+          ? <div className="plates">{([['target', g.target, def.short], ['by', g.shotBy, by.short]] as const).map(([p, word, name]) => <Opt key={p} k={`plate-${p}`} g="plate" on={plate === p} onPick={() => setPlate(p)}><span className="dim">{word}</span>{name}</Opt>)}</div>
+          : <Tabs g="era" className="eras" of={(['ww2', 'modern'] as const).map((e) => ({ id: e, name: c.eras[e] }))} value={era} onPick={change} keys={['', 'LT', 'Tab', 'RT']} />}
+        <Rack era={era} value={marked} other={hit ? (plate === 'by' ? own : by.id) : undefined} otherIs={plate === 'by' ? g.target : g.shoots} onPick={choose} />
+        <div className={`vi sh in2 ${hit ? 'hitv' : ''}`}><h1>{def.short}</h1><p className="cl"><KindIcon kind={kindOf(def)} />{kindName(def)}</p><p className="pts">{g.points(def.cost)}</p></div>
         {tool === 'stats' && <Stats def={def} onFacts={() => setFacts(true)} />}
         {hit && hangar && <Verdict hangar={hangar} />}
         {hit && <Rounds by={by} list={list} value={shell} dist={dist} era={era} onRound={(s) => setShell(s.id)} onDist={setDist} />}
         {pick && (tool === 'armour' || tool === 'xray') && <Tip pick={pick} along={along} />}
         <Strip tool={tool} def={def} legend={legend} along={along} onAlong={setAlong} />
-        <Tabs g="tool" className="tools scroll" of={TOOLS} value={tool} onPick={open} keys={['Q', 'LB', 'E', 'RB']} />
-        <Board>Test drive</Board>
+        <Tabs g="tool" className="tools scroll" of={TOOLS.map((x) => ({ ...x, name: g.tools[x.id] }))} value={tool} onPick={open} keys={['Q', 'LB', 'E', 'RB']} />
+        <Board>{g.testDrive}</Board>
       </Screen>
       {facts && <Facts def={def} onBack={() => setFacts(false)} />}
     </>

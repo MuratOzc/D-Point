@@ -1,6 +1,7 @@
 import { ARTY, CAPTURE_S, SPAWN_PROTECT_S, SP } from '../../battle/match/consts.ts';
 import { keyLabel, pairLabel } from '../../play/input/keys.ts';
 import { either } from '../../play/input/pad/layout.ts';
+import { phrase } from '../../words/index.ts';
 
 export type Tip = string | (() => string);
 export const EVERYONE: readonly Tip[] = [
@@ -12,8 +13,8 @@ export const EVERYONE: readonly Tip[] = [
   `Waiting pays points only up to ${SP.idleCap}. Everything dearer has to be earned.`,
   `Fresh from the start you are protected for ${SPAWN_PROTECT_S} seconds. Use them to leave.`,
   'Damage a tank and let a friend finish it: you both get points.',
-  () => `${keyLabel('ping')} shows your team the point you look at. It says more than a sentence.`,
-  () => `${keyLabel('radio')} opens the radio. "Attack B" is a plan, silence is not.`,
+  () => phrase`${keyLabel('ping')} shows your team the point you look at. It says more than a sentence.`,
+  () => phrase`${keyLabel('radio')} opens the radio. "Attack B" is a plan, silence is not.`,
   'Short of points? A sled costs next to nothing and still takes a site.',
   'Bots fill the empty places. They fight for the sites too, so go with them.',
   'The scores show who wins. The three letters above show why.',
@@ -40,15 +41,15 @@ export const GROUND: readonly Tip[] = [
   'Fire has to be put out before anything else. Racks do not wait.',
   'A hollow charge goes through the same plate near or far. A solid shot loses strength on the way.',
   'The Vehicles page shows which shell goes through which plate. Look up what killed you.',
-  () => `Look at an enemy and press ${keyLabel('scout')} to mark them for your team. You earn points when a friend hits them.`,
-  () => `Raise the binoculars with ${keyLabel('binoculars', 'ground')} and ${either('click', `press ${keyLabel('fire', 'ground')}`)} to turn the gun to where you look.`,
-  () => `${keyLabel('freeLook', 'ground')} lets you look around while the turret stays still.`,
-  () => `Stuck friend? ${keyLabel('tow', 'ground')} hooks you on, and you pull them out.`,
-  () => `${keyLabel('artillery', 'ground')} calls artillery. It lands after ${ARTY.delayS} seconds, so aim where they will still be.`,
-  () => `One call for artillery every ${ARTY.cooldownS} seconds is free. ${keyLabel('artillery', 'ground')} opens the map for it.`,
+  () => phrase`Look at an enemy and press ${keyLabel('scout')} to mark them for your team. You earn points when a friend hits them.`,
+  () => phrase`Raise the binoculars with ${keyLabel('binoculars', 'ground')} and ${either('click', `press ${keyLabel('fire', 'ground')}`)} to turn the gun to where you look.`,
+  () => phrase`${keyLabel('freeLook', 'ground')} lets you look around while the turret stays still.`,
+  () => phrase`Stuck friend? ${keyLabel('tow', 'ground')} hooks you on, and you pull them out.`,
+  () => phrase`${keyLabel('artillery', 'ground')} calls artillery. It lands after ${ARTY.delayS} seconds, so aim where they will still be.`,
+  () => phrase`One call for artillery every ${ARTY.cooldownS} seconds is free. ${keyLabel('artillery', 'ground')} opens the map for it.`,
 ];
 export const WW2_GROUND: readonly Tip[] = [
-  () => `Your sight stays on the range you set. Measure with ${keyLabel('range', 'ground')}, then match it with ${pairLabel('zeroUp', 'zeroDown', 'ground')}.`,
+  () => phrase`Your sight stays on the range you set. Measure with ${keyLabel('range', 'ground')}, then match it with ${pairLabel('zeroUp', 'zeroDown', 'ground')}.`,
   'Measuring a distance by eye takes your gunner two and a half seconds. Do it before the enemy shows up.',
   'No lasers here. The first shot tells you the distance, the second one counts.',
   'Tungsten rounds go through thick plate up close and lose their bite with distance.',
@@ -56,9 +57,9 @@ export const WW2_GROUND: readonly Tip[] = [
 ];
 export const MODERN_GROUND: readonly Tip[] = [
   'First to see usually wins. Stop, look with the thermal sight, then drive on.',
-  () => `${keyLabel('thermal', 'ground')} switches the thermal picture. Engines glow through dust and dusk.`,
-  () => `${keyLabel('range', 'ground')} fires the laser, and it sets the sight to the distance by itself.`,
-  () => `A missile on its way to you has to see you. ${keyLabel('smoke', 'ground')} takes that away.`,
+  () => phrase`${keyLabel('thermal', 'ground')} switches the thermal picture. Engines glow through dust and dusk.`,
+  () => phrase`${keyLabel('range', 'ground')} fires the laser, and it sets the sight to the distance by itself.`,
+  () => phrase`A missile on its way to you has to see you. ${keyLabel('smoke', 'ground')} takes that away.`,
   'Stabilised guns shoot on the move. Yours does, and so does theirs.',
   'Guided missiles are slow. See the launch and you still have time to get behind a wall.',
 ];
@@ -67,11 +68,11 @@ export const AIR: readonly Tip[] = [
   'Your own airfield mends, refuels and rearms you while you stand on it.',
   'Do not attack the same tank twice from the same side. The flak has had time to think.',
   'A tank has its thinnest plates on top. That is your side of it.',
-  () => `${keyLabel('follow', 'air')} follows your bomb down. The aircraft flies level meanwhile.`,
-  () => `${keyLabel('freeLook', 'air')} looks around while the aircraft keeps its course. Look behind you often.`,
+  () => phrase`${keyLabel('follow', 'air')} follows your bomb down. The aircraft flies level meanwhile.`,
+  () => phrase`${keyLabel('freeLook', 'air')} looks around while the aircraft keeps its course. Look behind you often.`,
   'Fire short bursts from close by. Most long ones miss at both ends.',
   'Anti-aircraft tanks are the first target, not the last.',
-  () => `${keyLabel('cockpit', 'air')} switches to the cockpit. ${keyLabel('zoom', 'air')} helps to tell a friend from a target.`,
+  () => phrase`${keyLabel('cockpit', 'air')} switches to the cockpit. ${keyLabel('zoom', 'air')} helps to tell a friend from a target.`,
 ];
 export const PLANE: readonly Tip[] = [
   'In the air, speed is height you have not used yet. Climb before you turn.',
@@ -79,17 +80,17 @@ export const PLANE: readonly Tip[] = [
   'Pull out of the dive early. The ground never misses.',
   'Hard turns eat speed. Two in a row and you are a slow target.',
   'The yellow circle ahead of an enemy aircraft is where to aim. Bring the cross onto it, then fire.',
-  () => `${keyLabel('powerUp', 'air')} past 100 % gives emergency power. Take it for the climb and the escape.`,
-  () => `${keyLabel('salvo', 'air')} changes how many bombs or rockets leave with one press. One target rarely needs all of them.`,
+  () => phrase`${keyLabel('powerUp', 'air')} past 100 % gives emergency power. Take it for the climb and the escape.`,
+  () => phrase`${keyLabel('salvo', 'air')} changes how many bombs or rockets leave with one press. One target rarely needs all of them.`,
   'Raise the landing gear and the flaps after take-off. Both cost speed.',
   'Low on fuel? The way home is part of the flight. Turn back while you still can choose how to land.',
   'Come in for landing slow, level and with the gear down. Then stop on the field: bombs, fuel and repairs come to you.',
-  () => `Bombers have a sight of their own. ${keyLabel('sight', 'air')} opens it, and the aircraft steers to the mark by itself.`,
+  () => phrase`Bombers have a sight of their own. ${keyLabel('sight', 'air')} opens it, and the aircraft steers to the mark by itself.`,
 ];
 export const JET: readonly Tip[] = ['A heat seeker follows engines. Drop flares, then turn across its path.', 'Behind you is where missiles come from. Never fly straight for long.'];
 export const ROTOR: readonly Tip[] = [
   'A hill is the best armour a helicopter has. Rise, fire, sink.',
-  () => `${keyLabel('flaps', 'air')} stops you on the spot. Press it again to fly on.`,
+  () => phrase`${keyLabel('flaps', 'air')} stops you on the spot. Press it again to fly on.`,
   'Keep the nose on the target until the guided missile arrives.',
   'Low and slow is fine behind trees. Over open ground it is neither.',
 ];

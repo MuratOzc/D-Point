@@ -1,11 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { t } from '../../words/index.ts';
 import { uiSound } from '../parts.tsx';
 import { hands, type Acts } from './hands.ts';
 import { Icon } from './signs.tsx';
 import { Key, Screen, useHand } from './Screen.tsx';
 
 export { Glyph, Hints, Key, Picture, Screen, Shades, Wait, useHand, usePhone, type Hint, type HintKey } from './Screen.tsx';
-export { Icon, KindIcon, Man, KIND_GROUP, kindName, kindOf, type Kind, type Sign } from './signs.tsx';
+export { Icon, KindIcon, Man, kindGroup, kindName, kindOf, type Kind, type Sign } from './signs.tsx';
 export { hands } from './hands.ts';
 
 interface FieldProps extends Acts {
@@ -45,9 +46,9 @@ export function Board({ children, onGo, off, k = 'board', keys = 'Enter', pad = 
   const go = () => { if (off) return; if (!onGo) { hands.board(); return; } uiSound('click'); hands.dir = 1; onGo(); };
   return <button type="button" tabIndex={-1} className={`onward ${className}`} style={style} data-f="" data-board="" data-k={k} data-off={flag(off)} data-press={flag(!!onGo)} aria-disabled={off || undefined} onClick={go}><i /><span>{children}</span>{!off && <Key k={keys} p={pad} />}</button>;
 }
-export function Back({ children = 'Back', aside }: { children?: ReactNode; aside?: boolean }) {
+export function Back({ children, aside }: { children?: ReactNode; aside?: boolean }) {
   const { hand } = useHand();
-  return <button type="button" tabIndex={-1} className="backward" data-f={flag(!aside)} data-press="" data-bare="" data-k="back" onClick={() => hands.back()}>{hand === 'touch' ? <Icon name="back" /> : <Key k="Esc" p="B" />}<span>{children}</span></button>;
+  return <button type="button" tabIndex={-1} className="backward" data-f={flag(!aside)} data-press="" data-bare="" data-k="back" onClick={() => hands.back()}>{hand === 'touch' ? <Icon name="back" /> : <Key k="Esc" p="B" />}<span>{children ?? t().common.back}</span></button>;
 }
 export const Title = ({ children }: { children: ReactNode }) => <h1 className="title sh">{children}</h1>;
 export const Top = ({ title, back }: { title: string; back?: ReactNode }) => <><Back>{back}</Back><Title>{title}</Title></>;
@@ -87,8 +88,8 @@ export const Signs = ({ of, style }: { of: readonly SignWord[]; style?: CSSPrope
   </div>
 );
 /** Asks before something that cannot be taken back. */
-export const Sure = ({ title, note, yes, no = 'Stay', onYes, onNo }: { title: string; note?: ReactNode; yes: string; no?: string; onYes: () => void; onNo: () => void }) => (
+export const Sure = ({ title, note, yes, no, onYes, onNo }: { title: string; note?: ReactNode; yes: string; no?: string; onYes: () => void; onNo: () => void }) => (
   <Screen name="sure" over shades="a" live={false} back={onNo} first='[data-k="no"]'>
-    <div className="sure"><h1 className="sh">{title}</h1>{note && <p className="note">{note}</p>}<Signs of={[{ id: 'no', name: no, onGo: onNo }, { id: 'yes', name: yes, onGo: onYes }]} style={{ position: 'relative', left: 0 }} /></div>
+    <div className="sure"><h1 className="sh">{title}</h1>{note && <p className="note">{note}</p>}<Signs of={[{ id: 'no', name: no ?? t().common.stay, onGo: onNo }, { id: 'yes', name: yes, onGo: onYes }]} style={{ position: 'relative', left: 0 }} /></div>
   </Screen>
 );

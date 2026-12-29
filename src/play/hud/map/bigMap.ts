@@ -15,6 +15,7 @@ import { SKY, clockText, inWords, sightText, Sky } from '../sky.ts';
 import { C } from '../../../view/colours.ts';
 import { T, type Pen } from '../pen.ts';
 import { drawThreats, type Threats } from '../threats.ts';
+import { phrase, small, told } from '../../../words/index.ts';
 
 const PANEL = 262, SIZE_REM = 86, TOP_REM = 11.1, PHONE_TOP = 62;
 const ARROW = [[0, 16.5], [3.9, 13.1], [6.4, 19], [9, 17.9], [6.6, 12.1], [11.8, 12.1]] as const;
@@ -104,23 +105,23 @@ export class BigMap {
   private weather(p: Pen, f: HudFrame, x: number, low: number) {
     const { k } = p, w = f.session.world, now = w.weather, sight = sightText(w, f.vehicle!.pos), wind = Math.round(Math.hypot(now.wind[0], now.wind[1]));
     this.sky.tick(w);
-    const { soon } = this.sky, rows: [string, string][] = [[`${clockText(now.hour)}, ${SKY[now.kind].toLowerCase()}`, C.paper], [`Wind ${wind} m/s`, C.paper], ...(sight ? [[sight, C.paper] as [string, string]] : []), ...(soon ? [[`${soon.text} ${inWords(soon.inS)}`, C.signal] as [string, string]] : [])];
+    const { soon } = this.sky, rows: [string, string][] = [[`${clockText(now.hour)}, ${small(told(SKY[now.kind]))}`, C.paper], [phrase`Wind ${wind} m/s`, C.paper], ...(sight ? [[sight, C.paper] as [string, string]] : []), ...(soon ? [[`${soon.text} ${inWords(soon.inS)}`, C.signal] as [string, string]] : [])];
     const high = (22 + rows.length * 27) * k, wide = Math.max(...rows.map(([t]) => p.width(t, T.t5))) + 28 * k;
     p.rect(x, low - high, wide, high, C.plate);
     rows.forEach(([t, color], i) => p.text(t, x + 14 * k, low - high + (30 + i * 27) * k, T.t5, color, -1, 'text', 0));
   }
   private warning(p: Pen, f: HudFrame, x: number, y: number) {
-    const { k } = p, wait = waitS('mark'), lines = [wait ? `Too many marks. Again in ${wait} s` : `[${either('Left mouse', 'A')}] Mark for your team`, ...(f.def!.kind === 'ground' ? [`${cap('artillery')} Artillery`] : []), `[${either('Right mouse', 'B')}] Close`];
+    const { k } = p, wait = waitS('mark'), lines = [wait ? phrase`Too many marks. Again in ${wait} s` : phrase`[${either('Left mouse', 'A')}] Mark for your team`, ...(f.def!.kind === 'ground' ? [phrase`${cap('artillery')} Artillery`] : []), phrase`[${either('Right mouse', 'B')}] Close`];
     p.rect(x, y, PANEL * k, (20 + lines.length * 36) * k, C.plate);
     this.lines(p, lines, x, y + 36 * k, wait ? C.red : C.paper);
   }
   private fireOrder(p: Pen, f: HudFrame, x: number, y: number, wx: number, wz: number) {
     const { k } = p, at = f.vehicle!.pos, offer = artilleryOffer(f.session.world, f.me), why = this.refusal(f, wx, wz), wide = PANEL * k, wait = Math.ceil(offer.readyInS), r = x + wide - 14 * k, no = this.refused < 0.25;
     p.rect(x, y, wide, 368 * k, C.plate);
-    p.text('Artillery', x + 14 * k, y + 38 * k, T.t3, C.signal, -1, 'head', 0);
-    p.text(offer.cost ? `${offer.cost} SP` : 'Free', r, y + 38 * k, T.t4, offer.can ? C.paper : C.red, 1, 'head', 0);
-    p.text(offer.cost ? `You have ${Math.floor(f.me.sp)} SP` : `Again within ${ARTY.cooldownS} s: ${SP.artillery} SP`, x + 14 * k, y + 68 * k, T.t6, C.dim, -1, 'text', 0);
-    const rows: [string, string][] = [['Area', `${Math.round(2 * artilleryRadius(at, wx, wz))} m across`], ['Distance', `${Math.round(Math.hypot(wx - at.x, wz - at.z) / 10) * 10} m`], ['First shell', `after ${ARTY.delayS} s`], ['Shells', `${ARTY.rounds} in ${ARTY.overS} s`], ...(wait ? [['Free again', `in ${wait} s`] as [string, string]] : [])];
+    p.text(phrase`Artillery`, x + 14 * k, y + 38 * k, T.t3, C.signal, -1, 'head', 0);
+    p.text(offer.cost ? phrase`${offer.cost} SP` : phrase`Free`, r, y + 38 * k, T.t4, offer.can ? C.paper : C.red, 1, 'head', 0);
+    p.text(offer.cost ? phrase`You have ${Math.floor(f.me.sp)} SP` : phrase`Again within ${ARTY.cooldownS} s: ${SP.artillery} SP`, x + 14 * k, y + 68 * k, T.t6, C.dim, -1, 'text', 0);
+    const rows: [string, string][] = [[phrase`Area`, phrase`${Math.round(2 * artilleryRadius(at, wx, wz))} m across`], [phrase`Distance`, `${Math.round(Math.hypot(wx - at.x, wz - at.z) / 10) * 10} m`], [phrase`First shell`, phrase`after ${ARTY.delayS} s`], [phrase`Shells`, phrase`${ARTY.rounds} in ${ARTY.overS} s`], ...(wait ? [[phrase`Free again`, phrase`in ${wait} s`] as [string, string]] : [])];
     rows.forEach(([name, value], i) => {
       const q = y + (104 + i * 29) * k;
       p.text(name, x + 14 * k, q, T.t6, C.dim, -1, 'text', 0);
@@ -130,7 +131,7 @@ export class BigMap {
       p.rect(x, y + 246 * k, wide, 36 * k, no ? C.paper : C.red);
       p.text(why, x + 14 * k, y + 270 * k, Math.min(T.t6, ((PANEL - 28) * k * T.t6) / p.width(why, T.t6)), C.ink, -1, 'text', 0);
     }
-    this.lines(p, [`[${either('Left mouse', 'A')}] Fire here`, `[${either('Right mouse', 'B')}] Close`], x, y + 316 * k);
+    this.lines(p, [phrase`[${either('Left mouse', 'A')}] Fire here`, phrase`[${either('Right mouse', 'B')}] Close`], x, y + 316 * k);
   }
   private lines(p: Pen, lines: readonly string[], x: number, y: number, first: string = C.paper) {
     lines.forEach((t, i) => {

@@ -16,6 +16,7 @@ import type { VehicleRig } from '../../view/vehicles/kit.ts';
 import { stillState } from '../../view/xray/subject.ts';
 import { lossesOf, type Loss } from '../hud/losses.ts';
 import { KillCam, type Place } from './killCam.ts';
+import { phrase, told } from '../../words/index.ts';
 
 export const WRECK_S = 3;
 export const AGAIN_S = 0.3;
@@ -81,8 +82,8 @@ export class Film {
     const { by, shooter } = film, def = getDef(by.def), self = by.team === d.team && by.id === this.ownerId(d);
     this.words = {
       bars: 0, dark: 0, named: 0, told: 0, skip: 0,
-      name: self ? 'Your own fault' : by.name, team: self ? null : by.team,
-      sub: film.why === 'ram' ? `${getDef(d.victim).kind === 'air' ? 'Collided with you in' : 'Rammed you with'} ${/^[AEIOU]/.test(def.name) ? 'an' : 'a'} ${def.name}` : [by.weapon === 'Artillery' ? 'Called in artillery' : def.short, shooter && !self ? metres(spot.set(...shooter.pos).distanceTo(way.set(...film.victim.pos))) : ''].filter(Boolean).join(', '),
+      name: self ? phrase`Your own fault` : by.name, team: self ? null : by.team,
+      sub: film.why === 'ram' ? rammedBy(def.name, getDef(d.victim).kind === 'air') : [by.weapon === 'Artillery' ? phrase`Called in artillery` : def.short, shooter && !self ? metres(spot.set(...shooter.pos).distanceTo(way.set(...film.victim.pos))) : ''].filter(Boolean).join(', '),
       why: '', losses: [],
     };
     this.steps = [
@@ -90,7 +91,7 @@ export class Film {
         const { words } = this, vd = getDef(d.victim), story = d.report && this.xray.load(d.report, stage.pixels);
         this.toldS = story ? story.finale?.t ?? story.verdict : 0.5;
         if (story?.finale?.kind === 'ammo' && vd.kind === 'ground' && !vd.turret.yawLimit) cam.makeRoom(story.finale.t, vd.dims[1] * 0.3);
-        words!.why = d.report ? (film.cause === 'crew' ? 'Crew knocked out' : 'Destroyed') : film.why === 'ram' && film.cause === 'crash' ? 'Collision in the air' : LOST[film.cause];
+        words!.why = d.report ? (film.cause === 'crew' ? phrase`Crew knocked out` : phrase`Destroyed`) : film.why === 'ram' && film.cause === 'crash' ? phrase`Collision in the air` : told(LOST[film.cause]);
         words!.losses = d.report ? lossesOf(vd, { ...d.report, deathCause: film.cause }) : [];
         return true;
       },
@@ -239,5 +240,6 @@ export class Film {
     this.xray.follow(this.t - c.hitAt, eye, smooth(c.hitAt - 0.12, c.hitAt + 0.3, this.t));
   }
 }
-export const lostWords = (cause: DeathCause, leftArea: boolean): string => (leftArea ? 'You left the battle area' : LOST[cause]);
+const rammedBy = (name: string, air: boolean) => { const an = /^[AEIOU]/.test(name); return air ? (an ? phrase`Collided with you in an ${name}` : phrase`Collided with you in a ${name}`) : an ? phrase`Rammed you with an ${name}` : phrase`Rammed you with a ${name}`; };
+export const lostWords = (cause: DeathCause, leftArea: boolean): string => (leftArea ? phrase`You left the battle area` : told(LOST[cause]));
 export const NO_WORDS: FilmWords = { bars: 0, dark: 0, name: '', team: null, sub: '', why: '', losses: [], named: 0, told: 0, skip: 0 };

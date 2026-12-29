@@ -5,6 +5,7 @@ import type { Feeds } from './feeds.ts';
 import type { HudFrame } from './frame.ts';
 import { BARE, EDGE, T, type Pen } from './pen.ts';
 import type { Card } from './praise.ts';
+import { capitals, phrase, told } from '../../words/index.ts';
 
 const HOLD_S = 3.2, OUT_S = 0.35, NUKE_FROM = 4, LAND_S = 0.11, SETTLE_S = 0.28;
 const SIZE = [42, 44, 47, 50, 53, 53], INK = [C.paper, C.signal, C.signal, C.amber, C.amber, C.amber], HOT = ['#fff2a0', '#ffc83a', '#ff7a1f'], SMALL = 0.58, WIDE = 640, WIDE_SMALL = 200;
@@ -30,7 +31,7 @@ export class Stamp {
     return this.low;
   }
   private paint(p: Pen, d: Card, x: number, top: number, small: boolean, age: number) {
-    const { r, c } = p, step = clamp(d.level, 1, SIZE.length) - 1, line = d.line.toUpperCase(), arrows = step, wanted = SIZE[step] * (small ? SMALL : p.k), alpha = c.globalAlpha, nameSize = T.t5, noteSize = T.t6, gap = small ? 0.8 : 1;
+    const { r, c } = p, step = clamp(d.level, 1, SIZE.length) - 1, line = capitals(told(d.line)), arrows = step, wanted = SIZE[step] * (small ? SMALL : p.k), alpha = c.globalAlpha, nameSize = T.t5, noteSize = T.t6, gap = small ? 0.8 : 1;
     const wide = p.width(line, 100, 'stencil') / (100 * p.k) + (arrows ? 2 * (ARROW_GAP + arrows * ARROW_W) : 0), size = Math.min(wanted, (small ? WIDE_SMALL : WIDE * p.k) / wide), mid = top + size / 2;
     c.save();
     c.translate(p.snap(x), p.snap(mid));
@@ -43,8 +44,8 @@ export class Stamp {
     p.text(d.vehicle, x - full / 2, y, nameSize, C.paper, -1, 'head', BARE);
     if (points) p.text(points, x + full / 2, y, nameSize, C.signal, 1, 'head', BARE);
     const say = (text: string) => { y += 2.9 * r * gap; p.text(text, x, y, noteSize, C.signal, 0, 'text', BARE); };
-    if (d.strike) say('Nuclear bomber stopped');
-    if (d.toNuke >= NUKE_FROM) say(d.toNuke < NUKE_KILLS ? `${NUKE_KILLS - d.toNuke} more for the nuclear bomber` : 'Nuclear bomber earned');
+    if (d.strike) say(phrase`Nuclear bomber stopped`);
+    if (d.toNuke >= NUKE_FROM) say(d.toNuke < NUKE_KILLS ? phrase`${NUKE_KILLS - d.toNuke} more for the nuclear bomber` : phrase`Nuclear bomber earned`);
     return y + 2.4 * r;
   }
   rehearse(p: Pen) {
@@ -58,7 +59,7 @@ const zoomAt = (age: number) => (age < LAND_S ? 2.2 - 1.24 * (age / LAND_S) : 1 
 function headline(q: CanvasRenderingContext2D, line: string, size: number, step: number, arrows: number, wide: number) {
   let fill: string | CanvasGradient = INK[step];
   if (step === SIZE.length - 1) { const g = q.createLinearGradient(0, -size * 0.38, 0, size * 0.38); HOT.forEach((color, i) => { g.addColorStop(i / 2, color); }); fill = g; }
-  q.font = `800 ${size}px 'HD Stencil',sans-serif`;
+  q.font = `800 ${size}px 'HD Stencil','Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif`;
   q.textAlign = 'center';
   q.textBaseline = 'alphabetic';
   q.beginPath();

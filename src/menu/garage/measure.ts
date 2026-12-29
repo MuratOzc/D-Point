@@ -4,6 +4,7 @@ import { isSled, roster } from '../../content/index.ts';
 import { airTraits } from '../../content/traits.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
 import type { ShellDef, WeaponDef } from '../../core/types/weapons.ts';
+import { named } from '../../words/index.ts';
 import { faces } from './armour.ts';
 
 const NO_CORE = new Set(['HE', 'HESH', 'HEVT', 'BOMB', 'GBU', 'NUKE', 'IRAAM']);
@@ -43,4 +44,4 @@ export function standings(def: VehicleDef): Standing[] {
     return [{ name, unit, value, at: place(value), others: all.map(place) }];
   });
 }
-export const stores = (def: VehicleDef): string[] => (def.kind === 'ground' ? [] : def.weapons.filter((w) => w.mount === 'pylon' && w.kind !== 'nuke').map((w) => `${w.ammo.reduce((n, a) => n + a.count, 0)} × ${w.ammo[0].shell.name}`));
+export const stores = (def: VehicleDef): string[] => (def.kind === 'ground' ? [] : def.weapons.filter((w) => w.mount === 'pylon' && w.kind !== 'nuke').map((w) => `${w.ammo.reduce((n, a) => n + a.count, 0)} × ${named(w.ammo[0].shell.name)}`));

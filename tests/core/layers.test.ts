@@ -7,9 +7,10 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const BELOW: Record<string, string[]> = { core: [], world: ['core'], content: ['core', 'world'], battle: ['core', 'world', 'content'], net: ['core', 'world', 'content', 'battle'] };
 BELOW.server = [...BELOW.net!, 'net'];
-BELOW.view = BELOW.server;
+BELOW.words = ['core', 'world', 'content', 'battle'];
+BELOW.view = [...BELOW.server, 'words'];
 BELOW.sound = BELOW.server;
-BELOW.play = [...BELOW.server, 'view', 'sound'];
+BELOW.play = [...BELOW.view, 'view', 'sound'];
 BELOW.menu = [...BELOW.play, 'play'];
 
 const slash = (p: string) => p.replaceAll('\\', '/');

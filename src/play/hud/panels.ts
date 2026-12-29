@@ -10,12 +10,13 @@ import { note, pin } from './marks.ts';
 import { drawMapBase, drawMapCalls, drawMapSelf, drawMapSites, drawMapUnits, type MapView } from './map/mapDraw.ts';
 import { C, teamColor } from '../../view/colours.ts';
 import { SOFT, T, type Pen } from './pen.ts';
+import { phrase } from '../../words/index.ts';
 
 const clockOf = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 export function drawScore(p: Pen, f: HudFrame, top = 0, small = false): void {
   const { w, r } = p, wd = f.session.world, cx = w / 2, u = small ? 10 : r, px = (rem: number) => (rem * u) / p.k, y = top + (small ? 2.4 : 5) * u, s = (small ? 2.7 : 4) * u, step = (small ? 3.5 : 5) * u, t = Math.max(0, Math.ceil(wd.clock));
   wd.zones.forEach((z, i) => pin(p, z, cx + (i - (wd.zones.length - 1) / 2) * step, y, s, true));
-  p.text(wd.phase === 'warmup' ? `Starts in ${t} s` : wd.phase === 'ended' ? 'Battle over' : clockOf(t), cx, y + (small ? 3.2 : 5.6) * u, px(small ? 1.4 : 2.4), C.paper, 0, 'text', SOFT);
+  p.text(wd.phase === 'warmup' ? phrase`Starts in ${t} s` : wd.phase === 'ended' ? phrase`Battle over` : clockOf(t), cx, y + (small ? 3.2 : 5.6) * u, px(small ? 1.4 : 2.4), C.paper, 0, 'text', SOFT);
   if (freeRoam(wd)) return;
   for (const team of ['blue', 'red'] as const) {
     const q = team === f.me.team ? -1 : 1;
@@ -29,10 +30,10 @@ export function siteWord(f: HudFrame): { zone: ZoneState; text: string; news: st
   const zone = zones.find((z) => (v.pos.x - z.x) ** 2 + (v.pos.z - z.z) ** 2 <= z.radius * z.radius);
   if (!zone) return null;
   const goal = team === 'blue' ? 1 : -1, [ours, foes] = team === 'blue' ? [zone.blueIn, zone.redIn] : [zone.redIn, zone.blueIn];
-  if (foes > 0) return { zone, text: `Inside site ${zone.id}: an enemy is here too`, news: 'Enemy in the site' };
-  if (phase !== 'battle' || zone.control === goal) return { zone, text: `Inside site ${zone.id}`, news: '' };
+  if (foes > 0) return { zone, text: phrase`Inside site ${zone.id}: an enemy is here too`, news: phrase`Enemy in the site` };
+  if (phase !== 'battle' || zone.control === goal) return { zone, text: phrase`Inside site ${zone.id}`, news: '' };
   const left = Math.ceil((Math.abs(goal - zone.control) * CAPTURE_S) / Math.min(2, 1 + (Math.max(1, ours) - 1) * 0.5));
-  return { zone, text: `Inside site ${zone.id}: yours in ${left} s`, news: `Ours in ${left} s` };
+  return { zone, text: phrase`Inside site ${zone.id}: yours in ${left} s`, news: phrase`Ours in ${left} s` };
 }
 export function drawInside(p: Pen, f: HudFrame, top: number): number {
   const told = siteWord(f);

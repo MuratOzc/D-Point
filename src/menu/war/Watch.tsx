@@ -4,6 +4,7 @@ import { waitingPays } from '../../battle/match/size.ts';
 import { enlisted, getDef } from '../../content/index.ts';
 import type { Game } from '../../play/Game.ts';
 import { shown } from '../../play/store.ts';
+import { t } from '../../words/index.ts';
 import { Board, Icon, KindIcon, Opt, Screen, kindOf, useHand } from '../look/parts.tsx';
 import { uiSound, useStore, useTick } from '../parts.tsx';
 import { battleKey, openPause } from './keys.ts';
@@ -29,19 +30,20 @@ export function Watch({ game }: { game: Game }) {
     if (down && code === 'KeyK' && filmed) { life.playKillCam(); return true; }
     return battleKey(code, down, e);
   };
+  const tx = t();
   return (
     <Screen name="watch" shades="b" steps={false} first="[data-board]" board={ready ? () => life.choose() : undefined} back={openPause} bump={turn} trig={turn} y={() => { if (filmed) life.playKillCam(); }} onKey={key}
       pad={(step) => { if (step !== 'left' && step !== 'right') return false; turn(step === 'right' ? 1 : -1); return true; }}
-      drag={(dx, dy) => { input.dx -= dx * 1.4; input.dy -= dy * 1.4; }} stick={(x, y) => { input.dx += x * TURN_PX; input.dy += y * TURN_PX; }} wheel={(dy) => { game.looking.steps += Math.sign(dy); }} hints={[['lr', 'Another team mate']]}>
-      <button type="button" tabIndex={-1} className="mesc" aria-label="Pause" onClick={() => { uiSound('click'); openPause(); }}>{hand === 'keys' && 'Esc'}<svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg></button>
+      drag={(dx, dy) => { input.dx -= dx * 1.4; input.dy -= dy * 1.4; }} stick={(x, y) => { input.dx += x * TURN_PX; input.dy += y * TURN_PX; }} wheel={(dy) => { game.looking.steps += Math.sign(dy); }} hints={[['lr', tx.war.anotherMate]]}>
+      <button type="button" tabIndex={-1} className="mesc" aria-label={tx.war.pause} onClick={() => { uiSound('click'); openPause(); }}>{hand === 'keys' && 'Esc'}<svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg></button>
       <div className="who sh">
-        <button type="button" tabIndex={-1} className="ab" aria-label="Previous" onClick={() => turn(-1)}><Icon name="back" /></button>
+        <button type="button" tabIndex={-1} className="ab" aria-label={tx.war.previous} onClick={() => turn(-1)}><Icon name="back" /></button>
         <div><h1 className="us">{shown(words.name)}</h1><p><KindIcon kind={kindOf(def)} />{def.short}</p></div>
-        <button type="button" tabIndex={-1} className="ab" aria-label="Next" onClick={() => turn(1)}><Icon name="next" /></button>
+        <button type="button" tabIndex={-1} className="ab" aria-label={tx.war.next} onClick={() => turn(1)}><Icon name="next" /></button>
       </div>
-      {filmed && <Opt k="film" press className="again" onPick={() => life.playKillCam()}>Kill cam again</Opt>}
-      {ready ? <Board className="go">Choose vehicle</Board> : w.phase !== 'ended' && (
-        <div className="due"><i style={{ width: `${Math.min(100, (me.sp / need) * 100)}%` }} /><span>{left !== null ? `Vehicle in ${clockOf(left)}` : 'Vehicle'}</span><em className="pts">{Math.floor(me.sp)} of {need}</em></div>
+      {filmed && <Opt k="film" press className="again" onPick={() => life.playKillCam()}>{tx.war.killCamAgain}</Opt>}
+      {ready ? <Board className="go">{tx.war.chooseVehicle}</Board> : w.phase !== 'ended' && (
+        <div className="due"><i style={{ width: `${Math.min(100, (me.sp / need) * 100)}%` }} /><span>{left !== null ? tx.war.vehicleIn(clockOf(left)) : tx.war.vehicle}</span><em className="pts">{tx.common.ofTotal(Math.floor(me.sp), need)}</em></div>
       )}
     </Screen>
   );

@@ -3,6 +3,7 @@ import { freeRoam } from '../../battle/match/size.ts';
 import type { ZoneState } from '../../core/types/state.ts';
 import type { Team } from '../../core/types/ids.ts';
 import { otherSide } from '../../net/sides.ts';
+import { t } from '../../words/index.ts';
 import { useTick } from '../parts.tsx';
 
 export const clockOf = (s: number): string => { const t = Math.max(0, Math.ceil(s)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
@@ -22,7 +23,7 @@ export function Score({ session }: { session: GameSession }) {
       <b className="us">{points(own)}</b>
       {w.zones.map((z) => <SitePin key={z.id} site={z} own={own} />)}
       <b className="them">{points(otherSide(own))}</b>
-      <span>{w.phase === 'ended' ? 'Battle over' : `${w.phase === 'warmup' ? 'Starts in ' : ''}${clockOf(w.clock)}`}</span>
+      <span>{w.phase === 'ended' ? t().common.battleOver : w.phase === 'warmup' ? t().common.startsIn(clockOf(w.clock)) : clockOf(w.clock)}</span>
     </div>
   );
 }

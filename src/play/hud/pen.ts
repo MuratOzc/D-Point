@@ -14,14 +14,18 @@ export function setTeamPalette(id: TeamPalette): void {
 }
 
 export type Face = 'text' | 'head' | 'slim' | 'wide' | 'dial' | 'stencil';
-const ARCHIVO = "px Archivo,'HD Signs',sans-serif";
+const HAN = "'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif", ARCHIVO = `px Archivo,'HD Signs',${HAN}`;
 const FACES: Record<Face, [string, string]> = {
-  text: ['640 ', ARCHIVO], head: ['750 condensed ', ARCHIVO], slim: ['560 semi-condensed ', ARCHIVO], wide: ['900 expanded ', ARCHIVO], dial: ['400 ', "px 'HD Dial',monospace"], stencil: ['800 ', "px 'HD Stencil',sans-serif"],
+  text: ['640 ', ARCHIVO], head: ['750 condensed ', ARCHIVO], slim: ['560 semi-condensed ', ARCHIVO], wide: ['900 expanded ', ARCHIVO], dial: ['400 ', "px 'HD Dial',monospace"], stencil: ['800 ', `px 'HD Stencil',${HAN}`],
 };
 const ORDER = Object.keys(FACES) as Face[], SLOTS = 8;
 export const loadHudFonts = (): Promise<unknown> =>
   Promise.all(["640 16px Archivo", "750 condensed 16px Archivo", "400 16px 'HD Dial'", "800 16px 'HD Stencil'"].map((f) => document.fonts.load(f, 'A1ğ')));
 
+/** The dial letters know only Western Europe. */
+const BEYOND_DIAL = /[^\0-\xff\u2000-\u2122]/;
+/** What may stand at the start of a row: a word, or one Chinese character with the marks that must follow it. */
+const UNITS = /[\u3400-\u9fff（“][，。：；！？、）”]*|[^\s\u3400-\u9fff（“]+|\s+/g;
 const SWEEP = 90;
 export const REM = 25 / 3;
 export const T = { t2: 50, t3: 38, t4: 26.5, t5: 20, t6: 16.6 } as const;
@@ -79,7 +83,7 @@ export class Pen {
     this.c.globalAlpha = 1;
     this.c.textBaseline = 'alphabetic';
   }
-  private key(size: number, face: Face) { return Math.round(Math.max(11, size * this.k) * 2) * SLOTS + ORDER.indexOf(face); }
+  private key(size: number, face: Face, s = '') { if (face === 'dial' && BEYOND_DIAL.test(s)) face = 'slim'; return Math.round(Math.max(11, size * this.k) * 2) * SLOTS + ORDER.indexOf(face); }
   private css(key: number) {
     let f = this.fonts.get(key);
     if (!f) { const [weight, family] = FACES[ORDER[key % SLOTS]]; f = weight + (key >> 3) / 2 + family; this.fonts.set(key, f); }
@@ -88,10 +92,16 @@ export class Pen {
   setFont(size: number, face: Face) { this.use(this.key(size, face)); }
   private use(key: number) { if (key !== this.font) { this.font = key; this.c.font = this.css(key); } }
   resetAlign() { this.align = 9; }
-  width(s: string, size: number, face: Face = 'text') { return this.measure(shown(s), this.key(size, face)); }
+  width(s: string, size: number, face: Face = 'text') { const text = shown(s); return this.measure(text, this.key(size, face, text)); }
   rows(text: string, wide: number, size: number, face: Face = 'text'): string[] {
     const rows = [''];
-    for (const word of text.split(' ')) { const last = rows.length - 1, next = `${rows[last]} ${word}`.trim(); if (rows[last] && this.width(next, size, face) > wide) rows.push(word); else rows[last] = next; }
+    let gap = '';
+    for (const unit of text.match(UNITS) ?? []) {
+      if (!unit.trim()) { gap = ' '; continue; }
+      const last = rows.length - 1, next = `${rows[last]}${rows[last] && gap}${unit}`;
+      if (rows[last] && this.width(next, size, face) > wide) rows.push(unit); else rows[last] = next;
+      gap = '';
+    }
     return rows;
   }
   private measure(s: string, key: number) {
@@ -106,7 +116,7 @@ export class Pen {
     return w;
   }
   text(raw: string, x: number, y: number, size: number, color: string, align = -1, face: Face = 'text', halo = 3) {
-    const s = shown(raw), c = this.c, key = this.key(size, face), id = key + color + halo + s, t = this.strips.get(id);
+    const s = shown(raw), c = this.c, key = this.key(size, face, s), id = key + color + halo + s, t = this.strips.get(id);
     if (t) t.last = this.now;
     if (t?.image) {
       const d = this.dpr, left = x - t.pad - (align < 0 ? 0 : align > 0 ? t.w : t.w / 2);

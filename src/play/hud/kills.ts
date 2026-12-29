@@ -7,6 +7,7 @@ import { shown } from '../store.ts';
 import { KILL_MARK, drawHelp, drawKillMark, type KillKind } from './glyphs.ts';
 import { C, teamColor } from '../../view/colours.ts';
 import { REM, T, type Pen } from './pen.ts';
+import { named, phrase, told } from '../../words/index.ts';
 
 type KillEvent = Extract<SimEvent, { t: 'kill' }>;
 export interface Side { name: string; vehicle: string; team: Team | null; }
@@ -42,7 +43,7 @@ export function killLine(e: KillEvent, at: number, mine: boolean, died: boolean,
   if (e.killerName !== null && e.killerDef) return { at, killer: { name: e.killerName, vehicle: getDef(e.killerDef).short, team: e.killerTeam }, victim, kind: killKind(e.weapon, e.killerDef), text: e.weapon, mine, died, helped };
   const own = e.leftArea || e.cause === 'nuke' ? null : killKind(e.weapon, e.victimDef);
   const kind = own ?? (e.leftArea ? null : e.cause === 'nuke' ? 'nuke' : e.cause === 'fire' ? 'fire' : null);
-  const text = e.leftArea ? 'left the battle area' : own ? `killed by own ${own === 'artillery' ? 'artillery' : e.weapon}` : e.weapon === 'Burst barrel' ? 'killed by a burst barrel' : ALONE[e.cause];
+  const text = e.leftArea ? phrase`left the battle area` : own ? (own === 'artillery' ? phrase`killed by own artillery` : phrase`killed by own ${named(e.weapon)}`) : e.weapon === 'Burst barrel' ? phrase`killed by a burst barrel` : told(ALONE[e.cause]);
   return { at, killer: null, victim, kind, text, mine, died, helped };
 }
 

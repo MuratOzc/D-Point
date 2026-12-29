@@ -7,11 +7,12 @@ import { codeOf, hits } from '../../play/input/keys.ts';
 import { tapKey } from '../../play/input/pad/Pad.ts';
 import { codeFor } from '../../play/input/touching.ts';
 import { store, waitS } from '../../play/store.ts';
+import { t, told } from '../../words/index.ts';
 import { Key, useHand } from '../look/parts.tsx';
 import { uiSound, useWait } from '../parts.tsx';
 
 export function Chat({ game }: { game: Game }) {
-  const [open, setOpen] = useState(false), [all, setAll] = useState(false), [text, setText] = useState(''), box = useRef<HTMLInputElement>(null), wait = useWait('chat'), { hand } = useHand();
+  const [open, setOpen] = useState(false), [all, setAll] = useState(false), [text, setText] = useState(''), box = useRef<HTMLInputElement>(null), wait = useWait('chat'), { hand } = useHand(), w = t().war;
   useEffect(() => {
     const stop = new AbortController(), on = (e: Event) => {
       if (!hits(codeOf(e), 'chat') || e.target instanceof HTMLInputElement || store.get().escOpen) return;
@@ -26,9 +27,9 @@ export function Chat({ game }: { game: Game }) {
   const close = () => { setText(''); setOpen(false); };
   return (
     <form className={`chat ${wait ? 'wait' : ''}`} onSubmit={(e) => { e.preventDefault(); const t = text.trim(); if (t && waitS('chat')) { uiSound('error'); return; } if (t) game.session?.act({ type: 'chat', text: t, teamOnly: !all }); close(); }}>
-      <button type="button" tabIndex={-1} onPointerDown={(e) => e.preventDefault()} onClick={() => setAll(!all)}>{all ? 'To everyone' : 'To your team'}{hand !== 'touch' && <span className="key">Tab</span>}</button>
-      <input ref={box} value={text} maxLength={120} autoComplete="off" enterKeyHint="send" aria-label={all ? 'To everyone' : 'To your team'} onChange={(e) => setText(e.target.value)} onBlur={close} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } if (e.key === 'Tab') { e.preventDefault(); setAll(!all); } }} />
-      {wait > 0 && <small>{`Too many messages. Again in ${wait} s`}</small>}
+      <button type="button" tabIndex={-1} onPointerDown={(e) => e.preventDefault()} onClick={() => setAll(!all)}>{all ? w.toEveryone : w.toTeam}{hand !== 'touch' && <span className="key">Tab</span>}</button>
+      <input ref={box} value={text} maxLength={120} autoComplete="off" enterKeyHint="send" aria-label={all ? w.toEveryone : w.toTeam} onChange={(e) => setText(e.target.value)} onBlur={close} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } if (e.key === 'Tab') { e.preventDefault(); setAll(!all); } }} />
+      {wait > 0 && <small>{w.tooManyMsg(wait)}</small>}
     </form>
   );
 }
@@ -89,12 +90,13 @@ export function Radio({ game }: { game: Game }) {
     return () => { stop.abort(); clearInterval(timer); };
   }, [game]);
   if (!now.open) return null;
+  const w = t().war;
   return (
-    <div className={`radio ${wait ? 'wait' : ''}`} role="group" aria-label="Radio messages">
-      {wait > 0 && <p role="status">{`Too much radio. Again in ${wait} s`}</p>}
-      {PAGES[now.page]!.map((msg, i) => <button key={msg} type="button" tabIndex={-1} className={`opt ${i === now.on ? 'on' : ''}`} onClick={() => send(msg)}><Key k={String(i + 1)} p={PAD_KEYS[i]} />{RADIO[msg]}</button>)}
-      <button type="button" tabIndex={-1} className="opt" onClick={turn}><Key k="0" p="X" />More</button>
-      {hand === 'touch' && <button type="button" tabIndex={-1} className="opt" onClick={() => { show(false); tapKey(codeFor('chat')); }}>Write</button>}
+    <div className={`radio ${wait ? 'wait' : ''}`} role="group" aria-label={w.radioMessages}>
+      {wait > 0 && <p role="status">{w.tooMuchRadio(wait)}</p>}
+      {PAGES[now.page]!.map((msg, i) => <button key={msg} type="button" tabIndex={-1} className={`opt ${i === now.on ? 'on' : ''}`} onClick={() => send(msg)}><Key k={String(i + 1)} p={PAD_KEYS[i]} />{told(RADIO[msg])}</button>)}
+      <button type="button" tabIndex={-1} className="opt" onClick={turn}><Key k="0" p="X" />{t().common.more}</button>
+      {hand === 'touch' && <button type="button" tabIndex={-1} className="opt" onClick={() => { show(false); tapKey(codeFor('chat')); }}>{w.write}</button>}
     </div>
   );
 }

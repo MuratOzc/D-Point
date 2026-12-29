@@ -1,11 +1,12 @@
 import { useLayoutEffect, useState, type ReactNode } from 'react';
 import type { GameSession } from '../../battle/session.ts';
-import { peopleOn, sideName, sideShut, sidesOpenS } from '../../battle/match/seats.ts';
+import { peopleOn, sideShut, sidesOpenS } from '../../battle/match/seats.ts';
 import type { Bloc, Team } from '../../core/types/ids.ts';
 import { BLOCS } from '../../content/blocs.ts';
 import { BLOC_SIGN } from '../../play/hud/glyphs.ts';
 import type { Game } from '../../play/Game.ts';
 import { shown } from '../../play/store.ts';
+import { t, told } from '../../words/index.ts';
 import { otherSide } from '../../net/sides.ts';
 import { Back, Field, Key, Man, Screen, hands, useHand, usePhone } from '../look/parts.tsx';
 import { uiSound, useTick, useWait } from '../parts.tsx';
@@ -25,20 +26,21 @@ export function Teams({ game, session, onSide, onBack }: { game: Game; session: 
   useLayoutEffect(() => { muster.duel.begin(w.era); return () => muster.duel.end(); }, [muster, w.era]);
   const go = (i: number) => { if (held || shut[i]) { uiSound('error'); return; } onSide(sides[i]); };
   const over = (i: number) => { if (!shut[i]) { setOn(i); hands.putOn(`join${i}`); } };
-  const head = w.phase === 'warmup' && !solo ? <><h1>{clockOf(w.clock)}</h1><p>until the battle</p></> : joined && sidesOpenS(w, me) < Infinity ? <><h1>{clockOf(sidesOpenS(w, me))}</h1><p>to change sides</p></> : <h2>{solo ? 'Choose a side' : 'You choose once'}</h2>;
+  const c = t().common, d = t().deploy, head = w.phase === 'warmup' && !solo ? <><h1>{clockOf(w.clock)}</h1><p>{d.untilBattle}</p></> : joined && sidesOpenS(w, me) < Infinity ? <><h1>{clockOf(sidesOpenS(w, me))}</h1><p>{d.toChangeSides}</p></> : <h2>{solo ? d.chooseSide : d.chooseOnce}</h2>;
   return (
     <Screen name="teams" shades="t b" first={`[data-k="join${on}"]`} back={onBack} onKey={battleKey}>
       <i className={`sd sd${1 - on} ${hand === 'touch' ? '' : 'dark'}`} />
       <i className="cut" />
-      <Back>{joined ? 'Pause' : 'Leave'}</Back>
+      <Back>{joined ? d.pause : c.leave}</Back>
       <div className="when sh">{head}</div>
-      {sides.map((t, i) => {
-        const all = [...w.players.values()].filter((p) => !p.choosing && p.team === t), people = peopleOn(w, t).sort((a, b) => Number(b === me) - Number(a === me)), mine = joined && me.team === t, list = people.slice(0, cap), bots = all.filter((p) => p.bot).length, more = people.length - list.length, name = sideName(w, t);
+      {sides.map((side, i) => {
+        const all = [...w.players.values()].filter((p) => !p.choosing && p.team === side), people = peopleOn(w, side).sort((a, b) => Number(b === me) - Number(a === me)), mine = joined && me.team === side, list = people.slice(0, cap), bots = all.filter((p) => p.bot).length, more = people.length - list.length;
+        const bloc = w.blocs?.[side], name = bloc ? c.blocs[bloc] : c.sides[side === 'blue' ? 'blue' : 'red'], why = shut[i] ? told(shut[i]) : null;
         return (
-          <section key={t} className={`half h${i}`} onPointerEnter={() => { if (hand !== 'touch') over(i); }}>
-            <Pick i={i} off={!!shut[i]} on={on === i} lr={(by) => over(by > 0 ? 1 : 0)} onGo={() => go(i)}><Emblem of={w.blocs?.[t]} /><span>{shut[i] ?? (mine ? `Stay with ${name}` : `Join ${name}`)}</span></Pick>
-            {!solo && <p className={`cnt sh ${joined ? (mine ? 'us' : 'them') : ''}`}><Man />{people.length} of {w.places ?? all.length}</p>}
-            <div className={`nm sh ${many ? 'big' : ''}`}>{list.map((p) => <span key={p.id} className={p === me ? 'us' : ''}>{shown(p.name)}</span>)}{(more > 0 || bots > 0) && <span className="dim">{more > 0 ? `and ${more} more` : `${list.length ? 'and ' : ''}${bots} ${bots === 1 ? 'bot' : 'bots'}`}</span>}</div>
+          <section key={side} className={`half h${i}`} onPointerEnter={() => { if (hand !== 'touch') over(i); }}>
+            <Pick i={i} off={!!why} on={on === i} lr={(by) => over(by > 0 ? 1 : 0)} onGo={() => go(i)}><Emblem of={bloc} /><span>{why ?? (mine ? d.stayWith(name) : d.joinSide(name))}</span></Pick>
+            {!solo && <p className={`cnt sh ${joined ? (mine ? 'us' : 'them') : ''}`}><Man />{c.ofTotal(people.length, w.places ?? all.length)}</p>}
+            <div className={`nm sh ${many ? 'big' : ''}`}>{list.map((p) => <span key={p.id} className={p === me ? 'us' : ''}>{shown(p.name)}</span>)}{(more > 0 || bots > 0) && <span className="dim">{more > 0 ? d.andMore(more) : d.botsCount(bots, list.length > 0)}</span>}</div>
           </section>
         );
       })}

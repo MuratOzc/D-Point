@@ -6,6 +6,7 @@ import { drawBits, hintBits, lineWidth } from './hint.ts';
 import { drawLosses } from './losses.ts';
 import type { Pen } from './pen.ts';
 import type { Room } from './small.ts';
+import { phrase } from '../../words/index.ts';
 
 const SAMPLE: FilmWords = { bars: 0.5, dark: 0.3, name: 'Name 1', team: 'red', sub: 'Vehicle, 100 m', why: 'Destroyed', losses: [{ sign: 'man', out: true }, { sign: 'track', out: false }], named: 0.5, told: 0.5, skip: 0.5 };
 export const barOf = (p: Pen): number => (touching.on ? 12 : 6 * p.r);
@@ -18,7 +19,7 @@ export function drawFilm(p: Pen, w: FilmWords, edge: Room['edge'] | null = null)
     c.globalAlpha = w.named;
     p.text(w.sub, x, y - 0.4 * u, px(small ? 1.6 : 2.4), C.paper);
     p.text(w.name, x, y - (small ? 2.6 : 4.2) * u, px(small ? 2.6 : 6), teamColor(w.team), -1, 'head');
-    if (w.team) p.text('Destroyed by', x, y - (small ? 5.2 : 10) * u, px(small ? 1.6 : 2.4), C.paper);
+    if (w.team) p.text(phrase`Destroyed by`, x, y - (small ? 5.2 : 10) * u, px(small ? 1.6 : 2.4), C.paper);
   }
   if (w.told > 0.01 && w.why) {
     const wide = Math.max((small ? 17 : 38) * u, p.width(w.why, px(small ? 1.6 : 3.2), 'head') + 3.2 * u), top = (small ? 2.4 : 9.4) * u, unit = small ? u * 0.55 : u, high = (w.losses.length ? 11.6 : 5.4) * unit;
@@ -31,7 +32,7 @@ export function drawFilm(p: Pen, w: FilmWords, edge: Room['edge'] | null = null)
     const b = skipBoard(p, edge), base = b.y + b.h / 2 + (small ? 0.85 : 1.6) * u;
     c.globalAlpha = w.skip;
     p.path.fixed(`board${b.w.toFixed()}`, p.snap(b.x), p.snap(b.y), [0, 0, b.w, b.h], (q) => { q.beginPath(); q.moveTo(0, 0); q.lineTo(b.w - b.tip, 0); q.lineTo(b.w, b.h / 2); q.lineTo(b.w - b.tip, b.h); q.lineTo(0, b.h); q.closePath(); q.fillStyle = C.signal; q.fill(); });
-    p.text('Skip', b.x + (small ? 1.8 : 3) * u, base, px(small ? 2.5 : 4.6), C.ink, -1, 'head', 0);
+    p.text(phrase`Skip`, b.x + (small ? 1.8 : 3) * u, base, px(small ? 2.5 : 4.6), C.ink, -1, 'head', 0);
     if (!touching.on) { const bits = hintBits(`[${either('Space', 'A')}]`); drawBits(p, bits, b.x + b.w - 6.6 * u - lineWidth(p, bits), b.y + b.h / 2 + 7 * p.k, C.ink); }
   }
   c.globalAlpha = 1;
