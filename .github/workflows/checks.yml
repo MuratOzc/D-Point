@@ -40,7 +40,7 @@ jobs:
         id: changes
         run: |
           git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed"
-          if grep -qvE '^(README\.md|LICENSE[^/]*|docs/.*|art/.*|\.github/(readme|ISSUE_TEMPLATE)/.*|\.github/pull_request_template\.md)$' "$RUNNER_TEMP/changed"; then echo game=true; else echo game=false; fi | tee -a "$GITHUB_OUTPUT"
+          if grep -qvE '^(README\.md|CONTRIBUTING\.md|LICENSE[^/]*|docs/.*|art/.*|\.github/(readme|ISSUE_TEMPLATE)/.*|\.github/pull_request_template\.md)$' "$RUNNER_TEMP/changed"; then echo game=true; else echo game=false; fi | tee -a "$GITHUB_OUTPUT"
 
   tests:
     name: ${{ inputs.set == 'long' && 'long tests' || 'tests' }} (${{ matrix.part }})${{ matrix.part == 1 && inputs.set != 'long' && ', types and build' || '' }}
@@ -84,3 +84,19 @@ jobs:
         run: npx vite build
       - name: Tests
         run: node tools/test.ts ${{ inputs.set || 'quick' }} --part ${{ matrix.part }}/${{ strategy.job-total }} --at-once 2
+
+  green:
+    name: all green
+    needs: [commits, tests]
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every check passed, or the tests were not needed
+        env:
+          COMMITS: ${{ needs.commits.result }}
+          GAME: ${{ needs.commits.outputs.game }}
+          TESTS: ${{ needs.tests.result }}
+        run: |
+          test "$COMMITS" = success
+          test "$TESTS" = success || { test "$GAME" = false && test "$TESTS" = skipped; }

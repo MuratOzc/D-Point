@@ -1,6 +1,6 @@
 name: Idea
 description: Something the game could have
-labels: [enhancement]
+labels: [feature]
 body:
   - type: input
     id: idea

@@ -140,8 +140,7 @@ The maps and the vehicles are made ahead of time and sent as finished files. The
 
 GitHub checks every pull request: commit messages, types, the build and the quick tests, spread over four machines by the times in `tests/times.json`. The long tests are started by hand before a release: on GitHub under Actions > Checks > Run workflow, or here with `npm run test:long`.
 
-Commit messages follow [Conventional Commits](https://www.conventionalcommits.org), for example `fix(battle): stop tanks sliding on ice`. A hook checks them.
-Changes come in as pull requests. The form asks what changes, whether players will notice it, and how it was checked.
+How to report a bug or send a change: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## Credits
 
@@ -149,4 +148,8 @@ Sources of the textures, models and sounds: [public/assets/CREDITS.md](public/as
 
 D Point is a fan-made game of its own. It is not connected to Gaijin Entertainment or War Thunder, and uses nothing from it.
 
-© 2026 MuratOzc. All rights reserved.
+## License
+
+© 2026 MuratOzc. The code is free to use under the [GNU Affero General Public License, version 3](LICENSE): whoever publishes or hosts a changed version shares its code too.
+
+The license covers the code only. Pictures, models, sounds and fonts are not part of it; the terms of those from others are in [public/assets/CREDITS.md](public/assets/CREDITS.md) and [public/fonts/OFL.txt](public/fonts/OFL.txt).

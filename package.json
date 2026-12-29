@@ -1,6 +1,7 @@
 {
   "name": "d-point",
   "private": true,
+  "license": "AGPL-3.0-only",
   "version": "2.6.2",
   "type": "module",
   "scripts": {
