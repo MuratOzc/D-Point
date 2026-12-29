@@ -35,7 +35,7 @@ export const phrases: Speech = {
   'We win the battle': '我方赢得战斗', 'The enemy wins the battle': '敌方赢得战斗', 'We took {0}': '我方占领 {0}', 'They took {0}': '敌方占领 {0}', 'They lost {0}': '敌方失去 {0}', 'We lost {0}': '我方失去 {0}',
   'Nuclear bomber ready on the deploy screen': '核轰炸机已就绪，请在部署界面选择', 'to all': '全体', 'Our nuclear bomb is falling': '我方核弹正在下落', 'Enemy nuclear bomb is falling': '敌方核弹正在下落',
   'You carry the nuclear bomb': '你正携带核弹', 'Our nuclear bomber': '我方核轰炸机', 'Enemy nuclear bomber': '敌方核轰炸机', 'Drop it over the battle': '在战场上空投下', 'Protect {0}': '保护 {0}',
-  'Shoot down {0}': '击落 {0}', Move: '转移', '{0}. Again in {1} s': '{0}，{1} 秒后重试', 'Destroyed by': '击毁你的是', Skip: '跳过', Hovering: '悬停中', 'Power {0} %': '功率 {0}%', Emergency: '应急',
+  'Shoot down {0}': '击落 {0}', '{0} stopped the nuclear bomb': '{0} 拦截了核弹', 'Shoot it down, {0} s': '击落它，{0} 秒', 'Shoot it down': '击落它', Move: '转移', '{0}. Again in {1} s': '{0}，{1} 秒后重试', 'Destroyed by': '击毁你的是', Skip: '跳过', Hovering: '悬停中', 'Power {0} %': '功率 {0}%', Emergency: '应急',
   'Emergency power': '应急功率', Afterburner: '加力', 'Throttle {0} %': '油门 {0}%', 'Fuel {0} %': '燃油 {0}%', Level: '平飞', 'Climb {0} m/s': '爬升 {0} m/s', 'Climbing {0} m/s': '正在爬升 {0} m/s',
   'Sink {0} m/s': '下降 {0} m/s', 'Sinking {0} m/s': '正在下降 {0} m/s', 'Rotor {0} %': '旋翼 {0}%', 'Ground {0} m': '离地 {0} m', '{0} m to ground': '离地高度 {0} m', '{0} and {1}': '{0}和{1}',
   '{0} measures the distance to what you point at': '按 {0} 测量所指目标的距离', '{0} estimates the distance. It takes 2.5 s': '按 {0} 估测距离，需 2.5 秒',

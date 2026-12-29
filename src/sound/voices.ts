@@ -20,7 +20,7 @@ export interface Play {
 }
 interface Chain {
   gain: GainNode; tone: BiquadFilterNode; send: GainNode; out: AudioNode; pan: StereoPannerNode | null; head: PannerNode | null;
-  src: AudioBufferSourceNode | null; bus: Bus | null; end: number; rank: number; pos: Point | null; fading: boolean;
+  src: AudioBufferSourceNode | null; bus: Bus | null; name: SoundName | null; end: number; rank: number; pos: Point | null; fading: boolean;
 }
 const LIMIT = 20, HEAD_LIMIT = 3, SPARE = 6, FLOOR = -66;
 
@@ -58,7 +58,7 @@ export class Voices {
     }
     const out = (pan ?? head)!;
     tone.connect(out);
-    return { gain, tone, send, out, pan, head, src: null, bus: null, end: 0, rank: 0, pos: null, fading: false };
+    return { gain, tone, send, out, pan, head, src: null, bus: null, name: null, end: 0, rank: 0, pos: null, fading: false };
   }
   get active(): number {
     const t = this.ctx.currentTime;
@@ -108,6 +108,7 @@ export class Voices {
     this.aim(c, p.pan ?? 0, now, 0);
     src.start(at, p.from ?? 0);
     c.src = src;
+    c.name = p.name;
     c.end = at + (clip.buffer.duration - (p.from ?? 0)) / rate + 0.02;
     c.rank = rank;
     c.fading = false;
@@ -137,6 +138,10 @@ export class Voices {
   update() {
     const now = this.ctx.currentTime;
     for (const c of this.chains) if (c.pos && c.end > now && !c.fading) this.aim(c, 0, now, 0.025);
+  }
+  stop(name: SoundName) {
+    const now = this.ctx.currentTime;
+    for (const c of this.chains) if (c.name === name && c.end > now && !c.fading) this.fade(c, now, 0.08, 0.35);
   }
   stopAll() {
     const now = this.ctx.currentTime;

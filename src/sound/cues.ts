@@ -81,6 +81,12 @@ export class Cues {
       this.sirenUntil = s.now + 26;
       return;
     }
+    if (e.stage === 'stopped') {
+      this.sirenUntil = 0;
+      s.voices.stop('nuke_siren');
+      if (s.team) this.ui(s, s.team === e.team ? 'error' : 'ready');
+      return;
+    }
     if (!e.pos) return;
     const p = point(e.pos), wait = shockArrival(s.ear.dist(p));
     this.sirenUntil = 0;

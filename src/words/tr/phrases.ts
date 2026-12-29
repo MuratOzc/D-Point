@@ -50,6 +50,7 @@ export const phrases: Speech = {
   'Nuclear bomber ready on the deploy screen': 'Nükleer bombardıman uçağı savaşa giriş ekranında hazır', 'to all': 'herkese', 'Our nuclear bomb is falling': 'Nükleer bombamız düşüyor',
   'Enemy nuclear bomb is falling': 'Düşmanın nükleer bombası düşüyor', 'You carry the nuclear bomb': 'Nükleer bombayı sen taşıyorsun', 'Our nuclear bomber': 'Nükleer bombacımız',
   'Enemy nuclear bomber': 'Düşmanın nükleer bombacısı', 'Drop it over the battle': 'Savaş alanının üstüne bırak', 'Protect {0}': 'Koru: {0}', 'Shoot down {0}': 'Düşür: {0}',
+  '{0} stopped the nuclear bomb': '{0} nükleer bombayı durdurdu', 'Shoot it down, {0} s': 'Düşür, {0} sn', 'Shoot it down': 'Düşür',
   Move: 'Yer değiştir', '{0}. Again in {1} s': '{0}. {1} sn bekle', 'Destroyed by': 'Seni imha eden', Skip: 'Atla', Hovering: 'Asılı duruyor', 'Power {0} %': 'Güç %{0}',
   Emergency: 'Acil güç', 'Emergency power': 'Acil durum gücü', Afterburner: 'Art yakıcı', 'Throttle {0} %': 'Gaz %{0}', 'Fuel {0} %': 'Yakıt %{0}', Level: 'Düz uçuş',
   'Climb {0} m/s': 'Yükselme {0} m/sn', 'Climbing {0} m/s': 'Yükseliyor {0} m/sn', 'Sink {0} m/s': 'Alçalma {0} m/sn', 'Sinking {0} m/s': 'Alçalıyor {0} m/sn', 'Rotor {0} %': 'Rotor %{0}',

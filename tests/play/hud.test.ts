@@ -106,6 +106,15 @@ test('the nuke warning swallows the notice that repeats it, and nothing else', (
   assert.deepEqual(fd.notices.map((n) => n.text), ['Fuel low']);
 });
 
+test('stopping a falling nuke clears the banner and announces who stopped it', () => {
+  const g = stage(), fd = new Feeds();
+  fd.onEvent({ t: 'nuke', stage: 'released', team: 'red', by: 'foe', vehicleId: 9, pos: [0, 500, 0] }, g.s);
+  assert.equal(fd.nuke?.stage, 'released');
+  fd.onEvent({ t: 'nuke', stage: 'stopped', team: 'red', by: 'Ace', vehicleId: 1, pos: [0, 400, 0] }, g.s);
+  assert.equal(fd.nuke, null);
+  assert.deepEqual(fd.notices.map((n) => [n.text, n.tone]), [['Ace stopped the nuclear bomb', 'good']]);
+});
+
 test('text after drawing around the plates has its own font again', () => {
   const drawn: [string, string][] = [], saved: string[] = [], c = {
     font: '', save() { saved.push(this.font); }, restore() { this.font = saved.pop()!; }, fillText(s: string) { drawn.push([s, this.font]); },

@@ -115,6 +115,7 @@ export class Life {
   nukeNews(e: Extract<SimEvent, { t: 'nuke' }>) {
     const { battle, station, input } = this.parts, { screen, escOpen } = store.get();
     if (e.stage === 'released' && (screen === 'deploy' || escOpen)) store.set({ toast: `${e.team === battle.me?.team ? 'Your team has' : 'The enemy has'} dropped the nuclear bomb. It goes off in ${NUKE.fallS} seconds.` });
+    if (e.stage === 'stopped' && (screen === 'deploy' || escOpen)) store.set({ toast: `${e.by} stopped the nuclear bomb.` });
     if (e.stage !== 'detonated' || !e.pos) return;
     this.film.stop();
     this.ride.stop();
