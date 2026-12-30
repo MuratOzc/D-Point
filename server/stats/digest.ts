@@ -16,14 +16,14 @@ export interface Query {
   people: number; visits: number; battles: number; log: number;
 }
 interface Rows<T> { total: number; rows: T[]; }
-export interface PersonRow { name: string; also: string[]; first: number; last: number; isNew: boolean; here: boolean; visits: number; ms: number; online: number; solo: number; wins: number; kills: number; deaths: number; vehicle: string | null; map: string | null; }
-export interface VisitRow { name: string; from: number; ms: number; here: boolean; online: string[]; solo: string[]; }
+export interface PersonRow { name: string; also: string[]; first: number; last: number; isNew: boolean; here: boolean; visits: number; ms: number; online: number; solo: number; drills: number; wins: number; kills: number; deaths: number; vehicle: string | null; map: string | null; }
+export interface VisitRow { name: string; from: number; ms: number; here: boolean; online: string[]; solo: string[]; drills: string[]; }
 export interface FighterRow { name: string; team: Team | null; vehicle: string | null; score: number; kills: number; deaths: number; }
 export interface BattleRow { from: number; secs: number; map: string; lobby: string | null; private: boolean; bots: number; end: string; winner: Team | null; best: string | null; people: FighterRow[]; }
 export interface LogRow { at: number; kind: 'start' | 'stop' | 'lost' | 'error' | 'refused'; text: string; times: number; }
 export interface Digest {
   since: number | null; broken: number;
-  totals: { people: number; fresh: number; visits: number; ms: number; online: number; solo: number; usualMs: number; longest: { ms: number; name: string; at: number } | null; most: { n: number; at: number } | null };
+  totals: { people: number; fresh: number; visits: number; ms: number; online: number; solo: number; drills: number; usualMs: number; longest: { ms: number; name: string; at: number } | null; most: { n: number; at: number } | null };
   unit: 'day' | 'week' | 'month';
   days: { day: string; people: number; visits: number }[];
   hours: { people: number; visits: number }[];
@@ -133,32 +133,32 @@ export class Archive {
 
   sum(q: Query): Digest {
     const every = this.visits(q), visits = every.filter((v) => v.to >= q.from);
-    const fights = [...this.fights.values()].filter((f) => f.to >= q.from).sort((a, b) => b.from - a.from), alone = [...this.alone.values()].filter((s) => s.to >= q.from).sort((a, b) => b.from - a.from);
+    const fights = [...this.fights.values()].filter((f) => f.to >= q.from).sort((a, b) => b.from - a.from), single = [...this.alone.values()].filter((s) => s.to >= q.from).sort((a, b) => b.from - a.from), alone = single.filter((s) => !s.b.drill), drills = single.filter((s) => s.b.drill);
     const first = new Map<string, number>();
     for (const v of every) first.set(v.who, Math.min(first.get(v.who) ?? Infinity, v.from));
     const spans = visits.map((v) => v.to - v.from).sort((a, b) => a - b), long = visits.reduce<Visit | null>((a, v) => (!a || v.to - v.from > a.to - a.from ? v : a), null);
-    const people = this.people(q, visits, fights, alone, first), log = this.troubles(q);
+    const people = this.people(q, visits, fights, alone, drills, first), log = this.troubles(q);
     const battles = [...fights.map((f) => this.fightRow(f, q)), ...alone.map((s) => this.aloneRow(s, q))].sort((a, b) => b.from - a.from);
     return {
       since: this.since, broken: this.broken,
       totals: {
-        people: people.length, fresh: people.filter((p) => p.isNew).length, visits: visits.length, ms: spans.reduce((a, b) => a + b, 0), online: fights.length, solo: alone.length,
+        people: people.length, fresh: people.filter((p) => p.isNew).length, visits: visits.length, ms: spans.reduce((a, b) => a + b, 0), online: fights.length, solo: alone.length, drills: drills.length,
         usualMs: spans.length ? spans[Math.floor((spans.length - 1) / 2)] : 0, longest: long && { ms: long.to - long.from, name: this.name(long.who), at: long.from }, most: this.crowd(visits, q),
       },
       ...this.calendar(visits, q), week: this.week(visits, q), balance: balanceOf(fights.map((f) => f.b), alone.map((s) => s.b)),
       people: { total: people.length, rows: people.slice(0, q.people) },
-      visits: { total: visits.length, rows: visits.slice(0, q.visits).map((v) => this.visitRow(v, fights, alone)) },
+      visits: { total: visits.length, rows: visits.slice(0, q.visits).map((v) => this.visitRow(v, fights, alone, drills)) },
       battles: { total: battles.length, rows: battles.slice(0, q.battles) },
       log: { total: log.length, rows: log.slice(0, q.log) },
     };
   }
-  private people(q: Query, visits: Visit[], fights: Fight[], alone: Alone[], first: Map<string, number>) {
+  private people(q: Query, visits: Visit[], fights: Fight[], alone: Alone[], drills: Alone[], first: Map<string, number>) {
     const all = new Map<string, { row: PersonRow; used: Map<string, number>; maps: Map<string, number> }>();
     const of = (who: string, at: number) => {
       let p = all.get(who);
       if (!p) {
         const n = this.names.get(who), from = first.get(who) ?? at;
-        p = { row: { name: this.name(who), also: [...(n?.all ?? [])].filter((x) => x !== n!.name), first: from, last: at, isNew: q.from > 0 && from >= q.from, here: false, visits: 0, ms: 0, online: 0, solo: 0, wins: 0, kills: 0, deaths: 0, vehicle: null, map: null }, used: new Map(), maps: new Map() };
+        p = { row: { name: this.name(who), also: [...(n?.all ?? [])].filter((x) => x !== n!.name), first: from, last: at, isNew: q.from > 0 && from >= q.from, here: false, visits: 0, ms: 0, online: 0, solo: 0, drills: 0, wins: 0, kills: 0, deaths: 0, vehicle: null, map: null }, used: new Map(), maps: new Map() };
         all.set(who, p);
       }
       p.row.last = Math.max(p.row.last, at);
@@ -175,6 +175,7 @@ export class Archive {
       add(maps, f.b.map, 1);
     }
     for (const s of alone) { const { row, used, maps } = of(s.b.who, s.from); row.solo++; add(used, picked(s.b.vehicle), s.b.secs); add(maps, s.b.map, 1); }
+    for (const s of drills) of(s.b.who, s.from).row.drills++;
     for (const { row, used, maps } of all.values()) { const map = most(maps); row.vehicle = vehicleName(most(used)); row.map = map && mapName(map); }
     return [...all.values()].map((p) => p.row).sort((a, b) => Number(b.here) - Number(a.here) || b.last - a.last);
   }
@@ -214,12 +215,13 @@ export class Archive {
     for (const v of visits) into(here, Math.max(v.from, begin), Math.min(v.to, q.now));
     return here.map((d, i) => d.map((ms, h) => (passed[i]![h] ? ms / passed[i]![h]! : null)));
   }
-  private visitRow(v: Visit, fights: Fight[], alone: Alone[]): VisitRow {
-    const here = (x: { from: number; to: number }): boolean => x.from <= v.to && x.to >= v.from;
+  private visitRow(v: Visit, fights: Fight[], alone: Alone[], drills: Alone[]): VisitRow {
+    const here = (x: { from: number; to: number }): boolean => x.from <= v.to && x.to >= v.from, own = (s: Alone): boolean => s.b.who === v.who && here(s);
     return {
       name: this.name(v.who), from: v.from, ms: v.to - v.from, here: v.here,
       online: fights.filter((f) => here(f) && f.b.people.some((m) => m.who === v.who)).map((f) => mapName(f.b.map)).reverse(),
-      solo: alone.filter((s) => s.b.who === v.who && here(s)).map((s) => mapName(s.b.map)).reverse(),
+      solo: alone.filter(own).map((s) => mapName(s.b.map)).reverse(),
+      drills: drills.filter(own).map((s) => vehicleName(s.b.vehicle)!).reverse(),
     };
   }
   private fightRow({ from, run, b }: Fight, q: Query): BattleRow {
@@ -244,7 +246,7 @@ export class Archive {
     const blank = (n: number) => Array<null>(n).fill(null);
     for (const v of this.visits(q)) put(v.from, 'visit', this.name(v.who), v.who, (v.to - v.from) / 1000, ...blank(11));
     for (const f of this.fights.values()) for (const m of f.b.people) put(f.from, 'battle online', m.name, m.who, f.b.secs, mapName(f.b.map), f.b.lobby, f.b.bots, m.team, f.b.end, f.b.winner === null ? null : m.team === f.b.winner ? 'won' : 'lost', vehicleName(usedMost(m)), m.score, m.kills, m.deaths, null);
-    for (const { from, b } of this.alone.values()) put(from, 'battle alone', b.name, b.who, b.secs, mapName(b.map), null, null, null, b.end, b.end === 'won' || b.end === 'lost' ? b.end : null, vehicleName(b.vehicle), null, b.kills, b.deaths, null);
+    for (const { from, b } of this.alone.values()) put(from, b.drill ? 'test drive' : 'battle alone', b.name, b.who, b.secs, mapName(b.map), null, null, null, b.end, b.end === 'won' || b.end === 'lost' ? b.end : null, vehicleName(b.vehicle), null, b.kills, b.deaths, null);
     for (const l of this.troubles({ ...q, from: 0 })) put(l.at, 'log', null, null, null, ...blank(10), l.times > 1 ? `${l.text} (${l.times} times)` : l.text);
     const head = ['time', 'what', 'name', 'person', 'seconds', 'map', 'lobby', 'bots', 'side', 'end', 'result', 'vehicle', 'score', 'kills', 'deaths', 'text'];
     return `\ufeff${[head, ...rows.sort((a, b) => a.at - b.at).map((r) => r.cells)].map((r) => r.map(cell).join(comma)).join('\r\n')}\r\n`;
