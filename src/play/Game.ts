@@ -204,6 +204,8 @@ export class Game {
     st.sky.indoors = view === 'cockpit';
     st.sky.haze = view === 'bombsight' ? 0.3 : 1;
     st.sky.pace = film.pace;
+    const rider = APART.has(view) ? null : (live ?? (view === 'ride' ? life.seen : null));
+    if (rider) st.sky.velocity.copy(rider.vel); else st.sky.velocity.set(0, 0, 0);
     guard(() => {
       shelterUnder(world.vehicles.values(), camera.position);
       st.sky.update(camera, dt, queue.depth);

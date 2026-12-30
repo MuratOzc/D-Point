@@ -43,6 +43,7 @@ export class SkyView {
   readonly clouds: Clouds;
   readonly sunLight = new THREE.Color();
   readonly group = new THREE.Group();
+  readonly velocity = new THREE.Vector3();
   indoors = false;
   haze = 1;
   glass = 0;
@@ -236,7 +237,7 @@ export class SkyView {
         this.bgDt = 0;
       }
       this.lamps(camera);
-      this.fall.update(camera, dt * this.pace, this.now, under, this.indoors);
+      this.fall.update(camera, dt * this.pace, this.now, under, this.indoors, this.velocity);
       return;
     }
     const due = tick % this.bgEvery === 0;
@@ -259,7 +260,7 @@ export class SkyView {
       this.bgDt = 0;
     }
     this.lamps(camera);
-    this.fall.update(camera, dt * this.pace, this.now, under, this.indoors);
+    this.fall.update(camera, dt * this.pace, this.now, under, this.indoors, this.velocity);
   }
   private refresh(camera: THREE.PerspectiveCamera, dt: number) {
     const r = this.renderer, p = this.clouds.pano, u = this.sky.uniforms;

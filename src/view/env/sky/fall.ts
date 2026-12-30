@@ -61,12 +61,14 @@ class Flakes {
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 50;
   }
-  update(cam: THREE.PerspectiveCamera, dt: number, w: WeatherNow, share: number, indoors: boolean) {
+  update(cam: THREE.PerspectiveCamera, dt: number, w: WeatherNow, share: number, indoors: boolean, carrierVel?: THREE.Vector3) {
     const v = this.mesh.material.uniforms, k = this.kind, move = v.move.value as THREE.Vector3, moved = _v.copy(cam.position).sub(this.last), far = moved.length();
     this.fall.set(w.wind[0] * k.carry, -k.speed, w.wind[1] * k.carry);
     if (dt > 0) {
       move.addScaledVector(this.fall, dt).sub(moved);
-      if (far < 600 * dt + 1) this.vel.lerp(moved.divideScalar(dt), 0.35); else this.vel.set(0, 0, 0);
+      if (!carrierVel) this.vel.set(0, 0, 0);
+      else if (far > 50) this.vel.copy(carrierVel);
+      else this.vel.lerp(carrierVel, 1 - Math.exp(-12 * dt));
       if (move.lengthSq() > 1e8) move.set(0, 0, 0);
     }
     this.last.copy(cam.position);
@@ -86,7 +88,7 @@ export class Fall {
     this.all = kinds.map((k) => new Flakes(KINDS[k], { low: 0.36, medium: 0.7, high: 1 }[tier]));
     this.group.add(...this.all.map((f) => f.mesh));
   }
-  update(cam: THREE.PerspectiveCamera, dt: number, w: WeatherNow, share: number, indoors: boolean) { for (const f of this.all) f.update(cam, dt, w, share, indoors); }
+  update(cam: THREE.PerspectiveCamera, dt: number, w: WeatherNow, share: number, indoors: boolean, carrierVel?: THREE.Vector3) { for (const f of this.all) f.update(cam, dt, w, share, indoors, carrierVel); }
   dispose() { for (const f of this.all) f.dispose(); }
 }
 export const fallPasses = (): THREE.ShaderMaterial[] => [material({})];
