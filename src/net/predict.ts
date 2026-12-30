@@ -68,10 +68,15 @@ export class Predictor {
     w.endReason = real.endReason;
     core.nextId = nextLocal;
     copyPose(this.aimed, body);
-    if (this.barrelOk()) stepWeapons(core, rt, input, TICK);
+    const wDef = def.weapons[body.activeWeapon], blockMain = !this.barrelOk() && wDef?.mount === 'gun' && !wDef.byHandS;
+    stepWeapons(core, rt, blockMain ? { ...input, fire: false } : input, TICK);
     nextLocal = core.nextId;
     const shells = [...core.shells.values()].map((s) => {
-      if (s.firstDt > 0) s.s.pos.addScaledVector(s.s.vel, s.firstDt);
+      if (s.firstDt > 0) {
+        s.s.pos.addScaledVector(s.s.vel, s.firstDt);
+        s.s.age += s.firstDt;
+        s.s.dist += s.s.vel.length() * s.firstDt;
+      }
       return s.s;
     });
     core.shells.clear();

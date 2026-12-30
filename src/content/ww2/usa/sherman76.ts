@@ -95,8 +95,8 @@ export const sherman76: GroundDef = {
   plates,
   weapons: [
     cannon('main', '76 mm M1A2', MUZZLE, [{ shell: M62, count: 36 }, { shell: M42A1, count: 20 }, { shell: M79, count: 9 }, { shell: M93, count: 6, limited: true }], 5.4, 0.5),
-    m1919([0.38, 0.09, 0.44], 6250),
-    m2hb([0, 1.44, -0.05], 600),
+    m1919([0.38, 0.09, 0.45], 6250),
+    m2hb([0, 1.45, 0.12], 600),
   ],
   massT: 33.7, powerHp: 500, topKmh: 42, reverseKmh: 6, hullTraverseDegS: 32, neutralSteer: false,
   running: { gauge: 2.26, contactLength: 3.84, trackWidth: 0.584, wheelRadius: 0.26, wheelCount: 6, clearance: 0.43 },

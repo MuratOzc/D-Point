@@ -91,8 +91,8 @@ export const t90m: GroundDef = {
   ],
   weapons: [
     { id: 'main', name: '125 mm 2A46M-5', kind: 'cannon', mount: 'gun', muzzles: [[0, 0, 5.1]], ammo: [{ shell: SHELLS.bm60, count: 20 }, { shell: SHELLS.bk29, count: 8 }, { shell: SHELLS.of26, count: 12 }], reloadS: 7, dispersionMrad: 0.24 },
-    coax('7.62 mm PKTM', [-0.24, 0.02, 0.9], 2000, 750, rusTracer(SHELLS.mg762)),
-    roofMg('12.7 mm remote MG', [-0.3, 1.66, -0.63], 300, rusTracer(SHELLS.mg127)),
+    coax('7.62 mm PKTM', [-0.27, 0.06, 0.87], 2000, 750, rusTracer(SHELLS.mg762)),
+    roofMg('12.7 mm remote MG', [-0.3, 1.66, -0.64], 300, rusTracer(SHELLS.mg127)),
   ],
   massT: 48, powerHp: 1130, topKmh: 60, reverseKmh: 5, hullTraverseDegS: 32, neutralSteer: false,
   running: { gauge: 2.79, contactLength: 4.28, trackWidth: 0.58, wheelRadius: 0.375, wheelCount: 6, clearance: 0.47 },

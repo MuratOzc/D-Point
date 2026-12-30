@@ -20,10 +20,11 @@ import { launch } from './shells.ts';
 import { kick } from './movement.ts';
 import { resolveBlast } from '../damage/index.ts';
 
-const pose: GroupPose = { pos: new Vector3(), quat: new Quaternion() };
+const pose: GroupPose = { pos: new Vector3(), quat: new Quaternion() }, originPose: GroupPose = { pos: new Vector3(), quat: new Quaternion() };
 const muzzle = new Vector3(), dir = new Vector3(), vel = new Vector3(), side = new Vector3(), up = new Vector3(), from = new Vector3(), carried = new Vector3();
 
-export const isSecondary = (def: VehicleDef, w: WeaponDef): boolean => (def.kind === 'ground' ? w.mount === 'coax' || (w.kind === 'mg' && w !== def.weapons[0]) : w.mount === 'pylon');
+const isGroundMgMount = (m: WeaponDef['mount']): boolean => m === 'coax' || m === 'roof' || m === 'hull';
+export const isSecondary = (def: VehicleDef, w: WeaponDef): boolean => (def.kind === 'ground' ? isGroundMgMount(w.mount) || (w.kind === 'mg' && w !== def.weapons[0]) : w.mount === 'pylon');
 export const isStore = (w: WeaponDef): boolean => w.mount === 'pylon' || w.kind === 'bombs' || w.kind === 'rockets' || w.kind === 'aam' || w.kind === 'atgm' || w.kind === 'nuke';
 export function hung(w: WeaponDef, st: WeaponState): boolean[] {
   const n = w.muzzles.length, left = w.byHandS ? st.magazine : st.ammo.reduce((a, b) => a + b, 0);
@@ -100,7 +101,7 @@ export function stepWeapons(c: Core, rt: VehRt, input: ControlInput, dt: number)
     rt.trigger[i] = trig;
     if (w.byHandS) hangRockets(c, rt, i, w, st, input, dt);
     else if (st.reload > 0) {
-      st.reload = Math.max(0, st.reload - dt * (w.mount === 'gun' || w.mount === 'coax' ? fit.reload : 1));
+      st.reload = Math.max(0, st.reload - dt * (w.mount === 'gun' ? fit.reload : 1));
       if (st.reload === 0) {
         if (w.magazine) st.magazine = Math.min(st.reloadTotal >= w.reloadS || st.magazine <= 0 ? w.magazine : st.magazine, st.ammo[st.loaded]);
         if (st.reloadTotal >= 1 && st.ammo[st.loaded] > 0) emit(c, { t: 'reloaded', vehicleId: v.id, weapon: i });
@@ -114,10 +115,11 @@ export function stepWeapons(c: Core, rt: VehRt, input: ControlInput, dt: number)
 }
 
 function shoot(c: Core, rt: VehRt, i: number, w: WeaponDef, st: WeaponState, edge: boolean, dt: number) {
-  const { v, def, fit } = rt, turreted = w.mount === 'gun' || w.mount === 'coax';
-  if (turreted && w.mount === 'gun' && !w.byHandS && fit.aim > 0 && barrelHp(rt) <= 0) { if (edge && st.reload <= 0 && st.ammo[st.loaded] > 0) burstBarrel(c, rt, st, w); return; }
-  if (turreted && !fit.canFire) { if (edge) notice(c, v.playerId, 'The gun cannot fire', 'bad'); return; }
-  if (turreted && folded(def, v.gunPitch) > 0) { if (edge) notice(c, v.playerId, 'The launcher is folded. Stop and it comes up', 'bad'); return; }
+  const { v, def, fit } = rt, main = w.mount === 'gun', secondaryMg = def.kind === 'ground' && isGroundMgMount(w.mount), turreted = main || secondaryMg;
+  if (main && !w.byHandS && fit.aim > 0 && barrelHp(rt) <= 0) { if (edge && st.reload <= 0 && st.ammo[st.loaded] > 0) burstBarrel(c, rt, st, w); return; }
+  if (main && !fit.canFire) { if (edge) notice(c, v.playerId, 'The gun cannot fire', 'bad'); return; }
+  if (secondaryMg && fit.aim <= 0) { if (edge) notice(c, v.playerId, 'The gun cannot fire', 'bad'); return; }
+  if (main && folded(def, v.gunPitch) > 0) { if (edge) notice(c, v.playerId, 'The launcher is folded. Stop and it comes up', 'bad'); return; }
   if (w.kind === 'nuke') { if (edge) releaseNuke(c, rt); return; }
   if (st.reload > 0) return;
   if (st.ammo[st.loaded] <= 0) {
@@ -247,19 +249,23 @@ function fireRound(c: Core, rt: VehRt, i: number, w: WeaponDef, st: WeaponState,
   st.muzzle = (st.muzzle + 1) % Math.max(1, w.muzzles.length);
   st.ammo[st.loaded]--;
   if (w.byHandS) st.magazine--;
-  const turreted = w.mount === 'gun' || w.mount === 'coax', air = isAir(def);
-  const at = turreted && !isAuto(w) && w.mount === 'gun' ? stance(c, rt) : v;
-  groupPose(at, mountOf(def), turreted ? 'gun' : 'hull', pose);
-  muzzle.set(m[0], m[1], m[2]).applyQuaternion(pose.quat).add(pose.pos);
+  const main = w.mount === 'gun', secondaryMg = def.kind === 'ground' && isGroundMgMount(w.mount), turreted = main || secondaryMg, air = isAir(def);
+  const at = main && !isAuto(w) ? stance(c, rt) : v;
+  const originGroup = w.mount === 'gun' || w.mount === 'coax' ? 'gun' : w.mount === 'roof' ? 'turret' : 'hull';
+  groupPose(at, mountOf(def), originGroup, originPose);
+  muzzle.set(m[0], m[1], m[2]).applyQuaternion(originPose.quat).add(originPose.pos);
+  const aimGroup = turreted ? 'gun' : 'hull';
+  if (aimGroup === originGroup) { pose.pos.copy(originPose.pos); pose.quat.copy(originPose.quat); }
+  else groupPose(at, mountOf(def), aimGroup, pose);
   const falls = w.kind === 'bombs', chin = def.kind === 'air' && def.rotor?.chin?.weapon === i ? def.rotor.chin : null;
   if (falls) dir.set(0, -1, 0);
   else if (air && !isStore(w)) harmonise(m, shell, dir);
   else dir.set(0, 0, 1);
   dir.applyQuaternion(pose.quat);
   if (chin) layChin(c, v, chin, m as V3, shell);
-  if (!air && w.mount === 'coax') dir.multiplyScalar(looksAt(c, v, pose.pos, dir)).add(pose.pos).sub(muzzle).normalize();
+  if (secondaryMg) dir.multiplyScalar(looksAt(c, v, pose.pos, dir)).add(pose.pos).sub(muzzle).normalize();
   let mrad = turreted ? Math.hypot(w.dispersionMrad, at.spread) : w.dispersionMrad;
-  if (turreted && !w.byHandS) {
+  if (main && !w.byHandS) {
     const hp = barrelHp(rt);
     if (hp < 0.6) mrad += 4 + 22 * (0.6 - hp);
   }
@@ -270,7 +276,7 @@ function fireRound(c: Core, rt: VehRt, i: number, w: WeaponDef, st: WeaponState,
   const p = playerOf(c, v), lag = c.history && p && !p.bot ? clamp(p.ping / 1000, 0, 0.4) : 0;
   launch(c, {
     shell, by: blameOf(v, shell.name), pos: muzzle, vel, advance, rewind: lag,
-    from: turreted ? from.copy(pose.pos) : undefined,
+    from: main ? from.copy(pose.pos) : undefined,
     targetId: w.kind === 'aam' ? v.lock?.targetId ?? null : null,
     shot: { stance: stanceOf(at, v.vel), weapon: i, look: v.look },
   });

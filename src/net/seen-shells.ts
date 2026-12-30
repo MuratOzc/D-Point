@@ -60,11 +60,13 @@ export class SeenShells {
           const m = _a.copy(vel).multiplyScalar(-r.age).add(pos), d = _d.copy(vel).normalize();
           this.timeline.events.push({ t: 'shot', vehicleId: r.ownerId, weapon: r.weapon, shell: r.def, pos: [m.x, m.y, m.z], dir: [d.x, d.y, d.z] });
         }
-        const s: ShellState = { id: r.id, def: r.def, ownerId: r.ownerId, team: r.team, pos, vel, age: r.age, dist: 0, targetId: null };
+        const s: ShellState = { id: r.id, def: r.def, ownerId: r.ownerId, team: r.team, pos, vel, age: r.age, dist: vel.length() * r.age, targetId: null };
         const late = clamp((own ? this.timing.clock.server : this.timing.clock.render) - at, 0, 0.3);
         if (late > 0) {
+          _a.copy(pos);
           if (r.def.type === 'NUKE') pos.addScaledVector(vel, late);
           else stepShell(pos, vel, r.def, s.age, late, this.world.weather.wind);
+          s.dist += _a.distanceTo(pos);
           s.age += late;
         }
         w.shells.set(r.id, s);

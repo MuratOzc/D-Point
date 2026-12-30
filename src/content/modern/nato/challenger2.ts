@@ -105,7 +105,7 @@ export const challenger2: GroundDef = {
   weapons: [
     { id: 'main', name: '120 mm L30A1', kind: 'cannon', mount: 'gun', muzzles: [[0, 0, 6.28]], ammo: [{ shell: SHELLS.l27, count: 27 }, { shell: SHELLS.l31, count: 22 }], reloadS: 5, dispersionMrad: 0.2 },
     coax('7.62 mm chain gun', [0.3, 0.12, 1.0], 4200, 550),
-    roofMg('7.62 mm roof MG', [0.71, 1.38, 0.95], 1200, SHELLS.mg762),
+    roofMg('7.62 mm roof MG', [0.72, 1.38, 1.12], 1200, SHELLS.mg762),
   ],
   massT: 64, powerHp: 1200, topKmh: 59, reverseKmh: 35, hullTraverseDegS: 36, neutralSteer: true,
   running: { gauge: 2.71, contactLength: 4.8, trackWidth: 0.65, wheelRadius: 0.4, wheelCount: 6, clearance: 0.5 },

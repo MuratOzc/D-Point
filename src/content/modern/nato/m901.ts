@@ -86,7 +86,7 @@ export const m901: GroundDef = {
   ],
   weapons: [
     { id: 'main', name: 'TOW launcher', kind: 'atgm', mount: 'gun', muzzles: [[TUBE.x, TUBE.y, NOSE_Z[1]], [-TUBE.x, TUBE.y, NOSE_Z[1]]], ammo: [{ shell: SHELLS.tow2a, count: 12 }], reloadS: 40, rpm: 8, magazine: 2, dispersionMrad: 0.4, maxFireKmh: 5 },
-    { ...coax('7.62 mm M60', [-0.74, -0.5, 0.1], 800, 550), maxFireKmh: 5 },
+    { ...coax('7.62 mm M60', [-0.74, 0.43, 0.6], 800, 550), mount: 'roof', maxFireKmh: 5 },
   ],
   massT: 11.8, powerHp: 212, topKmh: 64, reverseKmh: 14, hullTraverseDegS: 42, neutralSteer: false,
   running: { gauge: 2.16, contactLength: 2.67, trackWidth: 0.381, wheelRadius: 0.305, wheelCount: 5, clearance: 0.43, cgM: 1.1 },

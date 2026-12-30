@@ -119,7 +119,7 @@ export const m1a2: GroundDef = {
   weapons: [
     { id: 'main', name: '120 mm M256', kind: 'cannon', mount: 'gun', muzzles: [[0, 0, 4.75]], ammo: [{ shell: SHELLS.m829, count: 24 }, { shell: SHELLS.m830, count: 18 }], reloadS: 5.6, dispersionMrad: 0.2 },
     coax('7.62 mm M240', [-0.24, 0.17, 1.02], 4400),
-    roofMg('12.7 mm M2', [-0.5, 1.33, 1.0], 900),
+    roofMg('12.7 mm M2', [-0.5, 1.33, 1.04], 900),
   ],
   massT: 63.5, powerHp: 1500, topKmh: 67, reverseKmh: 38, hullTraverseDegS: 42, neutralSteer: true,
   running: { gauge: 2.85, contactLength: 4.6, trackWidth: 0.635, wheelRadius: 0.318, wheelCount: 7, clearance: 0.47 },

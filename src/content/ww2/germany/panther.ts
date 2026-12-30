@@ -120,7 +120,7 @@ export const panther_g: GroundDef = {
   plates: pantherPlates,
   weapons: [
     cannon('main', '7.5 cm KwK 42 L/70', MUZZLE, [{ shell: PZGR39_42, count: 45 }, { shell: SPRGR_42, count: 31 }, { shell: PZGR40_42, count: 6, limited: true }], 6.6, 0.32),
-    mg34([-0.36, 0.05, 0.52], 5100),
+    mg34([-0.5, 0.03, 0.4], 5100),
   ],
   massT: 45.5, powerHp: 700, topKmh: 46, reverseKmh: 5, hullTraverseDegS: 28, neutralSteer: true,
   running,
@@ -186,7 +186,7 @@ export const jagdpanther: GroundDef = {
   plates: jagdPlates,
   weapons: [
     cannon('main', '8.8 cm PaK 43/3 L/71', JP.muzzle, [{ shell: PZGR39_43, count: 33 }, { shell: SPRGR_43, count: 18 }, { shell: PZGR40_43, count: 6, limited: true }], 8.6, 0.28),
-    mg34([JP_MG[0] - JP.gunX, -0.06, 0.62], 600, 'bow', 'MG 34 (bow)'),
+    mg34([JP_MG[0], JP_MG[1] + 0.037, glacisZ(JP_MG[1]) + 0.38], 600, 'bow', 'MG 34 (bow)', 'hull'),
   ],
   massT: 46, powerHp: 700, topKmh: 46, reverseKmh: 5, hullTraverseDegS: 28, neutralSteer: true,
   running,

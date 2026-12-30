@@ -92,7 +92,7 @@ export const brummbar: GroundDef = {
   plates,
   weapons: [
     cannon('main', '15 cm StuH 43 L/12', MUZZLE, [{ shell: IGR38, count: 26 }, { shell: IGR39_HL, count: 12 }], 22, 1),
-    mg34([-0.33, 0.68, -0.62], 600, 'roof', 'MG 34 (roof)'),
+    mg34([-0.5, 2.54, 0.4], 600, 'roof', 'MG 34 (roof)', 'hull'),
   ],
   massT: 28.2, powerHp: 300, topKmh: 38, reverseKmh: 8, hullTraverseDegS: 27, neutralSteer: false,
   running: PZ4_RUNNING,

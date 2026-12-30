@@ -101,7 +101,7 @@ export const sprutsd: GroundDef = {
   ],
   weapons: [
     { id: 'main', name: '125 mm 2A75', kind: 'cannon', mount: 'gun', muzzles: [[0, 0, 5.55]], ammo: [{ shell: SHELLS.bm42, count: 20 }, { shell: SHELLS.bk29, count: 8 }, { shell: SHELLS.of26, count: 12 }], reloadS: 8, dispersionMrad: 0.26 },
-    coax('7.62 mm PKT', [-0.24, 0.02, 1.06], 2000, 750, rusTracer(SHELLS.mg762)),
+    coax('7.62 mm PKT', [-0.24, 0.02, 1.1], 2000, 750, rusTracer(SHELLS.mg762)),
   ],
   massT: 18, powerHp: 510, topKmh: 70, reverseKmh: 20, hullTraverseDegS: 44, neutralSteer: true,
   running: { gauge: 2.77, contactLength: 4.27, trackWidth: 0.38, wheelRadius: 0.29, wheelCount: 7, clearance: 0.39 },

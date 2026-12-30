@@ -89,7 +89,7 @@ export const t34_85: GroundDef = {
   plates,
   weapons: [
     cannon('main', '85 mm ZiS-S-53', MUZZLE, [{ shell: BR365, count: 36 }, { shell: O365K, count: 18 }, { shell: BR365P, count: 6, limited: true }], 7.2, 0.62),
-    dt([-0.25, 0.02, 0.62], 1890),
+    dt([-0.32, 0.06, 0.64], 1890),
   ],
   massT: 32.2, powerHp: 500, topKmh: 54, reverseKmh: 8, hullTraverseDegS: 34, neutralSteer: false,
   running: T34_RUNNING,

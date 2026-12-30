@@ -111,7 +111,7 @@ export const m2a3: GroundDef = {
   weapons: [
     { id: 'main', name: '25 mm M242', kind: 'autocannon', mount: 'gun', muzzles: [[0, 0, 1.9]], ammo: [{ shell: m919, count: 360 }, { shell: m792, count: 540 }], reloadS: 6, rpm: 200, magazine: 150, dispersionMrad: 0.5 },
     { id: 'atgm', name: 'TOW launcher', kind: 'atgm', mount: 'gun', muzzles: [[1.13, 0.19, 0], [1.13, -0.08, 0]], ammo: [{ shell: SHELLS.tow2a, count: 7 }], reloadS: 35, rpm: 8, magazine: 2, dispersionMrad: 0.4, maxFireKmh: 5 },
-    coax('7.62 mm M240C', [-0.34, 0.1, 0.62], 2200),
+    coax('7.62 mm M240C', [-0.34, 0.1, 0.74], 2200),
   ],
   massT: 30.4, powerHp: 600, topKmh: 61, reverseKmh: 18, hullTraverseDegS: 44, neutralSteer: true,
   running: { gauge: 2.4, contactLength: 3.9, trackWidth: 0.533, wheelRadius: 0.305, wheelCount: 6, clearance: 0.42 },

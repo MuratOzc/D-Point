@@ -145,8 +145,8 @@ export const altay: GroundDef = {
   ],
   weapons: [
     { id: 'main', name: '120 mm MKE L/55', kind: 'cannon', mount: 'gun', muzzles: [[0, 0, 5.5]], ammo: [{ shell: SHELLS.dm53, count: 21 }, { shell: SHELLS.dm12, count: 12 }, { shell: SHELLS.dm11, count: 7 }], reloadS: 5.8, dispersionMrad: 0.19 },
-    coax('7.62 mm coaxial MG', [0.28, 0.02, 1.06], 3000),
-    roofMg('12.7 mm remote station', [-0.08, 1.71, -0.45], 600),
+    coax('7.62 mm coaxial MG', [0.28, 0.06, 1], 3000),
+    roofMg('12.7 mm remote station', [-0.08, 1.71, -0.4], 600),
   ],
   massT: 65, powerHp: 1500, topKmh: 65, reverseKmh: 31, hullTraverseDegS: 42, neutralSteer: true,
   running: { gauge: 2.8, contactLength: 4.68, trackWidth: 0.635, wheelRadius: 0.33, wheelCount: 7, clearance: 0.5 },

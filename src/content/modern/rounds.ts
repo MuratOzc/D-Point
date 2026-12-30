@@ -81,5 +81,5 @@ export const coax = (name: string, muzzle: V3, count: number, rpm = 750, shell: 
   id: 'coax', name, kind: 'mg', mount: 'coax', muzzles: [muzzle], ammo: [{ shell, count }], reloadS: 8, rpm, magazine: 200, dispersionMrad: 1.4,
 });
 export const roofMg = (name: string, muzzle: V3, count: number, shell: ShellDef = SHELLS.mg127): WeaponDef => ({
-  id: 'roof_mg', name, kind: 'mg', mount: 'coax', muzzles: [muzzle], ammo: [{ shell, count }], reloadS: 9, rpm: 550, magazine: 100, dispersionMrad: 1.8,
+  id: 'roof_mg', name, kind: 'mg', mount: 'roof', muzzles: [muzzle], ammo: [{ shell, count }], reloadS: 9, rpm: 550, magazine: 100, dispersionMrad: 1.8,
 });

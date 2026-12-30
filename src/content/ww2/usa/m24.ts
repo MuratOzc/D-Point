@@ -93,8 +93,8 @@ export const m24: GroundDef = {
   plates,
   weapons: [
     cannon('main', '75 mm M6', MUZZLE, [{ shell: M61, count: 26 }, { shell: M48_HE, count: 14 }, { shell: M72, count: 8 }], 4.8, 0.55),
-    m1919([-0.28, -0.1, 0.36], 3750),
-    m2hb([-0.12, 1.2, 0], 440),
+    m1919([-0.28, -0.1, 0.42], 3750),
+    m2hb([-0.12, 1.21, 0.28], 440),
   ],
   massT: 18.4, powerHp: 296, topKmh: 56, reverseKmh: 24, hullTraverseDegS: 40, neutralSteer: false,
   running: { gauge: M24_GAUGE, contactLength: 2.87, trackWidth: M24_TRACK, wheelRadius: 0.324, wheelCount: 5, clearance: floor },

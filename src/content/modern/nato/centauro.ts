@@ -116,8 +116,8 @@ export const centauro: GroundDef = {
   ],
   weapons: [
     { id: 'main', name: '105 mm L/52', kind: 'cannon', mount: 'gun', muzzles: [[0, 0, 4.79]], ammo: [{ shell: SHELLS.dm33, count: 20 }, { shell: SHELLS.m456, count: 10 }, { shell: SHELLS.m393, count: 10 }], reloadS: 6, dispersionMrad: 0.24 },
-    coax('7.62 mm coaxial MG', [0.27, 0.12, 0.72], 1500, 900),
-    roofMg('7.62 mm roof MG', [0.52, 1.02, 0.42], 2500, SHELLS.mg762),
+    coax('7.62 mm coaxial MG', [-0.3, -0.1, 0.76], 1500, 900),
+    roofMg('7.62 mm roof MG', [0.53, 1.05, 1.02], 2500, SHELLS.mg762),
   ],
   massT: 25, powerHp: 520, topKmh: 105, reverseKmh: 20, hullTraverseDegS: 32, neutralSteer: false, wheeled: true,
   running: { gauge: 2.5, contactLength: 4.5, trackWidth: 0.36, wheelRadius: 0.6, wheelCount: 4, clearance: 0.44 },
