@@ -61,14 +61,14 @@ export class Presses {
       s.act({ type: 'selectAmmo', weapon, ammo });
     });
     if (on('forward') || on('back')) cruise.stop();
-    if (on('gearUp')) cruise.shift(1);
-    if (on('gearDown')) cruise.shift(-1);
+    if (on('gearUp') && v.repair.kind !== 'repair') cruise.shift(1);
+    if (on('gearDown') && v.repair.kind !== 'repair') cruise.shift(-1);
     if (on('artillery')) overlays.setMap(mapMode === 'artillery' ? 'off' : 'artillery');
     if (on('sight') && station.sitting && graspOf('sight') === 'toggle') station.view = station.seat.toggleSight(station.sitting, v, def);
     if (on('magnify') && station.view === 'sight') station.zoomed = !station.zoomed;
     if (on('thermal') && def.optics.thermal) station.thermal = !station.thermal;
     if (on('range')) { s.act({ type: 'range' }); if (def.optics.lrf) station.zeroing.lase(v); }
-    if (on('repair')) s.act({ type: v.fire > 0 ? 'extinguish' : 'repair' });
+    if (on('repair')) { if (v.fire <= 0 && v.repair.kind !== 'repair') cruise.stop(); s.act({ type: v.fire > 0 ? 'extinguish' : 'repair' }); }
     if (on('extinguish')) s.act({ type: 'extinguish' });
     if (on('smoke')) s.act({ type: 'smoke' });
     if (on('tow')) s.act({ type: 'tow' });

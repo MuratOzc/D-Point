@@ -66,7 +66,7 @@ export function groundSlots(f: HudFrame, v: VehicleState, def: GroundDef, full: 
     id: 'artillery', key: 'artillery', group: 1, picture: 'artillery', on: store.get().mapMode === 'artillery', lit: offer.can,
     ...(offer.readyInS > 0 ? { progress: 1 - offer.readyInS / ARTY.cooldownS, clock: String(Math.ceil(offer.readyInS)), amount: phrase`${offer.cost} SP`, tone: offer.can ? 'small' as const : 'none' as const } : { amount: offer.can ? phrase`Free` : '', tone: 'small' as const }),
   });
-  out.push({ id: 'repair', key: 'repair', group: 1, picture: 'repair', lit: work > 0 && v.fire <= 0, amount: work > 0 && busy.kind !== 'repair' ? phrase`${Math.ceil(work)} s` : '', tone: 'small', ...(busy.kind === 'repair' && done) });
+  out.push({ id: 'repair', key: 'repair', group: 1, picture: 'repair', lit: work > 0 && v.fire <= 0, on: busy.kind === 'repair', amount: work > 0 && busy.kind !== 'repair' ? phrase`${Math.ceil(work)} s` : '', tone: 'small', ...(busy.kind === 'repair' && done) });
   if (def.fpe) out.push({ id: 'extinguisher', key: 'extinguish', group: 1, picture: 'extinguisher', lit: v.fire > 0 && (v.fpe > 0 || busy.kind === 'extinguish'), alarm: v.fire > 0, amount: String(v.fpe), tone: v.fpe ? undefined : 'none', ...(busy.kind === 'extinguish' && done) });
   const tied = !!v.tow || towedBy(f.session.world, v) !== null;
   out.push({ id: 'tow', key: 'tow', group: 1, picture: 'tow', lit: towOffer(f.session.world, v).otherId !== null, on: tied, amount: tied ? phrase`Let go` : '', tone: 'small' });

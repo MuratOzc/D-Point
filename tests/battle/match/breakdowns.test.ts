@@ -24,3 +24,35 @@ test('a broken track takes 8 to 14 s to repair', () => {
   assert.ok(v.modules[k].hp > 0);
   assert.equal(v.repair.kind, 'none');
 });
+
+test('repair stops a moving tank, locks movement while repairing, and toggles off on a second press', () => {
+  const { sim } = duel('ww2'), v = field(sim, 'b', 't34_85', 300, 300, 0), k = getDef('t34_85').modules.findIndex((m) => m.type === 'barrel');
+  v.modules[k].hp = 0;
+  inputOf(sim, 'b').throttle = 1;
+  run(sim, 4);
+  assert.ok(v.vel.length() > 3.5, `tank is moving before repair (${v.vel.length().toFixed(2)} m/s)`);
+
+  // Pressing repair while moving starts repairing and brakes the tank to a stop.
+  sim.act('b', { type: 'repair' });
+  assert.equal(v.repair.kind, 'repair');
+  inputOf(sim, 'b').throttle = 1;
+  inputOf(sim, 'b').steer = 1;
+  run(sim, 2.5);
+  assert.equal(v.repair.kind, 'repair', 'driving input does not cancel repair');
+  assert.ok(v.vel.length() < 0.2, `tank stopped during repair (${v.vel.length().toFixed(2)} m/s)`);
+
+  // Pressing repair again cancels it and unlocks driving.
+  inputOf(sim, 'b').steer = 0;
+  sim.act('b', { type: 'repair' });
+  assert.equal(v.repair.kind, 'none');
+  const ev = run(sim, 3);
+  assert.ok(of(ev, 'notice').some((n) => n.text === 'Repair interrupted'));
+  assert.ok(v.vel.length() > 2, `tank drives again after cancelling repair (${v.vel.length().toFixed(2)} m/s)`);
+
+  // A fire still interrupts repair automatically.
+  sim.act('b', { type: 'repair' });
+  assert.equal(v.repair.kind, 'repair');
+  v.fire = 1;
+  run(sim, 0.2);
+  assert.equal(v.repair.kind, 'none');
+});
