@@ -2,7 +2,7 @@
   "name": "d-point",
   "private": true,
   "license": "AGPL-3.0-only",
-  "version": "2.7.0",
+  "version": "2.7.1",
   "type": "module",
   "scripts": {
     "dev": "node tools/dev.mjs",
