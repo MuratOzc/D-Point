@@ -76,7 +76,7 @@ const ROWS = [
   { id: 'map', common: { group: ANY, text: 'Map. A click there warns your team', codes: ['KeyM'], grasp: 'hold' } },
   { id: 'ping', common: { group: ANY, text: 'Show your team the point you look at', codes: ['Mouse1'] } },
   { id: 'radio', common: { group: ANY, text: 'Radio messages', codes: ['KeyY'], held: true } },
-  { id: 'chat', common: { group: ANY, text: 'Write to your team', codes: ['Enter'] } },
+  { id: 'chat', common: { group: ANY, text: 'Write to your team', codes: ['Enter', 'NumpadEnter'] } },
   { id: 'scores', common: { group: ANY, text: 'Scores', codes: ['Tab'] } },
   { id: 'bail', common: { group: ANY, text: 'Leave the vehicle', codes: ['KeyJ'], held: true } },
   { id: 'hideTips', common: { group: ANY, text: 'Hide the first battle tips', codes: ['KeyH'] } },

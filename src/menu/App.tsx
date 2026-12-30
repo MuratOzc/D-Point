@@ -11,6 +11,7 @@ import { t, told } from '../words/index.ts';
 import { invitedTo, type InviteLink } from '../net/client.ts';
 import { Hangar } from '../view/scenes/hangar.ts';
 import { Battle } from './battle/Battle.tsx';
+import { Chat } from './battle/Talk.tsx';
 import { Changing } from './Changing.tsx';
 import { Deploy } from './deploy/Deploy.tsx';
 import { Mending } from './Mending.tsx';
@@ -127,6 +128,7 @@ export function App({ game }: { game: Game }) {
       {s.screen === 'deploy' && s.escOpen && <Pause game={game} onResume={() => store.set({ escOpen: false })} />}
       {s.screen === 'results' && <End game={game} />}
       {s.screen === 'battle' && <Battle game={game} />}
+      {(s.screen === 'battle' || s.screen === 'deploy' || s.screen === 'results') && !s.escOpen && !s.rehearsal && <Chat game={game} screen={s.screen} />}
       {s.dusk && <i className="dusk" />}
       <Mending />
       <Changing />

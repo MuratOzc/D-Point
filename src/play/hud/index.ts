@@ -9,7 +9,7 @@ import { BombView } from './bombs.ts';
 import { ChaseSight } from './chase.ts';
 import { AssistStack, rehearseAssists } from './assists.ts';
 import { barOf, drawFilm, rehearseFilm } from './film.ts';
-import { Feeds, drawAlarms, drawChat, drawNotices } from './feeds.ts';
+import { Feeds, drawAlarms, drawNotices } from './feeds.ts';
 import type { HudFrame } from './frame.ts';
 import { glare } from './glare.ts';
 import { Guide } from './guide.ts';
@@ -105,7 +105,7 @@ export class HudOverlay {
     this.cursor.tick(f.dt, f.keysHeld.map && !!v, !!v);
     const home = v && f.def?.kind === 'air' && !f.def.rotor ? this.approach.next(v, f.def, f.session.map) : null, hint = this.guide.next(f, home !== null, this.threats.under(fd.clock)), told = (): Told => ({ slots: v ? this.bar.read(f) : [], pictures: this.bar.pictures, feeds: fd, home, hint, cursor: this.cursor });
 
-    if (f.view === 'nuke') { this.bombs.nuke(p, f, fd); if (this.chatOpen || !fd.nuke || fd.clock - fd.nuke.at > 3) drawChat(p, fd, this.chatOpen); return; }
+    if (f.view === 'nuke') { this.bombs.nuke(p, f, fd); return; }
     if (f.view === 'killcam') { if (f.film) drawFilm(p, f.film, room?.edge); this.verdict.draw(p, f, barOf(p) + 10 * p.k); return; }
     if (f.keysHeld.map && v) { this.sheet.draw(p, f, fd, this.cursor, this.threats); if (small) small.draw(p, f, told()); else { drawScore(p, f); this.status.draw(p, f, dpr); drawKills(p, fd.kills, fd.clock); } this.verdict.draw(p, f, 13 * p.r); return; }
     this.sheet.shut();
@@ -141,7 +141,6 @@ export class HudOverlay {
     this.losses.draw(p, f, fd.paid, room?.loss);
     drawStruck(p, f, fd);
     drawKills(p, fd.kills, fd.clock, room?.kills);
-    if (!small || !this.stamp.busy) drawChat(p, fd, this.chatOpen, room?.chat);
     y = this.stamp.draw(p, fd, Math.max(drawAlarms(p, f, fd, y), small ? 0 : 14 * p.r), !!small, f.dt);
     y = this.verdict.draw(p, f, drawNotices(p, fd, y, this.stamp.busy));
     this.assists.draw(p, fd.assists, fd.clock, f.dt, y, this.stamp.busy);

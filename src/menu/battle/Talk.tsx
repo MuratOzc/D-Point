@@ -1,36 +1,154 @@
 import './talk.css';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { clamp } from '../../core/math.ts';
 import type { RadioMsg } from '../../core/types/input.ts';
 import type { Game } from '../../play/Game.ts';
-import { PAGES, RADIO } from '../../play/hud/feeds.ts';
+import { CHAT_LIFE_S, PAGES, RADIO, type ChatLine } from '../../play/hud/feeds.ts';
 import { codeOf, hits } from '../../play/input/keys.ts';
 import { tapKey } from '../../play/input/pad/Pad.ts';
 import { codeFor } from '../../play/input/touching.ts';
-import { store, waitS } from '../../play/store.ts';
-import { t, told } from '../../words/index.ts';
-import { Key, useHand } from '../look/parts.tsx';
+import { shown, store, waitS, type Screen } from '../../play/store.ts';
+import { phrase, t, told } from '../../words/index.ts';
+import { Key, useHand, usePhone } from '../look/parts.tsx';
 import { uiSound, useWait } from '../parts.tsx';
 
-export function Chat({ game }: { game: Game }) {
-  const [open, setOpen] = useState(false), [all, setAll] = useState(false), [text, setText] = useState(''), box = useRef<HTMLInputElement>(null), wait = useWait('chat'), { hand } = useHand(), w = t().war;
+const clockOf = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const wallS = () => performance.now() / 1000;
+
+export function Chat({ game, screen }: { game: Game; screen: Screen }) {
+  const feeds = game.hudOverlay.feeds, w = t().war, wait = useWait('chat'), { hand } = useHand(), phone = usePhone();
+  const [open, setOpen] = useState(false), [all, setAll] = useState(() => feeds.chatAll), [text, setText] = useState('');
+  const [rev, setRev] = useState(() => feeds.chatVersion), [now, setNow] = useState(wallS), [seenId, setSeenId] = useState(() => feeds.chat.at(-1)?.id ?? 0);
+  const box = useRef<HTMLInputElement>(null), list = useRef<HTMLDivElement>(null), wrap = useRef<HTMLDivElement>(null);
+  const inside = useRef(false), stick = useRef(true), openRef = useRef(false);
+  openRef.current = open;
+
+  const setChatOpen = (next: boolean) => {
+    game.hudOverlay.chatOpen = next;
+    if (!next) setText('');
+    setOpen(next);
+    if (next) setSeenId(feeds.chat.at(-1)?.id ?? 0);
+  };
+  const close = () => setChatOpen(false);
+  const toggleAll = () => setAll((was) => { const next = !was; feeds.chatAll = next; return next; });
+
   useEffect(() => {
-    const stop = new AbortController(), on = (e: Event) => {
-      if (!hits(codeOf(e), 'chat') || e.target instanceof HTMLInputElement || store.get().escOpen) return;
-      e.preventDefault();
-      setOpen(true);
+    const sync = () => {
+      setRev(feeds.chatVersion);
+      setNow(wallS());
+      if (feeds.chat.length === 0 && !feeds.chatAll) setAll(false);
+      if (openRef.current || screen === 'battle') setSeenId(feeds.chat.at(-1)?.id ?? 0);
     };
-    for (const t of ['keydown', 'mousedown']) addEventListener(t, on, { signal: stop.signal });
+    sync();
+    return feeds.onChat(sync);
+  }, [feeds, screen]);
+
+  useEffect(() => () => { game.hudOverlay.chatOpen = false; }, [game]);
+
+  useEffect(() => {
+    if (screen !== 'battle') return;
+    const stop = new AbortController(), on = (e: Event) => {
+      if (openRef.current || !hits(codeOf(e), 'chat') || e.target instanceof HTMLInputElement || store.get().escOpen) return;
+      e.preventDefault();
+      setChatOpen(true);
+    };
+    for (const ev of ['keydown', 'mousedown']) addEventListener(ev, on, { signal: stop.signal });
     return () => stop.abort();
-  }, []);
-  useEffect(() => { game.hudOverlay.chatOpen = open; if (open) box.current?.focus(); }, [game, open]);
-  if (!open) return null;
-  const close = () => { setText(''); setOpen(false); };
+  }, [screen]);
+
+  useLayoutEffect(() => {
+    game.hudOverlay.chatOpen = open;
+    if (!open) return;
+    box.current?.focus();
+    stick.current = true;
+    if (list.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [game, open]);
+
+  useLayoutEffect(() => {
+    if (open && stick.current && list.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [open, rev]);
+
+  useEffect(() => {
+    if (!open) return;
+    const stop = new AbortController(), o = { signal: stop.signal, capture: true };
+    addEventListener('pointerdown', (e) => { if (!wrap.current?.contains(e.target as Node)) close(); }, o);
+    addEventListener('wheel', (e) => {
+      if (!list.current) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      list.current.scrollTop += e.deltaY;
+    }, { ...o, passive: false });
+    return () => stop.abort();
+  }, [open]);
+
+  const lines = feeds.chat, maxRecent = phone ? 3 : 6;
+  const recent = open ? lines : lines.filter((l) => now - l.at < CHAT_LIFE_S).slice(-maxRecent);
+  const fading = !open && recent.length > 0;
+  useEffect(() => {
+    if (!fading) return;
+    const id = setInterval(() => setNow(wallS()), 150);
+    return () => clearInterval(id);
+  }, [fading]);
+
+  if (!game.session || game.session.drill) return null;
+  const myTeam = game.session.world.players.get(game.session.localPlayerId)?.team ?? 'blue';
+  const unread = screen === 'battle' || open ? 0 : lines.filter((l) => !l.radio && l.id > seenId).length;
+  const inMenu = screen !== 'battle';
+  const allLabel = phrase`to all`;
+
+  const row = (l: ChatLine) => {
+    const a = open ? 1 : clamp((CHAT_LIFE_S - (now - l.at)) / 1.2, 0, 1);
+    const side = l.team === null ? '' : l.team === myTeam ? 'us' : 'them';
+    return (
+      <div key={l.id} className={`chat-row ${l.radio ? 'is-radio' : ''} ${l.all ? 'is-all' : ''}`} style={open ? undefined : { opacity: a }}>
+        {open && <time>{clockOf(l.time)}</time>}
+        <b className={side}>{shown(l.who)}</b>
+        {l.all && <em className="tag">{allLabel}</em>}
+        <span>{shown(l.text)}</span>
+      </div>
+    );
+  };
+
+  const scrollBy = (dir: -1 | 1) => { if (list.current) list.current.scrollTop += dir * Math.max(80, list.current.clientHeight * 0.8); };
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const msg = text.trim();
+    if (msg && waitS('chat')) { uiSound('error'); return; }
+    if (msg) game.session?.act({ type: 'chat', text: msg, teamOnly: !all });
+    close();
+  };
+
   return (
-    <form className={`chat ${wait ? 'wait' : ''}`} onSubmit={(e) => { e.preventDefault(); const t = text.trim(); if (t && waitS('chat')) { uiSound('error'); return; } if (t) game.session?.act({ type: 'chat', text: t, teamOnly: !all }); close(); }}>
-      <button type="button" tabIndex={-1} onPointerDown={(e) => e.preventDefault()} onClick={() => setAll(!all)}>{all ? w.toEveryone : w.toTeam}{hand !== 'touch' && <span className="key">Tab</span>}</button>
-      <input ref={box} value={text} maxLength={120} autoComplete="off" enterKeyHint="send" aria-label={all ? w.toEveryone : w.toTeam} onChange={(e) => setText(e.target.value)} onBlur={close} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } if (e.key === 'Tab') { e.preventDefault(); setAll(!all); } }} />
-      {wait > 0 && <small>{w.tooManyMsg(wait)}</small>}
-    </form>
+    <div ref={wrap} data-nodrag="" className={`chat-wrap ${inMenu ? `in-menu in-${screen}` : 'in-battle'} ${open ? 'open' : ''}`}
+      onPointerDownCapture={() => { inside.current = true; requestAnimationFrame(() => { inside.current = false; }); }}>
+      {(open || recent.length > 0) && (
+        <div ref={list} className={`chat-log ${open ? 'scroll' : ''}`} onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 32; }}>
+          {recent.length > 0 ? recent.map(row) : <p className="chat-empty">{w.noMessages}</p>}
+        </div>
+      )}
+      {open ? (
+        <form className={`chat ${all ? 'all' : 'team'} ${wait ? 'wait' : ''}`} onSubmit={submit}>
+          <button type="button" tabIndex={-1} className="chan" onPointerDown={(e) => e.preventDefault()} onClick={toggleAll}>
+            {all ? w.toEveryone : w.toTeam}{hand !== 'touch' && <span className="key">Tab</span>}
+          </button>
+          <input ref={box} value={text} maxLength={160} autoComplete="off" enterKeyHint="send" placeholder={w.typeMessage} aria-label={all ? w.toEveryone : w.toTeam}
+            onChange={(e) => setText(e.target.value)}
+            onBlur={() => { if (!inside.current && !wrap.current?.contains(document.activeElement)) close(); }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+              else if (e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); toggleAll(); }
+              else if (e.key === 'PageUp') { e.preventDefault(); scrollBy(-1); }
+              else if (e.key === 'PageDown') { e.preventDefault(); scrollBy(1); }
+            }} />
+          {inMenu && <button type="button" tabIndex={-1} className="chat-x" aria-label={t().common.close} onPointerDown={(e) => e.preventDefault()} onClick={close}>×</button>}
+          {wait > 0 && <small>{w.tooManyMsg(wait)}</small>}
+        </form>
+      ) : inMenu && (
+        <button type="button" tabIndex={-1} className={`chat-open ${unread ? 'has-new' : ''}`} onClick={() => setChatOpen(true)}>
+          {w.chat}{unread > 0 && <i>{unread}</i>}
+        </button>
+      )}
+    </div>
   );
 }
 

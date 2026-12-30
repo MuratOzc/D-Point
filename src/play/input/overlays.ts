@@ -11,6 +11,7 @@ export class Overlays {
   private readonly input: Input;
   private readonly battle: Battle;
   private readonly inset: HitCam;
+  private readonly hud: HudOverlay;
   /** When Escape last closed the map: the browser may take the mouse for the same press, and that must not open the menu. */
   private escaped = -Infinity;
 
@@ -18,6 +19,7 @@ export class Overlays {
     this.input = input;
     this.battle = battle;
     this.inset = inset;
+    this.hud = hud;
     input.onRelease = () => this.setMap('off');
     input.grip.onState = (mouse) => store.set({ mouse });
     input.grip.onLost = () => {
@@ -27,6 +29,7 @@ export class Overlays {
     };
   }
 
+  get chatOpen(): boolean { return this.hud.chatOpen; }
   get paused(): boolean {
     const { screen, escOpen, mending, changing } = store.get();
     return this.battle.session?.mode === 'solo' && (escOpen || mending || changing?.held || (screen === 'battle' && this.input.grip.waiting && (this.battle.vehicle ?? this.battle.watched) !== null));

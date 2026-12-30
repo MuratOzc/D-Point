@@ -11,7 +11,6 @@ import type { Lanes } from './sites.ts';
 export interface Told { slots: readonly Slot[]; pictures: Pictures; feeds: Feeds; home: Guidance | null; hint: Hint | null; cursor: MapCursor; }
 export interface Room {
   kills: number;
-  chat: { x: number; y: number };
   loss: { x: number; top: number; wide: number };
   sites: Lanes;
   floor: number;

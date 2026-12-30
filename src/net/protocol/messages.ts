@@ -87,6 +87,7 @@ export interface VehicleWire {
 }
 export type ShellRef = number | ShellDef;
 export interface ShellWire { id: number; ref: ShellRef; owner: number; team: Team; pos: V3; vel: V3; age: number; target: number | null; }
+export interface ChatWire { time: number; by: string; team: Team; text: string; teamOnly: boolean; }
 
 export type ServerMsg =
   | { t: 'hi'; v: number }
@@ -97,7 +98,7 @@ export type ServerMsg =
   | { t: 'match'; match: number; lobby: string; me: string; token: string; map: MapId; era: Era; sleds?: boolean; groundOnly?: boolean; places?: number; small?: boolean; blocs?: Blocs; weather: WeatherPlan; stake: number; lastsS: number; resumed: boolean }
   | {
     t: 'init'; at: number; match: number; world: WorldWire; players: PlayerWire[]; vehicles: VehicleWire[]; shells: ShellWire[];
-    smokes: SmokeCloud[]; craters: Crater[]; destroyed: string; burning: [number, number][]; defs: [number, ShellDef][];
+    smokes: SmokeCloud[]; craters: Crater[]; destroyed: string; burning: [number, number][]; defs: [number, ShellDef][]; chat?: ChatWire[];
   }
   | { t: 'w'; at: number; w: Changes<WorldWire> }
   | { t: 'p'; at: number; list: PlayerWire[]; gone?: string[] }

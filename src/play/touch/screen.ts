@@ -34,7 +34,7 @@ export class TouchScreen implements SmallScreen {
   private roomIn(a: Area): Room {
     const u = unitOf(a), map = mapBox(a), beside = map.x + map.w + 8, low = a.h - a.bottom, sideTop = a.top + 150 * u;
     return {
-      kills: a.w - a.right - 66, chat: { x: beside, y: a.top + 190 * u }, loss: { x: beside, top: a.top + 6, wide: Math.min(150, Math.max(110, a.w / 2 - 124 - beside)) },
+      kills: a.w - a.right - 66, loss: { x: beside, top: a.top + 6, wide: Math.min(150, Math.max(110, a.w / 2 - 124 - beside)) },
       sites: { left: a.left + 30, right: a.w - a.right - 84, top: a.top + 86, bottom: low - 90 * u, sideTop, sideBottom: Math.max(sideTop, low - 170 * u), lowLeft: a.w * 0.38, lowRight: a.w * 0.62 },
       floor: a.top + 142, top: a.top + 64, hint: a.top + 100, edge: { left: a.left, right: a.right }, fps: { x: beside, y: a.top + 20 },
     };

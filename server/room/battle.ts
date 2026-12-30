@@ -1,7 +1,7 @@
 import type { BotFill } from '../../src/core/types/lobby.ts';
 import type { SimEvent } from '../../src/core/types/events.ts';
 import { packIds } from '../../src/net/ids.ts';
-import { ShellTable, SNAP_HZ, compact } from '../../src/net/protocol.ts';
+import { ShellTable, SNAP_HZ, compact, type ChatWire } from '../../src/net/protocol.ts';
 import { TICK, type MatchSim } from '../../src/battle/match/index.ts';
 import { Crew } from '../crew.ts';
 import { wouldMiss } from '../sight.ts';
@@ -17,7 +17,7 @@ import { Duels } from '../stats/duels.ts';
 import { Handover } from './handover.ts';
 
 const SNAP_TICKS = Math.round(1 / TICK / SNAP_HZ);
-const STAT_TICKS = 6, PLAYER_TICKS = 15, WORLD_TICKS = 12, OFFER_TICKS = 30;
+const STAT_TICKS = 6, PLAYER_TICKS = 15, WORLD_TICKS = 12, OFFER_TICKS = 30, CHAT_HISTORY = 100;
 
 export class Battle {
   readonly sim: MatchSim;
@@ -31,6 +31,7 @@ export class Battle {
   private readonly seats: Seats;
   private readonly post: Post;
   private readonly agenda: Agenda;
+  private readonly chatLog: ChatWire[] = [];
   constructor(sim: MatchSim, bots: BotFill, side: number, seats: Seats, post: Post, agenda: Agenda) {
     this.sim = sim;
     this.seats = seats;
@@ -56,10 +57,13 @@ export class Battle {
     this.sight.sync();
     s.ready = true;
     const vehicles = this.sight.all(s, news?.[1] === 'good'), { world, players } = this.updates.begin(s);
+    const team = w.players.get(s.id)?.team ?? s.team;
+    const chat = this.chatLog.filter((c) => !c.teamOnly || c.team === team);
     this.post.tell(s, {
       t: 'init', at: w.time, match, world, players, vehicles,
       shells: [...w.shells.values()].map((b) => ({ id: b.id, ref: this.table.ref(b.def), owner: b.ownerId, team: b.team, pos: b.pos.toArray(), vel: b.vel.toArray(), age: b.age, target: b.targetId })),
       smokes: w.smokes.map((c) => compact(c) as typeof c), craters: w.craters.map((c) => compact(c) as typeof c), destroyed: packIds(w.destroyed), burning: [...w.burning], defs: [...this.table.dynamic],
+      ...(chat.length && { chat }),
     });
     if (news) this.post.say(s, w.time, ...news);
   }
@@ -84,6 +88,10 @@ export class Battle {
     this.effects.shells(events);
     for (const e of events) {
       this.effects.event(e);
+      if (e.t === 'chat') {
+        this.chatLog.push({ time: Math.max(0, Math.round(this.sim.world.time)), by: e.by, team: e.team, text: e.text, teamOnly: e.teamOnly });
+        if (this.chatLog.length > CHAT_HISTORY) this.chatLog.shift();
+      }
       if (e.t === 'spawn' || e.t === 'kill' || e.t === 'hit' || e.t === 'track') this.agenda.stats = true;
       if (e.t === 'spawn' || e.t === 'kill') this.agenda.players = this.agenda.offers = true;
       if (e.t === 'hit') this.sight.introduce(e.report.shooterId, e.report.victimId);

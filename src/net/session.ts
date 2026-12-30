@@ -164,6 +164,7 @@ export class OnlineSession extends NetSession {
     for (const id of whole) w.destroyed.delete(id);
     this.own.forgetProps();
     if (this.ready) this.timeline.overlook(fallen, pits, whole.length > 0);
+    if (m.chat?.length) this.timeline.events.push({ t: 'chatSync', list: m.chat });
     w.burning = new Map(m.burning);
     this.ready = true;
     if (this.watching !== null) this.watch(this.watching);

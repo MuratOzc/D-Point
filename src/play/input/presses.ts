@@ -34,7 +34,7 @@ export class Presses {
 
   press(code: string, again: boolean) {
     const { battle, station, input, overlays, looking, life } = this.parts, s = battle.session, v = battle.vehicle, { screen, escOpen, mapMode, scoreboard } = store.get();
-    if (!s) return;
+    if (!s || overlays.chatOpen) return;
     if (!again && hits(code, 'scores') && !input.held.has('AltLeft') && !input.held.has('ControlLeft')) store.set({ scoreboard: !scoreboard });
     if (code === 'Escape' && !again && screen === 'battle' && !escOpen) { overlays.escape(); return; }
     if (escOpen || life.nuke.on) return;
