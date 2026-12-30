@@ -25,6 +25,12 @@ export function followTargets(r: THREE.WebGLRenderer): void {
   turn(false);
 }
 
+export function nearFor(near: number, fov: number, cabin: boolean, back: boolean): number {
+  if (back || cabin) return near;
+  const zoom = 0.6 / Math.tan((fov * Math.PI) / 360);
+  return zoom > 1.5 ? Math.max(near, Math.min(0.75, 0.25 * zoom ** 0.8)) : near;
+}
+
 export function lensOf(cam: THREE.Camera, back: boolean, into: THREE.Vector2): THREE.Vector2 {
   const a = cam.projectionMatrix.elements[10], b = cam.projectionMatrix.elements[14];
   return back ? into.set(-2 / b, (a + 1) / b) : into.set(2 / b, (a - 1) / b);

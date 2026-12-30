@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { lensOf } from '../../src/view/gpu/depth.ts';
+import { lensOf, nearFor } from '../../src/view/gpu/depth.ts';
 
 test('both orders of depth give the distance back, and the reversed one keeps it to the horizon', () => {
   for (const near of [0.08, 0.25, 1.5, 6]) {
@@ -14,5 +14,13 @@ test('both orders of depth give the distance back, and the reversed one keeps it
       assert.ok(Math.abs(1 / (Math.fround(1 - z) * lens.x + lens.y) / m - 1) < 1e-6, `reversed, near ${near}, ${m} m`);
       assert.ok(lens.x > 0);
     }
+  }
+});
+
+test('gunner sight zoom never pushes the near clip plane through nearby ground', () => {
+  for (const fov of [62, 18, 10, 5]) {
+    assert.equal(nearFor(0.25, fov, false, true), 0.25);
+    assert.ok(nearFor(0.25, fov, false, false) <= 0.75);
+    assert.equal(nearFor(0.08, fov, true, false), 0.08);
   }
 });
