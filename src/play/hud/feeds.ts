@@ -11,8 +11,7 @@ import { killLine, pushKill, type Kill } from './kills.ts';
 import { alarm, note } from './marks.ts';
 import { NOTE_S, type MapNote } from './map/mapDraw.ts';
 import { C, teamColor } from '../../view/colours.ts';
-import { T, type Pen } from './pen.ts';
-import type { Room } from './small.ts';
+import type { Pen } from './pen.ts';
 import { Praise } from './praise.ts';
 import { phrase, told } from '../../words/index.ts';
 
@@ -24,15 +23,18 @@ export const PAGES: readonly (readonly RadioMsg[])[] = [
   ['attackA', 'attackB', 'attackD', 'cover', 'repairMe', 'retreat'], ['defendA', 'defendB', 'defendD', 'follow', 'towMe', 'watchMark'], ['yes', 'no', 'thanks', 'sorry', 'goodShot', 'letsGo'], ['artillery'],
 ];
 export interface OwnDeath { def: VehicleId; cause: DeathCause; killer: string | null; killerTeam: Team | null; killerDef: VehicleId | null; weapon: string; leftArea: boolean; }
-interface Line { at: number; who: string; team: Team | null; text: string; all: boolean; }
+export interface ChatLine { id: number; at: number; time: number; who: string; team: Team | null; text: string; all: boolean; radio: boolean; }
 interface Reward { at: number; bornAt: number; label: string; sp: number; score: number; n: number; }
 interface Notice { at: number; text: string; tone: 'info' | 'good' | 'bad'; big: boolean; until?: number; site?: { id: ZoneId; owner: Team | null; control: number }; points?: number; }
 const TOO_MUCH: Partial<Record<Spam, string>> = { chat: 'Too many messages', radio: 'Too much radio', mark: 'Too many marks', scout: 'Too many reports', tow: 'Too many cables', bail: 'You left too many vehicles' };
 const SHOT_PAY = new Set(['Hit', 'Critical hit']);
+export const CHAT_LIFE_S = 14;
+const MAX_CHAT = 120;
+const wallS = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
 
 export class Feeds {
   readonly kills: Kill[] = [];
-  readonly chat: Line[] = [];
+  readonly chat: ChatLine[] = [];
   readonly rewards: Reward[] = [];
   readonly assists: Assist[] = [];
   readonly notices: Notice[] = [];
@@ -43,6 +45,10 @@ export class Feeds {
   struck: { at: number; how: 'bounce' | 'hurt' | 'broke' | 'kill' } | null = null;
   readonly paid = new Map<number, number>();
   private shot: { id: number; at: number } | null = null;
+  private nextChatId = 1;
+  private readonly chatSubs = new Set<() => void>();
+  chatAll = false;
+  chatVersion = 0;
   clock = 0;
 
   onEvent(e: SimEvent, s: GameSession) {
@@ -99,14 +105,15 @@ export class Feeds {
       case 'ping': if (e.team === team) this.note({ x: e.x, z: e.z, age: 0, at, kind: 'ping', team: e.team, by: e.by }); break;
       case 'mark': if (e.team === team) this.note({ x: e.pos[0], z: e.pos[2], age: 0, at, kind: e.why, team: e.team === 'blue' ? 'red' : 'blue', by: e.by, foe: { id: e.foe, def: e.def, y: e.pos[1] } }); break;
       case 'artillery': this.note({ x: e.x, z: e.z, age: 0, at, kind: 'artillery', r: e.r, team: e.team, by: e.by }); break;
-      case 'radio': if (e.team === team) this.line({ at, who: e.by, team: e.team, text: told(RADIO[e.msg]), all: false }); break;
-      case 'chat': if (!e.teamOnly || e.team === team) this.line({ at, who: e.by, team: e.team, text: e.text, all: !e.teamOnly }); break;
+      case 'radio': if (e.team === team) this.line({ at: wallS(), time: Math.max(0, Math.floor(s.world.time)), who: e.by, team: e.team, text: told(RADIO[e.msg]), all: false, radio: true }); break;
+      case 'chat': if (!e.teamOnly || e.team === team) this.line({ at: wallS(), time: Math.max(0, Math.floor(s.world.time)), who: e.by, team: e.team, text: e.text, all: !e.teamOnly, radio: false }); break;
+      case 'chatSync': this.syncChat(e.list, s.world.time, team); break;
       case 'nuke':
         if (e.stage === 'ready') { if (e.by === me?.name || e.by === s.localPlayerId) say(phrase`Nuclear bomber ready on the deploy screen`, 'good', true); }
         else if (e.stage === 'stopped') { this.nuke = null; say(phrase`${e.by} stopped the nuclear bomb`, e.team === team ? 'bad' : 'good', true); }
         else this.nuke = { stage: e.stage, team: e.team, by: e.by, vehicleId: e.vehicleId, at, killed: 0 };
         break;
-      case 'phase': if (e.phase === 'battle') { const own = this.ownDeath; this.reset(); this.ownDeath = own; } else if (e.phase === 'warmup') this.reset(); break;
+      case 'phase': if (e.phase === 'battle') { const own = this.ownDeath; this.reset(true); this.ownDeath = own; } else if (e.phase === 'warmup') this.reset(); break;
     }
   }
   tell(text: string, tone: Notice['tone']) { if (this.notices.some((n) => n.text === text && this.clock - n.at < 1)) return; this.notices.push({ at: this.clock, text, tone, big: false }); if (this.notices.length > 3) this.notices.shift(); }
@@ -116,8 +123,45 @@ export class Feeds {
     this.notes.push(n);
     if (this.notes.length > 40) this.notes.shift();
   }
-  private line(l: Line) { this.chat.push(l); if (this.chat.length > 7) this.chat.shift(); }
-  reset() { this.kills.length = this.chat.length = this.rewards.length = this.assists.length = this.notices.length = this.notes.length = 0; this.nuke = this.ownDeath = this.struck = this.shot = null; this.paid.clear(); this.praise.reset(); }
+  onChat(fn: () => void): () => void { this.chatSubs.add(fn); return () => { this.chatSubs.delete(fn); }; }
+  private notifyChat() { this.chatVersion++; for (const fn of this.chatSubs) fn(); }
+  private line(l: Omit<ChatLine, 'id'>) {
+    this.chat.push({ ...l, id: this.nextChatId++ });
+    while (this.chat.length > MAX_CHAT) {
+      const drop = this.chat.findIndex((x) => x.radio);
+      this.chat.splice(drop >= 0 ? drop : 0, 1);
+    }
+    this.notifyChat();
+  }
+  private syncChat(list: readonly { time: number; by: string; team: Team; text: string; teamOnly: boolean }[], worldTime: number, team: Team) {
+    const now = wallS(), had = this.chat.some((x) => !x.radio);
+    const old = this.chat.filter((x) => !x.radio), radios = this.chat.filter((x) => x.radio), used = new Set<number>();
+    const synced: ChatLine[] = [];
+    for (const c of list) {
+      if (c.teamOnly && c.team !== team) continue;
+      const all = !c.teamOnly;
+      const match = old.findIndex((o, i) => !used.has(i) && o.who === c.by && o.text === c.text && o.all === all && Math.abs(o.time - c.time) <= 2);
+      if (match >= 0) { used.add(match); synced.push(old[match]!); continue; }
+      const age = Math.max(0, worldTime - c.time);
+      const at = had ? now : age < CHAT_LIFE_S ? now - age : now - CHAT_LIFE_S - 2;
+      synced.push({ id: this.nextChatId++, at, time: Math.max(0, Math.floor(c.time)), who: c.by, team: c.team, text: c.text, all, radio: false });
+    }
+    const merged = [...radios, ...synced].sort((a, b) => a.time - b.time || a.id - b.id);
+    while (merged.length > MAX_CHAT) {
+      const drop = merged.findIndex((x) => x.radio);
+      merged.splice(drop >= 0 ? drop : 0, 1);
+    }
+    this.chat.length = 0;
+    this.chat.push(...merged);
+    this.notifyChat();
+  }
+  reset(keepChat = false) {
+    this.kills.length = this.rewards.length = this.assists.length = this.notices.length = this.notes.length = 0;
+    this.nuke = this.ownDeath = this.struck = this.shot = null;
+    this.paid.clear();
+    this.praise.reset();
+    if (!keepChat) { this.chat.length = 0; this.chatAll = false; this.notifyChat(); }
+  }
   tick(dt: number) {
     this.clock += dt;
     for (let i = this.notes.length - 1; i >= 0; i--) { const n = this.notes[i]; n.age = this.clock - n.at; if (n.age > NOTE_S[n.kind]) this.notes.splice(i, 1); }
@@ -126,22 +170,6 @@ export class Feeds {
 }
 const fade = (age: number, life: number) => clamp((life - age) / 0.8, 0, 1);
 
-export function drawChat(p: Pen, fd: Feeds, open: boolean, room: Room['chat'] | null = null): void {
-  const { k, r, h, c } = p, x = room?.x ?? 3 * r, size = T.t5 * (room ? 0.84 : 1), high = (room ? 26 : 32) * k;
-  let y = room?.y ?? h - (open ? 34.6 : 34) * r;
-  for (let i = fd.chat.length - 1; i >= (room ? Math.max(0, fd.chat.length - 2) : 0); i--) {
-    const l = fd.chat[i], a = open ? 1 : fade(fd.clock - l.at, 12);
-    if (a <= 0) break;
-    c.globalAlpha = a;
-    const who = p.width(l.who, size), all = l.all ? p.width(phrase`to all`, T.t6, 'slim') + 14 * k : 8 * k;
-    p.plate(x, y - high * 0.74, who + all + p.width(l.text, size) + 18 * k, high, C.plate);
-    p.text(l.who, x + 9 * k, y, size, teamColor(l.team), -1, 'text', 0);
-    if (l.all) p.text(phrase`to all`, x + who + 16 * k, y, T.t6, C.dim, -1, 'slim', 0);
-    p.text(l.text, x + 9 * k + who + all, y, size, C.paper, -1, 'text', 0);
-    c.globalAlpha = 1;
-    y -= high + 4 * k;
-  }
-}
 export function drawNuke(p: Pen, f: HudFrame, fd: Feeds, y: number): number {
   const n = fd.nuke, { r } = p;
   if (!n || n.stage === 'detonated') return y;

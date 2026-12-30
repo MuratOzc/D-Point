@@ -37,7 +37,7 @@ export class Timeline {
     this.overlook(this.events.flatMap((e) => (e.t === 'prop' ? [e.propId] : [])), this.events.flatMap((e) => (e.t === 'crater' ? [e.crater] : [])));
     this.queue = [];
     this.onSkip();
-    this.events = this.events.filter((e) => e.t === 'chat' || e.t === 'phase' || e.t === 'nuke').slice(-20);
+    this.events = this.events.filter((e) => e.t === 'chat' || e.t === 'chatSync' || e.t === 'phase' || e.t === 'nuke').slice(-20);
   }
   overlook(props: number[], craters: Crater[], redraw = false) {
     if (!props.length && !craters.length && !redraw) return;

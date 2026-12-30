@@ -172,3 +172,51 @@ test('the status names broken parts first and then damaged ones that slow a tank
   hit('radiator', 0.2);
   assert.equal(troubles({ modules }, def).filter((t) => t === 'Radiator damaged').length, 1, 'two radiators share one line');
 });
+
+test('chat persists across warmup into battle, survives radio spam, deduplicates on reconnect, and resets on a new match', () => {
+  const g = stage(), fd = new Feeds();
+  let ticks = 0;
+  const off = fd.onChat(() => { ticks++; });
+  fd.chatAll = true;
+  g.s.world.time = 12;
+  fd.onEvent({ t: 'chat', text: 'hello everyone', by: 'Alpha', team: 'red', teamOnly: false }, g.s);
+  fd.onEvent({ t: 'chat', text: 'team plan', by: 'local', team: 'blue', teamOnly: true }, g.s);
+  fd.onEvent({ t: 'chat', text: 'enemy secret', by: 'foe', team: 'red', teamOnly: true }, g.s);
+  assert.deepEqual(fd.chat.map((c) => [c.who, c.text, c.all]), [['Alpha', 'hello everyone', true], ['local', 'team plan', false]]);
+
+  // Warmup -> battle keeps chat history and channel choice.
+  fd.onEvent({ t: 'phase', phase: 'battle', winner: null }, g.s);
+  assert.equal(fd.chat.length, 2);
+  assert.equal(fd.chatAll, true);
+
+  // Heavy radio chatter never evicts human chat.
+  for (let i = 0; i < 130; i++) {
+    g.s.world.time = 20 + i;
+    fd.onEvent({ t: 'radio', msg: 'attackA', team: 'blue', by: `Bot${i}` }, g.s);
+  }
+  assert.equal(fd.chat.length, 120);
+  assert.ok(fd.chat.some((c) => !c.radio && c.text === 'hello everyone'));
+  assert.ok(fd.chat.some((c) => !c.radio && c.text === 'team plan'));
+
+  // Reconnect sync deduplicates existing chat and adds missed messages.
+  g.s.world.time = 160;
+  fd.onEvent({ t: 'chatSync', list: [
+    { time: 12, by: 'Alpha', team: 'red', text: 'hello everyone', teamOnly: false },
+    { time: 12, by: 'local', team: 'blue', text: 'team plan', teamOnly: true },
+    { time: 12, by: 'foe', team: 'red', text: 'enemy secret', teamOnly: true },
+    { time: 155, by: 'Bravo', team: 'red', text: 'missed while offline', teamOnly: false },
+  ] }, g.s);
+  const human = fd.chat.filter((c) => !c.radio);
+  assert.deepEqual(human.map((c) => [c.who, c.text, c.all]), [
+    ['Alpha', 'hello everyone', true],
+    ['local', 'team plan', false],
+    ['Bravo', 'missed while offline', true],
+  ]);
+
+  // New match (warmup) clears history and channel choice.
+  fd.onEvent({ t: 'phase', phase: 'warmup', winner: null }, g.s);
+  assert.equal(fd.chat.length, 0);
+  assert.equal(fd.chatAll, false);
+  assert.ok(ticks > 0);
+  off();
+});

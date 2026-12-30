@@ -133,13 +133,13 @@ export class Launch {
     this.settle();
     if (battle.session && battle.session !== session) battle.session.dispose();
     battle.session = session;
+    life.reset();
+    hud.feeds.reset();
     audio.setMap(session.map, session.localPlayerId);
     await new Promise((r) => setTimeout(r));
     await Promise.all([loadLook(session.map.id), this.loadField(session.map as GameMap)]);
     if (!live() || !(await this.raise(session, live))) return;
     this.progress.set('graphics', 1);
-    life.reset();
-    hud.feeds.reset();
     station.view = 'orbit';
     store.set({ lastDeath: null, filmed: false, escOpen: false, rehearsal: !battle.vehicle });
     for (let i = 0; i < 6 && !battle.vehicle && !document.hidden; i++) await new Promise((r) => { requestAnimationFrame(r); setTimeout(r, 600); });
