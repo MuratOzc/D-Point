@@ -34,9 +34,9 @@ export interface WeaponDef {
   id: string;
   name: string;
   kind: WeaponKind;
-  /** 'gun' = aims with turret+gun; 'coax' likewise; 'fixed' = airframe/hull forward; 'pylon' = released. */
-  mount: 'gun' | 'coax' | 'fixed' | 'pylon';
-  /** Muzzle points in gun space (gun/coax) or hull space (fixed/pylon). Cycled per shot. */
+  /** 'gun' = aims with turret+gun; 'coax' = gun-mounted MG; 'roof' = turret-mounted MG; 'hull' = hull-mounted MG; 'fixed' = airframe/hull forward; 'pylon' = released. */
+  mount: 'gun' | 'coax' | 'roof' | 'hull' | 'fixed' | 'pylon';
+  /** Muzzle points in gun space (gun/coax), turret space (roof), or hull space (hull/fixed/pylon). Cycled per shot. */
   muzzles: V3[];
   ammo: { shell: ShellDef; count: number; limited?: true }[];
   reloadS: number;

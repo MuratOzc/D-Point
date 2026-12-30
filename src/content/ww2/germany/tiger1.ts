@@ -97,7 +97,7 @@ export const tiger1: GroundDef = {
   plates,
   weapons: [
     cannon('main', '8.8 cm KwK 36 L/56', MUZZLE, [{ shell: PZGR39_88, count: 50 }, { shell: SPRGR_88, count: 30 }, { shell: PZGR40_88, count: 6, limited: true }, { shell: HL39_88, count: 6 }], 7, 0.36),
-    mg34([-0.44, 0.06, 0.52], 4800),
+    mg34([-0.44, 0.08, 0.46], 4800),
   ],
   massT: 57, powerHp: 700, topKmh: 40, reverseKmh: 11, hullTraverseDegS: 22, neutralSteer: true,
   running: { gauge: 2.827, contactLength: 3.605, trackWidth: 0.725, wheelRadius: 0.4, wheelCount: 8, clearance: 0.47 },

@@ -70,13 +70,13 @@ const MG762: ShellDef = shell('mg762', '7.62 mm B-32', 'MG', 7.62, 0.0104, 840, 
 const MG30: ShellDef = shell('mg30', '.30 cal M2 AP', 'MG', 7.62, 0.0107, 830, 0, [[10, 10], [100, 9], [500, 5], [1000, 2]], { tracerColor: RED });
 const MG50: ShellDef = shell('mg50', '.50 cal M2 AP', 'MG', 12.7, 0.0459, 890, 0, [[10, 27], [200, 25], [500, 19], [1000, 11], [1500, 8]], { tracerColor: RED });
 
-const mg = (id: string, name: string, shellDef: ShellDef, muzzle: V3, count: number, rpm: number, magazine: number, reloadS: number, disp = 1.6): WeaponDef => ({
-  id, name, kind: 'mg', mount: 'coax', muzzles: [muzzle], ammo: [{ shell: shellDef, count }], reloadS, rpm, magazine, dispersionMrad: disp,
+const mg = (id: string, name: string, shellDef: ShellDef, muzzle: V3, count: number, rpm: number, magazine: number, reloadS: number, disp = 1.6, mount: WeaponDef['mount'] = 'coax'): WeaponDef => ({
+  id, name, kind: 'mg', mount, muzzles: [muzzle], ammo: [{ shell: shellDef, count }], reloadS, rpm, magazine, dispersionMrad: disp,
 });
-export const mg34 = (muzzle: V3, count: number, id = 'coax', name = 'MG 34 (coaxial)'): WeaponDef => mg(id, name, MG792, muzzle, count, 850, 150, 6);
+export const mg34 = (muzzle: V3, count: number, id = 'coax', name = 'MG 34 (coaxial)', mount: WeaponDef['mount'] = 'coax'): WeaponDef => mg(id, name, MG792, muzzle, count, 850, 150, 6, 1.6, mount);
 export const dt = (muzzle: V3, count: number, id = 'coax', name = 'DT (coaxial)'): WeaponDef => mg(id, name, MG762, muzzle, count, 600, 63, 7);
 export const m1919 = (muzzle: V3, count: number): WeaponDef => mg('coax', 'M1919A4 (coaxial)', MG30, muzzle, count, 500, 250, 8);
-export const m2hb = (muzzle: V3, count: number, id = 'aamg', name = 'M2HB (roof mount)'): WeaponDef => mg(id, name, MG50, muzzle, count, 550, 100, 8, 1.2);
+export const m2hb = (muzzle: V3, count: number, id = 'aamg', name = 'M2HB (roof mount)'): WeaponDef => mg(id, name, MG50, muzzle, count, 550, 100, 8, 1.2, 'roof');
 export const cannon = (id: string, name: string, muzzle: number, ammo: WeaponDef['ammo'], reloadS: number, dispersionMrad: number): WeaponDef => ({
   id, name, kind: 'cannon', mount: 'gun', muzzles: [[0, 0, muzzle]], ammo, reloadS, dispersionMrad,
 });

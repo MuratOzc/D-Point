@@ -94,7 +94,7 @@ export const bmp2m: GroundDef = {
   weapons: [
     { id: 'main', name: '30 mm 2A42', kind: 'autocannon', mount: 'gun', muzzles: [[0, 0, 2.4]], ammo: [{ shell: SHELLS.ap30, count: 220 }, { shell: SHELLS.he30, count: 280 }], reloadS: 6, rpm: 550, magazine: 80, dispersionMrad: 0.7 },
     { id: 'atgm', name: '9M133-1 launcher', kind: 'atgm', mount: 'gun', muzzles: [[1.235, 0.08, 0.1], [-1.235, 0.08, 0.1], [1.015, 0.08, 0.1], [-1.015, 0.08, 0.1]], ammo: [{ shell: SHELLS.kornet, count: 4 }], reloadS: 6, dispersionMrad: 0.4, maxFireKmh: 15 },
-    coax('7.62 mm PKTM', [-0.2, 0, 0.6], 2000, 750, rusTracer(SHELLS.mg762)),
+    coax('7.62 mm PKTM', [-0.13, 0.005, 0.64], 2000, 750, rusTracer(SHELLS.mg762)),
   ],
   massT: 15.8, powerHp: 360, topKmh: 65, reverseKmh: 12, hullTraverseDegS: 46, neutralSteer: false,
   running: { gauge: 2.55, contactLength: 3.4, trackWidth: 0.3, wheelRadius: 0.305, wheelCount: 6, clearance: 0.42 },

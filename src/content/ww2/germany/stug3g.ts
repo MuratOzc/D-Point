@@ -121,7 +121,7 @@ export const stug3g: GroundDef = {
   plates,
   weapons: [
     cannon('main', '7.5 cm StuK 40 L/48', MUZZLE, [{ shell: PZGR39_40, count: 26 }, { shell: SPRGR_34, count: 16 }, { shell: PZGR40_40, count: 6, limited: true }, { shell: HL38_75, count: 6 }], 6, 0.4),
-    mg34([-0.45, 0.7, -0.51], 600, 'roof', 'MG 34 (roof)'),
+    mg34([-0.56, stugRoof(-0.56) + 0.207, 0.54], 600, 'roof', 'MG 34 (roof)', 'hull'),
   ],
   massT: 23.9, powerHp: 300, topKmh: 40, reverseKmh: 8, hullTraverseDegS: 32, neutralSteer: false,
   running: { gauge: 2.52, contactLength: 2.87, trackWidth: 0.4, wheelRadius: 0.26, wheelCount: 6, clearance: 0.38 },

@@ -89,7 +89,7 @@ export const t80bvm: GroundDef = {
   weapons: [
     { id: 'main', name: '125 mm 2A46M-4', kind: 'cannon', mount: 'gun', muzzles: [[0, 0, 5.1]], ammo: [{ shell: SHELLS.bm60, count: 18 }, { shell: SHELLS.bk29, count: 8 }, { shell: SHELLS.of26, count: 12 }], reloadS: 6.5, dispersionMrad: 0.24 },
     coax('7.62 mm PKT', [-0.24, 0.02, 0.9], 1250, 750, rusTracer(SHELLS.mg762)),
-    roofMg('12.7 mm NSVT', [-0.58, 1.18, 0.55], 450, rusTracer(SHELLS.mg127)),
+    roofMg('12.7 mm NSVT', [-0.61, 1.21, 0.82], 450, rusTracer(SHELLS.mg127)),
   ],
   massT: 46, powerHp: 1250, topKmh: 70, reverseKmh: 11, hullTraverseDegS: 36, neutralSteer: false,
   running: { gauge: 2.79, contactLength: 4.28, trackWidth: 0.58, wheelRadius: 0.335, wheelCount: 6, clearance: 0.46 },

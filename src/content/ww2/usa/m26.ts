@@ -111,7 +111,7 @@ export const m26: GroundDef = {
   weapons: [
     cannon('main', '90 mm M3', MUZZLE, [{ shell: M82, count: 32 }, { shell: M71_HE, count: 20 }, { shell: T33, count: 12 }, { shell: M304, count: 6, limited: true }], 7.5, 0.4),
     m1919([0.49, 0.19, 0.4], 5000),
-    m2hb([0, 1.36, -0.4], 550),
+    m2hb([0, 1.39, 0.06], 550),
   ],
   massT: 41.9, powerHp: 500, topKmh: 40, reverseKmh: 12, hullTraverseDegS: 27, neutralSteer: false,
   running: { gauge: 2.794, contactLength: 3.9, trackWidth: 0.584, wheelRadius: 0.33, wheelCount: 6, clearance: H.floor },

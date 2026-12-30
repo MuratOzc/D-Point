@@ -67,7 +67,7 @@ export const t72b3m: GroundDef = {
   weapons: [
     { id: 'main', name: '125 mm 2A46M-5', kind: 'cannon', mount: 'gun', muzzles: [[0, 0, 5.1]], ammo: [{ shell: SHELLS.bm60, count: 22 }, { shell: SHELLS.bk29, count: 9 }, { shell: SHELLS.of26, count: 14 }], reloadS: 7, dispersionMrad: 0.24 },
     coax('7.62 mm PKTM', [-0.24, 0.02, 0.9], 2000, 750, rusTracer(SHELLS.mg762)),
-    roofMg('12.7 mm NSVT', [-0.62, 1.2, 0.35], 300, rusTracer(SHELLS.mg127)),
+    roofMg('12.7 mm NSVT', [-0.62, 1.2, 0.64], 300, rusTracer(SHELLS.mg127)),
   ],
   massT: 46.5, powerHp: 1130, topKmh: 60, reverseKmh: 4, hullTraverseDegS: 32, neutralSteer: false,
   running: { gauge: 2.79, contactLength: 4.28, trackWidth: 0.58, wheelRadius: 0.375, wheelCount: 6, clearance: 0.47 },

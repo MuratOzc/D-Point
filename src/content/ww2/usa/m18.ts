@@ -91,7 +91,7 @@ export const m18: GroundDef = {
   plates,
   weapons: [
     cannon('main', '76 mm M1A2', MUZZLE, [{ shell: M62, count: 24 }, { shell: M42A1, count: 10 }, { shell: M79, count: 5 }, { shell: M93, count: 6, limited: true }], 5, 0.5),
-    m2hb([0.53, 0.83, -0.78], 800),
+    m2hb([0.53, 1.13, 0.12], 800),
   ],
   massT: 17.7, powerHp: 400, topKmh: 88, reverseKmh: 32, hullTraverseDegS: 42, neutralSteer: false,
   running: { gauge: 2.42, contactLength: 2.95, trackWidth: 0.36, wheelRadius: 0.33, wheelCount: 5, clearance: 0.36 },

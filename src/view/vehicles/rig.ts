@@ -229,7 +229,7 @@ export class Rig implements VehicleRig {
   muzzle(weapon: number, index: number, outPos: THREE.Vector3, outDir: THREE.Vector3) {
     const w = this.def.weapons[weapon];
     const p = w.muzzles[index % w.muzzles.length] ?? [0, 0, 0];
-    const parent = w.mount === 'gun' || w.mount === 'coax' ? this.gun : this.hull;
+    const parent = w.mount === 'gun' || w.mount === 'coax' ? this.gun : w.mount === 'roof' ? this.turret : this.hull;
     parent.updateWorldMatrix(true, false);
     outPos.set(...p).applyMatrix4(parent.matrixWorld);
     outDir.set(0, 0, 1).transformDirection(parent.matrixWorld);
