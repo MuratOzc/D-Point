@@ -10,7 +10,7 @@ import type { Stakes } from './size.ts';
 export const TICK = 1 / 60;
 export const RESPAWN_S = 5;
 export const WARMUP_S = 8;
-export const MUSTER_S = 60;
+export const MUSTER_S = 15;
 export const BATTLE_S = 1500;
 export const RESTART_S = 15;
 export const LAST_S = 6;

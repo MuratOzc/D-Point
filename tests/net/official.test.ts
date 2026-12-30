@@ -33,7 +33,7 @@ describe('the six official battles', () => {
     a.lobby.refresh();
     await until('the list', () => list.length);
     assert.deepEqual(list.map((l) => `${l.era} ${l.size} ${l.max}`).sort(), ['modern 12 24', 'modern 32 64', 'modern 6 12', 'ww2 12 24', 'ww2 32 64', 'ww2 6 12']);
-    assert.ok(list.every((l) => l.official && l.bots === 'mixed' && leftS(l) > 0 && leftS(l) <= 60));
+    assert.ok(list.every((l) => l.official && l.bots === 'mixed' && leftS(l) > 0 && leftS(l) <= 15));
     const maps = list.map((l) => list.filter((o) => o.playing === l.playing).length);
     assert.ok(new Set(list.map((l) => l.playing)).size === 5 && Math.max(...maps) === 2, 'all five maps are played');
     await a.join('official-5');
@@ -56,9 +56,9 @@ describe('the six official battles', () => {
 
 test('a battle nobody plays sleeps, stays in the list and wakes for the first one who joins', async () => {
   const { r, infos } = await room({ size: 6, max: 12, map: null }), first = r.sim!;
-  assert.deepEqual([first.world.players.size, first.world.clock, first.world.sidesUntil - first.world.time], [12, 20, 20], 'six a side wait 20 seconds');
+  assert.deepEqual([first.world.players.size, first.world.clock, first.world.sidesUntil - first.world.time], [12, 15, 15], 'six a side wait 15 seconds');
   r.leave(100, true);
-  assert.deepEqual([r.empty, r.sim, infos.at(-1)!.phase, infos.at(-1)!.clock], [true, null, 'warmup', 20]);
+  assert.deepEqual([r.empty, r.sim, infos.at(-1)!.phase, infos.at(-1)!.clock], [true, null, 'warmup', 15]);
   r.join(1, 'Ann', null, 40, 'ip', 'red');
   await until('the next battle', () => r.sim);
   assert.equal(r.sim!.world.players.size, 12);
@@ -68,9 +68,9 @@ test('the time before the battle starts once the first player has it on the scre
   const { r, infos } = await room({ size: 6, max: 12 }), w = r.sim!.world;
   r.message(100, { t: 'ready', match: 1, map: r.sim!.map.print });
   run(r, 30);
-  assert.deepEqual([w.phase, Math.round(w.clock), Math.round(w.sidesUntil - w.time), infos.at(-1)!.waits], ['warmup', 20, 20, true]);
+  assert.deepEqual([w.phase, Math.round(w.clock), Math.round(w.sidesUntil - w.time), infos.at(-1)!.waits], ['warmup', 15, 15, true]);
   r.message(100, { t: 'here', match: 1 });
-  run(r, 15);
+  run(r, 10);
   assert.deepEqual([w.phase, Math.round(w.clock), infos.at(-1)!.waits], ['warmup', 5, undefined]);
   run(r, 6);
   assert.equal(w.phase, 'battle');
@@ -109,7 +109,7 @@ test('whoever comes late chooses once, and only a side with room', async () => {
   assert.match(sideShut(w, late, 'red')!, /no longer/);
 });
 
-test('in the minute before the battle tanks wait at the start, and a change of side gives the points back', async () => {
+test('in the seconds before the battle tanks wait at the start, and a change of side gives the points back', async () => {
   const { r } = await room({ size: 12, max: 24 }), w = r.sim!.world;
   r.join(1, 'Ann', null, 40, 'ip', 'blue');
   const p = [...w.players.values()].find((x) => x.name === 'Ann')!, sp = p.sp;
