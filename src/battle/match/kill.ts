@@ -77,7 +77,7 @@ export function killVehicle(c: Core, rt: VehRt, cause: DeathCause, by: Blame | n
   const { v, def } = rt, w = c.world, struck = by;
   rt.dead = true;
   if (!by || by.vehicleId === v.id) by = (cause === 'fire' && rt.fireBy) || lastDamager(c, rt);
-  if (by?.team === v.team) by = null;
+  const foe = by && by.team !== v.team ? by : null;
   v.alive = false;
   v.diedAt = w.time;
   v.deathCause = cause;
@@ -86,10 +86,10 @@ export function killVehicle(c: Core, rt: VehRt, cause: DeathCause, by: Blame | n
   v.repair.left = v.repair.total = 0;
   v.afterburner = false;
   v.spottedUntil = 0;
-  const victim = playerOf(c, v), killer = by ? w.players.get(by.playerId) : undefined;
+  const victim = playerOf(c, v), killer = foe ? w.players.get(foe.playerId) : undefined;
   let sum = 0;
   for (const e of rt.damage.values()) if (w.time - e.at <= CREDIT_S) sum += e.amount;
-  const helpers = [...rt.damage.values()].filter((e) => e.by.playerId !== by?.playerId && w.time - e.at <= CREDIT_S && e.amount > Math.max(sum, 0.4) * ASSIST_SHARE).sort((a, b) => b.amount - a.amount).map((e) => e.by);
+  const helpers = [...rt.damage.values()].filter((e) => e.by.playerId !== foe?.playerId && w.time - e.at <= CREDIT_S && e.amount > Math.max(sum, 0.4) * ASSIST_SHARE).sort((a, b) => b.amount - a.amount).map((e) => e.by);
   emit(c, {
     t: 'kill', victimId: v.id, victimName: v.name, victimTeam: v.team, victimDef: v.defId,
     killerId: by?.vehicleId ?? null, killerName: by?.name ?? null, killerTeam: by?.team ?? null, killerDef: by?.defId ?? null,
@@ -102,18 +102,18 @@ export function killVehicle(c: Core, rt: VehRt, cause: DeathCause, by: Blame | n
   if (w.phase === 'battle') {
     if (victim) victim.deaths++;
     w.tickets[v.team] = Math.max(0, w.tickets[v.team] - ticketLoss(rt));
-    const fall: Fall = { id: v.id, name: v.name, def: v.defId, by: by && { name: by.name, def: by.defId } };
+    const fall: Fall = { id: v.id, name: v.name, def: v.defId, by: foe && { name: foe.name, def: foe.defId } };
     const share = def.cost * (isAir(def) ? REWARD.airCostShare : REWARD.killCostShare);
-    if (by) {
+    if (foe) {
       const air = isAir(def);
       if (killer) {
         killer.kills++;
         if (air) killer.airKills++;
-        reward(c, by.playerId, air ? 'Aircraft destroyed' : 'Target destroyed', (air ? REWARD.airKill : REWARD.kill)[0] + share, (air ? REWARD.airKill : REWARD.kill)[1]);
-        if (!air && w.zones.some((z) => Math.hypot(z.x - v.pos.x, z.z - v.pos.z) < z.radius + 25)) reward(c, by.playerId, 'Site support', REWARD.support[0], REWARD.support[1]);
-        unlockNuke(c, killer, by.vehicleId);
+        reward(c, foe.playerId, air ? 'Aircraft destroyed' : 'Target destroyed', (air ? REWARD.airKill : REWARD.kill)[0] + share, (air ? REWARD.airKill : REWARD.kill)[1]);
+        if (!air && w.zones.some((z) => Math.hypot(z.x - v.pos.x, z.z - v.pos.z) < z.radius + 25)) reward(c, foe.playerId, 'Site support', REWARD.support[0], REWARD.support[1]);
+        unlockNuke(c, killer, foe.vehicleId);
       }
-      if (rt.scout && rt.scout.until > w.time && rt.scout.by !== by.playerId) reward(c, rt.scout.by, 'Scout assist', REWARD.scoutAssist[0], REWARD.scoutAssist[1], fall);
+      if (rt.scout && rt.scout.until > w.time && rt.scout.by !== foe.playerId) reward(c, rt.scout.by, 'Scout assist', REWARD.scoutAssist[0], REWARD.scoutAssist[1], fall);
     }
     for (const h of helpers) {
       const p = w.players.get(h.playerId);
