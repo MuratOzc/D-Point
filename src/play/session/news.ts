@@ -31,7 +31,7 @@ export class News {
     guard(() => station.bombcam.onEvent(e));
     guard(() => { if (e.t === 'crater') st.terrain.applyCrater(e.crater); });
     guard(() => { if (e.t === 'ruins') { if (e.redraw) void launch.change.ask(true); else for (const c of e.craters) st.terrain.applyCrater(c); } });
-    guard(() => { if (e.t === 'hit') { if (life.isMine(e.report.victimId)) life.struck(e.report); else if (e.report.shooterId === mine && e.report.outcome !== 'splash') this.showHit(e); } });
+    guard(() => { if (e.t === 'hit') { if (life.isMine(e.report.victimId)) life.struck(e.report); else if (e.report.shooterId === mine && e.report.outcome !== 'splash' && s.world.vehicles.get(e.report.victimId)?.team !== battle.me?.team) this.showHit(e); } });
     guard(() => { if (e.t === 'film') life.filmArrived(e); }, () => life.dropFilm());
     guard(() => st.fx.onEvent(e, s.world, st.rigs));
     guard(() => st.props.onEvent(e));

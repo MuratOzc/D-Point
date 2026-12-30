@@ -93,13 +93,25 @@ function unseen(c: Core, rt: VehRt, i: number, dt: number) {
   return (rt.unshown ?? 0) < UNSHOWN_S;
 }
 
+function firingAny(rt: VehRt, i: number, input: ControlInput): boolean {
+  const { v, def, fit } = rt;
+  return def.weapons.some((dw, j) => {
+    if (!pulls(rt, j, dw, input)) return false;
+    const s = v.weapons[j];
+    if (j === i) return s.magazine > 0;
+    if (dw.mount === 'gun' && !dw.byHandS && !fit.canFire) return false;
+    if (def.kind === 'ground' && isGroundMgMount(dw.mount) && fit.aim <= 0) return false;
+    return s.ammo.some((n) => n > 0);
+  });
+}
+
 export function stepWeapons(c: Core, rt: VehRt, input: ControlInput, dt: number): void {
   const { v, def, fit } = rt, live = armed(c.world);
   for (let i = 0; i < def.weapons.length; i++) {
     if (rt.dead) return;
     const w = def.weapons[i], st = v.weapons[i], trig = live && (pulls(rt, i, w, input) || shownBy(c, rt, i)), edge = trig && !rt.trigger[i];
     rt.trigger[i] = trig;
-    if (w.byHandS) hangRockets(c, rt, i, w, st, input, dt);
+    if (w.byHandS) hangRockets(c, rt, i, w, st, live && firingAny(rt, i, input), dt);
     else if (st.reload > 0) {
       st.reload = Math.max(0, st.reload - dt * (w.mount === 'gun' ? fit.reload : 1));
       if (st.reload === 0) {
@@ -121,12 +133,12 @@ function shoot(c: Core, rt: VehRt, i: number, w: WeaponDef, st: WeaponState, edg
   if (secondaryMg && fit.aim <= 0) { if (edge) notice(c, v.playerId, 'The gun cannot fire', 'bad'); return; }
   if (main && folded(def, v.gunPitch) > 0) { if (edge) notice(c, v.playerId, 'The launcher is folded. Stop and it comes up', 'bad'); return; }
   if (w.kind === 'nuke') { if (edge) releaseNuke(c, rt); return; }
+  if (w.byHandS && st.magazine <= 0) { if (edge) notice(c, v.playerId, st.ammo[st.loaded] > 0 ? 'The rails are empty. Stand still and the commander hangs up new rockets' : `${w.name}: out of ammunition`, 'bad'); return; }
   if (st.reload > 0) return;
   if (st.ammo[st.loaded] <= 0) {
     if (!chamber(st)) { if (edge) notice(c, v.playerId, `${w.name}: out of ammunition`, 'bad'); return; }
     if (turreted && w.reloadS > 0) { startReload(st, w.reloadS); return; }
   }
-  if (w.byHandS && st.magazine <= 0) { if (edge) notice(c, v.playerId, 'The rails are empty. Stand still and the commander hangs up new rockets', 'bad'); return; }
   if (w.maxFireKmh !== undefined && kmh(v) > w.maxFireKmh) { if (edge) notice(c, v.playerId, `Slow below ${w.maxFireKmh} km/h to fire`, 'bad'); return; }
   if (isStore(w) && isAir(rt.def) && (!edge || v.grounded)) return;
   if (w.kind === 'aam' && !(v.lock && v.lock.progress >= 1 && aamWeapon(rt) === i)) { if (edge) notice(c, v.playerId, 'No lock', 'bad'); return; }

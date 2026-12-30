@@ -16,7 +16,7 @@ import { penAt, stepShell } from '../ballistics.ts';
 import { probeArmor, resolveHit, sweepVehicle } from '../damage/index.ts';
 import { blastPart, explode, isExplosive, wound } from './blast.ts';
 import { breach, strengthOf } from './breach.ts';
-import { NUKE, REWIND_FADE_S, SHELL_CAP } from './consts.ts';
+import { ARTY_SHELL, NUKE, REWIND_FADE_S, SHELL_CAP } from './consts.ts';
 import { emit, isAir, mountOf, type Blame, type Core, type ShellRt, type VehRt } from './core.ts';
 import { Trail, type Shot } from './film.ts';
 import { guideShell } from './guide.ts';
@@ -220,15 +220,15 @@ function hitProp(c: Core, sh: ShellRt, hit: PropHit) {
 const rewindOf = (sh: ShellRt) => (sh.rewind > 0 && sh.s.age < REWIND_FADE_S ? sh.rewind * (1 - sh.s.age / REWIND_FADE_S) : 0);
 function gatherTouches(c: Core, sh: ShellRt, best: number, dt: number) {
   touches.length = 0;
-  const s = sh.s, rewind = rewindOf(sh);
+  const s = sh.s, rewind = rewindOf(sh), arty = s.def.id === ARTY_SHELL.id;
   const mx = (prev.x + s.pos.x) / 2, my = (prev.y + s.pos.y) / 2, mz = (prev.z + s.pos.z) / 2, half = prev.distanceTo(s.pos) / 2;
   for (const rt of c.vehs.values()) {
     const v = rt.v;
-    if (v.id === s.ownerId) continue;
+    if (!arty && v.id === s.ownerId) continue;
     const slack = half + rt.radius + v.vel.length() * (dt + rewind);
     const dx = v.pos.x - mx, dy = v.pos.y - my, dz = v.pos.z - mz;
     if (dx * dx + dy * dy + dz * dz > slack * slack) continue;
-    const friendlyAir = isAir(rt.def) && (rt.dead || v.team === s.team);
+    const friendlyAir = isAir(rt.def) && (rt.dead || (!arty && v.team === s.team));
     if (friendlyAir) continue;
     const back = (rewind > 0 || remote(c, rt)) && !rt.dead && posePast(c, rt, rewind, past);
     if (back) swapIn(v);
@@ -261,7 +261,7 @@ function strike(c: Core, sh: ShellRt, touch: Touch, dt: number) {
     shifted.copy(prev).addScaledVector(v.vel, dt);
     rel.copy(s.pos).sub(shifted).normalize();
     point.copy(shifted).addScaledVector(rel, touch.t);
-    if (rt.dead || v.team === s.team) {
+    if (rt.dead || (s.def.id !== ARTY_SHELL.id && v.team === s.team)) {
       const h = toHull(v, shifted, rel), pr = probeArmor(vd, v.turretYaw, v.gunPitch, h.o, h.d, s.def, s.dist);
       if (pr) nrm.set(pr.normal[0], pr.normal[1], pr.normal[2]).applyQuaternion(v.quat); else nrm.copy(rel).negate();
       knockWreck(rt, point, rel, s.def.massKg * s.vel.length());

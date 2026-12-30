@@ -167,3 +167,48 @@ test('sled bots set out on snow, fight and take a site', async () => {
   assert.deepEqual([Object.keys(s.spawns), s.airSpawns, s.stuckBots], [['light'], 0, 0]);
   assert.ok(s.shots > 0 && s.sitesTaken > 0, `${s.shots} shots, ${s.sitesTaken} sites`);
 });
+
+test('pressing fire with empty rails does not restart rocket loading while restocking at a site', () => {
+  const { sim } = duel('ww2'), z = sim.world.zones[0], v = field(sim, 'b', 'nkl42', z.x, z.z, 0), s = v.weapons[ROCKETS], i = inputOf(sim, 'b');
+  z.owner = 'blue';
+  sim.act('b', { type: 'selectWeapon', weapon: ROCKETS });
+  s.ammo[0] = 0;
+  s.magazine = 0;
+  run(sim, 8);
+  assert.ok(s.ammo[0] >= 1 && s.magazine === 0 && s.reload > 0 && s.reload < rail.byHandS!, 'commander started hanging a refilled rocket');
+  const before = s.reload;
+  i.fire = true;
+  i.fireSecondary = true;
+  run(sim, 1);
+  assert.ok(s.reload > 0 && s.reload < before - 0.5, 'firing empty rails did not restart loading');
+  i.fire = i.fireSecondary = false;
+  run(sim, s.reload + 0.5);
+  assert.equal(s.magazine, 1, 'first rocket finished loading onto the rails');
+
+  // Once a rocket is on the rails, pressing fire interrupts hanging the next one and launches it.
+  run(sim, 3);
+  assert.ok(s.reload > 0, 'commander started hanging a second rocket');
+  i.fire = true;
+  const fired = of(run(sim, 0.2), 'shot');
+  assert.equal(fired.length, 1);
+  assert.equal(s.magazine, 0);
+});
+
+test('online client mirrors base service progress and keeps empty-rail rocket loading on fire', async () => {
+  const d = (duo = await Duo.open(60, ['Alpha'], 'ww2', { sleds: true })), a = d.seats[0], z = d.sim.world.zones[0];
+  z.owner = 'blue';
+  d.team(a, 'blue');
+  d.spawn(a, 'nkl42', z.x, z.z, 0);
+  const truth = d.truth(a);
+  truth.weapons[ROCKETS].ammo[0] = 0;
+  truth.weapons[ROCKETS].magazine = 0;
+  a.session.act({ type: 'selectWeapon', weapon: ROCKETS });
+  d.run(8000);
+  assert.ok(a.me.service && a.me.service.rearm < 1, 'online client sees base resupply progress');
+  const before = truth.weapons[ROCKETS].reload;
+  assert.ok(before > 0 && before < rail.byHandS!);
+  a.input.fire = true;
+  d.run(1000);
+  assert.ok(truth.weapons[ROCKETS].reload > 0 && truth.weapons[ROCKETS].reload < before - 0.5);
+  assert.ok(a.me.weapons[ROCKETS].reload > 0 && a.me.weapons[ROCKETS].reload < before);
+});

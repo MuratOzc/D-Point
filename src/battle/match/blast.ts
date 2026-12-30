@@ -45,7 +45,7 @@ const toV = new Vector3(), eye = new Vector3(), centre = new Vector3();
 export interface Blast { tntKg: number; surface: SurfaceKind | 'air'; by: Blame; shell: ShellDef | null; skip: number; dist: number; from?: ShellRt; }
 
 export function explode(c: Core, pos: Vector3, b: Blast): void {
-  const { tntKg: tnt, by } = b, w = c.world, root = Math.cbrt(Math.max(tnt, 1e-4)), shell = b.shell ?? ARTY_SHELL;
+  const { tntKg: tnt, by } = b, w = c.world, root = Math.cbrt(Math.max(tnt, 1e-4)), shell = b.shell ?? ARTY_SHELL, arty = b.shell?.id === ARTY_SHELL.id;
   centre.copy(pos);
   if (tnt >= 0.04) emit(c, { t: 'explosion', pos: v3(centre), tntKg: tnt, surface: b.surface });
   if (w.phase === 'ended' && !lastStand(w)) return;
@@ -54,7 +54,7 @@ export function explode(c: Core, pos: Vector3, b: Blast): void {
     eye.copy(centre).setY(centre.y + 0.6);
     for (const rt of [...c.vehs.values()]) {
       const v = rt.v;
-      if (rt.dead || v.id === b.skip || v.invulnerableUntil > w.time || (v.team === by.team && v.playerId !== by.playerId)) continue;
+      if (rt.dead || v.id === b.skip || v.invulnerableUntil > w.time || (!arty && v.team === by.team && v.playerId !== by.playerId)) continue;
       const d = v.pos.distanceTo(centre);
       if (d > reach + rt.radius) continue;
       let force = tnt;

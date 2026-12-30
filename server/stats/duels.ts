@@ -11,8 +11,9 @@ export class Duels {
     if (w.phase !== 'battle') return;
     for (const e of events) {
       if (e.t !== 'kill') continue;
-      const bot = (id: number | null) => (id !== null && w.vehicles.get(id)?.bot === false ? 0 : 1), by: VehicleId | null = e.killerDef && picked(e.killerDef), of = picked(e.victimDef);
-      const who = [by, bot(e.killerId), of, bot(e.victimId)] as const, key = who.join(), d = this.all.get(key);
+      const friendly = e.killerTeam === e.victimTeam, bot = (id: number | null) => (id !== null && w.vehicles.get(id)?.bot === false ? 0 : 1);
+      const by: VehicleId | null = !friendly && e.killerDef ? picked(e.killerDef) : null, of = picked(e.victimDef);
+      const who = [by, bot(friendly ? null : e.killerId), of, bot(e.victimId)] as const, key = who.join(), d = this.all.get(key);
       if (d) d[4]++; else this.all.set(key, [...who, 1]);
     }
   }

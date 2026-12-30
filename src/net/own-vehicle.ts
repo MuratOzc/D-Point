@@ -260,7 +260,7 @@ export class OwnVehicle {
     me.activeWeapon = b.activeWeapon;
     me.weapons = b.weapons; me.crew = b.crew; me.modules = b.modules; me.repair = b.repair; me.lock = b.lock;
     me.tow = b.tow; me.fire = b.fire; me.fpe = b.fpe; me.smoke = b.smoke; me.flares = b.flares; me.rangeM = b.rangeM;
-    me.spottedUntil = b.spottedUntil; me.invulnerableUntil = b.invulnerableUntil;
+    me.spottedUntil = b.spottedUntil; me.invulnerableUntil = b.invulnerableUntil; me.service = b.service; me.fuel = b.fuel;
   }
   private sendInput(own: Predictor, fired: Pose | null) {
     const i = this.input, hold = this.world.time < this.holdFire;

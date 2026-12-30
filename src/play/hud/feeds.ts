@@ -64,13 +64,13 @@ export class Feeds {
         if (strike) this.nuke = null;
         if (e.cause === 'nuke' && this.nuke) this.nuke.killed++;
         if (e.victimName !== me?.name || e.victimTeam !== team) break;
-        this.praise.died(e.killerName);
+        this.praise.died(e.killerTeam === team ? null : e.killerName);
         this.ownDeath = { def: e.victimDef, cause: e.cause, killer: e.killerName === e.victimName ? null : e.killerName, killerTeam: e.killerTeam, killerDef: e.killerDef, weapon: e.weapon, leftArea: e.leftArea === true };
         break;
       }
       case 'hit': {
         const r = e.report;
-        if (r.shooterId !== me?.vehicleId || r.victimId === r.shooterId) break;
+        if (r.shooterId !== me?.vehicleId || r.victimId === r.shooterId || s.world.vehicles.get(r.victimId)?.team === team) break;
         this.praise.hit(r, at);
         this.shot = { id: r.id, at };
         if (r.outcome !== 'splash' || r.parts.length) this.struck = { at, how: r.outcome === 'kill' ? 'kill' : r.parts.some((x) => x.killed) ? 'broke' : r.parts.some((x) => x.after < x.before) ? 'hurt' : 'bounce' };
