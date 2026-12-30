@@ -326,7 +326,7 @@ describe('the server', () => {
     const tell = async (m: unknown, headers = {}) => (await fetch(`${url}/solo`, { method: 'POST', body: typeof m === 'string' ? m : JSON.stringify(m), headers })).status;
     assert.equal(await tell(good), 204);
     assert.deepEqual((await json<Now>('/stats/now', c)).people.map((p) => [p.name, p.where, p.map, p.vehicle]), [['Cem', 'solo', 'Hvitdal', getDef('tiger1').name]]);
-    for (const bad of ['', 'null', '[]', '{', { ...good, map: 'moon' }, { ...good, vehicle: '__proto__' }, { ...good, secs: -1 }, { ...good, secs: 1e9 }, { ...good, kills: '5' }, { ...good, end: 'glory' }, { ...good, who: '../..' }, { ...good, battle: {} }]) assert.equal(await tell(bad), 400, JSON.stringify(bad));
+    for (const bad of ['', 'null', '[]', '{', { ...good, map: 'moon' }, { ...good, vehicle: '__proto__' }, { ...good, secs: -1 }, { ...good, secs: 1e9 }, { ...good, kills: '5' }, { ...good, end: 'glory' }, { ...good, who: '../..' }, { ...good, battle: {} }, { ...good, drill: 'yes' }]) assert.equal(await tell(bad), 400, JSON.stringify(bad));
     assert.equal(await tell('x'.repeat(5000)), 413);
     assert.equal(await tell(good, { 'sec-fetch-site': 'cross-site' }), 403);
     assert.equal(await tell({ ...good, secs: 900, end: 'won', kills: 4 }), 204);

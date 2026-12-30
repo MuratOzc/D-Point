@@ -10,7 +10,7 @@ export function reportSolo(game: { readonly session: GameSession | null }): void
   let b: Battle | null = null;
   const tell = (x: Battle, end: 'open' | 'won' | 'lost' | 'draw' | 'left') => {
     const w = x.session.world, me = w.players.get(x.session.localPlayerId), vehicle = [...x.used].sort((a, c) => c[1] - a[1])[0]?.[0];
-    if (me && vehicle) navigator.sendBeacon('/solo', JSON.stringify({ battle: x.id, who: myId(), name: store.get().callsign, map: w.mapId, vehicle, secs: Math.round(x.secs), end, kills: me.kills, deaths: me.deaths }));
+    if (me && vehicle) navigator.sendBeacon('/solo', JSON.stringify({ battle: x.id, who: myId(), name: store.get().callsign, map: w.mapId, vehicle, secs: Math.round(x.secs), end, kills: me.kills, deaths: me.deaths, ...(x.session.drill && { drill: true }) }));
   };
   const leave = (): void => { if (b?.told && !b.over) tell(b, 'left'); };
   setInterval(() => {

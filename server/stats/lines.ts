@@ -16,7 +16,7 @@ export type Happening =
   | { what: 'renamed'; visit: number; name: string }
   | { what: 'left'; visit: number }
   | { what: 'battle'; battle: number; from: string; lobby: string; private: boolean; map: MapId; era: Era; secs: number; end: BattleEnd; winner: Team | null; bots: number; people: Fighter[]; duels?: Duel[] }
-  | { what: 'solo'; battle: string; who: string; name: string; map: MapId; vehicle: VehicleId; secs: number; end: SoloEnd; kills: number; deaths: number }
+  | { what: 'solo'; battle: string; who: string; name: string; map: MapId; vehicle: VehicleId; secs: number; end: SoloEnd; kills: number; deaths: number; drill?: true }
   | { what: 'error'; text: string; times: number }
   | { what: 'refused'; why: Refusal; times: number };
 /** `run` names one life of the server: while IIS recycles, two of them write side by side. */

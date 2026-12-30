@@ -73,7 +73,7 @@ async function now() {
   ]);
   table('here', n.people, [
     ['Name', 'who', (p) => [p.name, 'on']],
-    ['Where', 'wide', (p) => (p.where === 'lobby' ? p.lobby : p.where === 'solo' ? 'Solo battle' : 'Looking at the lobbies')],
+    ['Where', 'wide', (p) => (p.where === 'lobby' ? p.lobby : p.where === 'solo' ? 'Solo battle' : p.where === 'drill' ? 'Test drive' : 'Looking at the lobbies')],
     ['Map', '', (p) => p.map],
     ['Side', '', (p) => [p.team && SIDE[p.team], p.team ?? '']],
     ['Vehicle', '', (p) => p.vehicle ?? (p.where === 'lobby' ? 'None right now' : null)],
@@ -165,6 +165,7 @@ function show(p) {
     ['Visits', number.format(t.visits)],
     ['Battles online', number.format(t.online)],
     ['Battles alone', number.format(t.solo)],
+    ['Test drives', number.format(t.drills)],
     ['Most at the same time', t.most ? number.format(t.most.n) : '0', t.most && when(t.most.at)],
     ['Usual visit', t.visits ? long(t.usualMs) : 'None', t.visits ? 'half are shorter, half longer' : null],
     ['Longest visit', t.longest ? long(t.longest.ms) : 'None', t.longest && `${t.longest.name}, ${thatDay(t.longest.at)}`],
@@ -184,6 +185,7 @@ function show(p) {
     ['Time', 'num', (x) => long(x.ms)],
     ['Battles online', 'num', (x) => number.format(x.online)],
     ['Battles alone', 'num', (x) => number.format(x.solo)],
+    ['Test drives', 'num', (x) => number.format(x.drills)],
     ['Wins', 'num', (x) => number.format(x.wins)],
     ['Kills', 'num', (x) => number.format(x.kills)],
     ['Deaths', 'num', (x) => number.format(x.deaths)],
@@ -194,7 +196,7 @@ function show(p) {
     ['Name', 'who', (v) => [v.name, v.here ? 'on' : '']],
     ['When', 'when', (v) => when(v.from)],
     ['How long', 'num', (v) => (v.here ? `${long(v.ms)} so far` : long(v.ms))],
-    ['What', 'wide', (v) => [v.online.length && `${many(v.online.length, 'battle')} online: ${list(v.online)}`, v.solo.length && `${many(v.solo.length, 'battle')} alone: ${list(v.solo)}`].filter(Boolean).join('. ') || 'Only looked around'],
+    ['What', 'wide', (v) => [v.online.length && `${many(v.online.length, 'battle')} online: ${list(v.online)}`, v.solo.length && `${many(v.solo.length, 'battle')} alone: ${list(v.solo)}`, v.drills.length && `${many(v.drills.length, 'test drive')}: ${list(v.drills)}`].filter(Boolean).join('. ') || 'Only looked around'],
   ], 'No visits in this period.', moreOf('visits', p.visits));
   table('battles', p.battles.rows, [
     ['Start', 'when wide', (b) => when(b.from)],

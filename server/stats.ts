@@ -32,7 +32,8 @@ export interface BookOptions {
 }
 interface Person { who: string; name: string; since: number; written: boolean; }
 interface Battle { id: number; note: BattleNote; who: Map<string, Person>; done: boolean; savedAt: number; }
-interface Solo { who: string; name: string; map: MapId; vehicle: VehicleId; since: number; }
+interface Solo { who: string; name: string; map: MapId; vehicle: VehicleId; since: number; drill: boolean; }
+const kindOf = (s: Solo) => (s.drill ? 'drill' : 'solo');
 
 const pages = new Map<string, Buffer>();
 /** Relative to server/: a packed server is bundled into files that lie directly there. */
@@ -150,14 +151,14 @@ export class Book {
   private solo(text: string, address: string) {
     let m: Record<string, unknown>;
     try { m = JSON.parse(text) as Record<string, unknown>; } catch { return false; }
-    const { battle, who: id, map, vehicle, end } = m ?? {}, secs = count(m?.secs, 86_400), kills = count(m?.kills, 9999), deaths = count(m?.deaths, 9999);
+    const { battle, who: id, map, vehicle, end, drill = false } = m ?? {}, secs = count(m?.secs, 86_400), kills = count(m?.kills, 9999), deaths = count(m?.deaths, 9999);
     if (typeof battle !== 'string' || !/^[\w-]{8,24}$/.test(battle) || typeof id !== 'string' || !/^[\w-]{16,40}$/.test(id) || !isMapId(map) || !isVehicleId(vehicle)) return false;
-    if (!SOLO_ENDS.has(end as SoloEnd) || secs === null || kills === null || deaths === null) return false;
+    if (!SOLO_ENDS.has(end as SoloEnd) || secs === null || kills === null || deaths === null || typeof drill !== 'boolean') return false;
     if (!this.fair(address)) return true;
     const who = personOf(id), key = `${who} ${battle}`, name = cleanText(m.name, NAME_LEN) || 'Commander', was = this.solos.get(key), now = Date.now();
     if (end !== 'open') this.solos.delete(key);
-    else if (this.solos.size < SOLOS_MAX) this.solos.set(key, { who, name, map, vehicle, since: was?.since ?? now });
-    this.write({ what: 'solo', battle, who, name, map, vehicle, secs: was ? Math.min(secs, Math.ceil((now - was.since) / 1000) + 5) : Math.min(secs, SOLO_MAX_MS / 1000), end: end as SoloEnd, kills, deaths });
+    else if (this.solos.size < SOLOS_MAX) this.solos.set(key, { who, name, map, vehicle, since: was?.since ?? now, drill });
+    this.write({ what: 'solo', battle, who, name, map, vehicle, secs: was ? Math.min(secs, Math.ceil((now - was.since) / 1000) + 5) : Math.min(secs, SOLO_MAX_MS / 1000), end: end as SoloEnd, kills, deaths, ...(drill && { drill }) });
     return true;
   }
   private report(text: string, address: string) {
@@ -263,10 +264,10 @@ export class Book {
       if (solo) alone.delete(solo.who);
       rows.push({
         name: v.name, since: solo ? Math.min(solo.since, p!.since) : p?.since ?? now, ping: v.ping ? Math.round(v.ping) : null,
-        where: l ? 'lobby' : solo ? 'solo' : 'list', lobby: l?.name ?? null, map: l ? mapName(l.info.map) : solo ? mapName(solo.map) : null, team: man ? man.team : null, vehicle: vehicleName(man ? man.driving : solo?.vehicle ?? null),
+        where: l ? 'lobby' : solo ? kindOf(solo) : 'list', lobby: l?.name ?? null, map: l ? mapName(l.info.map) : solo ? mapName(solo.map) : null, team: man ? man.team : null, vehicle: vehicleName(man ? man.driving : solo?.vehicle ?? null),
       });
     }
-    for (const s of alone.values()) rows.push({ name: s.name, since: s.since, ping: null, where: 'solo', lobby: null, map: mapName(s.map), team: null, vehicle: vehicleName(s.vehicle) });
+    for (const s of alone.values()) rows.push({ name: s.name, since: s.since, ping: null, where: kindOf(s), lobby: null, map: mapName(s.map), team: null, vehicle: vehicleName(s.vehicle) });
     const all = [...this.o.lobbies()], busy = all.filter((l) => l.engine), memory = process.memoryUsage.rss();
     return {
       now, problem: this.problem(), folder: this.ledger?.folder ?? null, people: rows, lobbiesOpen: all.length,
