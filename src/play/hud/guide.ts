@@ -205,10 +205,11 @@ function groundCall(c: Ctx, underFire: boolean): Hint | null {
   const up = 1 - 2 * (v.quat.x * v.quat.x + v.quat.z * v.quat.z);
   if (up < 0.3 && !moving) return { id: 'over', text: phrase`Tipped over. Hold ${cap('bail')} to get out` };
   if (f.session.map.waterLevel - v.pos.y > def.dims[1] * 0.42) return { id: 'deep', text: phrase`The water is too deep. Drive back out` };
+  if (v.repair.kind === 'repair') return { id: 'cancelRepair', text: phrase`${cap('repair')} cancels repair` };
   if (!busy) for (const [type, name] of MENDABLE) {
     const i = def.modules.findIndex((m, k) => m.type === type && v.modules[k].hp <= 0);
     const it = def.kind === 'ground' && def.airscrew ? phrase`the ${lower(named(def.modules[i]?.name ?? ''))}` : told(name);
-    if (i >= 0) return moving ? { id: 'stop', text: phrase`Stop to repair ${it}` } : { id: 'repair', text: phrase`${cap('repair')} repairs ${it}` };
+    if (i >= 0) return { id: 'repair', text: phrase`${cap('repair')} repairs ${it}` };
   }
   const rail = def.weapons[v.activeWeapon], rack = v.weapons[v.activeWeapon];
   if (rail?.byHandS && rack.magazine <= 0 && rack.ammo[rack.loaded] > 0 && moving) return { id: 'rails', text: phrase`The rails are empty. Stand still, a new rocket takes ${rail.byHandS} s` };

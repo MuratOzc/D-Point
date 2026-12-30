@@ -86,7 +86,7 @@ export const phrases: Speech = {
   'Tips are off. Settings turns them on again': 'İpuçları kapalı. Ayarlardan yeniden açabilirsin', '{0} hides tips': '{0} ipuçlarını gizler', '{0} puts out the fire': '{0} yangını söndürür',
   'No extinguishers left. Hold {0} to get out': 'Yangın söndürücü kalmadı. Çıkmak için {0} basılı tut', '{0} lays smoke. A missile is coming at you': '{0} sis atar. Üstüne bir füze geliyor',
   '{0} hides you in smoke': '{0} seni sisle gizler', 'Tipped over. Hold {0} to get out': 'Devrildin. Çıkmak için {0} basılı tut',
-  'The water is too deep. Drive back out': 'Su çok derin. Geri çık', 'the {0}': '{0} parçasını', 'Stop to repair {0}': 'Dur ve {0} onar', '{0} repairs {1}': '{0} ile {1} onar',
+  'The water is too deep. Drive back out': 'Su çok derin. Geri çık', 'the {0}': '{0} parçasını', '{0} cancels repair': '{0} onarımı iptal eder', '{0} repairs {1}': '{0} ile {1} onar',
   'The rails are empty. Stand still, a new rocket takes {0} s': 'Raylar boş. Dur, yeni roketin takılması {0} sn sürer', 'Stop here to take on ammunition': 'Mühimmat almak için burada dur',
   'No rounds left': 'Mermi kalmadı', '1 round left': '1 mermi kaldı', '{0} rounds left': '{0} mermi kaldı', 'Site {0} restocks you, {1} away': '{0} noktasında ikmal var, {1} uzakta',
   'Any site your team holds restocks you': 'Takımının tuttuğu her nokta sana ikmal yapar', 'Last round of {0} left': 'Son {0} mermisi',

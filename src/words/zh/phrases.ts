@@ -57,7 +57,7 @@ export const phrases: Speech = {
   '{0} launches. Keep the nose on the target until it hits': '按 {0} 发射，命中前机头保持对准目标', 'Aircraft cannot take sites. Hit the vehicles that hold them': '飞机无法占点，去攻击守点的载具',
   '{0} switches to the cockpit': '按 {0} 切换到座舱', 'Tips are off. Settings turns them on again': '提示已关闭，可在设置中重新开启', '{0} hides tips': '{0} 隐藏提示', '{0} puts out the fire': '按 {0} 灭火',
   'No extinguishers left. Hold {0} to get out': '灭火器已用完，按住 {0} 离开载具', '{0} lays smoke. A missile is coming at you': '导弹来袭，按 {0} 释放烟幕', '{0} hides you in smoke': '按 {0} 用烟幕隐蔽',
-  'Tipped over. Hold {0} to get out': '载具翻倒，按住 {0} 离开', 'The water is too deep. Drive back out': '水太深，倒车退出', 'the {0}': '{0}', 'Stop to repair {0}': '停车以修理{0}',
+  'Tipped over. Hold {0} to get out': '载具翻倒，按住 {0} 离开', 'The water is too deep. Drive back out': '水太深，倒车退出', 'the {0}': '{0}', '{0} cancels repair': '按 {0} 取消维修',
   '{0} repairs {1}': '按 {0} 修理{1}', 'The rails are empty. Stand still, a new rocket takes {0} s': '发射轨已空，停稳后 {0} 秒挂上新火箭弹', 'Stop here to take on ammunition': '在此停车补充弹药',
   'No rounds left': '弹药已用完', '1 round left': '剩余 1 发', '{0} rounds left': '剩余 {0} 发', 'Site {0} restocks you, {1} away': '{0} 点可补给，距离 {1}',
   'Any site your team holds restocks you': '任何我方据点都可补给', 'Last round of {0} left': '{0} 仅剩最后一发', 'Only {0} rounds of {1} left': '{1} 仅剩 {0} 发',

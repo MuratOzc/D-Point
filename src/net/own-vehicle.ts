@@ -9,6 +9,7 @@ import { heave } from '../battle/ground/heave.ts';
 import { heftOf } from '../world/props/heft.ts';
 import { setEraSpent } from '../battle/damage/index.ts';
 import { TICK, neutralInput } from '../battle/match/index.ts';
+import { repairSeconds } from '../battle/match/actions.ts';
 import { isSecondary, isStore } from '../battle/match/fire.ts';
 import { shove } from '../battle/match/structures.ts';
 import type { GameMap } from '../world/map.ts';
@@ -170,6 +171,14 @@ export class OwnVehicle {
     if (a.type === 'salvo' && own.selectSalvo(a.weapon, a.count)) this.hold(a.weapon);
     if (a.type === 'flaps' && own.def.kind === 'air') { return pressFlaps(own.body, own.def, indicated(own.body)); }
     if (a.type === 'gear' && own.def.kind === 'air' && !own.body.grounded) own.body.gearDown = !own.body.gearDown;
+    if (a.type === 'repair' && own.def.kind === 'ground') {
+      const r = own.body.repair;
+      if (r.kind === 'repair') { r.kind = 'none'; r.left = r.total = 0; }
+      else if (r.kind !== 'extinguish' && own.body.fire <= 0) {
+        const s = repairSeconds({ v: own.body, def: own.def });
+        if (s > 0) { r.kind = 'repair'; r.left = r.total = s; }
+      }
+    }
     return null;
   }
 

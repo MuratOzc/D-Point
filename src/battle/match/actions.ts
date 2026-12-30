@@ -10,7 +10,7 @@ import { getDef } from '../../content/index.ts';
 import { indicated, pressFlaps } from '../air/flaps.ts';
 import { sweepVehicle } from '../damage/index.ts';
 import { ARTY, REWARD, SP, SPOT_S } from './consts.ts';
-import { blameOf, emit, inputOf, isAir, kmh, may, mountOf, notice, type Core, type VehRt } from './core.ts';
+import { blameOf, emit, inputOf, isAir, may, mountOf, notice, type Core, type VehRt } from './core.ts';
 import { isSecondary, isStore, selectAmmo, selectSalvo } from './fire.ts';
 import { fireSmoke } from './grenades.ts';
 import { aimLine, distract } from './guide.ts';
@@ -24,7 +24,7 @@ import { tow } from './tows.ts';
 const pose: GroupPose = { pos: new Vector3(), quat: new Quaternion() };
 const a = new Vector3(), b = new Vector3(), dir = new Vector3();
 const RADIO = new Set<RadioMsg>(RADIO_MSGS);
-const LASED_STEP = Math.PI / 12, LRF_S = 0.6, OPTICAL_S = 2.5, REPAIR_KMH = 5, SCOUT_M = 2600;
+const LASED_STEP = Math.PI / 12, LRF_S = 0.6, OPTICAL_S = 2.5, SCOUT_M = 2600;
 const DAMAGED = 0.6;
 
 export function act(c: Core, id: string, x: PlayerAction): void {
@@ -94,11 +94,15 @@ export function repairSeconds(rt: Pick<VehRt, 'v' | 'def'>): number {
 }
 function startRepair(c: Core, rt: VehRt) {
   const { v } = rt;
-  if (v.repair.kind === 'repair') return;
+  if (v.repair.kind === 'repair') {
+    v.repair.kind = 'none';
+    v.repair.left = v.repair.total = 0;
+    notice(c, v.playerId, 'Repair interrupted', 'bad');
+    return;
+  }
   if (isAir(rt.def)) { notice(c, v.playerId, `Land and stop ${rt.def.rotor ? 'where you started' : 'on your airfield'} for repairs`); return; }
   if (v.repair.kind === 'extinguish') return;
   if (v.fire > 0) { notice(c, v.playerId, 'Put the fire out first', 'bad'); return; }
-  if (kmh(v) > REPAIR_KMH) { notice(c, v.playerId, 'Stop to repair', 'bad'); return; }
   const s = repairSeconds(rt);
   if (s <= 0) { notice(c, v.playerId, 'Nothing to repair'); return; }
   v.repair.kind = 'repair';
@@ -114,7 +118,7 @@ function extinguish(c: Core, rt: VehRt) {
 }
 export function watchRepair(c: Core, rt: VehRt): void {
   const { v } = rt;
-  if (v.repair.kind !== 'repair' || (kmh(v) <= REPAIR_KMH && v.fire <= 0)) return;
+  if (v.repair.kind !== 'repair' || v.fire <= 0) return;
   v.repair.kind = 'none';
   v.repair.left = v.repair.total = 0;
   notice(c, v.playerId, 'Repair interrupted', 'bad');

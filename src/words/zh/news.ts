@@ -67,7 +67,7 @@ export const news: Speech = {
   'Graphics set to {0}, the last battle was slow': '上一场战斗较卡顿，画质已调整为“{0}”',
   'The server did not send the map ({0}). Try again': '服务器未能发送地图（{0}），请重试',
 
-  'Land and stop {0} for repairs': '请在{0}着陆并停稳以便维修', 'Put the fire out first': '请先灭火', 'Stop to repair': '停车后才能维修', 'Nothing to repair': '无需维修', 'No extinguishers left': '灭火器已用完',
+  'Land and stop {0} for repairs': '请在{0}着陆并停稳以便维修', 'Put the fire out first': '请先灭火', 'Nothing to repair': '无需维修', 'No extinguishers left': '灭火器已用完',
   'Repair interrupted': '维修中断', 'Optics out of action': '光学设备失效', 'No range return': '测距无回波', 'Target not in view': '目标不在视野内', 'Target scouted': '已侦察目标', 'The battle has not begun': '战斗尚未开始',
   'No vehicle in the field': '你在战场上没有载具', 'Only ground commanders can call artillery': '只有地面载具可以呼叫炮火', 'Artillery ready in {0} s, or for {1} SP': '炮火支援 {0} 秒后就绪，或花费 {1} 点',
   'Target is outside the battle area': '目标在战区之外', 'Too close to the enemy deployment area': '离敌方部署区太近', 'Atomic bomb': '原子弹', Overpressure: '超压', 'Airframe breakup': '机体解体',

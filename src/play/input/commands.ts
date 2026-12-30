@@ -68,9 +68,15 @@ export class Commands {
   }
   private drive(v: VehicleState, def: GroundDef, dt: number) {
     const { input: i, control: c, station } = this;
-    c.throttle = i.axis('forward', 'back') || this.coast(i.grip.locked || i.grip.resting || touching.on || this.battle.autoplay ? ASLEEP_S : GONE_S);
-    c.steer = this.steering.turn(i.axis('left', 'right'), nose.set(0, 0, 1).applyQuaternion(v.quat).dot(v.vel), c.throttle, def.wheeled === true || def.skis === true, store.get().settings.reverse, dt);
-    c.brake = false;
+    if (v.repair.kind === 'repair') {
+      c.throttle = 0;
+      c.steer = 0;
+      c.brake = true;
+    } else {
+      c.throttle = i.axis('forward', 'back') || this.coast(i.grip.locked || i.grip.resting || touching.on || this.battle.autoplay ? ASLEEP_S : GONE_S);
+      c.steer = this.steering.turn(i.axis('left', 'right'), nose.set(0, 0, 1).applyQuaternion(v.quat).dot(v.vel), c.throttle, def.wheeled === true || def.skis === true, store.get().settings.reverse, dt);
+      c.brake = false;
+    }
     c.pitch = c.roll = c.yaw = 0;
     if (this.laying && station.view === 'binocular') station.seat.layOn(v, def);
     if (station.sitting) c.aim.copy(station.seat.command(station.sitting, c.freeLook, v, def));

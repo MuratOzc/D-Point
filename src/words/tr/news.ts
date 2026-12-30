@@ -67,7 +67,7 @@ export const news: Speech = {
   'Graphics set to {0}, the last battle was slow': 'Son savaş yavaş olduğu için grafikler {0} ayarına alındı',
   'The server did not send the map ({0}). Try again': 'Sunucu haritayı göndermedi ({0}). Tekrar dene',
 
-  'Land and stop {0} for repairs': 'Onarım için {0} inip dur', 'Put the fire out first': 'Önce yangını söndür', 'Stop to repair': 'Onarmak için dur',
+  'Land and stop {0} for repairs': 'Onarım için {0} inip dur', 'Put the fire out first': 'Önce yangını söndür',
   'Nothing to repair': 'Onarılacak bir şey yok', 'No extinguishers left': 'Yangın söndürücü kalmadı', 'Repair interrupted': 'Onarım yarıda kaldı',
   'Optics out of action': 'Optikler çalışmıyor', 'No range return': 'Mesafe ölçülemedi', 'Target not in view': 'Hedef görünmüyor', 'Target scouted': 'Hedef işaretlendi',
   'The battle has not begun': 'Savaş henüz başlamadı', 'No vehicle in the field': 'Savaş alanında aracın yok',

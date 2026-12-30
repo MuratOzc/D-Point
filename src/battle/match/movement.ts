@@ -23,7 +23,8 @@ export const allowed = (w: Pick<WorldState, 'phase' | 'clock' | 'endReason'>, de
 /** Online clients predict with this, so authoritative movement must not happen anywhere else. */
 export function moveVehicle(v: VehicleState, def: VehicleDef, input: ControlInput, map: BattleMap, destroyed: ReadonlySet<number>, others: Iterable<VehicleState>, dt: number, fit: Fitness = fitness(v, def)): MoveResult {
   if (def.kind === 'ground') {
-    const r = stepGround(v, def, input, fit, map, destroyed, others, zeroElevation(v, def, input.zeroM), dt);
+    const drive = v.repair.kind === 'repair' ? { ...input, throttle: 0, steer: 0, brake: true } : input;
+    const r = stepGround(v, def, drive, fit, map, destroyed, others, zeroElevation(v, def, input.zeroM), dt);
     return { fate: r.drowned ? 'drowned' : null, crushed: r.crushed, rammed: r.rammed, landing: r.landing };
   }
   const r = stepAir(v, def, input, fit, map, dt, destroyed);
