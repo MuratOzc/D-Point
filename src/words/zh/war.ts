@@ -17,6 +17,7 @@ export const war: DeepPartial<Words['war']> = {
   assists: '助攻',
   sites: '占点',
   lost: '损失',
+  ping: '延迟',
   nextMap: '下一张地图',
   yourVote: '已选',
   voted: '已投票',

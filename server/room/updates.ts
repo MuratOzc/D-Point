@@ -79,7 +79,8 @@ export class Updates {
 
   private playerWire(p: PlayerState, s: Seat): PlayerWire {
     const { sp, respawnAt, artilleryAt, ...rest } = p, v = p.vehicleId === null ? undefined : this.sim.world.vehicles.get(p.vehicleId);
-    return { ...rest, fielded: v?.alive ? v.defId : null, ping: Math.round((this.seats.get(p.id)?.ping ?? 0) / 5) * 5, respawnAt: Math.round(respawnAt * 100) / 100, ...(p.id === s.id ? { sp: Math.floor(sp), artilleryAt: Math.round(artilleryAt * 100) / 100 } : {}) };
+    const raw = this.seats.get(p.id)?.ping ?? 0, ping = raw > 0 ? Math.max(1, Math.round(raw / 5) * 5) : 0;
+    return { ...rest, fielded: v?.alive ? v.defId : null, ping, respawnAt: Math.round(respawnAt * 100) / 100, ...(p.id === s.id ? { sp: Math.floor(sp), artilleryAt: Math.round(artilleryAt * 100) / 100 } : {}) };
   }
   private worldWire(): WorldWire {
     const w = this.sim.world, r = (v: number, k: number) => Math.round(v * k) / k;

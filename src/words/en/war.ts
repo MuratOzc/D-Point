@@ -14,6 +14,7 @@ export const war = {
   assists: 'Assists',
   sites: 'Sites',
   lost: 'Lost',
+  ping: 'Ping',
   nextMap: 'Next map',
   yourVote: 'Your vote',
   voted: 'Voted',
