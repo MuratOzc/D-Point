@@ -1,7 +1,7 @@
 import { EffectComposer, RenderPass, SMAAPreset } from 'postprocessing';
 import * as THREE from 'three';
 import { setGathered } from '../env/air.ts';
-import { lensOf, picture, reversed } from '../gpu/depth.ts';
+import { lensOf, nearFor, picture, reversed } from '../gpu/depth.ts';
 import type { SkyView } from '../env/sky/index.ts';
 import { blankLook } from '../env/sky/look.ts';
 import { look } from '../gpu/look.ts';
@@ -92,14 +92,15 @@ export class PostFX {
   get passes(): unknown[] { return [this.composer, this.under]; }
   render(dt: number, p: PostParams) {
     const s = this.grade.state, cam = this.camera;
-    this.fitNear(p.cabin ?? false);
+    const src = (this.composer as unknown as { inputBuffer: THREE.WebGLRenderTarget }).inputBuffer;
+    const back = reversed(this.renderer, src);
+    this.fitNear(p.cabin ?? false, back);
     Object.assign(s, { scope: p.scope, g: p.g, hurt: Math.min(1, p.hurt), flash: p.flash, speed: p.speed, glass: p.glass, thermal: p.thermal });
     _v.copy(cam.position).addScaledVector(this.sunDir, 1e4).applyMatrix4(cam.matrixWorldInverse);
     const ahead = _v.z < 0;
     _v.applyMatrix4(cam.projectionMatrix);
     s.sun = ahead ? _v.multiplyScalar(0.5).addScalar(0.5) : null;
-    const src = (this.composer as unknown as { inputBuffer: THREE.WebGLRenderTarget }).inputBuffer;
-    lensOf(cam, reversed(this.renderer, src), s.lens);
+    lensOf(cam, back, s.lens);
     if (this.under) { this.under.target = src; this.under.thermal = p.thermal > 0; this.under.mirror.open(p.thermal === 0); }
     this.grade.tune = this.finish.tune = this.tune;
     this.main.needsDepthBlit = !this.under && (this.gathers || p.thermal > 0 || p.glass > 0.004 || this.tune.shafts);
@@ -114,10 +115,10 @@ export class PostFX {
     if (this.under) { this.under.target = mainView.depth = null; this.under.mirror.open(false); }
     this.renderer.setRenderTarget(null);
   }
-  private fitNear(cabin: boolean) {
-    const cam = this.camera, zoom = 0.6 / Math.tan((cam.fov * Math.PI) / 360);
+  private fitNear(cabin: boolean, back: boolean) {
+    const cam = this.camera;
     if (cam.near !== this.fitted) this.near = cam.near;
-    this.setNear(zoom > 1.5 && !cabin ? Math.max(this.near, Math.min(6, 0.25 * zoom ** 1.6)) : this.near);
+    this.setNear(nearFor(this.near, cam.fov, cabin, back));
   }
   private setNear(v: number) {
     this.fitted = v;
