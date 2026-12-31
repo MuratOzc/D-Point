@@ -1,16 +1,29 @@
 .battles{left:var(--mx);right:var(--mx);top:13.6rem;height:74.6rem;display:grid;grid-template:'ww2-name ww2-name small' 3.6rem 'ww2-32 ww2-12 ww2-6' 1fr 'modern-name . .' 3.6rem 'modern-32 modern-12 modern-6' 1fr/67fr 56.4fr 51.4fr;gap:1rem 1.8rem}
-.battles .era{align-self:end;font-size:2.6rem;font-weight:700;font-stretch:85%;line-height:1}.battles .small{grid-area:small;align-self:end;font-size:var(--t6);font-weight:600;line-height:1}
+.battles.has-ev{top:12.4rem;height:76.8rem;grid-template:'event-name event-name event-name' 3.2rem 'event event event' 14.8rem 'ww2-name ww2-name small' 3.4rem 'ww2-32 ww2-12 ww2-6' 1fr 'modern-name . .' 3.4rem 'modern-32 modern-12 modern-6' 1fr/67fr 56.4fr 51.4fr;gap:.9rem 1.8rem}
+.battles .era{align-self:end;font-size:2.6rem;font-weight:700;font-stretch:85%;line-height:1}.battles .era.ev{color:var(--acc)}.battles .small{grid-area:small;align-self:end;font-size:var(--t6);font-weight:600;line-height:1}
 .tile{position:relative;overflow:hidden;background:#1a2024;min-width:0;min-height:0}
 .tile .im{position:absolute;inset:0;background:62% 60%/cover;transition:transform .5s var(--out)}.tile.on .im{transform:scale(1.04)}
 .tile:before{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(rgba(14,17,19,.55),rgba(14,17,19,0) 34%,rgba(14,17,19,0) 46%,rgba(14,17,19,.9) 88%)}
 .tile:after{content:'';position:absolute;left:0;right:0;bottom:0;height:.6rem;background:var(--acc);transform:scaleX(0);transition:transform .14s var(--out);z-index:2}.tile.on:after{transform:none}
 .tile>:is(b,.ln,.sz){position:absolute;z-index:2;left:1.8rem}.tile>b{bottom:5.4rem;font-size:4rem;white-space:nowrap}.tile>.sz{top:1.4rem;font-size:3.8rem;font-weight:750;font-stretch:78%;line-height:1}
 .tile .ln{right:1.8rem;bottom:1.6rem;display:flex;justify-content:space-between;font-weight:650;white-space:nowrap}.crowd{display:inline-flex;gap:.8rem;align-items:center}
-.tile[data-off]{cursor:default}.tile[data-off] .im{filter:grayscale(1) brightness(.55)}.tile[data-off]>*{color:var(--dim)}
+.tile[data-off]{cursor:default}.tile[data-off] .im,.tile[data-off] .sleds{filter:grayscale(1) brightness(.55)}.tile[data-off]>*{color:var(--dim)}
+.tile.ev{box-shadow:inset .5rem 0 0 var(--acc)}.tile.ev .im{background-position:50% 48%}
+.tile.ev:before{background:linear-gradient(90deg,rgba(14,17,19,.84),rgba(14,17,19,.4) 36%,rgba(14,17,19,.16) 66%,rgba(14,17,19,.78)),linear-gradient(rgba(14,17,19,.25),rgba(14,17,19,0) 40%,rgba(14,17,19,.72) 100%)}
+.tile.ev .tag{display:none}.tile.ev>.sz{top:1.4rem;font-size:2.8rem;color:var(--acc)}.tile.ev>b{bottom:4.8rem;font-size:4.2rem}.tile.ev .ln{bottom:1.5rem;align-items:center}.tile.ev .who{display:inline-flex;gap:2.2rem;align-items:center}
+.tile.ev .sleds{position:absolute;right:28rem;bottom:-.6rem;z-index:1;display:flex;align-items:flex-end;pointer-events:none;transition:transform .5s var(--out);filter:drop-shadow(0 .6rem 1.4rem rgba(0,0,0,.65))}.tile.ev.on .sleds{transform:scale(1.04)}
+.tile.ev .sleds .s1{height:13.4rem;width:auto}.tile.ev .sleds .s2{height:11.2rem;width:auto;margin-left:-4.2rem}
 .s-online .info{left:var(--mx);bottom:5rem}.info h1{white-space:nowrap}.info p{font-weight:650;margin-top:.8rem;display:flex;gap:2rem;align-items:center;white-space:nowrap}
 .s-online .fill{left:76rem;bottom:5rem;font-size:var(--t6);font-weight:600}
 .s-online .join{right:var(--mx);bottom:4.6rem;width:51.4rem;font-size:5.4rem}
 .s-online .net{left:var(--mx);top:16rem;width:90rem;font-size:var(--t4);font-weight:650}
 .ph .battles{top:6.4rem;height:25.6rem;grid-template-rows:1.6rem 1fr 1.6rem 1fr;gap:.3rem 1.2rem}.ph .battles .era{font-size:var(--t6)}
-.ph .tile>b{left:1rem;bottom:2.7rem;font-size:2rem}.ph .tile .ln{left:1rem;right:1rem;bottom:.8rem;font-size:var(--t6);font-stretch:85%;line-height:1.1}.ph .tile:after{height:.3rem}.ph .tile>.sz{top:.8rem;left:1rem;font-size:1.8rem}
+.ph .battles.has-ev{top:6.8rem;height:25.8rem;grid-template:'event event event' 4.8rem 'ww2-name ww2-name small' 1.5rem 'ww2-32 ww2-12 ww2-6' 1fr 'modern-name . .' 1.5rem 'modern-32 modern-12 modern-6' 1fr/67fr 56.4fr 51.4fr;gap:.4rem 1.2rem}
+.ph .battles .era.ev{display:none}
+.ph .tile>b{left:1rem;bottom:2.4rem;font-size:1.9rem}.ph .tile .ln{left:1rem;right:1rem;bottom:.6rem;font-size:var(--t6);font-stretch:85%;line-height:1.1}.ph .tile:after{height:.3rem}.ph .tile>.sz{top:.6rem;left:1rem;font-size:1.7rem}
+.ph .tile.ev{display:flex;align-items:center;gap:1.2rem;padding:0 1.4rem;box-shadow:inset .35rem 0 0 var(--acc)}
+.ph .tile.ev>:is(.tag,.sz,b,.ln){position:relative;left:auto;right:auto;top:auto;bottom:auto;z-index:2}
+.ph .tile.ev .tag{display:inline-block;order:1;color:var(--acc);font-size:var(--t6);font-weight:800;font-stretch:85%;text-transform:uppercase}
+.ph .tile.ev>b{order:2;font-size:2rem}.ph .tile.ev>.sz{order:3;font-size:1.6rem;color:var(--dim)}.ph .tile.ev .ln{order:4;margin-left:auto;gap:1.4rem}.ph .tile.ev .who{gap:1.2rem}
+.ph .tile.ev .sleds{right:30rem;bottom:-.3rem;opacity:.8}.ph .tile.ev .sleds .s1{height:5rem}.ph .tile.ev .sleds .s2{display:none}
 .ph .s-online .info{bottom:1.6rem}.ph .info h1{font-size:var(--t4)}.ph .info p{margin-top:.3rem;font-size:var(--t6);gap:1.2rem}.ph .s-online .join{bottom:1.6rem;width:26.5rem;font-size:var(--t3)}.ph .s-online .net{top:8rem;width:60rem}

@@ -34,7 +34,7 @@ const firstPick = (list: readonly VehicleDef[], sp: number, last: VehicleId | un
 function Rehearsal({ game, session, me }: { game: Game; session: GameSession; me: PlayerState }) {
   const { muster } = game, { world } = session, { team, choosing, sp } = me;
   useLayoutEffect(() => {
-    if (choosing) { muster.duel.begin(world.era); return () => muster.duel.end(); }
+    if (choosing) { muster.duel.begin(world.era, !!world.sleds); return () => muster.duel.end(); }
     const list = byPrice(enlisted(world, team)), def = getDef(firstPick(list, sp, usual.vehicle[world.blocs?.[team] ?? world.era]));
     muster.begin();
     muster.show({ id: def.id, look: lookOf(def), team, point: startsForward(def) ? 1 : 'runway' });

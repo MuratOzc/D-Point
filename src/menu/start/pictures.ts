@@ -24,6 +24,9 @@ export function holdPicture(map: MapId): void {
 const sky = (map: MapId, weather: WeatherChoice, daytime: Daytime): string => `solo/${map}-${weather === 'changing' ? 'fair' : weather}-${DAYTIME.indexOf(daytime)}`;
 export const skyPicture = (map: MapId, weather: WeatherChoice, daytime: Daytime): string => backdrop(sky(map, weather, daytime));
 export const mapPicture = (map: MapId, daytime: Daytime): string => asset(`menu/${sky(map, 'clear', daytime)}.webp`);
+const SCENIC: Record<MapId, Daytime> = { valley: 'morning', coast: 'morning', desert: 'afternoon', snow: 'afternoon', city: 'afternoon' };
+export const scenicPicture = (map: MapId): string => skyPicture(map, 'clear', SCENIC[map]);
+export const scenicTile = (map: MapId): string => mapPicture(map, SCENIC[map]);
 type Marks = readonly (readonly [letter: string, name: string, x: number, y: number])[];
 /** The sites in the pictures of `loadPicture`, counted from the middle in picture heights, up is positive. */
 export const SITES: Record<MapId, Marks> = {

@@ -57,6 +57,7 @@ export const start: DeepPartial<Words['start']> = {
     versus: (a, b) => `${a} v ${b}`,
   },
   online: {
+    event: '特别活动',
     noAircraft: '6 v 6：仅限地面载具',
     startsWhenJoin: '加入后开始',
     timeLeft: (clock) => `剩余 ${clock}`,

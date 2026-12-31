@@ -137,7 +137,8 @@ describe('the switch', () => {
       m.create({ ...o, name: 'sleds', era: 'ww2', countries: true, sleds: true });
       m.create({ ...o, name: 'modern', era: 'modern', countries: true });
       const list = m.list(), named = (n: string) => list.find((l) => l.name === n)!.blocs;
-      for (const l of list.filter((x) => x.official)) assert.deepEqual(Object.values(l.blocs!).sort(), [...BLOCS[l.era]].sort(), l.name);
+      for (const l of list.filter((x) => x.official && !x.sleds)) assert.deepEqual(Object.values(l.blocs!).sort(), [...BLOCS[l.era]].sort(), l.name);
+      for (const l of list.filter((x) => x.official && x.sleds)) assert.equal(l.blocs, undefined, l.name);
       assert.deepEqual([!!named('on'), named('off'), named('sleds'), !!named('modern')], [true, undefined, undefined, true]);
     } finally { await m.close(); }
     const old = cleanSolo({ sleds: true, map: 'snow', home: 'city' });
