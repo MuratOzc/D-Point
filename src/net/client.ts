@@ -3,6 +3,7 @@ import type { Era, MapId, Team } from '../core/types/ids.ts';
 import type { Spam } from '../core/types/input.ts';
 import type { GameMap } from '../world/map.ts';
 import { SMALL, type Battlefield } from '../world/maps/small.ts';
+import { VERSION } from '../core/version.ts';
 import { myId } from './person.ts';
 import { DATA_HASH, PROTOCOL, RESUME_S, inviteQuery, invitedTo, type Ballot, type ClientMsg, type InviteLink, type LobbySeat, type ServerMsg } from './protocol.ts';
 import type { Wish } from './sides.ts';
@@ -47,6 +48,7 @@ export class LobbyClient {
   onLobbies: ((l: LobbyInfo[]) => void) | null = null;
   onLobby: ((l: LobbySeat | null) => void) | null = null;
   onBallot: ((b: Ballot | null) => void) | null = null;
+  onMoved: ((lobby: string) => void) | null = null;
   onWait: ((what: Spam, s: number) => void) | null = null;
   private readonly url: string | null;
   private readonly makeSocket: (url: string) => SocketLike;
@@ -156,11 +158,13 @@ export class LobbyClient {
     this.onLobby?.(null);
   }
 
+  /** While an update goes on two versions run: the one that holds our seat is found by its number. */
+  private address() { return `${this.url ?? defaultUrl()}${this.seat ? `?v=${encodeURIComponent(VERSION.split(' ')[0]!)}` : ''}`; }
   private open() {
     this.clearTimers();
     this.setStatus(this.status === 'lost' ? 'lost' : 'connecting');
     let ws: SocketLike;
-    try { ws = this.makeSocket(this.url ?? defaultUrl()); } catch { this.closed(); return; }
+    try { ws = this.makeSocket(this.address()); } catch { this.closed(); return; }
     this.ws = ws;
     ws.binaryType = 'arraybuffer';
     ws.onopen = () => { if (this.ws === ws) ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL, data: DATA_HASH, name: this.callsign, who: myId() } satisfies ClientMsg)); };
@@ -169,10 +173,22 @@ export class LobbyClient {
     ws.onclose = () => { if (this.ws === ws) this.dropSocket(true); };
     this.watch = setTimeout(() => { if (this.ws === ws && !this.online) this.dropSocket(true); }, CONNECT_MS);
   }
-  private dropSocket(retry = false) {
+  private hangUp() {
     const ws = this.ws;
     this.ws = null;
     if (ws) { ws.onopen = ws.onclose = ws.onerror = ws.onmessage = null; try { ws.close(); } catch { } }
+  }
+  private moved(lobby: string | null) {
+    this.hangUp();
+    this.clearTimers();
+    this.online = false;
+    this.tries = 0;
+    if (lobby === null) { this.open(); return; }
+    this.wanted = false;
+    this.onMoved?.(lobby);
+  }
+  private dropSocket(retry = false) {
+    this.hangUp();
     if (retry) this.closed();
     else { this.online = false; this.end('Disconnected'); this.answered(); }
   }
@@ -235,7 +251,9 @@ export class LobbyClient {
         if (this.seat) this.send({ t: 'join', lobby: this.seat.lobby, token: this.seat.token, side: this.side ?? 'auto', by: null });
         break;
       case 'lobbies': { const heardAt = performance.now(); this.onLobbies?.(m.list.map((l) => ({ ...l, heardAt }))); break; }
+      case 'moved': this.moved(m.lobby); break;
       case 'refuse':
+        if (!this.online && this.seat) { this.moved(this.seat.lobby); break; }
         if (!this.online) { this.refused = true; this.lastError = m.reason; this.onLobbies?.([]); }
         if (this.joining) this.joining.fail(new Error(m.reason));
         else if (m.fatal || this.lostAt) this.end(m.reason);

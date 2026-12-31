@@ -23,6 +23,7 @@ export interface RoomOptions {
   tickets?: number;
   durationS?: number;
   warmupS?: number;
+  owner?: string;
 }
 export const stakesOf = (o: Pick<RoomOptions, 'bots' | 'max' | 'tickets'>, map: MapId): Stakes => (!o.bots || o.bots === 'off' || o.tickets !== undefined ? usualStakes(map, o.tickets) : stakesFor(map, sideOf(o.max), sideOf(o.max)));
 export interface RoomInfo { players: number; seats: number; sides: Record<Team, string[]>; tickets: Record<Team, number>; phase: MatchPhase; clock: number; waits?: boolean; map: MapId; blocs?: Blocs; host: string | null; }
@@ -34,6 +35,7 @@ export interface RoomHost {
   drop(cid: number, reason: string): void;
   info(i: RoomInfo): void;
 }
+export const MOVED = 'moved';
 export interface TestOrder { player?: string; into?: VehicleId; at?: [x: number, z: number, yaw: number]; sp?: number; kills?: number; clock?: number; }
 export type ToRoom =
   /** `who` identifies the person behind the connection as well as the server can, for bans. */
@@ -43,6 +45,7 @@ export type ToRoom =
   | { k: 'input'; cid: number; b: Uint8Array }
   | { k: 'ping'; cid: number; ms: number }
   | { k: 'busy'; cid: number; on: boolean }
+  | { k: 'retire' }
   | { k: 'test'; o: TestOrder };
 export type FromRoom =
   | { k: 'out'; list: [number[], Payload][] }

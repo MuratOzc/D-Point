@@ -8,16 +8,19 @@ import type { Wish } from '../src/net/sides.ts';
 import { Patience } from '../src/battle/match/patience.ts';
 import type { Spam } from '../src/core/types/input.ts';
 import { Bucket, clientIp } from './limits.ts';
-import { LobbyManager, type Lobby, type LobbyConfig } from './lobbies.ts';
-import type { TestOrder } from './roomTypes.ts';
+import { LobbyManager, type Carried, type Lobby, type LobbyConfig } from './lobbies.ts';
+import { MOVED, type TestOrder } from './roomTypes.ts';
 import { staticHandler } from './static.ts';
 import { Book } from './stats.ts';
 
 const PING_MS = 2000, DEAD_MS = 14_000, HELLO_MS = 8000, LIST_MS = 500;
-const BUSY_BYTES = 96 * 1024, STUCK_BYTES = 4 * 1024 * 1024, MAX_STRIKES = 60;
+const BUSY_BYTES = 96 * 1024, LOST_MS = 5000, STUCK_BYTES = 4 * 1024 * 1024, MAX_STRIKES = 60;
 
 export interface ServerOptions extends Partial<LobbyConfig> { port?: number; host?: string; dist?: string; perIpConnections?: number; maxConnections?: number; quiet?: boolean; testHook?: boolean; dataFolder?: string; statsPassword?: string; }
-export interface RunningServer { port: number; manager: LobbyManager; stats(): ServerStats; close(): Promise<void>; }
+export interface RunningServer { port: number; manager: LobbyManager; stats(): ServerStats; close(): Promise<void>;
+  retire(): { lobbies: Carried[]; empty: Promise<void> };
+  adopt(lobbies: readonly Carried[]): void;
+}
 interface ServerStats { connections: number; players: number; bytesOut: number; lobbies: { id: string; players: number; tickMs: number; tickMaxMs: number; ticks: number; vehicles: number; matches: number; rejected: number }[]; }
 const publicOrigin = (v: string | undefined) => { try { return v ? new URL(v).origin : undefined; } catch { console.error(`PUBLIC_URL is not an address: ${v}`); return undefined; } };
 
@@ -33,7 +36,7 @@ export async function startServer(o: ServerOptions = {}): Promise<RunningServer>
   const serve = staticHandler(o.dist ?? resolve(root, 'dist')), log = o.quiet ? () => {} : console.log;
   const conns = new Map<number, Conn>(), perIp = new Map<string, number>();
   const { perIpConnections = 16, maxConnections = 400, testHook = process.env.HULLDOWN_TEST === '1' } = o;
-  let nextId = 1, bytesOut = 0, closing = false, listTimer: NodeJS.Timeout | null = null, lastList = '';
+  let nextId = 1, bytesOut = 0, closing = false, retired: (() => void) | null = null, listTimer: NodeJS.Timeout | null = null, lastList = '';
 
   const tell = (c: Conn, m: ServerMsg) => { if (c.ws.readyState === 1) c.ws.send(JSON.stringify(m)); };
   const browsing = (c: Conn) => c.hello && !c.lobby;
@@ -46,10 +49,16 @@ export async function startServer(o: ServerOptions = {}): Promise<RunningServer>
       for (const c of conns.values()) if (browsing(c) && c.ws.readyState === 1) c.ws.send(text);
     }, LIST_MS);
   };
+  const move = (c: Conn, lobby: string | null) => {
+    c.lobby = null;
+    tell(c, { t: 'moved', lobby });
+    c.ws.close(1012, 'moved');
+  };
+  const browse = (c: Conn) => { if (retired) move(c, null); else tell(c, { t: 'lobbies', list: manager.list() }); };
   const release = (c: Conn, reason: string) => {
     c.lobby = null;
     tell(c, { t: 'refuse', reason, fatal: true });
-    tell(c, { t: 'lobbies', list: manager.list() });
+    browse(c);
   };
   const manager = new LobbyManager({ threads: o.threads ?? process.env.THREADS !== '0', maxCustom: o.maxCustom ?? Number(process.env.MAX_LOBBIES ?? 12), perIp: o.perIp ?? 3, bots: o.bots, countries: o.countries, tickets: o.tickets, durationS: o.durationS, warmupS: o.warmupS, origin: o.origin ?? publicOrigin(process.env.PUBLIC_URL) }, {
     out(lobby, cids, data) {
@@ -64,7 +73,7 @@ export async function startServer(o: ServerOptions = {}): Promise<RunningServer>
         else if (queued > BUSY_BYTES !== c.busy) { c.busy = !c.busy; manager.post(lobby, { k: 'busy', cid: id, on: c.busy }); }
       }
     },
-    drop(lobby, cid, reason) { const c = conns.get(cid); if (c?.lobby === lobby) release(c, reason); },
+    drop(lobby, cid, reason) { const c = conns.get(cid); if (c?.lobby !== lobby) return; if (reason === MOVED) move(c, lobby.id); else release(c, reason); },
     crashed(lobby, why) { book.ended(lobby, 'crash'); book.trouble(`Lobby ${lobby.name}`, why); for (const c of conns.values()) if (c.lobby === lobby) release(c, 'The battle stopped unexpectedly. Please join again'); },
     changed: pushList,
     note: (lobby, n) => book.note(lobby, n),
@@ -104,12 +113,14 @@ export async function startServer(o: ServerOptions = {}): Promise<RunningServer>
         if (wait !== null) { refuse(c, `You joined too often. Again in ${wait} s`); break; }
         const l = manager.lobbies.get(m.lobby);
         if (c.lobby) { manager.post(c.lobby, { k: 'leave', cid: c.id, hard: true }); c.lobby = null; }
-        if (!l) refuse(c, 'That lobby no longer exists');
+        if (retired && !(l?.engine && l.info.seats)) move(c, m.lobby);
+        else if (!l) refuse(c, 'That lobby no longer exists');
         else enter(c, l, m.token, m.side, m.by);
         break;
       }
       case 'create': {
         if (c.lobby) { refuse(c, 'Leave your lobby first'); break; }
+        if (retired) { move(c, null); break; }
         const wait = tired(c, 'create');
         if (wait !== null) { refuse(c, `You created too many lobbies. Again in ${wait} s`); break; }
         const l = manager.create({ name: m.name, host: c.name, hostIp: c.ip, era: m.era, sleds: m.sleds, countries: m.countries, max: m.max, map: m.map, private: m.private, bots: m.bots });
@@ -122,7 +133,7 @@ export async function startServer(o: ServerOptions = {}): Promise<RunningServer>
         if (c.lobby) manager.post(c.lobby, { k: 'leave', cid: c.id, hard: true });
         c.lobby = null;
         tell(c, { t: 'left' });
-        tell(c, { t: 'lobbies', list: manager.list() });
+        browse(c);
         break;
       case 'act':
         if (c.lobby && c.acts.take()) manager.post(c.lobby, { k: 'msg', cid: c.id, m });
@@ -201,10 +212,12 @@ export async function startServer(o: ServerOptions = {}): Promise<RunningServer>
     const now = Date.now();
     for (const c of conns.values()) {
       if (now - c.seenAt > DEAD_MS || (!c.hello && now - c.born > HELLO_MS)) { c.ws.terminate(); continue; }
+      if (retired && browsing(c) && now - c.born > LOST_MS) { move(c, null); continue; }
       c.strikes = Math.max(0, c.strikes - 1);
       if (c.busy && c.lobby && c.ws.bufferedAmount < BUSY_BYTES / 2) { c.busy = false; manager.post(c.lobby, { k: 'busy', cid: c.id, on: false }); }
       if (c.ws.readyState === 1) c.ws.ping(String(performance.now()));
     }
+    if (retired && !conns.size && !manager.busy) retired();
   }, PING_MS);
 
   const stats = (): ServerStats => ({
@@ -223,12 +236,24 @@ export async function startServer(o: ServerOptions = {}): Promise<RunningServer>
   if (testHook) log('HULLDOWN_TEST is on: anyone can move vehicles and end battles. Never expose this server');
   return {
     port, manager, stats,
+    retire() {
+      const empty = new Promise<void>((ok) => { retired = ok; });
+      book.retire();
+      const lobbies = manager.retire();
+      for (const c of conns.values()) if (browsing(c)) move(c, null);
+      return { lobbies, empty };
+    },
+    adopt(lobbies) { manager.adopt(lobbies); },
     async close() {
       if (closing) return;
       closing = true;
       clearInterval(beat);
       if (listTimer) clearTimeout(listTimer);
-      for (const c of conns.values()) { tell(c, { t: 'refuse', reason: 'The server is restarting', fatal: true }); c.ws.close(1001, 'restart'); }
+      for (const c of conns.values()) {
+        if (retired) { move(c, c.lobby?.id ?? null); continue; }
+        tell(c, { t: 'refuse', reason: 'The server is restarting', fatal: true });
+        c.ws.close(1001, 'restart');
+      }
       await new Promise((r) => setTimeout(r, conns.size ? 150 : 0));
       for (const c of conns.values()) c.ws.terminate();
       await book.close();

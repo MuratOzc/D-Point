@@ -4,6 +4,7 @@ import type { Speech } from '../speech.ts';
 export const news: Speech = {
   'The game was updated. Reload the page to play online': '游戏已更新，请刷新页面后再联机',
   'The game was updated. Reload the page to play': '游戏已更新，请刷新页面后再游玩',
+  'The game was updated. The page reloads by itself after this battle': '游戏已更新，本场战斗结束后页面会自动刷新',
   'That lobby no longer exists': '该房间已不存在',
   'Leave your lobby first': '请先离开当前房间',
   'This lobby is full': '该房间已满',
