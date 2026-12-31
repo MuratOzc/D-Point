@@ -12,6 +12,7 @@ import type { Battle } from '../session/battle.ts';
 import { rayHit } from '../sights/rays.ts';
 import type { Station } from '../station.ts';
 import { store, type ClientState } from '../store.ts';
+import type { Commands } from './commands.ts';
 import type { Input } from './Input.ts';
 import { graspOf, hits, type ActionId } from './keys.ts';
 import type { Looking } from './looking.ts';
@@ -22,7 +23,7 @@ const DONE = new Set(['Space', 'PadA']);
 const PING_M = 4000;
 type On = (id: ActionId) => boolean;
 
-export interface PressParts { battle: Battle; station: Station; input: Input; overlays: Overlays; looking: Looking; life: Life; display: Display; camera: PerspectiveCamera; drop: Drop; }
+export interface PressParts { battle: Battle; station: Station; commands: Commands; input: Input; overlays: Overlays; looking: Looking; life: Life; display: Display; camera: PerspectiveCamera; drop: Drop; }
 
 export class Presses {
   private readonly parts: PressParts;
@@ -43,7 +44,11 @@ export class Presses {
     if (this.parts.drop.on) { if (!again) this.parts.drop.hurry(); return; }
     const def = getDef(v.defId), on: On = (id) => hits(code, id, def.kind);
     if (def.kind === 'ground' && station.view === 'sight') { if (on('zeroUp')) station.zeroing.step(1); if (on('zeroDown')) station.zeroing.step(-1); }
-    else if (def.kind === 'air' || station.view === 'chase') { if (on('camNear')) looking.steps--; if (on('camFar')) looking.steps++; }
+    else if (def.kind === 'air' ? station.view === 'bombsight' : station.view === 'chase') { if (on('camNear')) looking.steps--; if (on('camFar')) looking.steps++; }
+    else if (def.kind === 'air' && !def.rotor && (code === 'WheelUp' || code === 'WheelDown')) {
+      if (on('powerUp')) this.parts.commands.stepThrottle(1);
+      if (on('powerDown')) this.parts.commands.stepThrottle(-1);
+    }
     if (again) return;
     input.flip(code);
     if (mapMode !== 'off' && code === 'Mouse2') { overlays.setMap('off'); return; }

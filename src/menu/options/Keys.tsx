@@ -85,7 +85,7 @@ export function KeysPage({ game, tab, pad }: { game: Game; tab: Tab; pad: boolea
               const words = wordsOf(a[realm]!), codes = codesOf(a.id, realm, table), clash = [...new Set(codes.flatMap((ch) => rivals(table, { realm, id: a.id }, ch)).map(quote))], slots = Math.min(dev.slots, codes.length + 1), choose = (slot: number) => { setTold(null); setAsk({ id: a.id, slot }); };
               return (
                 <div key={a.id} className={`kr ${clash.length ? 'bad' : ''}`} data-action={a.id} title={clash.length ? k.sameAs(noun, clash) : words}>
-                  <span>{shortName(a.id, tab === 'rotor')}</span>
+                  <span>{shortName(a.id, tab)}</span>
                   {Array.from({ length: slots }, (_, i) => {
                     const on = ask?.id === a.id && ask.slot === i, ch = codes[i];
                     return <Field key={i} k={`${a.id}-${i}`} g={`${g}-${i}`} loose press className={`kc ${on ? 'ask' : ''} ${ch ? '' : i ? 'free' : 'none'}`} label={k.labelOf(words, i > 0, noun, ch ? keyed(ch) : c.none)} onPick={() => choose(i)}>{on ? k.pressA(noun) : ch ? dev.label(ch) : i ? '+' : c.none}</Field>;

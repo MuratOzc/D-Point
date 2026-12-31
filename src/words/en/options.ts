@@ -92,6 +92,7 @@ export const options = {
     powerUp: ['More power', 'Climb'], powerDown: ['Less power', 'Sink'],
     rollLeft: ['Roll left', 'Slide left'], rollRight: ['Roll right', 'Slide right'],
     rudderLeft: ['Rudder left', 'Turn left'], rudderRight: ['Rudder right', 'Turn right'],
-    noseUp: ['Nose up', 'Fly ahead'], noseDown: ['Nose down', 'Brake, back'],
+    noseDown: ['Nose down', 'Fly ahead'], noseUp: ['Nose up', 'Brake, back'],
+    air_camNear: 'Bombsight closer', air_camFar: 'Bombsight back',
   } as Meanings,
 };

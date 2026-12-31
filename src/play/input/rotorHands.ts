@@ -9,7 +9,7 @@ export class RotorHands {
   read(i: Pick<Input, 'axis'>, aim: Vector3, grounded: boolean, out: ControlInput) {
     if (grounded) this.hover = false;
     out.throttle = 0.5 + 0.5 * i.axis('powerUp', 'powerDown');
-    out.pitch = i.axis('noseDown', 'noseUp');
+    out.pitch = i.axis('noseUp', 'noseDown');
     out.roll = i.axis('rollRight', 'rollLeft');
     out.yaw = i.axis('rudderRight', 'rudderLeft');
     out.brake = this.hover;

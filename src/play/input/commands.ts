@@ -35,6 +35,10 @@ export class Commands {
     this.throttle = v.throttle || 0.8;
     this.easing = onItsWay ? { until: performance.now() + EASE_MS, aim: this.station.lookDir.clone() } : null;
   }
+  stepThrottle(dir: 1 | -1) {
+    if (dir > 0) this.throttle = this.throttle < 0.995 ? Math.min(1, this.throttle + 0.08) : 1.1;
+    else this.throttle = this.throttle > 1.005 ? 1 : Math.max(0, this.throttle - 0.08);
+  }
   next(v: VehicleState | null, dt: number, filming: boolean): ControlInput {
     return !v ? this.none : store.get().escOpen || filming ? this.handsOff(v, filming) : this.build(v, dt);
   }
@@ -84,8 +88,10 @@ export class Commands {
   }
   private fly(v: VehicleState, def: AirDef, dt: number) {
     const { input: i, control: c, station } = this, { pilot, aimDir } = station, { map } = this.battle.session!;
-    this.throttle = clamp(this.throttle + i.axis('powerUp', 'powerDown') * 0.55 * dt, 0, 1.1);
-    if (this.throttle > 1 && !i.on('powerUp') && this.throttle < 1.04) this.throttle = 1;
+    // Wheel notches step throttle in Presses, so ignore their brief held pulse here.
+    const thrust = i.axis('powerUp', 'powerDown', true);
+    this.throttle = clamp(this.throttle + thrust * 0.55 * dt, 0, 1.1);
+    if (this.throttle > 1 && thrust <= 0 && this.throttle < 1.04) this.throttle = 1;
     c.throttle = this.throttle;
     c.steer = 0;
     c.brake = i.on('powerDown') && this.throttle <= 0.01;
