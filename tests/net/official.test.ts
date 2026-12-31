@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { SMALL } from '../../src/world/maps/small.ts';
 import type { LobbyInfo } from '../../src/core/types/lobby.ts';
-import { enlisted, getDef } from '../../src/content/index.ts';
+import { enlisted, getDef, isSled } from '../../src/content/index.ts';
 import { spawnError } from '../../src/battle/match/spawn.ts';
 import { held } from '../../src/battle/match/consts.ts';
 import { sideShut } from '../../src/battle/match/seats.ts';
@@ -22,20 +22,22 @@ async function room(o: Partial<typeof ROOM>) {
   return { r, infos };
 }
 
-describe('the six official battles', () => {
+describe('the official battles', () => {
   let srv: RunningServer;
   before(async () => { srv = await startServer({ port: 0, threads: false, quiet: true }); });
   after(() => srv.close());
-  test('the list has both eras in three sizes, with places and time', async () => {
+  test('the list has both eras in three sizes plus the sled event, with places and time', async () => {
     const a = await new Bot(srv.port, 'Alpha').online();
     let list: LobbyInfo[] = [];
     a.lobby.onLobbies = (l) => { list = l; };
     a.lobby.refresh();
     await until('the list', () => list.length);
-    assert.deepEqual(list.map((l) => `${l.era} ${l.size} ${l.max}`).sort(), ['modern 12 24', 'modern 32 64', 'modern 6 12', 'ww2 12 24', 'ww2 32 64', 'ww2 6 12']);
+    assert.deepEqual(list.map((l) => `${l.era} ${l.size} ${l.max}${l.sleds ? ' sleds' : ''}`).sort(), ['modern 12 24', 'modern 32 64', 'modern 6 12', 'ww2 12 24', 'ww2 12 24 sleds', 'ww2 32 64', 'ww2 6 12']);
     assert.ok(list.every((l) => l.official && l.bots === 'mixed' && leftS(l) > 0 && leftS(l) <= 15));
     const maps = list.map((l) => list.filter((o) => o.playing === l.playing).length);
     assert.ok(new Set(list.map((l) => l.playing)).size === 5 && Math.max(...maps) === 2, 'all five maps are played');
+    const event = list.find((l) => l.sleds)!;
+    assert.deepEqual([event.id, event.playing, event.map, event.blocs, event.size, event.max], ['official-sleds', 'snow', null, undefined, 12, 24]);
     await a.join('official-5');
     assert.equal(a.session!.world.groundOnly, true);
     assert.equal(a.session!.world.places, 6);
@@ -44,13 +46,22 @@ describe('the six official battles', () => {
     assert.equal(a.session!.chooseSide('red'), null);
     await until('the side', () => a.team === 'red' && !a.session!.world.players.get(a.session!.localPlayerId)!.choosing);
     await a.stop();
+
+    const s = await new Bot(srv.port, 'Sledder').online();
+    await s.join('official-sleds');
+    const sw = s.session!.world;
+    assert.deepEqual([sw.sleds, sw.blocs, sw.places, s.session!.map.id], [true, undefined, 12, 'snow']);
+    assert.ok(enlisted(sw, 'blue').every(isSled));
+    assert.equal(spawnError(sw, s.session!.map, s.session!.localPlayerId, 'tiger1', { point: 0 }), 'Only sleds in this battle');
+    await s.stop();
   });
-  test('quick join takes the fullest battle with room, sooner one that is about to start', () => {
+  test('quick join takes the fullest regular battle with room, sooner one that is about to start', () => {
     const b = (id: string, players: number, max: number, o: Partial<LobbyInfo> = {}) => ({ id, players, max, size: max / 2, official: true, phase: 'battle', ...o }) as LobbyInfo;
     assert.equal(quickest([b('a', 64, 64), b('b', 40, 64), b('c', 5, 24)])?.id, 'b');
     assert.equal(quickest([b('a', 40, 64), b('c', 0, 24, { phase: 'warmup' })])?.id, 'c');
     assert.equal(quickest([b('a', 40, 64), b('c', 0, 24, { phase: 'warmup', asleep: true })])?.id, 'a', 'people before a sleeping battle');
-    assert.equal(quickest([b('a', 64, 64), b('mine', 1, 8, { official: false })]), null);
+    assert.equal(quickest([b('ev', 20, 24, { sleds: true }), b('a', 4, 64)])?.id, 'a', 'quick join does not pull players into the sled event');
+    assert.equal(quickest([b('a', 64, 64), b('ev', 10, 24, { sleds: true }), b('mine', 1, 8, { official: false })]), null);
   });
 });
 

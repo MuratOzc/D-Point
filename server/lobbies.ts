@@ -27,6 +27,7 @@ export interface Lobby {
   countries?: boolean;
   max: number;
   map: MapId | null;
+  first?: MapId;
   private: boolean;
   official: boolean;
   size?: BattleSize;
@@ -49,7 +50,11 @@ export interface LobbyConfig { threads: boolean; maxCustom: number; perIp: numbe
 
 const shape = ({ clock: _, tickets: __, ...rest }: RoomInfo) => JSON.stringify(rest);
 const ERAS: { era: Era; name: string }[] = [{ era: 'ww2', name: 'Second World War' }, { era: 'modern', name: 'Modern' }];
-const OFFICIAL = SIZES.flatMap((size) => ERAS.map(({ era, name }) => ({ name: `${name}, ${size} v ${size}`, era, size, max: size * 2 })));
+interface Official { id: string; name: string; era: Era; size: BattleSize; max: number; sleds?: boolean; first?: MapId; }
+const OFFICIAL: readonly Official[] = [
+  ...SIZES.flatMap((size, si) => ERAS.map(({ era, name }, ei): Official => ({ id: `official-${si * ERAS.length + ei + 1}`, name: `${name}, ${size} v ${size}`, era, size, max: size * 2 }))),
+  { id: 'official-sleds', name: 'Sleds only, 12 v 12', era: 'ww2', size: 12, max: 24, sleds: true, first: 'snow' },
+];
 
 export class LobbyManager {
   readonly lobbies = new Map<string, Lobby>();
@@ -60,21 +65,21 @@ export class LobbyManager {
   constructor(cfg: LobbyConfig, hooks: LobbyHooks) {
     this.cfg = cfg;
     this.hooks = hooks;
-    OFFICIAL.forEach((o, i) => this.add({ ...o, id: `official-${i + 1}`, host: 'Official', hostIp: '', map: null, private: false, official: true, bots: cfg.bots ?? 'mixed', countries: cfg.countries ?? true }));
+    for (const o of OFFICIAL) this.add({ ...o, host: 'Official', hostIp: '', map: null, private: false, official: true, bots: cfg.bots ?? 'mixed', countries: cfg.countries ?? true });
     this.sweep = setInterval(() => this.clean(), 1000);
     this.sweep.unref();
   }
-  private add(o: Pick<Lobby, 'id' | 'name' | 'host' | 'hostIp' | 'era' | 'sleds' | 'countries' | 'max' | 'map' | 'private' | 'official' | 'bots' | 'size'>): Lobby {
+  private add(o: Pick<Lobby, 'id' | 'name' | 'host' | 'hostIp' | 'era' | 'sleds' | 'countries' | 'max' | 'map' | 'first' | 'private' | 'official' | 'bots' | 'size'>): Lobby {
     const l: Lobby = { ...o, info: this.blank(o), stats: null, engine: null, emptyAt: Date.now(), heardAt: Date.now() };
     this.lobbies.set(l.id, l);
     return l;
   }
-  private blank(l: Pick<Lobby, 'map' | 'max' | 'bots' | 'era' | 'sleds' | 'countries' | 'size'>): RoomInfo {
-    const first = l.map ?? this.rareMap(), t = stakesOf({ ...l, tickets: this.cfg.tickets }, first).tickets;
+  private blank(l: Pick<Lobby, 'map' | 'first' | 'max' | 'bots' | 'era' | 'sleds' | 'countries' | 'size'>): RoomInfo {
+    const first = l.map ?? l.first ?? this.rareMap(), t = stakesOf({ ...l, tickets: this.cfg.tickets }, first).tickets;
     return { players: 0, seats: 0, sides: { blue: [], red: [] }, tickets: { blue: t, red: t }, phase: 'warmup', clock: this.cfg.warmupS ?? (l.size ? ROUND[l.size].musterS : WARMUP_S), map: first, host: null, ...(l.countries && !l.sleds && { blocs: blocsFor(l.era, TEAMS[randomInt(2)]) }) };
   }
   private rareMap(): MapId {
-    const played = [...this.lobbies.values()].map((l) => l.info.map), times = MAPS.map((m) => played.filter((id) => id === m.id).length), least = MAPS.filter((_, i) => times[i] === Math.min(...times));
+    const played = [...[...this.lobbies.values()].map((l) => l.info.map), ...OFFICIAL.filter((o) => o.first && !this.lobbies.has(o.id)).map((o) => o.first!)], times = MAPS.map((m) => played.filter((id) => id === m.id).length), least = MAPS.filter((_, i) => times[i] === Math.min(...times));
     return least[randomInt(least.length)].id;
   }
   create(o: { name: string; host: string; hostIp: string; era: Era; sleds?: boolean; countries?: boolean; max: number; map: MapId | null; private: boolean; bots?: BotFill }): Lobby | string {

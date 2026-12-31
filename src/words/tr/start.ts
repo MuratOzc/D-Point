@@ -56,6 +56,7 @@ export const start: DeepPartial<Words['start']> = {
     start: 'Başla',
   },
   online: {
+    event: 'Etkinlik',
     noAircraft: '6 v 6: uçak yok',
     startsWhenJoin: 'Sen katılınca başlar',
     timeLeft: (clock) => `${clock} kaldı`,

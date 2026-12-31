@@ -104,4 +104,5 @@ const battle = (id: string, era: Era, size: BattleSize, playing: MapId, players:
 export const LOBBIES: LobbyInfo[] = [
   battle('a', 'ww2', 32, 'valley', 51, 698), battle('b', 'ww2', 12, 'snow', 17, 1084), battle('c', 'ww2', 6, 'city', 9, 251),
   battle('d', 'modern', 32, 'desert', 64, 1287), battle('e', 'modern', 12, 'coast', 20, 42, 'warmup'), battle('f', 'modern', 6, 'city', 4, 467),
+  { ...battle('ev', 'ww2', 12, 'snow', 14, 912), name: 'Sleds only, 12 v 12', sleds: true },
 ];

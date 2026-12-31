@@ -10,7 +10,7 @@ import { verdictOf } from '../../play/verdict.ts';
 import { t } from '../../words/index.ts';
 import { Back, Board, Field, Icon, Screen, Sure } from '../look/parts.tsx';
 import { uiSound, useStore, useTick, useWait } from '../parts.tsx';
-import { holdPicture, tilePicture } from '../start/pictures.ts';
+import { holdPicture, scenicTile, tilePicture } from '../start/pictures.ts';
 import { battleKey } from './keys.ts';
 import { clockOf } from './Score.tsx';
 import { Tables, ranked } from './Tables.tsx';
@@ -28,11 +28,11 @@ function useParade(game: Game, session: GameSession, on: boolean) {
     return () => muster.end();
   }, [game, ride, on]);
 }
-function Vote({ era, ballot, pick, onPick }: { era: Era; ballot: Ballot; pick: MapId; onPick: (id: MapId) => void }) {
+function Vote({ era, sleds, ballot, pick, onPick }: { era: Era; sleds?: boolean; ballot: Ballot; pick: MapId; onPick: (id: MapId) => void }) {
   const words = t();
   return <>{ballot.maps.map((id, i) => (
     <Field key={id} k={`n-${id}`} g="next" className="nx" on={id === pick} label={words.war.votesLabel(words.common.maps[id], ballot.votes[i] ?? 0)} onPick={() => onPick(id)}>
-      <i className="im" style={{ backgroundImage: `url(${tilePicture(era, id)})` }} /><b className="sh">{words.common.maps[id]}</b>{ballot.mine === id && <u><Icon name="check" />{words.war.yourVote}</u>}
+      <i className="im" style={{ backgroundImage: `url(${sleds ? scenicTile(id) : tilePicture(era, id)})` }} /><b className="sh">{words.common.maps[id]}</b>{ballot.mine === id && <u><Icon name="check" />{words.war.yourVote}</u>}
       <span className="dots">{Array.from({ length: ballot.votes[i] ?? 0 }, (_, n) => <i key={n} />)}</span>
     </Field>
   ))}</>;
@@ -61,7 +61,7 @@ function Ended({ game, s, me }: { game: Game; s: GameSession; me: PlayerState })
             <Tables session={s} className="in2" />
             <div className="nxt in3">
               <div className="nh sh"><h2>{words.war.nextMap}</h2><h1>{clockOf(w.clock)}</h1></div>
-              {ballot && pick && <Vote era={w.era} ballot={ballot} pick={pick} onPick={setPick} />}
+              {ballot && pick && <Vote era={w.era} sleds={w.sleds} ballot={ballot} pick={pick} onPick={setPick} />}
             </div>
             {ballot && (voted ? <div className="voted"><Icon name="check" />{words.war.voted}</div> : <Board className="go">{wait ? words.common.againInNum(wait) : ballot.mine ? words.war.changeVote : words.war.vote}</Board>)}
             <Back>{words.common.leave}</Back>

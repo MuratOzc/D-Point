@@ -23,7 +23,7 @@ export function Teams({ game, session, onSide, onBack }: { game: Game; session: 
   const phone = usePhone(), { hand } = useHand(), held = useWait('side'), w = session.world, me = w.players.get(session.localPlayerId)!, solo = session.mode === 'solo', joined = !me.choosing;
   const left = leftTeam(session), sides: readonly Team[] = [left, otherSide(left)], shut = sides.map((t) => sideShut(w, me, t)), free = Math.max(0, shut.findIndex((s) => !s)), [on, setOn] = useState(joined ? sides.indexOf(me.team) : free), { muster } = game;
   const many = Math.max(...sides.map((t) => [...w.players.values()].filter((p) => p.team === t).length)) > MANY, cap = phone ? (many ? 9 : 6) : many ? 32 : 12;
-  useLayoutEffect(() => { muster.duel.begin(w.era); return () => muster.duel.end(); }, [muster, w.era]);
+  useLayoutEffect(() => { muster.duel.begin(w.era, !!w.sleds); return () => muster.duel.end(); }, [muster, w.era, w.sleds]);
   const go = (i: number) => { if (held || shut[i]) { uiSound('error'); return; } onSide(sides[i]); };
   const over = (i: number) => { if (!shut[i]) { setOn(i); hands.putOn(`join${i}`); } };
   const c = t().common, d = t().deploy, head = w.phase === 'warmup' && !solo ? <><h1>{clockOf(w.clock)}</h1><p>{d.untilBattle}</p></> : joined && sidesOpenS(w, me) < Infinity ? <><h1>{clockOf(sidesOpenS(w, me))}</h1><p>{d.toChangeSides}</p></> : <h2>{solo ? d.chooseSide : d.chooseOnce}</h2>;

@@ -54,6 +54,7 @@ export const start = {
     versus: (a: number, b: number) => `${a} v ${b}`,
   },
   online: {
+    event: 'Event',
     noAircraft: '6 v 6: no aircraft',
     startsWhenJoin: 'Starts when you join',
     timeLeft: (clock: string) => `${clock} left`,
