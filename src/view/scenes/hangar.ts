@@ -325,7 +325,7 @@ export class Hangar {
     }
     this.orbit.enter(st.mode, flat, fresh);
     this.hits.forget();
-    if (st.mode === 'protection') this.hits.move(this.hits.x, this.hits.y);
+    if (st.mode === 'protection') { const [mx, my] = this.orbit.middle; this.hits.move(mx, my); }
   }
 
   private photograph() {

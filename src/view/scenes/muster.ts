@@ -161,12 +161,13 @@ export class Muster {
     if (this.drag) me.spin = damp(me.spin, 0, 14, dt); else { me.turn += me.spin; me.spin = damp(me.spin, 0, 4.5, dt); me.idle += dt; }
     me.pitch = clamp(me.pitch, -SHOT.pitch - 0.02, 0.95 - SHOT.pitch);
     const sway = Math.sin(me.idle * 0.22) * 0.09 * Math.min(1, me.idle / 4), k = this.cut ? 1 : 1 - Math.exp(-6.5 * dt), f = this.frame;
+    const band = Math.min(1, (240 / 108) / cam.aspect), edge = (1 - band) / 2, fl = edge + f.left * band, fr = edge + f.right * band;
     c.turn = this.cut ? SHOT.turn * u.side + me.turn : smoothTo(c.turn, SHOT.turn * u.side + me.turn, k);
     c.pitch = smoothTo(c.pitch, SHOT.pitch + me.pitch, k);
-    c.x = smoothTo(c.x, f.left + f.right - 1, k);
+    c.x = smoothTo(c.x, fl + fr - 1, k);
     c.y = smoothTo(c.y, 1 - f.top - f.bottom, k);
     const angle = c.turn + sway, sin = Math.abs(Math.sin(angle)), cos = Math.abs(Math.cos(angle)), tan = Math.tan((FOV * Math.PI) / 360), { half } = u;
-    const wide = (sin * half.z + cos * half.x) / (tan * cam.aspect * Math.max(0.2, f.right - f.left)), tall = (half.y * Math.cos(c.pitch) + (sin * half.x + cos * half.z) * Math.sin(Math.abs(c.pitch))) / (tan * Math.max(0.2, f.bottom - f.top));
+    const wide = (sin * half.z + cos * half.x) / (tan * cam.aspect * Math.max(0.2, fr - fl)), tall = (half.y * Math.cos(c.pitch) + (sin * half.x + cos * half.z) * Math.sin(Math.abs(c.pitch))) / (tan * Math.max(0.2, f.bottom - f.top));
     const want = (Math.max(wide, tall) * 1.06 + (sin * half.x + cos * half.z) * 0.8) * (u.rig ? SHOT.zoom : 1) * me.zoom;
     c.dist = smoothTo(c.dist, want, k);
     if (this.cut) c.at.copy(u.centre); else c.at.lerp(u.centre, k);

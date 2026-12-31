@@ -13,6 +13,7 @@ export class HangarOrbit {
   private readonly offset = { x: 0, y: 0, room: 1, vx: 0, vy: 0, vroom: 1 };
   private idle = 0;
   private show = true;
+  private xScale = 1;
 
   drag(dx: number, dy: number, heightPx: number) {
     const k = 3.4 / Math.max(400, heightPx);
@@ -25,7 +26,7 @@ export class HangarOrbit {
     this.orbit.zoom = clamp(this.orbit.zoom * Math.exp(clamp(delta, -240, 240) * 0.0011), 0.34, 1.7);
   }
   zoomTo(k: number) { this.settle(); this.orbit.zoom = k; }
-  get middle(): readonly [number, number] { return [0.5 + this.offset.x, 0.5 + this.offset.y]; }
+  get middle(): readonly [number, number] { return [0.5 + this.offset.x * this.xScale, 0.5 + this.offset.y]; }
   setOffset(x: number, y: number, room: number) { Object.assign(this.offset, { x, y, room }); }
   face(yawDeg: number, pitchDeg: number, zoom: number) { this.settle(); Object.assign(this.orbit, { yaw: this.orbit.vYaw + wrapPi(yawDeg * DEG - this.orbit.vYaw), pitch: pitchDeg * DEG, zoom }); }
   enter(mode: HangarMode, flat: boolean, fresh: boolean) {
@@ -73,7 +74,8 @@ export class HangarOrbit {
     cam.far = show ? 400 : dist + Math.hypot(w, h, l) * 3 + 20;
     cam.lookAt(this.look);
     cam.updateProjectionMatrix();
-    cam.projectionMatrix.elements[8] = -2 * f.vx;
+    this.xScale = Math.min(1, (16 / 9) / Math.max(0.1, aspect));
+    cam.projectionMatrix.elements[8] = -2 * f.vx * this.xScale;
     cam.projectionMatrix.elements[9] = 2 * f.vy;
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     cam.updateMatrixWorld();

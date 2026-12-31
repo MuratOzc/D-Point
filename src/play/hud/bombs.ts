@@ -8,7 +8,7 @@ import { C, teamColor } from '../../view/colours.ts';
 import { touching } from '../input/touching.ts';
 import type { Pen } from './pen.ts';
 import { spot, toScreen } from './project.ts';
-import { fieldRadius, roundMask } from './sight.ts';
+import { fieldRadius, roundMask, squareMask } from './sight.ts';
 import { named, phrase } from '../../words/index.ts';
 
 const at = spot();
@@ -18,22 +18,6 @@ const lost = (n: number) => (n === 1 ? phrase`1 vehicle destroyed` : phrase`${n}
 
 export const fallingNuke = (w: WorldState): ShellState | null => { for (const s of w.shells.values()) if (s.def.type === 'NUKE') return s; return null; };
 export const nukeLeft = (s: ShellState): number => Math.max(0, NUKE.fallS - s.age);
-
-function squareMask(p: Pen, x: number, y: number, w: number, h: number, r: number) {
-  const x0 = p.snap(x), y0 = p.snap(y), x1 = p.snap(x + w), y1 = p.snap(y + h), black = '#050706';
-  p.rect(0, 0, p.w, y0, black);
-  p.rect(0, y1, p.w, p.h - y1, black);
-  p.rect(0, y0, x0, y1 - y0, black);
-  p.rect(x1, y0, p.w - x1, y1 - y0, black);
-  for (const right of [false, true]) for (const low of [false, true]) {
-    p.c.save();
-    p.clip(right ? x1 - r : x0, low ? y1 - r : y0, r, r);
-    p.path.start();
-    p.path.bow(right ? x1 - r : x0 + r, low ? y1 - r : y0 + r, r * 1.5, 0, 7);
-    p.path.stroke(black, r);
-    p.restore();
-  }
-}
 
 export class BombView {
   private falling = false;
@@ -156,7 +140,7 @@ export class BombView {
   nuke(p: Pen, f: HudFrame, fd: Feeds) {
     const n = fd.nuke;
     if (!n || n.stage !== 'detonated') return;
-    const { k, c, h } = p, age = fd.clock - n.at, a = smooth(2.6, 3.6, age), x = 70 * k, y = h - 150 * k;
+    const { k, c, h } = p, age = fd.clock - n.at, a = smooth(2.6, 3.6, age), x = p.edge + 70 * k, y = h - 150 * k;
     if (a <= 0) return;
     const shown = Math.round(n.killed * smooth(3.4, 6, age)), ours = n.team === f.me.team;
     c.globalAlpha = a;

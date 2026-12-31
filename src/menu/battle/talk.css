@@ -5,11 +5,11 @@
 .radio .key.round svg { width: calc(2.2 * var(--u)); }
 
 .chat-wrap { z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: calc(0.6 * var(--u)); width: calc(60 * var(--u)); max-width: calc(100vw - 6 * var(--u)); pointer-events: none; }
-.chat-wrap.in-battle { left: calc(3 * var(--u)); bottom: calc(34 * var(--u)); }
+.chat-wrap.in-battle { left: calc(var(--edge) + 3 * var(--u)); bottom: calc(34 * var(--u)); }
 .chat-wrap.in-battle.open { bottom: calc(27 * var(--u)); }
 .chat-wrap.in-menu { bottom: calc(2 * var(--u)); }
-.chat-wrap.in-deploy { left: calc(var(--mx, 7.2 * var(--u)) + 24 * var(--u)); }
-.chat-wrap.in-results { left: var(--mx, calc(7.2 * var(--u))); }
+.chat-wrap.in-deploy { left: calc(var(--edge) + var(--mx, 7.2 * var(--u)) + 24 * var(--u)); }
+.chat-wrap.in-results { left: calc(var(--edge) + var(--mx, 7.2 * var(--u))); }
 .chat-wrap.open { pointer-events: auto; }
 
 .chat-log { display: flex; flex-direction: column; align-items: flex-start; gap: calc(0.4 * var(--u)); width: 100%; max-height: calc(34 * var(--u)); overflow: hidden; }

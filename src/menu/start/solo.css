@@ -6,7 +6,7 @@
 .s-solo h2{margin-bottom:1.2rem;display:flex;justify-content:space-between;align-items:baseline}.s-solo h2 em{font-size:var(--t5);font-weight:650;font-stretch:90%}
 .four .opt{padding:0 .3rem;font-stretch:84%}.marks{display:grid;gap:.8rem;margin-top:1.4rem}.marks svg{width:100%;height:2.8rem}.marks .us{color:var(--us)}.marks .them{color:var(--them)}
 .day .ic{width:3.6rem;height:3.6rem}
-.wx{left:46rem;bottom:7.2rem}.wx .seg{height:9.6rem;width:92rem}.wx .opt{flex:0 0 calc((100% - 2.4rem)/7);flex-direction:column;gap:.7rem;font-size:var(--t6);padding:0}.wx .ic{width:3.2rem;height:3.2rem}.scr .wx h2{justify-content:flex-start}.wx em{display:none}
+.wx{left:calc(50% - 49rem);bottom:7.2rem}.wx .seg{height:9.6rem;width:92rem}.wx .opt{flex:0 0 calc((100% - 2.4rem)/7);flex-direction:column;gap:.7rem;font-size:var(--t6);padding:0}.wx .ic{width:3.2rem;height:3.2rem}.scr .wx h2{justify-content:flex-start}.wx em{display:none}
 .s-solo>.more{gap:1.2rem;right:var(--mx);top:var(--my);height:6rem;padding:0 2.4rem}
 .s-solo>.start{right:var(--mx);bottom:7.2rem;width:38rem;font-size:5.4rem}
 .more-rows{left:var(--mx);top:20rem;width:88rem}.more-rows .row{height:7rem;grid-template-columns:36rem 1fr 9rem;font-size:var(--t5)}.more-rows p{margin-top:1.4rem;font-weight:600}

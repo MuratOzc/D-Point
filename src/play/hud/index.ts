@@ -136,7 +136,7 @@ export class HudOverlay {
       if (home && !away) drawLanding(p, home, v.service ?? null, floor);
       else if (v.service && (ground || v.service.left > 0) && f.view === 'chase') drawService(p, v.service, phrase`Taking on ammunition and repairing`, floor);
       if (!store.get().scoreboard && !small) drawMinimap(p, f, fd);
-      this.hint.draw(p, this.chatOpen || store.get().scoreboard || (ground && f.vehicle!.fire > 0) || (small && (this.stamp.busy || y > small.room.top || fd.notices.some((n) => fd.clock - n.at < FRESH_S) || lastStand(f.session.world))) ? null : hint, small ? 'middle' : 3 * p.r, room?.hint ?? f.height - 27 * p.r, f.dt);
+      this.hint.draw(p, this.chatOpen || store.get().scoreboard || (ground && f.vehicle!.fire > 0) || (small && (this.stamp.busy || y > small.room.top || fd.notices.some((n) => fd.clock - n.at < FRESH_S) || lastStand(f.session.world))) ? null : hint, small ? 'middle' : p.edge + 3 * p.r, room?.hint ?? f.height - 27 * p.r, f.dt);
     }
     this.losses.draw(p, f, fd.paid, room?.loss);
     drawStruck(p, f, fd);
@@ -145,7 +145,7 @@ export class HudOverlay {
     y = this.verdict.draw(p, f, drawNotices(p, fd, y, this.stamp.busy));
     this.assists.draw(p, fd.assists, fd.clock, f.dt, y, this.stamp.busy);
     if (f.film) drawFilm(p, f.film, room?.edge);
-    if (store.get().settings.showFps) p.text(`${store.get().fps} fps`, room?.fps.x ?? 12 * p.k, room?.fps.y ?? 18 * p.k, 13, C.dim);
+    if (store.get().settings.showFps) p.text(`${store.get().fps} fps`, room?.fps.x ?? p.edge + 12 * p.k, room?.fps.y ?? 18 * p.k, 13, C.dim);
   }
   private trouble(p: Pen, f: HudFrame, top: number, homeward: boolean) {
     const v = f.vehicle!, { map } = f.session, ground = f.def!.kind === 'ground', half = ground ? map.groundHalf : map.airHalf, far = Math.max(Math.abs(v.pos.x), Math.abs(v.pos.z));

@@ -111,3 +111,29 @@ test('flares pull missiles off, less so with the burner lit, from astern or too 
   assert.equal(t.flares, 80);
   assert.ok(fooled > 15 && fooled < 45, `${fooled} of 60 decoyed`);
 });
+
+test('machine guns can detonate incoming enemy missiles and rockets mid-air without shooting down friendly ones', () => {
+  const { sim } = duel('modern'), a = field(sim, 'b', 't90m', 0, 0, 0), b = field(sim, 'r', 'bmp2m', 0, 500, Math.PI);
+  const mg = getDef('t90m').weapons.find((w) => w.kind === 'mg')!.ammo[0].shell;
+  const atgm = getDef('bmp2m').weapons.find((w) => w.kind === 'atgm')!.ammo[0].shell;
+  const rocket = getDef('su25').weapons.find((w) => w.kind === 'rockets')!.ammo[0].shell;
+
+  // Friendly MG bullet passes right beside a friendly ATGM without detonating it.
+  const own = launch(core(sim), { shell: atgm, by: { playerId: 'b', vehicleId: a.id, name: 'Blue', team: 'blue', defId: 't90m', weapon: atgm.name }, pos: new Vector3(0, 6, 40), vel: new Vector3(0, 0, 120), advance: 0 });
+  launch(core(sim), { shell: mg, by: { playerId: 'b', vehicleId: a.id, name: 'Blue', team: 'blue', defId: 't90m', weapon: mg.name }, pos: new Vector3(0, 6, 30), vel: new Vector3(0, 0, 850), advance: 0 });
+  run(sim, 0.15);
+  assert.ok(sim.world.shells.has(own.s.id), 'friendly MG must not detonate own missile');
+  core(sim).shells.clear();
+  sim.world.shells.clear();
+
+  // Enemy ATGM and enemy rocket both detonate mid-air when intercepted by MG fire.
+  for (const ord of [atgm, rocket]) {
+    const incoming = launch(core(sim), { shell: ord, by: { playerId: 'r', vehicleId: b.id, name: 'Red', team: 'red', defId: 'bmp2m', weapon: ord.name }, pos: new Vector3(0, 6, 120), vel: new Vector3(0, 0, -200), advance: 0 });
+    launch(core(sim), { shell: mg, by: { playerId: 'b', vehicleId: a.id, name: 'Blue', team: 'blue', defId: 't90m', weapon: mg.name }, pos: new Vector3(0, 6, 20), vel: new Vector3(0, 0, 850), advance: 0 });
+    const ev = run(sim, 0.3);
+    assert.equal(sim.world.shells.has(incoming.s.id), false, `${ord.type} should be destroyed mid-air`);
+    assert.ok(of(ev, 'explosion').some((e) => e.surface === 'air'), `${ord.type} should explode in the air`);
+    core(sim).shells.clear();
+    sim.world.shells.clear();
+  }
+});

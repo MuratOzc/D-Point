@@ -130,7 +130,7 @@ const hashOf = (px: number, pz: number) => Math.imul(Math.round(px / PATCH), 738
 const CORNERS = [[[0, 0], [1, 0], [0, 1], [1, 1]], [[1, 0], [1, 1], [0, 0], [0, 1]], [[1, 1], [0, 1], [1, 0], [0, 0]], [[0, 1], [0, 0], [1, 1], [1, 0]]] as const;
 /** The square metres that would hold as many blades as all the ground in reach, were they as dense as at the eye. */
 const spread = (reach: number) => Math.PI * FULL * FULL * (1 + (2 / (2 - SPARSE)) * (Math.pow(Math.max(1, reach / FULL), 2 - SPARSE) - 1));
-const WHOLE = 4, ROOM = 0.75;
+const WHOLE = 4, ROOM = 1.15;
 
 export class Grass {
   readonly group = new THREE.Group();

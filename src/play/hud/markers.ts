@@ -13,16 +13,22 @@ const at = spot(), UNIT_REM = 1.7;
 export const km = (m: number): string => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 10) * 10} m`);
 export const centred = (p: Pen, x: number, y: number): number => clamp((Math.hypot(x - p.w / 2, y - p.h / 2) - 40 * p.k) / (90 * p.k), 0, 1);
 export const field = (f: HudFrame): number => ((f.view === 'sight' || f.view === 'bombsight') && f.def?.era === 'ww2' ? fieldRadius(f.width, f.height) * 0.97 : Infinity);
+export const inField = (f: HudFrame, x: number, y: number): boolean => {
+  if ((f.view === 'sight' || f.view === 'bombsight') && f.def?.era === 'ww2') return Math.hypot(x - f.width / 2, y - f.height / 2) <= fieldRadius(f.width, f.height) * 0.97;
+  if (f.view === 'sight' && f.def?.era === 'modern') return Math.abs(x - f.width / 2) <= f.height * (8 / 9) - 8;
+  if (f.view === 'bombsight') return Math.abs(x - f.width / 2) <= fieldRadius(f.width, f.height);
+  return true;
+};
 
 const names: { x: number; y: number; half: number }[] = [];
 export function drawTeams(p: Pen, f: HudFrame): void {
-  const { session: s, camera, me } = f, { k, r, w, h } = p, optic = f.view === 'sight' || f.view === 'binocular' || f.view === 'bombsight', flying = f.def?.kind === 'air', lim = field(f), size = UNIT_REM * r;
+  const { session: s, camera, me } = f, { k, r, w, h } = p, optic = f.view === 'sight' || f.view === 'binocular' || f.view === 'bombsight', flying = f.def?.kind === 'air', size = UNIT_REM * r;
   names.length = 0;
   for (const v of s.world.vehicles.values()) {
     if (!v.alive || v.id === (f.vehicle ?? f.ride)?.id || v.team !== me.team) continue;
     const hov = f.hovered?.id === v.id, def = getDef(v.defId);
     toScreen(camera, w, h, v.pos.x, v.pos.y + (def.kind === 'air' ? def.dims[1] * 0.6 : def.dims[1] + 0.7), v.pos.z, at);
-    if (at.depth < 3 || at.x < -40 || at.y < -20 || at.x > w + 40 || at.y > h + 20 || Math.hypot(at.x - w / 2, at.y - h / 2) > lim) continue;
+    if (at.depth < 3 || at.x < -40 || at.y < -20 || at.x > w + 40 || at.y > h + 20 || !inField(f, at.x, at.y)) continue;
     const dist = camera.position.distanceTo(v.pos), near = clamp(1.15 - dist / (def.kind === 'air' ? 7000 : 2600), 0.35, 1), { x, y } = at, half = p.width(v.name, T.t6) / 2 + 3 * k, over = y - 22 * k;
     const named = !hov && !optic && dist < 700 && !names.some((n) => Math.abs(n.x - x) < n.half + half && Math.abs(n.y - over) < 18 * k), under = hov ? `${def.short}${flying ? `, ${km(dist)}` : ''}` : '', reach = Math.max(hov || named ? half : 0, under ? p.width(under, T.t6, 'slim') / 2 + 3 * k : 0, size);
     if (named) names.push({ x, y: over, half });
@@ -36,11 +42,11 @@ export function drawTeams(p: Pen, f: HudFrame): void {
   }
 }
 export function drawPings(p: Pen, f: HudFrame, notes: readonly MapNote[]): void {
-  const { k, w, h, c } = p, from = f.vehicle?.pos ?? f.camera.position, lim = field(f);
+  const { k, w, h, c } = p, from = f.vehicle?.pos ?? f.camera.position;
   for (const n of notes) {
     if (n.kind !== 'ping') continue;
     toScreen(f.camera, w, h, n.x, f.session.map.height(n.x, n.z) + 0.5, n.z, at);
-    if (at.depth < 1 || at.x < 0 || at.x > w || at.y < 0 || at.y > h || Math.hypot(at.x - w / 2, at.y - h / 2) > lim) continue;
+    if (at.depth < 1 || at.x < 0 || at.x > w || at.y < 0 || at.y > h || !inField(f, at.x, at.y)) continue;
     c.globalAlpha = noteAlpha(n) * (0.4 + 0.6 * centred(p, at.x, at.y));
     callMark(p, at.x, at.y, 26 * k);
     p.text(km(Math.hypot(n.x - from.x, n.z - from.z)), at.x, at.y + 18 * k, T.t6, C.paper, 0);
@@ -50,7 +56,7 @@ export function drawPings(p: Pen, f: HudFrame, notes: readonly MapNote[]): void 
 const MARKS = 6, AIMED_REM = 5;
 const shown: MapNote[] = [];
 export function drawFoeMarks(p: Pen, f: HudFrame, notes: readonly MapNote[]): void {
-  const { k, r, w, h, c } = p, lim = field(f), from = f.vehicle?.pos ?? f.camera.position, first = (n: MapNote) => n.age + (n.by === f.me.id ? 0 : NOTE_S.hit);
+  const { k, r, w, h, c } = p, from = f.vehicle?.pos ?? f.camera.position, first = (n: MapNote) => n.age + (n.by === f.me.id ? 0 : NOTE_S.hit);
   shown.length = 0;
   for (const n of notes) if (n.foe && n.foe.y < f.session.map.height(n.x, n.z) + 30) shown.push(n);
   shown.sort((a, b) => first(a) - first(b));
@@ -59,7 +65,7 @@ export function drawFoeMarks(p: Pen, f: HudFrame, notes: readonly MapNote[]): vo
     if (left <= 0) return;
     const def = getDef(n.foe!.def);
     toScreen(f.camera, w, h, n.x, n.foe!.y + def.dims[1] + 0.8, n.z, at);
-    if (at.depth < 3 || at.x < 0 || at.x > w || at.y < 0 || at.y > h || Math.hypot(at.x - w / 2, at.y - h / 2) > lim) continue;
+    if (at.depth < 3 || at.x < 0 || at.x > w || at.y < 0 || at.y > h || !inField(f, at.x, at.y)) continue;
     left--;
     c.globalAlpha = noteAlpha(n) * (0.7 + 0.3 * centred(p, at.x, at.y));
     unit(p, at.x, at.y - 9 * k, UNIT_REM * r, n.team);
