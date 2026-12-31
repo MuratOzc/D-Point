@@ -70,11 +70,16 @@ const keep: PastPose = { pos: new Vector3(), quat: new Quaternion(), turretYaw: 
 interface Touch { rt: VehRt; t: number; past: boolean; }
 const touches: Touch[] = [];
 const DOWN = new Vector3(0, -1, 0);
+const isOrdnance = (d: ShellDef) => d.type === 'ATGM' || d.type === 'IRAAM' || d.type === 'ROCKET' || d.type === 'BOMB' || d.type === 'GBU';
 
 export function stepShells(c: Core, dt: number): void {
-  let hasNuke = false;
-  for (const sh of c.shells.values()) if (sh.s.def.type === 'NUKE') { hasNuke = true; break; }
+  let hasNuke = false, hasOrdnance = false;
   for (const sh of c.shells.values()) {
+    if (sh.s.def.type === 'NUKE') hasNuke = true;
+    else if (isOrdnance(sh.s.def)) hasOrdnance = true;
+  }
+  for (const sh of c.shells.values()) {
+    if (!c.shells.has(sh.s.id)) continue;
     const s = sh.s, def = s.def;
     let h = dt;
     if (sh.firstDt >= 0) { h = sh.firstDt; sh.firstDt = -1; }
@@ -85,7 +90,7 @@ export function stepShells(c: Core, dt: number): void {
     stepShell(s.pos, s.vel, def, s.age, h, c.world.weather.wind);
     s.dist += prev.distanceTo(s.pos);
     if (sh.from) { prev.copy(sh.from); sh.from = null; }
-    if (sweep(c, sh, dt, hasNuke)) continue;
+    if (sweep(c, sh, dt, hasNuke, hasOrdnance)) continue;
     sh.trail.follow(s.age, s.pos);
     if (s.age > sh.life) { expire(c, sh); continue; }
     const lim = c.map.airHalf * 1.35;
@@ -99,7 +104,7 @@ function expire(c: Core, sh: ShellRt) {
   drop(c, sh);
 }
 
-function sweep(c: Core, sh: ShellRt, dt: number, hasNuke: boolean) {
+function sweep(c: Core, sh: ShellRt, dt: number, hasNuke: boolean, hasOrdnance: boolean) {
   const s = sh.s, def = s.def, map = c.map, w = c.world;
   dir.copy(s.pos).sub(prev);
   const len = dir.length();
@@ -121,9 +126,10 @@ function sweep(c: Core, sh: ShellRt, dt: number, hasNuke: boolean) {
     prop = map.raycastProps(prev, dir, Math.min(best, len), w.destroyed, true);
     if (prop && prop.dist < best) { best = prop.dist; kind = 'prop'; } else prop = null;
   }
-  const touched = gatherTouches(c, sh, best, dt);
-  if (low < 40) graze(c, sh, Math.min(best, len, touched ? touches[0]!.t : Infinity));
-  if (hasNuke && hitNuke(c, sh, prev, dir, len, Math.min(best, len, touched ? touches[0]!.t : Infinity), dt, rewindOf(sh))) return true;
+  const touched = gatherTouches(c, sh, best, dt), reach = Math.min(best, len, touched ? touches[0]!.t : Infinity);
+  if (low < 40) graze(c, sh, reach);
+  if (hasNuke && hitNuke(c, sh, prev, dir, len, reach, dt, rewindOf(sh))) return true;
+  if (hasOrdnance && hitOrdnance(c, sh, len, reach, dt, rewindOf(sh))) return true;
   if (touched) for (const t of touches) if (strike(c, sh, t, dt)) return true;
   if (def.proximityM && proximity(c, sh, Math.min(best, len), dt)) return true;
   if (kind === 'none') return false;
@@ -198,7 +204,7 @@ const SPALL = 5.2;
 const bore = (c: Core, p: MapProp, part: number, through = 0) => { breach(c, p, point.x, point.y, point.z, Math.max(Math.min(SHOT_M2, 2.5 * part), (Math.PI / 4) * (SPALL * through) ** 2), v3(dir)); };
 function hitProp(c: Core, sh: ShellRt, hit: PropHit) {
   const s = sh.s, def = s.def, p = hit.prop, { resistMm, surface } = KINDS[p.kind], through = hit.out - hit.dist, pen = penAt(def, s.dist);
-  const resist = p.part ? PER_M.get(p.kind)! * Math.min(through, SOLID_M) : resistMm;
+  const resist = p.part ? PER_M.get(p.kind)! * Math.min(through, SOLID_M) : p.deck ? Math.min(resistMm, 120 * through) : resistMm;
   if (isExplosive(def)) {
     if (!p.part) wound(c, p, shotPart(sh, p, pen, resist, def.tntKg) + (def.tntKg >= 0.05 ? blastPart(def.tntKg * 1.6, p.hp) : 0), v3(dir));
     else if (def.tntKg < GOES_OFF_KG) bore(c, p, shotPart(sh, p, pen, resist, def.tntKg));
@@ -302,6 +308,36 @@ function plateNormal(v: VehicleState, def: VehicleDef, id: string | undefined, i
   if (!e) { out.copy(incoming).negate(); return; }
   out.set(e.n[0], e.n[1], e.n[2]).applyQuaternion(groupPose(v, mountOf(def), e.p.group, pose).quat);
   if (out.dot(incoming) > 0) out.negate();
+}
+
+function hitOrdnance(c: Core, sh: ShellRt, len: number, maxDist: number, dt: number, rewind: number): boolean {
+  const s = sh.s, def = s.def;
+  if (def.type === 'NUKE' || def.type === 'BOMB' || def.type === 'GBU') return false;
+  let target: ShellRt | null = null, bestT = maxDist;
+  const prox = def.proximityM && s.dist >= 60 ? def.proximityM : 0;
+  for (const o of c.shells.values()) {
+    if (o === sh || o.s.team === s.team || !isOrdnance(o.s.def)) continue;
+    const r = (o.s.def.type === 'BOMB' || o.s.def.type === 'GBU' ? 1.6 : 1.35) + prox;
+    a.copy(o.s.pos);
+    if (rewind > 0) a.addScaledVector(o.s.vel, -rewind);
+    shifted.copy(prev).addScaledVector(o.s.vel, dt);
+    rel.copy(s.pos).sub(shifted);
+    const lenSq = rel.lengthSq(), frac = lenSq > 1e-8 ? clamp(b.copy(a).sub(shifted).dot(rel) / lenSq, 0, 1) : 0;
+    const dist = frac * len;
+    if (dist > bestT || b.copy(shifted).addScaledVector(rel, frac).distanceToSquared(a) > r * r) continue;
+    bestT = dist;
+    target = o;
+  }
+  if (!target) return false;
+  point.copy(prev).addScaledVector(dir, bestT);
+  nrm.copy(point).sub(target.s.pos);
+  if (nrm.lengthSq() > 1e-8) nrm.normalize(); else nrm.copy(dir).negate();
+  emit(c, { t: 'impact', pos: v3(point), normal: v3(nrm), surface: 'metal', shell: def, dir: v3(dir) });
+  const at = target.s.pos.clone();
+  drop(c, sh);
+  drop(c, target);
+  explode(c, at, { tntKg: Math.max(target.s.def.tntKg, 0.5), surface: 'air', by: sh.by, shell: target.s.def, skip: -1, dist: target.s.dist, from: target });
+  return true;
 }
 
 function proximity(c: Core, sh: ShellRt, max: number, dt: number) {

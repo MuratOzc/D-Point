@@ -4,7 +4,7 @@ import type { Guidance, Need } from './approach.ts';
 import { fallingNuke } from './bombs.ts';
 import type { Feeds } from './feeds.ts';
 import type { HudFrame } from './frame.ts';
-import { centred, field, km } from './markers.ts';
+import { centred, inField, km } from './markers.ts';
 import { pin } from './marks.ts';
 import { T, type Pen } from './pen.ts';
 import { spot, toScreen, type Spot } from './project.ts';
@@ -34,8 +34,8 @@ export function clearOf(q: Place, used: readonly Place[], gap: number, l: Lanes)
 }
 
 export function lanes(p: Pen, low: number): Lanes {
-  const { w, h, r } = p, sideTop = Math.max(26 * r, low ? low + 4 * r : 0);
-  return { left: 6.4 * r, right: w - 6.4 * r, top: 15.5 * r, bottom: h - 23 * r, sideTop, sideBottom: Math.max(sideTop, h - 48 * r), lowLeft: w / 2 - 34 * r, lowRight: w / 2 + 34 * r };
+  const { w, h, r, edge } = p, sideTop = Math.max(26 * r, low ? low + 4 * r : 0);
+  return { left: edge + 6.4 * r, right: w - edge - 6.4 * r, top: 15.5 * r, bottom: h - 23 * r, sideTop, sideBottom: Math.max(sideTop, h - 48 * r), lowLeft: w / 2 - 34 * r, lowRight: w / 2 + 34 * r };
 }
 
 const REASON: Record<Need, string> = { fuel: 'Fuel low', damage: 'Damaged', ammo: 'Out of ammunition', stores: 'Nothing left to drop' };
@@ -63,8 +63,8 @@ export function drawSites(p: Pen, f: HudFrame, home: Guidance | null, nuke: Feed
   const { session: s, camera } = f, { k, r, w, h, c } = p, from = f.vehicle?.pos ?? camera.position, optic = f.view === 'sight' || f.view === 'binocular' || f.view === 'bombsight', air = f.def?.kind === 'air', l = room ?? lanes(p, low), size = room ? 24 : (optic ? 3.4 : 4) * r, used: Place[] = [], label = room ? 13.2 / k : T.t6;
   const mark = (wx: number, wy: number, wz: number, note: string | null, board: (x: number, y: number, out: boolean) => void) => {
     toScreen(camera, w, h, wx, wy, wz, at);
-    const seen = at.depth > 1 && at.x > (optic ? size : l.left) && at.x < (optic ? w - size : l.right) && at.y > size * 1.6 && at.y < h - size;
-    if (optic && (!seen || Math.hypot(at.x - w / 2, at.y - h / 2) > field(f))) return;
+    const seen = at.depth > 1 && at.x > (optic ? size : room ? l.left : 6.4 * r) && at.x < (optic ? w - size : room ? l.right : w - 6.4 * r) && at.y > size * 1.6 && at.y < h - size;
+    if (optic && (!seen || !inField(f, at.x, at.y))) return;
     const q = seen ? null : clearOf(rimSpot(at, w, h, f.pxPerMrad * 1000, l), used, size * 1.9, l), x = q?.x ?? at.x, y = q?.y ?? at.y - size * 0.7, open = centred(p, x, y);
     if (optic && open < 0.02) return;
     c.globalAlpha = q ? 0.85 : optic ? open : 0.4 + 0.6 * open;

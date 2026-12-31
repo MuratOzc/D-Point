@@ -50,7 +50,7 @@ export function drawMinimap(p: Pen, f: HudFrame, fd: Feeds, at0: { x: number; y:
   const x0 = Math.min(-H, at.x - 500), x1 = Math.max(H, at.x + 500), z0 = Math.min(-H, at.z - 500), z1 = Math.max(H, at.z + 500);
   const half = air ? Math.max(x1 - x0, z1 - z0) / 2 : Math.min(850, H);
   mini.size = size;
-  mini.x = p.snap(at0?.x ?? w - 3 * r - size);
+  mini.x = p.snap(at0?.x ?? w - p.edge - 3 * r - size);
   mini.y = p.snap(at0?.y ?? h - 2.4 * r - size);
   mini.half = half;
   mini.cx = air ? (x0 + x1) / 2 : clamp(at.x, half - H, H - half);

@@ -27,6 +27,21 @@ export function roundMask(p: Pen, x: number, y: number, r: number): void {
   p.path.bow(x, y, r + wide / 2, 0, 7);
   p.path.stroke('#050706', wide);
 }
+export function squareMask(p: Pen, x: number, y: number, w: number, h: number, r: number): void {
+  const x0 = p.snap(x), y0 = p.snap(y), x1 = p.snap(x + w), y1 = p.snap(y + h), black = '#050706';
+  p.rect(0, 0, p.w, y0, black);
+  p.rect(0, y1, p.w, p.h - y1, black);
+  p.rect(0, y0, x0, y1 - y0, black);
+  p.rect(x1, y0, p.w - x1, y1 - y0, black);
+  for (const right of [false, true]) for (const low of [false, true]) {
+    p.c.save();
+    p.clip(right ? x1 - r : x0, low ? y1 - r : y0, r, r);
+    p.path.start();
+    p.path.bow(right ? x1 - r : x0 + r, low ? y1 - r : y0 + r, r * 1.5, 0, 7);
+    p.path.stroke(black, r);
+    p.restore();
+  }
+}
 function slew(p: Pen, f: HudFrame, cx: number, cy: number, color: string) {
   const dx = f.aim.x - cx, dy = f.aim.y - cy, d = Math.hypot(dx, dy), k = p.k;
   if (d < 5 * k) return;
@@ -150,6 +165,8 @@ export class Ww2Sight {
 export class ModernSight {
   draw(p: Pen, f: HudFrame) {
     const { k, w, h } = p, cx = w / 2, cy = h / 2, v = f.vehicle, a = v && f.def ? activeWeapon(v, f.def) : null;
+    const dispW = Math.min(w, h * (16 / 9));
+    if (w - dispW > 2) squareMask(p, cx - dispW / 2, 0, dispW, h, 24 * k);
     if (!v || !a) return;
     const col = p.mark, hw = Math.min(w * 0.5 - 24 * k, h * 0.62), hh = h * 0.36, q = 26 * k;
     p.path.start();

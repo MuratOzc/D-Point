@@ -11,9 +11,9 @@ import { phrase } from '../../words/index.ts';
 const SAMPLE: FilmWords = { bars: 0.5, dark: 0.3, name: 'Name 1', team: 'red', sub: 'Vehicle, 100 m', why: 'Destroyed', losses: [{ sign: 'man', out: true }, { sign: 'track', out: false }], named: 0.5, told: 0.5, skip: 0.5 };
 export const barOf = (p: Pen): number => (touching.on ? 12 : 6 * p.r);
 interface Sheet { x: number; y: number; w: number; h: number; tip: number; }
-const skipBoard = (p: Pen, edge: Room['edge'] | null): Sheet => { const u = edge ? 10 : p.r, w = (edge ? 23 : 36) * u, h = (edge ? 6 : 10.8) * u; return { x: p.w - (edge ? edge.right + 12 : 7.2 * u) - w, y: p.h - (edge ? 24 : 9 * u) - h, w, h, tip: (edge ? 2.4 : 4.4) * u }; };
+const skipBoard = (p: Pen, edge: Room['edge'] | null): Sheet => { const u = edge ? 10 : p.r, w = (edge ? 23 : 36) * u, h = (edge ? 6 : 10.8) * u; return { x: p.w - (edge ? edge.right + 12 : p.edge + 7.2 * u) - w, y: p.h - (edge ? 24 : 9 * u) - h, w, h, tip: (edge ? 2.4 : 4.4) * u }; };
 export function drawFilm(p: Pen, w: FilmWords, edge: Room['edge'] | null = null): void {
-  const { c, w: width, h } = p, small = edge !== null, u = small ? 10 : p.r, px = (rem: number) => (rem * u) / p.k, bar = barOf(p) * w.bars, x = small ? edge.left + 12 : 7.2 * u, y = h - (small ? 2.4 : 9) * u;
+  const { c, w: width, h } = p, small = edge !== null, u = small ? 10 : p.r, px = (rem: number) => (rem * u) / p.k, bar = barOf(p) * w.bars, x = small ? edge.left + 12 : p.edge + 7.2 * u, y = h - (small ? 2.4 : 9) * u;
   if (bar > 0.5) { p.rect(0, 0, width, bar, C.ink); p.rect(0, h - bar, width, bar + 1, C.ink); }
   if (w.named > 0.01) {
     c.globalAlpha = w.named;

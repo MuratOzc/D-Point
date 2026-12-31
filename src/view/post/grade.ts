@@ -112,7 +112,7 @@ vec3 agx(vec3 c){
 vec3 srgb(vec3 c){return mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));}
 void main(){
   #ifdef PLAIN
-  vec2 q=vUv-.5;q.x*=res.x/res.y;
+  vec2 q=vUv-.5;q.x*=min(res.x/res.y,16./9.);
   vec3 c=texture2D(src,vUv).rgb;
   if(bloom>0.)c+=texture2D(bloomTex,vUv).rgb*bloom;
   if(shafts>0.){float z=texture2D(depthTex,vUv).r;c+=texture2D(shaftTex,vUv).rgb*shafts*(hdSky(z,lens)?1.:.12+.88*(1.-exp(-hdEyeZ(z,lens)*.0011)));}
@@ -120,9 +120,9 @@ void main(){
   gl_FragColor=vec4(bad(pow(max(c,0.),vec3(lift)),texture2D(src,vUv).rgb),1.);
   #else
   vec2 q=vUv-.5,p=q*vec2(res.x/res.y,1.)*2.;
-  float r=length(p),rim=scope*smoothstep(.84,1.9,r);
+  float r=length(q*vec2(min(res.x/res.y,16./9.),1.)*2.),sr=length(p),rim=scope*smoothstep(.84,1.9,sr);
   vec2 uv=.5+q*(1.+rim*rim*.06);
-  vec2 rest=.5-abs(uv-.5);vec3 drop=vec3(0);
+  vec2 rest=vec2(min(.5,.5*(16./9.)/(res.x/res.y)),.5)-abs(uv-.5);vec3 drop=vec3(0);
   float smear=hurt*.012*smoothstep(.1,1.2,r)+speed*.006*smoothstep(.9,2.,r);
   #ifdef THERMAL
     vec2 at=uv*grid-.5,cell=floor(at),f=at-cell;
@@ -169,9 +169,9 @@ void main(){
     c=srgb(c);
   #endif
   if(scope>0.){
-    float dirt=smoothstep(.5,1.,vnoise(p*3.+3.)*.6+vnoise(p*23.)*.4)*smoothstep(.9,1.5,r);
+    float dirt=smoothstep(.5,1.,vnoise(p*3.+3.)*.6+vnoise(p*23.)*.4)*smoothstep(.9,1.5,sr);
     c*=1.-scope*dirt*.12;
-    c*=mix(1.,.1,scope*smoothstep(1.,2.05,r))*mix(1.,smoothstep(0.,.02*scope,min(rest.x,rest.y)),step(.8,r));
+    c*=mix(1.,.1,scope*smoothstep(1.,2.05,sr))*mix(1.,smoothstep(0.,.02*scope,min(rest.x,rest.y)),step(.8,sr));
   }
   c=pow(max(c,0.),vec3(lift));
   float l2=luma(c);
@@ -189,6 +189,7 @@ export class GradePass extends Pass {
   private seen = target(1, 1);
   private last = target(1, 1);
   private gen = 0;
+  private senseCols = 0;
   private readonly sensor = pass(SENSOR, { src: { value: null }, prev: { value: null }, depthTex: { value: null }, cold: { value: 0 }, grid: { value: new THREE.Vector2(1, 1) }, lens: { value: null }, noise: { value: 0 }, lines: { value: 0 }, droop: { value: 0 }, keep: { value: 0 }, reach: { value: 1 }, time: { value: 0 } });
   readonly state: GradeState = { scope: 0, g: 0, hurt: 0, flash: 0, speed: 0, glass: 0, thermal: 0, sun: null, lens: new THREE.Vector2() };
   private readonly half = target(1, 1);
@@ -286,14 +287,14 @@ export class GradePass extends Pass {
     draw(r, s.thermal ? this.thermal : plain ? this.plain : this.normal, this.renderToScreen ? null : output);
   }
   private sense(r: THREE.WebGLRenderer, gen: 1 | 2 | 3, src: THREE.Texture, dt: number) {
-    const m = IMAGERS[gen], u = this.sensor.uniforms, fresh = this.gen !== gen;
-    if (fresh) { this.gen = gen; for (const t of [this.seen, this.last]) t.setSize(m.cols, m.rows); }
+    const m = IMAGERS[gen], u = this.sensor.uniforms, cols = Math.round(m.rows * Math.max(m.cols / m.rows, this.u.res.value.x / Math.max(1, this.u.res.value.y))), fresh = this.gen !== gen || this.senseCols !== cols;
+    if (fresh) { this.gen = gen; this.senseCols = cols; for (const t of [this.seen, this.last]) t.setSize(cols, m.rows); }
     [this.seen, this.last] = [this.last, this.seen];
     u.src.value = src;
     u.prev.value = this.last.texture;
     u.depthTex.value = this.depth;
     u.lens.value = this.state.lens;
-    u.grid.value.set(m.cols, m.rows);
+    u.grid.value.set(cols, m.rows);
     u.noise.value = m.noise; u.lines.value = m.lines; u.droop.value = m.droop; u.reach.value = m.reachM; u.time.value = this.time; u.cold.value = air.cover;
     u.keep.value = fresh || !m.lagS ? 0 : Math.exp(-dt / m.lagS);
     draw(r, this.sensor, this.seen);

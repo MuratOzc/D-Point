@@ -31,7 +31,7 @@ export class Overlook {
     cam.updateMatrixWorld();
   }
   private fits(cam: PerspectiveCamera, map: Land) {
-    const wide = Math.tan((this.fov * Math.PI) / 360) * cam.aspect * SIDE;
+    const wide = Math.tan((this.fov * Math.PI) / 360) * Math.min(cam.aspect, 240 / 108) * SIDE;
     return [...map.spawns[this.team].ground, ...map.zones].every((s) => { p.set(s.x, map.height(s.x, s.z), s.z).applyMatrix4(cam.matrixWorldInverse); return Math.abs(p.x) < -p.z * wide; });
   }
   pose(cam: PerspectiveCamera): boolean {

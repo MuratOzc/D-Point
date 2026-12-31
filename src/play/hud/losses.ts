@@ -110,7 +110,7 @@ export class LossPlate implements Listener {
     this.low = 0;
     if (!losses) { this.clear(); return; }
     if (scoreboard || escOpen || !best) return;
-    const { r, c } = p, { under } = losses, unit = room ? room.wide / 26 : r, x = p.snap(under?.x ?? room?.x ?? 3 * r), top = p.snap(under?.low ?? room?.top ?? 3 * r), wide = p.snap(under?.wide ?? room?.wide ?? 38 * r);
+    const { r, c } = p, { under } = losses, unit = room ? room.wide / 26 : r, x = p.snap(under?.x ?? room?.x ?? p.edge + 3 * r), top = p.snap(under?.low ?? room?.top ?? 3 * r), wide = p.snap(under?.wide ?? room?.wide ?? 38 * r);
     const said = this.say(best, !!f.session.world.vehicles.get(best.victimId)?.alive);
     let points = 0;
     if (best.outcome !== 'kill') for (const id of this.shots) points += paid.get(id) ?? 0;

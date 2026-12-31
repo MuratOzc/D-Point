@@ -71,7 +71,7 @@ function fitted(p: Pen, e: Kill, room: number, size: number, stacked: boolean): 
   return line;
 }
 export function drawKills(p: Pen, kills: Kill[], now: number, small: number | null = null): void {
-  const { k, r, w, c } = p, right = small ?? w - 3 * r;
+  const { k, r, w, c } = p, right = small ?? w - p.edge - 3 * r;
   let y = small === null ? 3 * r : 8;
   for (const e of kills.slice(0, small === null ? 4 : 2)) {
     const a = clamp((LIFE_S - now + e.at) / 0.8, 0, 1), own = e.mine || e.died;
@@ -84,7 +84,7 @@ export function drawKills(p: Pen, kills: Kill[], now: number, small: number | nu
   }
 }
 function row(p: Pen, e: Kill, right: number, y: number) {
-  const { k } = p, line = fitted(p, e, (p.w / 2) / k - 3 * REM - SCORE_HALF, NAME, false), base = y + 22 * k, high = p.snap(HIGH * k), mark = e.kind ? (KILL_MARK[e.kind].w * MARK * k) / 20 : 0, aside = GAP * k, near = NEAR * k;
+  const { k } = p, line = fitted(p, e, (p.w / 2 - p.edge) / k - 3 * REM - SCORE_HALF, NAME, false), base = y + 22 * k, high = p.snap(HIGH * k), mark = e.kind ? (KILL_MARK[e.kind].w * MARK * k) / 20 : 0, aside = GAP * k, near = NEAR * k;
   const wide = (s: Side, name: string) => p.width(name, NAME) + near + p.width(s.vehicle, NAME, 'slim'), tail = e.killer ? wide(e.victim, line.victim) : p.width(e.text, NAME, 'slim'), first = e.killer ? wide(e.killer, line.killer) : wide(e.victim, line.victim), help = e.helped ? MARK * k + aside : 0, full = aside * 3 + first + tail + (mark ? mark + aside : 0) + help;
   p.plate(right - full, y, full, high, e.mine || e.died ? 'rgba(14,17,19,.88)' : C.plate);
   const put = (s: Side, name: string, x: number) => { p.text(name, x, base, NAME, teamColor(s.team), -1, 'text', 0); p.text(s.vehicle, x + p.width(name, NAME) + near, base, NAME, C.dim, -1, 'slim', 0); };

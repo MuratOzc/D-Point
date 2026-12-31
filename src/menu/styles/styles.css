@@ -22,7 +22,7 @@ p { text-wrap: pretty; }
 
 .xray { position: fixed; pointer-events: none; }
 .xray:not(.on) { visibility: hidden; }
-.xray.hit { left: calc(3 * var(--u)); top: calc(3 * var(--u)); width: calc(38 * var(--u)); height: calc(21.4 * var(--u)); background: #0b0f12; }
+.xray.hit { left: calc(var(--edge) + 3 * var(--u)); top: calc(3 * var(--u)); width: calc(38 * var(--u)); height: calc(21.4 * var(--u)); background: #0b0f12; }
 .xray.film { inset: 0; width: 100%; height: 100%; }
 body:has(.xray.film.on) :is(#hud, #root) { z-index: 1; }
 body:has(:is(.scores, .s-pause, .s-settings)) .xray { visibility: hidden; }

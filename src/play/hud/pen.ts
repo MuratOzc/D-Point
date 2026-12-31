@@ -53,6 +53,7 @@ export class Pen {
   dpr = 1;
   glare = 0;
   get r() { return this.k * REM; }
+  get edge() { return Math.max(0, (this.w - 240 * Math.min(this.w / 192, this.h / 108)) / 2); }
   private readonly fonts = new Map<number, string>();
   private readonly widths = new Map<string, number>();
   private readonly strips = new Map<string, Strip>();

@@ -324,10 +324,12 @@ export class Occluder {
     if (zMin <= 10) return false;
 
     const invZ = 1 / vz, invZMin = 1 / zMin;
-    const scx = (this.v0 * x + this.v4 * y + this.v8 * z + this.v12) * this.sp00 * invZ + W * 0.5;
-    const scy = (this.v1 * x + this.v5 * y + this.v9 * z + this.v13) * this.sp11 * invZ + H * 0.5;
-    const radX = r * this.sp00 * invZMin + 1.0;
-    const radY = r * this.sp11 * invZMin + 1.0;
+    const vx = this.v0 * x + this.v4 * y + this.v8 * z + this.v12;
+    const vy = this.v1 * x + this.v5 * y + this.v9 * z + this.v13;
+    const scx = vx * this.sp00 * invZ + W * 0.5;
+    const scy = vy * this.sp11 * invZ + H * 0.5;
+    const radX = r * Math.hypot(1, vx * invZ) * this.sp00 * invZMin + 1.0;
+    const radY = r * Math.hypot(1, vy * invZ) * this.sp11 * invZMin + 1.0;
 
     let x0 = Math.floor(scx - radX); if (x0 < 0) x0 = 0;
     let x1 = Math.floor(scx + radX); if (x1 >= W) x1 = W - 1;

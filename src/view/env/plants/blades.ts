@@ -9,6 +9,7 @@ const WIDE = 2048, BLOCK = 64, MOST = WIDE, EDGE = 1, ACROSS = PATCH + 2 * EDGE,
 export interface Turf { x: Float32Array; z: Float32Array; rnd: Float32Array; turn: Float32Array; rank: Float32Array; levels: readonly { from: number; steps: number; count: number }[]; }
 interface Patch { key: number; x: number; z: number; at: number; level: number; used: number; counts: Int32Array; }
 interface Call { d: number; at: number; n: number; steps: number; x: number; z: number; }
+interface Want { turf: number; key: number; x: number; z: number; hash: number; d: number; level: number; }
 
 export const BLADES_GLSL = /* glsl */`
 uniform highp usampler2D tBlades;
@@ -36,6 +37,8 @@ export class Blades {
   private readonly strips = new Map<number, number>();
   private readonly calls: Call[] = [];
   private readonly free: Call[] = [];
+  private readonly wants: Want[] = [];
+  private readonly freeWants: Want[] = [];
   private readonly found: Uint32Array;
   private head = WIDE / BLOCK;
   private frame = 1;
@@ -80,38 +83,52 @@ export class Blades {
     this.spent = 0;
     this.free.push(...this.calls);
     this.calls.length = 0;
+    this.freeWants.push(...this.wants);
+    this.wants.length = 0;
     for (const [x, z, r] of this.field.changed.splice(0)) for (const p of this.patches.values()) if (Math.abs(p.x + PATCH / 2 - x) < r + PATCH && Math.abs(p.z + PATCH / 2 - z) < r + PATCH) this.drop(p);
   }
   put(turf: number, x: number, z: number, hash: number, d: number, near: number) {
     const { levels } = this.turfs[turf], key = ((x / PATCH + 32768) * 65536 + z / PATCH + 32768) * 8 + turf;
     let level = levels.length - 1;
     while (level > 0 && near < levels[level].from) level--;
-    let p = this.patches.get(key);
-    if (!p || (level < p.level && this.spent < AT_ONCE)) {
-      if (p) this.drop(p);
-      p = this.grow(turf, key, x, z, hash, level);
-      if (!p) return;
+    const p = this.patches.get(key);
+    if (p) p.used = this.frame;
+    if (!p || level < p.level) {
+      this.wants.push(Object.assign(this.freeWants.pop() ?? {} as Want, { turf, key, x, z, hash, d, level }));
+      return;
     }
-    p.used = this.frame;
+    this.emit(p, levels[level].steps, level, d);
+  }
+  private emit(p: Patch, steps: number, level: number, d: number) {
     const n = p.counts[Math.max(level, p.level)];
-    if (!n || this.calls.length >= MOST) return;
-    this.calls.push(Object.assign(this.free.pop() ?? {} as Call, { d, at: p.at, n, steps: levels[level].steps, x, z }));
+    if (!n) return;
+    this.calls.push(Object.assign(this.free.pop() ?? {} as Call, { d, at: p.at, n, steps, x: p.x, z: p.z }));
   }
   end(): number {
-    const { calls, starts, counts, data, strips } = this;
+    const { calls, wants, starts, counts, data, strips } = this;
+    wants.sort((a, b) => a.d - b.d);
+    for (const w of wants) {
+      const prev = this.patches.get(w.key), { levels } = this.turfs[w.turf];
+      const p = prev && this.spent >= AT_ONCE ? prev : this.grow(w.turf, w.key, w.x, w.z, w.hash, w.level, prev) ?? prev;
+      if (!p) continue;
+      p.used = this.frame;
+      this.emit(p, levels[w.level].steps, w.level, w.d);
+    }
     calls.sort((a, b) => a.d - b.d);
-    calls.forEach(({ at, n, steps, x, z }, i) => {
+    const total = Math.min(calls.length, MOST);
+    for (let i = 0; i < total; i++) {
+      const { at, n, steps, x, z } = calls[i];
       starts[i] = strips.get(steps)! * 4;
       counts[i] = n * (steps * 2 - 1) * 3;
       data[i * 2] = at;
       data[i * 2 + 1] = (x / PATCH + 32768) | ((z / PATCH + 32768) << 16);
-    });
-    if (calls.length) this.lines.touch(0);
-    (this.mesh as unknown as { _multiDrawCount: number })._multiDrawCount = calls.length;
-    this.mesh.visible = calls.length > 0;
-    return calls.length;
+    }
+    if (total) this.lines.touch(0);
+    (this.mesh as unknown as { _multiDrawCount: number })._multiDrawCount = total;
+    this.mesh.visible = total > 0;
+    return total;
   }
-  private grow(turf: number, key: number, x: number, z: number, hash: number, level: number): Patch | undefined {
+  private grow(turf: number, key: number, x: number, z: number, hash: number, level: number, old?: Patch): Patch | undefined {
     const { field, found, data } = this, { x: bx, z: bz, rank, rnd, turn, levels } = this.turfs[turf], end = levels[level].count, counts = new Int32Array(levels.length), quarter = (hash >>> 5) & 3, round = ((hash >>> 9) & 255) / 255, shift = 0.8 * field.cell;
     let n = 0, l = levels.length - 1;
     for (let k = 0; k < end; k++) {
@@ -128,7 +145,8 @@ export class Blades {
     while (l >= level) counts[l--] = n;
     this.spent += end;
     const p: Patch = { key, x, z, at: 0, level, used: this.frame, counts };
-    if (n && !this.place(p, n)) return undefined;
+    if (n && !this.place(p, n, old)) return undefined;
+    if (!n && old) this.drop(old);
     data.set(found.subarray(0, n * 2), p.at * 2);
     for (let at = p.at; at < p.at + n; at += WIDE) this.lines.touch(at);
     if (n) this.lines.touch(p.at + n - 1);
@@ -136,13 +154,14 @@ export class Blades {
     return p;
   }
   /** Goes round the sheet and takes the place of patches out of view. */
-  private place(p: Patch, n: number): boolean {
+  private place(p: Patch, n: number, old?: Patch): boolean {
     const { owners } = this, need = Math.ceil(n / BLOCK), first = WIDE / BLOCK;
     for (let tries = 0, at = this.head; tries < owners.length; ) {
       if (at + need > owners.length) { tries += owners.length - at; at = first; continue; }
       let taken = -1;
-      for (let k = at; k < at + need; k++) { const o = owners[k]; if (o && o.used >= this.frame - 1) taken = k; }
+      for (let k = at; k < at + need; k++) { const o = owners[k]; if (o && o.used === this.frame && o !== old) taken = k; }
       if (taken >= 0) { tries += taken + 1 - at; at = taken + 1; continue; }
+      if (old) this.drop(old);
       for (let k = at; k < at + need; k++) { const o = owners[k]; if (o) this.drop(o); owners[k] = p; }
       p.at = at * BLOCK;
       this.head = at + need;

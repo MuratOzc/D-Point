@@ -38,9 +38,9 @@
   .st .me{fill:var(--acc);transition:transform .22s var(--out)}
   .st .cy span{display:block}
   .st .more{height:5.6rem;padding:0 2rem}
-  .tools{left:69rem;top:95.2rem;gap:1.5rem;font-size:2.7rem}
+  .tools{left:calc(50% - 26.6rem);top:95.2rem;gap:1.5rem;font-size:2.7rem}
   .tools .tab.gap{margin-left:.6rem}
-  .strip{left:69rem;top:79rem;width:78rem}
+  .strip{left:calc(50% - 26.6rem);top:79rem;width:78rem}
   .strip h2{font-size:2.8rem;height:3.4rem;margin-bottom:1rem;white-space:nowrap}
   .strip h2 small{font:550 var(--t6)/1 var(--face);margin-left:1.4rem;color:var(--dim)}
   .strip:is(.strip-badge,.strip-crew) .trn{top:-4.4rem}
@@ -74,10 +74,10 @@
   .rds .notch{display:block}
   .aim{position:fixed;width:0;height:0;animation:none}
   .aim svg{position:absolute;left:-5rem;top:-5rem;width:10rem;height:10rem;fill:none}
-  .ver{left:69rem;top:12.6rem;width:42rem;background:rgba(10,13,15,.92);padding:1.6rem 2.2rem;border-left:.8rem solid;min-height:14.4rem;transition:border-color .1s}
+  .ver{left:calc(50% - 26.6rem);top:12.6rem;width:42rem;background:rgba(10,13,15,.92);padding:1.6rem 2.2rem;border-left:.8rem solid;min-height:14.4rem;transition:border-color .1s}
   .ver b{font-size:4.4rem}
   .ver p{font-weight:600;margin-top:.7rem;font-size:2.2rem}
-  .tip{left:69rem;top:12.6rem;padding:1rem 1.6rem;background:rgba(10,13,15,.9);font-weight:650}
+  .tip{left:calc(50% - 26.6rem);top:12.6rem;padding:1rem 1.6rem;background:rgba(10,13,15,.9);font-weight:650}
   .tip small{display:block;font-size:var(--t6);font-weight:550;color:var(--dim)}
   .onward{color:#0e1113;right:var(--mx);bottom:5.2rem;width:34rem;height:8.8rem;font-size:4.2rem;padding:0 5.6rem 0 2.6rem}
   .onward>i{clip-path:polygon(0 0,calc(100% - 3.8rem) 0,100% 50%,calc(100% - 3.8rem) 100%,0 100%)}

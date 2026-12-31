@@ -55,3 +55,24 @@ test('no grass grows on the floor of a house', () => {
   assert.ok(inside.length > 100);
   assert.equal(inside.filter(([x, z]) => (map as unknown as { grass(x: number, z: number): number }).grass(x, z) > 0).length, 0);
 });
+
+test('shells pass cleanly along bridge roadways and through open steel truss sides', () => {
+  const dead = new Set<number>();
+  for (const p of spans) {
+    const c = Math.cos(p.yaw), sn = Math.sin(p.yaw), deck = top(p);
+    for (const lat of [-1.8, 0, 1.8]) {
+      const o = new Vector3(p.x - (p.half[0] + 6) * c + lat * sn, deck + 0.8, p.z + (p.half[0] + 6) * sn + lat * c);
+      const hit = map.raycastProps(o, new Vector3(c, 0, -sn), p.half[0] * 2 + 12, dead, true);
+      assert.equal(hit?.prop.id === p.id, false, `bridge ${p.variant} roadway blocked at lat=${lat}`);
+    }
+  }
+  const truss = spans.find((p) => p.variant === 1)!;
+  const c = Math.cos(truss.yaw), sn = Math.sin(truss.yaw), deck = top(truss);
+  let open = 0, total = 0;
+  for (let u = -truss.half[0] + 4; u <= truss.half[0] - 4; u += 2) for (const dy of [0.6, 1.1]) {
+    total++;
+    const o = new Vector3(truss.x + u * c - (truss.half[2] + 5) * sn, deck + dy, truss.z - u * sn - (truss.half[2] + 5) * c);
+    if (!map.raycastProps(o, new Vector3(sn, 0, c), truss.half[2] * 2 + 10, dead, true)) open++;
+  }
+  assert.ok(open / total > 0.5, `expected open truss gaps to pass rounds, got ${open}/${total}`);
+});

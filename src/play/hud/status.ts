@@ -37,7 +37,7 @@ export class StatusPanel {
   draw(p: Pen, f: HudFrame, dpr: number) {
     const v = f.vehicle, def = f.def;
     if (!v || !def) return;
-    const { k, r, h, c } = p, px = 10 * r, py = h - 11 * r, x = 18.6 * r;
+    const { k, r, h, c, edge } = p, px = edge + 10 * r, py = h - 11 * r, x = edge + 18.6 * r;
     this.plan.draw(c, def, v.crew, v.modules, v.turretYaw, px, py, 8.4 * r, k, dpr);
     let y = h - 3.4 * r;
     if (def.kind === 'ground') {
@@ -49,7 +49,7 @@ export class StatusPanel {
       if (f.cruise) this.cruise(p, f.cruise, beside + Math.max(p.width(named('km/h'), T.t5), p.width(gear, T.t5)) + 12 * k, y);
       y -= 6.4 * r;
     } else {
-      drawFlight(p, f, v, def, { x: 24.6 * r, low: y, round: 5.6 * r, first: 32.4 * r, second: 48.6 * r, row: 3.4 * r, big: 4.8 * r, small: 2.3 * r });
+      drawFlight(p, f, v, def, { x: edge + 24.6 * r, low: y, round: 5.6 * r, first: edge + 32.4 * r, second: edge + 48.6 * r, row: 3.4 * r, big: 4.8 * r, small: 2.3 * r });
       y = h - 18.6 * r;
     }
     this.notes(p, f, v, def, x, y);
