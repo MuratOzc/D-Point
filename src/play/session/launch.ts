@@ -134,13 +134,13 @@ export class Launch {
     if (battle.session && battle.session !== session) battle.session.dispose();
     battle.session = session;
     life.reset();
+    station.view = 'orbit';
     hud.feeds.reset();
     audio.setMap(session.map, session.localPlayerId);
     await new Promise((r) => setTimeout(r));
     await Promise.all([loadLook(session.map.id), this.loadField(session.map as GameMap)]);
     if (!live() || !(await this.raise(session, live))) return;
     this.progress.set('graphics', 1);
-    station.view = 'orbit';
     store.set({ lastDeath: null, filmed: false, escOpen: false, rehearsal: !battle.vehicle });
     for (let i = 0; i < 6 && !battle.vehicle && !document.hidden; i++) await new Promise((r) => { requestAnimationFrame(r); setTimeout(r, 600); });
     if (live()) { this.progress.end(); store.set({ screen: session.drill ? 'battle' : 'deploy', loading: null, eased: null, rehearsal: false }); if (session.mode === 'online') (session as NetSession).here(); }
