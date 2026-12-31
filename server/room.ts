@@ -19,7 +19,7 @@ import { ROUND } from '../src/battle/match/size.ts';
 import { levelFlight } from './crew.ts';
 import { evenOut } from './friends.ts';
 import { openMap } from './maps.ts';
-import { stakesOf, type RoomHost, type RoomInfo, type RoomOptions, type RoomStats, type TestOrder } from './roomTypes.ts';
+import { MOVED, stakesOf, type RoomHost, type RoomInfo, type RoomOptions, type RoomStats, type TestOrder } from './roomTypes.ts';
 import { BattleLog, type BattleNote } from './stats/battle.ts';
 import { Agenda } from './room/agenda.ts';
 import { newSeat, forget, vehicleOf, type SpawnMsg, type Past, type Seat } from './room/seat.ts';
@@ -58,6 +58,7 @@ export class Room {
   private readonly bans = new Map<string, number>();
   private loading = false;
   private over = false;
+  private retiring = false;
   /** When the clock starts at the latest, while nobody has the battle on the screen yet. */
   private waitsTill = 0;
   private lastInfo = '';
@@ -99,7 +100,7 @@ export class Room {
       if (held) held.loan = null;
       seat = newSeat({ id: `p${this.nextPlayer++}`, team: got.team, wish: side, friend: by, choosing: was && was.team === got.team ? was.choosing : side === 'auto' || side !== got.team, entry: was?.entry ?? true, loan: was?.team === got.team ? was.loan : null, name: this.uniqueName(name), who, purse, cid, activeAt: this.now, ping });
       this.seats.set(seat.id, seat);
-      if (!this.o.official) this.hostId ??= seat.id;
+      if (!this.o.official && (!this.hostId || who === this.o.owner)) this.giveHost(seat);
       const p = this.sim?.addPlayer(seat.id, seat.name, false, seat.team, was?.patience), renamed = this.battle?.crew?.rename(seat.name);
       if (renamed) this.battle?.handover.announce(renamed);
       if (p) p.choosing = seat.choosing;
@@ -142,6 +143,22 @@ export class Room {
     this.publish();
   }
   private pastOf(s: Seat, p: PlayerState): Past { return { sp: p.sp, respawnAt: p.respawnAt, team: s.team, fought: p.fought, choosing: s.choosing, entry: s.entry, loan: s.loan, patience: this.sim!.patienceOf(p.id) }; }
+  private giveHost(s: Seat): void {
+    const was = this.seats.get(this.hostId ?? '');
+    this.hostId = s.id;
+    if (s.who === this.o.owner) delete this.o.owner;
+    if (was) this.describe(was);
+  }
+  retire() {
+    this.retiring = true;
+    for (const s of this.seats.values()) this.post.say(s, this.time, 'The game was updated. The page reloads by itself after this battle', 'info');
+  }
+  private moveOut() {
+    for (const s of [...this.seats.values()]) {
+      if (s.cid !== null) { this.byCid.delete(s.cid); this.host.drop(s.cid, MOVED); }
+      this.unseat(s);
+    }
+  }
   private passHost() {
     const all = [...this.seats.values()], next = all.find((s) => s.cid !== null) ?? all[0];
     this.hostId = next?.id ?? null;
@@ -336,18 +353,11 @@ export class Room {
     this.post.tell(s, { t: 'fix', n: s.fix, id: v.id, pose: poseArray(v), hard: true });
   }
   testOrder(o: TestOrder) { if (this.sim) obey(o, this.sim, this.agenda, (...at) => { this.teleport(...at); }); }
-  setPing(cid: number, ms: number) {
-    const s = this.byCid.get(cid);
-    if (s) s.ping = ms;
-  }
-  setBusy(cid: number, on: boolean) {
-    const s = this.byCid.get(cid);
-    if (s) s.busy = on;
-  }
+  setPing(cid: number, ms: number) { const s = this.byCid.get(cid); if (s) s.ping = ms; }
+  setBusy(cid: number, on: boolean) { const s = this.byCid.get(cid); if (s) s.busy = on; }
 
   private get now(): number { return this.agenda.now; }
   private get time(): number { return this.sim?.world.time ?? 0; }
-
   tick(due = performance.now()) {
     this.agenda.now += TICK;
     for (const s of this.seats.values()) {
@@ -366,11 +376,11 @@ export class Room {
     if (this.now < this.waitsTill) sim.waitToBegin();
     battle.step(due);
     if (this.agenda.tick % 30 === 0) this.publish();
-    if (w.phase === 'ended' && !this.o.map && !this.vote.open) this.vote.call(this.stage.map);
+    if (w.phase === 'ended' && !this.o.map && !this.vote.open && !this.retiring) this.vote.call(this.stage.map);
     if (this.vote.due && this.agenda.tick % BALLOT_TICKS === 0) { this.vote.due = false; for (const s of this.seats.values()) if (s.ready) this.sendBallot(s); }
     this.stats.vehicles = w.vehicles.size;
     this.stats.shells = w.shells.size;
-    if (this.over) void this.startMatch();
+    if (this.over) { if (this.retiring) this.moveOut(); else void this.startMatch(); }
   }
 
   private publish(): void {

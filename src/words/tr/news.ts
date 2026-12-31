@@ -4,6 +4,7 @@ import type { Speech } from '../speech.ts';
 export const news: Speech = {
   'The game was updated. Reload the page to play online': 'Oyun güncellendi. Çevrimiçi oynamak için sayfayı yenile',
   'The game was updated. Reload the page to play': 'Oyun güncellendi. Oynamak için sayfayı yenile',
+  'The game was updated. The page reloads by itself after this battle': 'Oyun güncellendi. Bu savaştan sonra sayfa kendiliğinden yenilenir',
   'That lobby no longer exists': 'Bu lobi artık yok',
   'Leave your lobby first': 'Önce bulunduğun lobiden ayrıl',
   'This lobby is full': 'Bu lobi dolu',

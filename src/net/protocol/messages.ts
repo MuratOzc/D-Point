@@ -9,7 +9,7 @@ import type { Wish } from '../sides.ts';
 import type { PoseArray } from './pose.ts';
 
 export type { Ballot };
-export const PROTOCOL = 20;
+export const PROTOCOL = 21;
 export const SNAP_HZ = 30;
 export const INPUT_HZ = 30;
 export const RESUME_S = 30;
@@ -112,4 +112,5 @@ export type ServerMsg =
   | { t: 'spawnFail'; req: number; reason: string }
   | { t: 'fix'; n: number; id: number; pose: PoseArray; hard: boolean }
   | { t: 'wait'; what: Spam; s: number }
-  | { t: 'left' };
+  | { t: 'left' }
+  | { t: 'moved'; lobby: string | null };

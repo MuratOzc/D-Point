@@ -84,6 +84,8 @@ export class Book {
     void this.reports?.sweep();
   }
 
+  retire() { this.write({ what: 'retired' }); }
+
   private write(h: Happening) { if (!this.closed) this.ledger?.write({ at: new Date().toISOString(), run: this.run, ...h } as Line); }
   arrive(id: number, who: string | null, name: string, address: string) {
     const p: Person = { who: who ? personOf(who) : `?${this.run}${id}`, name, since: Date.now(), written: this.fair(address) };

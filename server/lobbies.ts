@@ -16,6 +16,8 @@ setFlagsFromString('--expose-gc');
 
 /** How long a lobby outlives its last player: long enough for an invite link to a private one to stay useful. */
 const IDLE_MS = 120_000, EMPTY_MS = 5_000, PRIVATE_MS = 300_000;
+/** Longer than a battle: its players come only when theirs on the old version has ended. */
+const HELD_MS = 40 * 60_000;
 
 export interface Lobby {
   id: string;
@@ -37,7 +39,9 @@ export interface Lobby {
   stats: RoomStats | null;
   engine: Engine | null;
   emptyAt: number;
+  heldTill?: number;
 }
+export type Carried = Pick<Lobby, 'id' | 'name' | 'host' | 'hostIp' | 'era' | 'sleds' | 'countries' | 'max' | 'map' | 'private' | 'bots'>;
 interface Engine { post(m: ToRoom): void; stop(): unknown; runner: RoomRunner | null; }
 export interface LobbyHooks {
   out(lobby: Lobby, cids: number[], data: Payload): void;
@@ -83,13 +87,22 @@ export class LobbyManager {
     return least[randomInt(least.length)].id;
   }
   create(o: { name: string; host: string; hostIp: string; era: Era; sleds?: boolean; countries?: boolean; max: number; map: MapId | null; private: boolean; bots?: BotFill }): Lobby | string {
-    const custom = [...this.lobbies.values()].filter((l) => !l.official);
+    const custom = [...this.lobbies.values()].filter((l) => !l.official && (l.engine || !l.heldTill));
     if (custom.length >= this.cfg.maxCustom) return 'The server has no room for another lobby right now';
     if (custom.filter((l) => l.hostIp === o.hostIp).length >= this.cfg.perIp) return 'You already host the maximum number of lobbies';
     const l = this.add({ ...o, id: randomBytes(9).toString('base64url'), name: o.name || `${o.host}'s battle`, official: false, bots: o.bots ?? 'off' });
     l.info.seats = 1;
     this.hooks.changed();
     return l;
+  }
+  get busy(): boolean { return [...this.lobbies.values()].some((l) => l.engine && l.info.seats > 0); }
+  retire(): Carried[] {
+    for (const l of this.lobbies.values()) if (l.engine) this.post(l, { k: 'retire' });
+    return [...this.lobbies.values()].filter((l) => !l.official).map(({ id, name, host, hostIp, era, sleds, countries, max, map, private: closed, bots }) => ({ id, name, host, hostIp, era, sleds, countries, max, map, private: closed, bots }));
+  }
+  adopt(list: readonly Carried[]) {
+    for (const o of list) if (!this.lobbies.has(o.id)) this.add({ ...o, official: false }).heldTill = Date.now() + HELD_MS;
+    this.hooks.changed();
   }
   private run(l: Lobby) { return (l.engine ??= this.start(l)); }
   post(l: Lobby, m: ToRoom) {
@@ -100,7 +113,7 @@ export class LobbyManager {
   }
   private start(l: Lobby) {
     const { tickets, durationS, warmupS, origin = null } = this.cfg;
-    const options: RoomOptions = { id: l.id, name: l.name, official: l.official, private: l.private, era: l.era, sleds: l.sleds, blocs: l.info.blocs, max: l.max, size: l.size, bots: l.bots, map: l.map, first: l.info.map, origin, tickets, durationS, warmupS };
+    const options: RoomOptions = { id: l.id, name: l.name, official: l.official, private: l.private, era: l.era, sleds: l.sleds, blocs: l.info.blocs, max: l.max, size: l.size, bots: l.bots, map: l.map, first: l.info.map, origin, tickets, durationS, warmupS, ...(l.heldTill && { owner: l.hostIp }) };
     const receive = (m: FromRoom) => {
       if (l.engine !== engine) return;
       if (m.k === 'out') for (const [cids, data] of m.list) this.hooks.out(l, cids, data);
@@ -147,7 +160,7 @@ export class LobbyManager {
     for (const l of this.lobbies.values()) {
       const empty = now - l.emptyAt;
       if (l.engine && empty > (l.official ? IDLE_MS : EMPTY_MS)) this.stop(l, l.emptyAt);
-      if (!l.official && empty > (l.private ? PRIVATE_MS : EMPTY_MS)) { this.lobbies.delete(l.id); this.hooks.changed(); }
+      if (!l.official && now > (l.heldTill ?? 0) && empty > (l.private ? PRIVATE_MS : EMPTY_MS)) { this.lobbies.delete(l.id); this.hooks.changed(); }
     }
   }
   private stop(l: Lobby, emptyAt: number): void {

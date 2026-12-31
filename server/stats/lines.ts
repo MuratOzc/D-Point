@@ -11,6 +11,7 @@ export type Duel = [VehicleId | null, 0 | 1, VehicleId, 0 | 1, number];
 export type Happening =
   | { what: 'start'; node: string }
   | { what: 'stop' }
+  | { what: 'retired' }
   | { what: 'alive'; online: number }
   | { what: 'came'; visit: number; who: string; name: string }
   | { what: 'renamed'; visit: number; name: string }

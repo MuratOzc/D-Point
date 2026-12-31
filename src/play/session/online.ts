@@ -15,6 +15,7 @@ export class Online {
     this.lobby.onLobbies = (lobbies) => store.set({ lobbies });
     this.lobby.onBallot = (ballot) => store.set({ ballot });
     this.lobby.onWait = startWait;
+    this.lobby.onMoved = (id) => { setAddress(`/?join=${id}`); location.reload(); };
     this.lobby.onLobby = (l) => {
       const was = store.get().lobby;
       store.set({ lobby: l && { id: l.id, name: l.name, host: l.host, private: l.private, invite: `${l.origin ?? location.origin}${inviteQuery({ lobby: l.id, by: l.me })}`, team: l.side, max: l.max, size: l.size, bots: l.bots }, ...(l?.note && { toast: l.note }) });

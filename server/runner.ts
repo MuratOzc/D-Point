@@ -49,6 +49,7 @@ export function runRoom(o: RoomOptions, post: (m: FromRoom) => void): RoomRunner
         case 'input': room.input(m.cid, m.b); break;
         case 'ping': room.setPing(m.cid, m.ms); break;
         case 'busy': room.setBusy(m.cid, m.on); break;
+        case 'retire': room.retire(); break;
         case 'test': room.testOrder(m.o); break;
       }
       flush();

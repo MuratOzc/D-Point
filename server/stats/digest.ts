@@ -4,7 +4,7 @@ import { balanceOf, type Balance } from './balance.ts';
 import type { Fighter, Happening, Line, Refusal } from './lines.ts';
 import { mapName, vehicleName } from './names.ts';
 
-const SAME_VISIT_MS = 10 * 60_000, SOLO_MAX_MS = 90 * 60_000, SAME_TROUBLE_MS = 3_600_000;
+const SAME_VISIT_MS = 10 * 60_000, SOLO_MAX_MS = 90 * 60_000, SAME_TROUBLE_MS = 3_600_000, SILENT_MS = 150_000;
 const HOUR = 3_600_000, DAY = 86_400_000;
 const DAYS_SHOWN = 62, WEEKS_SHOWN = 80;
 
@@ -34,7 +34,7 @@ export interface Digest {
 }
 
 type Of<W extends Happening['what']> = Extract<Happening, { what: W }>;
-interface Run { from: number; last: number; stopped: boolean; }
+interface Run { from: number; last: number; stopped: boolean; retired: boolean; }
 interface Stay { who: string; from: number; to: number | null; run: string; }
 interface Fight { from: number; to: number; run: string; b: Of<'battle'>; }
 interface Alone { from: number; to: number; b: Of<'solo'>; }
@@ -81,13 +81,14 @@ export class Archive {
     } catch { this.broken++; }
   }
   private sort(l: Line, at: number) {
-    const run = this.runs.get(l.run) ?? { from: at, last: at, stopped: false };
+    const run = this.runs.get(l.run) ?? { from: at, last: at, stopped: false, retired: false };
     this.runs.set(l.run, run);
     run.last = Math.max(run.last, at);
     this.since = Math.min(this.since ?? at, at);
     switch (l.what) {
       case 'start': this.log.push({ at, kind: 'start', text: 'Server started', times: 1 }); break;
       case 'stop': run.stopped = true; this.log.push({ at, kind: 'stop', text: 'Server stopped as asked', times: 1 }); break;
+      case 'retired': run.retired = true; break;
       case 'alive': break;
       case 'came': this.stays.set(`${l.run} ${l.visit}`, { who: l.who, from: at, to: null, run: l.run }); this.called(l.who, l.name); break;
       case 'renamed': { const s = this.stays.get(`${l.run} ${l.visit}`); if (s) this.called(s.who, l.name); break; }
@@ -114,9 +115,10 @@ export class Archive {
     this.log.push(row);
   }
 
+  private goesOn(id: string, q: Query) { const r = this.runs.get(id); return id === q.run || (!!r?.retired && !r.stopped && q.now - r.last < SILENT_MS); }
   private visits(q: Query): Visit[] {
     const by = new Map<string, Visit[]>(), stay = (who: string, from: number, to: number, here: boolean) => { const v = { who, from, to: Math.max(from, to), here }, l = by.get(who); if (l) l.push(v); else by.set(who, [v]); };
-    for (const s of this.stays.values()) stay(s.who, s.from, s.to ?? (s.run === q.run ? q.now : this.runs.get(s.run)!.last), s.to === null && s.run === q.run);
+    for (const s of this.stays.values()) stay(s.who, s.from, s.to ?? (this.goesOn(s.run, q) ? q.now : this.runs.get(s.run)!.last), s.to === null && this.goesOn(s.run, q));
     for (const s of this.alone.values()) { const open = s.b.end === 'open' && q.now - s.from < SOLO_MAX_MS; stay(s.b.who, s.from, open ? q.now : s.to, open); }
     const all: Visit[] = [];
     for (const list of by.values()) {
@@ -226,7 +228,7 @@ export class Archive {
   }
   private fightRow({ from, run, b }: Fight, q: Query): BattleRow {
     const row = (m: Fighter): FighterRow => ({ name: m.name, team: m.team, vehicle: vehicleName(usedMost(m)), score: m.score, kills: m.kills, deaths: m.deaths });
-    const people = b.people.map(row).sort((x, y) => y.score - x.score), open = b.end === 'open' && run === q.run;
+    const people = b.people.map(row).sort((x, y) => y.score - x.score), open = b.end === 'open' && this.goesOn(run, q);
     return { from, secs: b.secs, map: mapName(b.map), lobby: b.lobby, private: b.private, bots: b.bots, end: b.end === 'open' && !open ? 'crash' : b.end, winner: b.winner, best: people[0] && people[0].score > 0 ? people[0].name : null, people };
   }
   private aloneRow({ from, b }: Alone, q: Query): BattleRow {
@@ -234,7 +236,7 @@ export class Archive {
     return { from, secs: b.secs, map: mapName(b.map), lobby: null, private: false, bots: 0, end, winner: null, best: null, people: [{ name: b.name, team: null, vehicle: vehicleName(b.vehicle), score: 0, kills: b.kills, deaths: b.deaths }] };
   }
   private troubles(q: Query): LogRow[] {
-    const lost = [...this.runs].filter(([id, r]) => !r.stopped && id !== q.run).map(([, r]): LogRow => ({ at: r.last, kind: 'lost', text: 'Server ended without a goodbye: a crash, a power cut, or it was killed. This was its last sign of life', times: 1 }));
+    const lost = [...this.runs].filter(([id, r]) => !r.stopped && !this.goesOn(id, q)).map(([, r]): LogRow => ({ at: r.last, kind: 'lost', text: 'Server ended without a goodbye: a crash, a power cut, or it was killed. This was its last sign of life', times: 1 }));
     return [...lost, ...this.log.toReversed()].filter((l) => l.at >= q.from).sort((a, b) => b.at - a.at);
   }
 
