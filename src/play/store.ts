@@ -126,10 +126,14 @@ export function dropLightLoads(loads: Loads): Loads {
     return [id, { ...rest, ...(mix && !light && { mix }) }];
   }));
 }
+export const KEYS_REV = 2;
+export function dropOldKeys(settings: Settings, rev: unknown): Settings {
+  return rev === KEYS_REV ? settings : { ...settings, keys: noChoice(), grasps: {}, padKeys: noChoice(), padGrasps: {} };
+}
 function load(): ClientState {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<ClientState> & { fullLoads?: boolean }, loads = cleanLoads(s.loads);
-    return { ...defaults, callsign: typeof s.callsign === 'string' ? s.callsign : '', settings: cleanSettings(s.settings), solo: cleanSolo(s.solo), look: cleanDress(s.look, 'ground'), paints: cleanPaints(s.paints, [...roster('ww2'), ...roster('modern')].map((d) => d.id)), loads: s.fullLoads ? loads : dropLightLoads(loads) };
+    const s = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<ClientState> & { fullLoads?: boolean; keysRev?: number }, loads = cleanLoads(s.loads);
+    return { ...defaults, callsign: typeof s.callsign === 'string' ? s.callsign : '', settings: dropOldKeys(cleanSettings(s.settings), s.keysRev), solo: cleanSolo(s.solo), look: cleanDress(s.look, 'ground'), paints: cleanPaints(s.paints, [...roster('ww2'), ...roster('modern')].map((d) => d.id)), loads: s.fullLoads ? loads : dropLightLoads(loads) };
   } catch { return { ...defaults }; }
 }
 let state = load();
@@ -142,7 +146,7 @@ export const store = {
     state = { ...state, ...patch };
     if (patch.settings) applyHands(patch.settings);
     if ('callsign' in patch || 'settings' in patch || 'solo' in patch || 'look' in patch || 'paints' in patch || 'loads' in patch) {
-      try { localStorage.setItem(KEY, JSON.stringify({ callsign: state.callsign, settings: state.settings, solo: state.solo, look: state.look, paints: state.paints, loads: state.loads, fullLoads: true })); } catch { }
+      try { localStorage.setItem(KEY, JSON.stringify({ callsign: state.callsign, settings: state.settings, solo: state.solo, look: state.look, paints: state.paints, loads: state.loads, fullLoads: true, keysRev: KEYS_REV })); } catch { }
     }
     for (const f of subs) f();
   },

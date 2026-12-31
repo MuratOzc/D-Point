@@ -92,6 +92,7 @@ export const options: DeepPartial<Words['options']> = {
     powerUp: ['Gücü artır', 'Yüksel'], powerDown: ['Gücü azalt', 'Alçal'],
     rollLeft: ['Sola yat', 'Sola kay'], rollRight: ['Sağa yat', 'Sağa kay'],
     rudderLeft: ['Dümen sola', 'Sola dön'], rudderRight: ['Dümen sağa', 'Sağa dön'],
-    noseUp: ['Burun yukarı', 'İleri uç'], noseDown: ['Burun aşağı', 'Fren, geri'],
+    noseDown: ['Burun aşağı', 'İleri uç'], noseUp: ['Burun yukarı', 'Fren, geri'],
+    air_camNear: 'Nişangah büyüt', air_camFar: 'Nişangah küçült',
   },
 };

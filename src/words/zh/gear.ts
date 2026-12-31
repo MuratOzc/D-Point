@@ -28,7 +28,7 @@ export const gear: Speech = {
   'Bombs or rockets for each press': '每次投放的炸弹或火箭弹数量', 'Rockets for each press': '每次发射的火箭弹数量', 'Lock an aircraft in front of you': '锁定前方敌机', 'Flares against heat seekers': '对抗热寻的导弹的热诱弹',
   'Zoom, in the sight and outside': '缩放，瞄具内外均可', 'Zoom, in the cockpit and outside': '缩放，座舱内外均可', 'Look around while the turret stays': '炮塔不动时环顾四周',
   'Look around while the aircraft keeps its course': '飞机保持航向时环顾四周', 'Binoculars, from outside or from the sight': '望远镜，车外或瞄具中均可', 'Camera closer': '拉近镜头',
-  'Camera closer. In the bombsight: magnify': '拉近镜头，轰炸瞄具中为放大', 'Camera farther back': '拉远镜头', 'Camera farther back. In the bombsight: see more': '拉远镜头，轰炸瞄具中为扩大视野',
+  'Magnify the bombsight': '放大轰炸瞄具', 'Camera farther back': '拉远镜头', 'See more in the bombsight': '扩大轰炸瞄具视野',
   'Mark the enemy you look at for your team': '为队友标记所看的敌人', 'Cockpit or outside view': '座舱或外部视角', 'Follow your bomb or missile. The aircraft flies level meanwhile': '跟随炸弹或导弹，飞机同时保持平飞',
   'Artillery: opens the map to choose the target': '炮火支援：打开地图选择目标', 'Put out a fire': '灭火', 'Repair while stopped, or put out a fire': '停车时维修，或灭火',
   'Smoke in front of the turret': '在炮塔前方释放烟幕', 'Map. A click there warns your team': '地图，点击可提醒队友', 'Show your team the point you look at': '向队友标出所看的位置', 'Radio messages': '无线电消息',

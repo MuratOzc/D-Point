@@ -100,7 +100,7 @@ export class Game {
     const looking = this.looking = new Looking(battle, station, input, overlays, life, camera);
     const cameraman = this.cameraman = new Cameraman(camera, { battle, station, commands, life, input, muster, overlook: this.overlook, drop: this.drop });
     const display = this.display = new Display({ battle, station, life, input, camera, hud, hits, blindHits, drop: this.drop });
-    this.presses = new Presses({ battle, station, input, overlays, looking, life, display, camera, drop: this.drop });
+    this.presses = new Presses({ battle, station, commands, input, overlays, looking, life, display, camera, drop: this.drop });
     const pad = this.pad = new Pad({ battle, station, input, overlays, camera, audio, isMine: (id) => life.isMine(id) });
     const launch = this.launch = new Launch({ battle, picture, audio, hud, display, station, life, muster, input });
     this.online = new Online(launch);

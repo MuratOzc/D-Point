@@ -190,9 +190,9 @@ test('a rotor that broke on the ground runs down although the engines still work
   }
 });
 
-test('the up arrow flies ahead and the down arrow back, against the habit of the planes', () => {
+test('nose down (W) flies ahead and nose up (S) brakes back, matching aircraft pitch', () => {
   const press = (id: string) => { const c = neutralInput(); new RotorHands().read({ axis: (p, n) => (p === id ? 1 : n === id ? -1 : 0) }, new Vector3(0, 0, 1), false, c); return c.pitch; };
-  assert.ok(press('noseUp') < 0 && press('noseDown') > 0);
+  assert.ok(press('noseDown') < 0 && press('noseUp') > 0);
 });
 
 test('keeps clear of rising ground by itself', () => {

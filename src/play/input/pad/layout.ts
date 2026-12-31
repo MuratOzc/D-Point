@@ -20,7 +20,7 @@ const START: Record<Realm, Row> = {
   air: {
     powerUp: 'PadLsUp', powerDown: 'PadLsDown', rollLeft: 'PadLsLeft', rollRight: 'PadLsRight', fire: 'PadRT', zoom: 'PadLT', drop: 'PadRB', flaps: 'PadA', flares: 'PadB', lock: 'PadX', switchWeapon: 'PadY',
     store1: 'PadUp', store2: 'PadRight', store3: 'PadDown', store4: 'PadLeft', follow: 'PadL3', cockpit: 'PadR3',
-    freeLook: 'Pad2LT', landingGear: 'Pad2A', salvo: 'Pad2X', sight: 'Pad2Y', camNear: 'Pad2Up', camFar: 'Pad2Down', noseUp: 'Pad2LsUp', noseDown: 'Pad2LsDown', rudderLeft: 'Pad2LsLeft', rudderRight: 'Pad2LsRight',
+    freeLook: 'Pad2LT', landingGear: 'Pad2A', salvo: 'Pad2X', sight: 'Pad2Y', camNear: 'Pad2Up', camFar: 'Pad2Down', noseDown: 'Pad2LsUp', noseUp: 'Pad2LsDown', rudderLeft: 'Pad2LsLeft', rudderRight: 'Pad2LsRight',
   },
   common: { map: 'PadView', ping: 'Pad2RB', radio: 'Pad2B', scores: 'Pad2View', bail: 'Pad2L3', hideTips: 'Pad2Menu' },
 };

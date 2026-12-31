@@ -94,6 +94,7 @@ export const options: DeepPartial<Words['options']> = {
     powerUp: ['增大油门', '爬升'], powerDown: ['减小油门', '下降'],
     rollLeft: ['左滚转', '左平移'], rollRight: ['右滚转', '右平移'],
     rudderLeft: ['左偏航', '左转'], rudderRight: ['右偏航', '右转'],
-    noseUp: ['抬头', '前飞'], noseDown: ['低头', '减速 / 后退'],
+    noseDown: ['低头', '前飞'], noseUp: ['抬头', '减速 / 后退'],
+    air_camNear: '轰炸瞄具放大', air_camFar: '轰炸瞄具缩小',
   },
 };

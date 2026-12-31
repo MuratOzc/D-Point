@@ -59,9 +59,14 @@ export class Input {
   }
 
   on(id: ActionId) { return graspOf(id) === 'toggle' ? this.switched.has(id) : this.down(id); }
-  down(id: ActionId) { return isHeld(this.held, id, this.realm); }
-  axis(pos: ActionId, neg: ActionId) { return this.push(pos) - this.push(neg); }
-  private push(id: ActionId) { return (this.tilts.size && tiltOf(this.tilts, id, this.realm)) || (this.down(id) ? 1 : 0); }
+  down(id: ActionId, steady = false) {
+    if (!steady || !this.clicked.size) return isHeld(this.held, id, this.realm);
+    const raw = new Set<string>();
+    for (const c of this.held) if (!this.clicked.has(c)) raw.add(c);
+    return isHeld(raw, id, this.realm);
+  }
+  axis(pos: ActionId, neg: ActionId, steady = false) { return this.push(pos, steady) - this.push(neg, steady); }
+  private push(id: ActionId, steady = false) { return (this.tilts.size && tiltOf(this.tilts, id, this.realm)) || (this.down(id, steady) ? 1 : 0); }
   flip(code: string) {
     for (const { id } of ACTIONS) if (graspOf(id) === 'toggle' && hits(code, id, this.realm)) { if (this.switched.has(id)) this.switched.delete(id); else this.switched.add(id); }
   }
