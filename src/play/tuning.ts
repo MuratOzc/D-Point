@@ -2,6 +2,7 @@ import type { AudioEngine } from '../sound/index.ts';
 import { presetFor, type Graphics, type Step } from '../view/gpu/quality.ts';
 import { needs } from '../view/prepare/needs.ts';
 import type { Input } from './input/Input.ts';
+import { touching } from './input/touching.ts';
 import type { Battle } from './session/battle.ts';
 import type { Launch } from './session/launch.ts';
 import { floorFor } from './slowness.ts';
@@ -21,7 +22,7 @@ export class Tuning {
     this.parts = parts;
     const { grip } = parts.input;
     grip.onLeftFull = () => this.set({ fullScreen: false });
-    addEventListener('click', () => { if (store.get().settings.fullScreen) void grip.setFull(true).catch(() => {}); });
+    addEventListener('click', () => { if (!touching.on && store.get().settings.fullScreen) void grip.setFull(true).catch(() => {}); });
   }
 
   apply() {

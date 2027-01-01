@@ -202,22 +202,6 @@ export class Pen {
       this.restore();
     }
   }
-  /** The stretches of a line that no plate covers, put on the path. */
-  lineAroundPlates(x0: number, y0: number, x1: number, y1: number) {
-    let free: [number, number][] = [[0, 1]];
-    const dx = x1 - x0, dy = y1 - y0;
-    for (const [x, y, w, h] of this.last) {
-      let a = 0, b = 1;
-      for (const [from, by, lo, hi] of [[x0, dx, x, x + w], [y0, dy, y, y + h]]) {
-        if (!by) { if (from <= lo || from >= hi) b = -1; continue; }
-        const s = (lo - from) / by, t = (hi - from) / by;
-        a = Math.max(a, Math.min(s, t));
-        b = Math.min(b, Math.max(s, t));
-      }
-      if (b > a) free = free.flatMap(([s, t]) => (b <= s || a >= t ? [[s, t]] : ([[s, a], [b, t]] as [number, number][]).filter(([i, j]) => j > i)));
-    }
-    for (const [s, t] of free) { this.path.move(x0 + dx * s, y0 + dy * s); this.path.to(x0 + dx * t, y0 + dy * t); }
-  }
   restore() { this.c.restore(); this.font = -1; this.align = 9; }
   get mark(): string { return this.glare > 0.6 ? C.etch : C.paper; }
   rect(x: number, y: number, w: number, h: number, fill: string | CanvasGradient) { this.c.fillStyle = fill; this.c.fillRect(x, y, w, h); }

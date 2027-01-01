@@ -102,6 +102,7 @@ export class Station {
     if (getDef(v.defId).kind === 'ground') this.seat.stepOut(); else if (APART.has(this.view)) this.takeStick(v, 'chase');
     this.view = 'spectate';
   }
+  lookUp(v: VehicleState) { if (APART.has(this.view)) this.takeStick(v, 'chase'); else this.view = 'chase'; }
   takeStick(v: VehicleState, view: ViewMode) {
     this.view = view;
     if (APART.has(view)) return;

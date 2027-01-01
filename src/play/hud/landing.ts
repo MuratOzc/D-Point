@@ -1,64 +1,15 @@
 import { clamp } from '../../core/math.ts';
-import type { AirDef } from '../../core/types/vehicles.ts';
 import type { VehicleState } from '../../core/types/state.ts';
-import { PATH, kmh10, type Guidance, type Tone } from './approach.ts';
-import type { HudFrame } from './frame.ts';
+import { kmh10, type Guidance, type Tone } from './approach.ts';
 import { drawBits, hintBits, lineWidth } from './hint.ts';
 import { C } from '../../view/colours.ts';
 import type { Pen } from './pen.ts';
-import { spot, toScreen } from './project.ts';
 import { named, phrase } from '../../words/index.ts';
 
 type Service = NonNullable<VehicleState['service']>;
 interface Cell { name: string; value: string; note: string; tone: Tone; arrow?: 'up' | 'down' | 'left' | 'right'; share?: number; }
 
 const INK: Record<Tone, string> = { good: C.paper, act: C.signal, bad: C.red };
-const GAP = 600, SHOWN = 4, HALF_W = 34, HALF_H = 17, STRIP = 22, NEAR = 2;
-const a = spot(), b = spot();
-
-function edge(p: Pen, f: HudFrame, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) {
-  toScreen(f.camera, p.w, p.h, x0, y0, z0, a);
-  toScreen(f.camera, p.w, p.h, x1, y1, z1, b);
-  if (a.depth < NEAR && b.depth < NEAR) return;
-  if (a.depth < NEAR || b.depth < NEAR) {
-    const t = (NEAR - a.depth) / (b.depth - a.depth);
-    toScreen(f.camera, p.w, p.h, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t, a.depth < NEAR ? a : b);
-  }
-  p.lineAroundPlates(a.x, a.y, b.x, b.y);
-}
-
-export function drawFrames(p: Pen, f: HudFrame, g: Guidance): void {
-  if (g.leg !== 'home' && g.leg !== 'final' && g.leg !== 'flare') return;
-  const { c } = p, map = f.session.map, field = map.spawns[f.me.team].airfield, glass = f.view === 'cockpit' && f.def!.era === 'modern', col = glass ? C.phosphor : C.paper;
-  const rx = -g.dirZ, rz = g.dirX, half = field.length / 2, lift = (f.def as AirDef).gearHeight;
-  if (g.leg === 'home' && (g.ahead < 2000 || g.dist > 9000)) return;
-  if (g.leg !== 'home') {
-    p.path.start();
-    const at = (s: number, l: number): [number, number, number] => { const x = field.x + g.dirX * s + rx * l, z = field.z + g.dirZ * s + rz * l; return [x, map.height(x, z) + 0.4, z]; };
-    const touch = (g.x - field.x) * g.dirX + (g.z - field.z) * g.dirZ;
-    for (const l of [-STRIP, STRIP]) for (let i = 0; i < 6; i++) edge(p, f, ...at(-half + (i * half) / 3, l), ...at(-half + ((i + 1) * half) / 3, l));
-    edge(p, f, ...at(-half, -STRIP), ...at(-half, STRIP));
-    edge(p, f, ...at(half, -STRIP), ...at(half, STRIP));
-    p.ink(col, 1.4, 1.6);
-    p.path.start();
-    for (const s of [-1, 1]) { edge(p, f, ...at(touch - 60, s * 7), ...at(touch + 60, s * 7)); edge(p, f, ...at(touch - 60, s * 11), ...at(touch + 60, s * 11)); }
-    p.ink(g.leg === 'flare' ? C.signal : col, 2.4, 1.6);
-  }
-  if (g.leg === 'flare') return;
-  const first = Math.max(1, Math.ceil((g.ahead - SHOWN * GAP - 90) / GAP)), last = Math.min(8, Math.floor((g.ahead - 90) / GAP));
-  for (let i = last; i >= first; i--) {
-    const s = i * GAP, x = g.x - g.dirX * s, z = g.z - g.dirZ * s, y = g.y + lift + s * PATH, e = HALF_W * 0.42, u = HALF_H * 0.6;
-    c.globalAlpha = clamp(1 - (g.ahead - s) / (GAP * (SHOWN + 1.5)), 0.25, 0.95);
-    p.path.start();
-    for (const q of [-1, 1]) for (const t of [-1, 1]) {
-      const cx = x + rx * HALF_W * q, cz = z + rz * HALF_W * q, cy = y + HALF_H * t;
-      edge(p, f, cx - rx * e * q, cy, cz - rz * e * q, cx, cy, cz);
-      edge(p, f, cx, cy, cz, cx, cy - u * t, cz);
-    }
-    p.ink(col, i === last ? 2.6 : 1.8, 2);
-  }
-  c.globalAlpha = 1;
-}
 
 function arrow(p: Pen, x: number, y: number, dir: NonNullable<Cell['arrow']>, color: string) {
   const { k } = p;

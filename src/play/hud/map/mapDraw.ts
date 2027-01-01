@@ -5,6 +5,7 @@ import type { VehicleState, ZoneState } from '../../../core/types/state.ts';
 import { getDef } from '../../../content/index.ts';
 import { ARTY, SPOT_S } from '../../../battle/match/consts.ts';
 import type { Feeds } from '../feeds.ts';
+import { drawSkull } from '../glyphs.ts';
 import { pin, unit as unitMark } from '../marks.ts';
 import { mapImage } from './mapImage.ts';
 import { C, teamColor } from '../../../view/colours.ts';
@@ -12,8 +13,8 @@ import { T, type Pen } from '../pen.ts';
 import { named, phrase } from '../../../words/index.ts';
 
 export interface MapView { x: number; y: number; size: number; cx: number; cz: number; half: number; }
-export interface MapNote { x: number; z: number; age: number; kind: 'ping' | 'artillery' | 'spotted' | 'hit'; team: Team; by: string; r?: number; foe?: { id: number; def: VehicleId; y: number }; }
-export const NOTE_S: Record<MapNote['kind'], number> = { ping: 10, artillery: ARTY.delayS + ARTY.overS, spotted: SPOT_S, hit: SPOT_S };
+export interface MapNote { x: number; z: number; age: number; kind: 'ping' | 'artillery' | 'spotted' | 'hit' | 'dead'; team: Team; by: string; r?: number; y?: number; foe?: { id: number; def: VehicleId; y: number }; }
+export const NOTE_S: Record<MapNote['kind'], number> = { ping: 10, artillery: ARTY.delayS + ARTY.overS, spotted: SPOT_S, hit: SPOT_S, dead: 5 };
 export const noteAlpha = (n: MapNote): number => (n.foe ? clamp((NOTE_S[n.kind] - n.age) / 13, 0, 1) ** 0.6 : clamp((NOTE_S[n.kind] - n.age) / 1.5, 0, 1));
 
 export const toMapX = (m: MapView, x: number): number => m.x + ((x - m.cx) / m.half * 0.5 + 0.5) * m.size;
@@ -81,9 +82,9 @@ export function drawMapUnits(p: Pen, s: GameSession, m: MapView, mine: VehicleSt
   for (const n of notes) if (n.kind === 'artillery') drawStrike(p, m, n, s.map.zones);
   for (let i = notes.length - 1; i >= 0; i--) {
     const n = notes[i], x = toMapX(m, n.x), y = toMapY(m, n.z);
-    if (!n.foe) continue;
+    if (!n.foe && n.kind !== 'dead') continue;
     c.globalAlpha = noteAlpha(n);
-    unitMark(p, x, y, unit * 0.62, n.team);
+    if (n.foe) unitMark(p, x, y, unit * 0.62, n.team); else drawSkull(p, x, y, unit * 1.3);
     c.globalAlpha = 1;
   }
   for (const v of w.vehicles.values()) {

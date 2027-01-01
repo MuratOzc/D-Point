@@ -122,7 +122,7 @@ export function Chat({ game, screen }: { game: Game; screen: Screen }) {
     <div ref={wrap} data-nodrag="" className={`chat-wrap ${inMenu ? `in-menu in-${screen}` : 'in-battle'} ${open ? 'open' : ''}`}
       onPointerDownCapture={() => { inside.current = true; requestAnimationFrame(() => { inside.current = false; }); }}>
       {(open || recent.length > 0) && (
-        <div ref={list} className={`chat-log ${open ? 'scroll' : ''}`} onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 32; }}>
+        <div ref={list} className={`chat-log ${open ? 'scroll' : ''}`} onMouseDown={(e) => { if (hand === 'touch') e.preventDefault(); }} onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 32; }}>
           {recent.length > 0 ? recent.map(row) : <p className="chat-empty">{w.noMessages}</p>}
         </div>
       )}

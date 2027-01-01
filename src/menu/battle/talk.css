@@ -44,9 +44,11 @@
 
 .ph .chat-wrap { width: calc(38 * var(--u)); }
 .ph .chat-wrap.in-battle { left: calc(env(safe-area-inset-left, 0px) + 13.2 * var(--u)); bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 14 * var(--u)); }
-.ph .chat-wrap.in-battle.open { top: calc(env(safe-area-inset-top, 0px) + 8 * var(--u)); }
 .ph .chat-wrap.in-menu { left: var(--mx, calc(4.4 * var(--u))); bottom: calc(0.6 * var(--u)); }
 .ph .chat-log { max-height: calc(18 * var(--u)); }
+.ph .chat-wrap.open:is(.in-battle, .in-menu) { top: calc(env(safe-area-inset-top, 0px) + 0.8 * var(--u)); bottom: auto; flex-direction: column-reverse; }
+.ph .chat-wrap.open .chat-log { max-height: calc(10 * var(--u)); }
+.ph .chat small { bottom: auto; top: 100%; }
 .ph .chat { height: calc(4.8 * var(--u)); font-size: max(16px, calc(1.6 * var(--u))); }
 .ph .chat-open { height: calc(4 * var(--u)); padding: 0 calc(1.2 * var(--u)); }
 
