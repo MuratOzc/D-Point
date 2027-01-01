@@ -16,7 +16,7 @@ export function useNaming() {
   const open = (then?: () => void) => setNow({ text: store.get().callsign, then });
   const stop = () => { setNow({ text: null }); hands.putOn('name'); };
   const save = () => {
-    const name = (now.text ?? '').trim();
+    const name = (now.text ?? '').replace(/\s+/g, ' ').trim();
     if (name.length < LEAST) { if (name || now.then) uiSound('error'); if (!now.then) stop(); return; }
     store.set({ callsign: name });
     stop();
@@ -27,7 +27,7 @@ export function useNaming() {
     if (store.get().callsign.trim().length < LEAST) { hands.dir = 0; open(go); return; }
     go();
   };
-  return { now, open, stop, save, named, write: (text: string) => setNow((n) => ({ ...n, text: text.replace(/\s+/g, ' ').slice(0, MAX) })) };
+  return { now, open, stop, save, named, write: (text: string) => setNow((n) => ({ ...n, text: text.slice(0, MAX) })) };
 }
 export function NameTag({ of }: { of: ReturnType<typeof useNaming> }) {
   const { callsign } = useStore(), { hand } = useHand(), { text, then } = of.now, field = useRef<HTMLInputElement>(null), pad = hand === 'pad', s = t().start, c = t().common;
@@ -38,7 +38,7 @@ export function NameTag({ of }: { of: ReturnType<typeof useNaming> }) {
     <>
       <div className="name edit">
         <input ref={field} value={text} maxLength={MAX} spellCheck={false} autoComplete="off" autoCapitalize="words" enterKeyHint="done" placeholder={s.yourName} aria-label={s.yourName} onChange={(e) => of.write(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') of.save(); else if (e.key === 'Escape') of.stop(); else return; e.preventDefault(); e.stopPropagation(); }} onBlur={() => { if (!then && !store.get().pad) of.save(); }} />
+          onKeyDown={(e) => { if (e.nativeEvent.isComposing) return; if (e.key === 'Enter') of.save(); else if (e.key === 'Escape') of.stop(); else return; e.preventDefault(); e.stopPropagation(); }} onBlur={() => { if (!then && !store.get().pad && document.activeElement !== field.current) of.save(); }} />
         {!pad && <button type="button" tabIndex={-1} onPointerDown={(e) => e.preventDefault()} onClick={of.save} aria-label={c.done}>{hand === 'touch' ? <Icon name="check" /> : <Key k="Enter" />}</button>}
       </div>
       {then && <p className="name-need sh">{s.nameNeed}</p>}

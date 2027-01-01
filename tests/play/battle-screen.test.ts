@@ -108,7 +108,15 @@ test('the mark of an enemy stays where it was set, one for each enemy, until it 
   mark(foe.id, 420, 'hit');
   assert.deepEqual(fd.notes.map((n) => [n.foe!.id, n.x]), [[99, 50], [foe.id, 420]], 'a new one takes the place of the old one');
   fd.onEvent({ t: 'kill', victimId: foe.id, victimName: 'r', victimTeam: 'red', victimDef: 't34_85', killerId: null, killerName: null, killerTeam: null, killerDef: null, weapon: '', cause: 'crew', assist: null, pos: [0, 0, 0] }, s);
-  assert.deepEqual(fd.notes.map((n) => n.foe!.id), [99]);
+  assert.deepEqual(fd.notes.map((n) => [n.kind, n.foe?.id]), [['hit', 99], ['dead', undefined]], 'a skull takes the place of the mark');
+  const lost = (victimTeam: 'blue' | 'red', killerTeam: 'blue' | 'red' | null) => fd.onEvent({ t: 'kill', victimId: 50, victimName: 'x', victimTeam, victimDef: 't34_85', killerId: null, killerName: null, killerTeam, killerDef: null, weapon: '', cause: 'crew', assist: null, pos: [9, 0, 0] }, s);
+  fd.tick(NOTE_S.dead + 0.1);
+  assert.deepEqual(fd.notes.map((n) => n.kind), ['hit'], 'the skull goes after a short time');
+  lost('red', null);
+  lost('blue', 'red');
+  assert.equal(fd.notes.length, 1, 'no skull for an unseen enemy we did not destroy, nor for our own');
+  lost('red', 'blue');
+  assert.equal(fd.notes.at(-1)!.kind, 'dead');
   fd.tick(NOTE_S.hit);
   assert.equal(fd.notes.length, 0);
 });

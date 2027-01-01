@@ -58,6 +58,7 @@ export class Feeds {
       case 'kill': {
         const gone = this.notes.findIndex((n) => n.foe?.id === e.victimId);
         if (gone >= 0) this.notes.splice(gone, 1);
+        if (e.victimTeam !== team && (gone >= 0 || e.killerTeam === team)) this.note({ x: e.pos[0], y: e.pos[1], z: e.pos[2], age: 0, at, kind: 'dead', team: e.victimTeam, by: '' });
         const mine = (e.killerId !== null && me?.vehicleId === e.killerId) || (e.killerName === me?.name && e.killerTeam === team), strike = this.nuke?.stage === 'inbound' && e.victimName === this.nuke.by && e.victimTeam === this.nuke.team;
         pushKill(this.kills, killLine(e, at, mine, e.victimName === me?.name && e.victimTeam === team, e.victimTeam !== team && me ? me.name : null));
         this.praise.kill(e, s, mine && e.victimTeam !== team, strike, at);

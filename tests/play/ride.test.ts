@@ -127,3 +127,23 @@ test('who can pay for nothing watches at once, chooses when a vehicle can be pai
   life.choose();
   assert.deepEqual(now(), ['deploy', false]);
 });
+
+test('the end of the battle takes the eye off the sight, and it stays off on the result screen', () => {
+  const { sim, battle, own } = setup(), idle = () => {}, firstPerson: boolean[] = [], view = { view: 'chase', board() { return false; }, lookUp() { this.view = 'chase'; } };
+  battle.stage = { rigs: new Map([[own.id, { setFirstPerson: (on: boolean) => { firstPerson.push(on); } }]]) } as never;
+  const life = new Life({
+    battle, station: view, commands: { board: idle }, input: { release: idle, grip: { state: 'free', drop: idle } }, overlays: { takeMouse: idle },
+    film: { on: false, rolling: false, stop: idle }, hud: { feeds: { ownDeath: null } }, audio: { ui: idle },
+  } as unknown as LifeParts);
+  own.alive = true;
+  store.set({ screen: 'battle' });
+  view.view = 'sight';
+  life.track();
+  assert.equal(view.view, 'sight', 'not while the battle runs');
+  Object.assign(sim.world, { phase: 'ended', clock: 10 });
+  life.track();
+  assert.deepEqual([store.get().screen, view.view, firstPerson.at(-1)], ['results', 'chase', false]);
+  view.view = 'sight';
+  life.track();
+  assert.equal(view.view, 'chase', 'a key pressed on the result screen does not bring it back');
+});

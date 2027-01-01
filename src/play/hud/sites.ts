@@ -58,7 +58,7 @@ function trefoil(c: CanvasRenderingContext2D, s: number) {
 }
 const TURN: Record<Edge, number> = { right: 0, bottom: Math.PI / 2, left: Math.PI, top: -Math.PI / 2 };
 
-const ABOVE_M = 8;
+const ABOVE_M = 8, FIELD_NEAR_M = 1000;
 export function drawSites(p: Pen, f: HudFrame, home: Guidance | null, nuke: Feeds['nuke'], low = 0, room: Room['sites'] | null = null): void {
   const { session: s, camera } = f, { k, r, w, h, c } = p, from = f.vehicle?.pos ?? camera.position, optic = f.view === 'sight' || f.view === 'binocular' || f.view === 'bombsight', air = f.def?.kind === 'air', l = room ?? lanes(p, low), size = room ? 24 : (optic ? 3.4 : 4) * r, used: Place[] = [], label = room ? 13.2 / k : T.t6;
   const mark = (wx: number, wy: number, wz: number, note: string | null, board: (x: number, y: number, out: boolean) => void) => {
@@ -81,8 +81,8 @@ export function drawSites(p: Pen, f: HudFrame, home: Guidance | null, nuke: Feed
     tell(note && !q ? `${note}, ${far}` : far, under);
     c.globalAlpha = 1;
   };
-  for (const z of s.world.zones) if (air || !f.vehicle || Math.hypot(z.x - from.x, z.z - from.z) > z.radius) mark(z.x, s.map.height(z.x, z.z) + (air ? 0 : ABOVE_M), z.z, null, (x, y, out) => pin(p, z, x, y, size, !out, true));
-  if (home && (home.leg === 'home' || home.leg === 'stray')) {
+  if (home?.leg !== 'final' && home?.leg !== 'flare') for (const z of s.world.zones) if (air || !f.vehicle || Math.hypot(z.x - from.x, z.z - from.z) > z.radius) mark(z.x, s.map.height(z.x, z.z) + (air ? 0 : ABOVE_M), z.z, null, (x, y, out) => pin(p, z, x, y, size, !out, true));
+  if (home && (home.leg === 'stray' || ((home.leg === 'home' || home.leg === 'final') && home.dist > FIELD_NEAR_M))) {
     const a = s.map.spawns[f.me.team].airfield;
     mark(a.x, s.map.height(a.x, a.z), a.z, home.need ? told(REASON[home.need]) : phrase`Airfield`, (x, y) => fieldBoard(p, x, y, size, teamColor(f.me.team)));
   }

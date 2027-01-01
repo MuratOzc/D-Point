@@ -18,7 +18,7 @@ Object.assign(globalThis, {
   fetch: async () => ({ ok: true, blob: async () => null }), createImageBitmap: async () => ({ width: 256, height: 256 }),
 });
 const { HudOverlay } = await import('../../src/play/hud/index.ts');
-const { drawFrames, drawLanding } = await import('../../src/play/hud/landing.ts');
+const { drawLanding } = await import('../../src/play/hud/landing.ts');
 const { store } = await import('../../src/play/store.ts');
 
 function drawn(id: VehicleId, views: readonly ViewMode[], more: (hud: InstanceType<typeof HudOverlay>, f: HudFrame) => void = () => {}): string[] {
@@ -75,6 +75,6 @@ test('nothing on the interface of an aircraft makes the browser keep a large sur
   assert.deepEqual(drawn('f16c', ['chase', 'cockpit'], (hud, f) => {
     const field = f.session.map.spawns.blue.airfield, def = f.def as AirDef, p = hud['pen'], cue = { text: 'Too low', tone: 'act' as const };
     const g = { leg: 'final', x: field.x, y: 0, z: field.z, dirX: 0, dirZ: 1, ahead: 1500, dist: 1500, across: 60, high: 40, slack: { across: 10, high: 10 }, speed: 120, want: 80, sink: 3, sinkMax: 4, wheels: def.gearHeight, gear: 'up', cue, need: null } as unknown as Guidance;
-    for (const leg of ['final', 'flare', 'home'] as const) { drawFrames(p, f, { ...g, leg }); drawLanding(p, { ...g, leg }, null, 700); }
+    for (const leg of ['final', 'flare', 'home'] as const) drawLanding(p, { ...g, leg }, null, 700);
   }), []);
 });

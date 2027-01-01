@@ -1,6 +1,7 @@
 export type MouseState = 'free' | 'asking' | 'click' | 'held';
 
 export const typing = (e: Event): boolean => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement;
+export const writing = (): boolean => document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement;
 
 const RETRY_MS = 120, PATIENCE_MS = 2200, SETTLE_MS = 60, ESC_MS = 1500;
 interface KeyLock { lock(codes: string[]): Promise<void>; unlock(): void; }
@@ -21,6 +22,9 @@ export class Grip {
   private gotAt = 0;
   private timer = 0;
   private leaving = false;
+  private entering: Promise<void> | null = null;
+  /** The player switched full screen off, unlike a swipe that only dropped out of it. */
+  declined = false;
   private escAt = -Infinity;
 
   constructor(target: HTMLElement, signal: AbortSignal) {
@@ -102,7 +106,12 @@ export class Grip {
   get full(): boolean { return document.fullscreenElement !== null; }
   async setFull(on: boolean) {
     if (on === this.full) return;
+    this.declined = !on;
     if (!on) { this.leaving = true; await document.exitFullscreen(); return; }
+    // A second request for the same tap is refused by the browser.
+    await (this.entering ??= this.enter().finally(() => { this.entering = null; }));
+  }
+  private async enter() {
     await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
     // With Ctrl held for the game, W, T and N would otherwise close or open pages.
     await keyboard()?.lock(['Escape', 'KeyW', 'KeyT', 'KeyN']);

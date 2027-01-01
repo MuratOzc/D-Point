@@ -192,7 +192,7 @@ export class Life {
   }
 
   track() {
-    const { battle, input, overlays } = this.parts, s = battle.session!, v = battle.vehicle, { screen } = store.get(), { grip } = input;
+    const { battle, station, input, overlays } = this.parts, s = battle.session!, v = battle.vehicle, { screen } = store.get(), { grip } = input;
     if (this.filming) return;
     if (v && v.id !== this.lastVehicleId) this.board(v);
     if (v && screen === 'deploy') store.set({ screen: 'battle', lastDeath: null, escOpen: false });
@@ -206,13 +206,14 @@ export class Life {
     if (screen === 'battle' && !waiting && !this.ride.on && this.diedAt !== null && ((this.skippedAt !== null && s.world.time - this.skippedAt > OUT_S) || (this.film.on ? this.film.over : s.world.time - (this.restAt ?? this.diedAt) > (this.restAt === null ? WRECK_S : REST_S)))) {
       const filmed = this.film.on;
       this.film.stop();
-      this.parts.station.view = 'spectate';
+      station.view = 'spectate';
       this.skippedAt = null;
       if (last) return;
       if (filmed && s.world.phase !== 'ended') this.restAt = s.world.time; else this.go();
     }
     if (s.world.phase === 'ended' && (!last || screen === 'deploy') && screen !== 'results' && screen !== 'loading') { grip.drop(); store.set({ screen: 'results', escOpen: false }); }
     if (s.world.phase !== 'ended' && screen === 'results') store.set({ screen: 'deploy', lastDeath: null });
+    if (v && store.get().screen === 'results' && !this.nuke.on) { station.lookUp(v); battle.stage!.rigs.get(v.id)?.setFirstPerson(false); }
   }
   /** Where a loss leads: to the vehicles if one can be paid, else to the team mates. */
   private go() {

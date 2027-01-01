@@ -28,7 +28,7 @@ export const phrases: Speech = {
   'Hold {0} and slow down to {1} km/h': '{0} basılı tut, {1} km/sa hıza in', 'On course for the airfield': 'Havaalanına doğru gidiyorsun',
   'Steer left to the centre line': 'Merkez çizgisi için sola kay', 'Steer right to the centre line': 'Merkez çizgisi için sağa kay',
   'This will not fit. Go around with {0}': 'Bu iniş olmayacak. {0} ile pas geç', 'Sinking too fast. Raise the nose': 'Çok hızlı alçalıyorsun. Burnu kaldır',
-  'Too low. Climb back to the frames': 'Çok alçaksın. Çerçevelere geri yüksel', '{0} lowers the landing gear': '{0} iniş takımını açar', '{0} lowers the flaps': '{0} flapları açar',
+  'Too low. Climb back to the path': 'Çok alçaksın. Süzülme yoluna geri yüksel', '{0} lowers the landing gear': '{0} iniş takımını açar', '{0} lowers the flaps': '{0} flapları açar',
   'Too high. Less power, nose down a little': 'Çok yüksektesin. Gücü azalt, burnu biraz indir', 'A little low. Raise the ring': 'Biraz alçaksın. Halkayı yükselt',
   'Level the wings': 'Kanatları düzelt', 'The gear is gone. Come in flat on the belly': 'İniş takımı yok. Gövde üstüne düz in', 'Good. Hold it like this': 'Güzel. Böyle devam et',
   'The ground crew is at work': 'Yer ekibi çalışıyor', 'Ready. Hold {0} to take off': 'Hazır. Kalkış için {0} basılı tut',

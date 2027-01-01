@@ -19,7 +19,7 @@ export const phrases: Speech = {
   'Turn left and fly away from the runway to make room': '左转飞离跑道，留出空间', 'Turn right for the airfield': '右转飞向机场', 'Turn left for the airfield': '左转飞向机场',
   'Fly on for {0} km, then turn back to the runway': '再飞 {0} km，然后转向跑道', 'Hold {0} and slow down to {1} km/h': '按住 {0}，减速至 {1} km/h', 'On course for the airfield': '正飞向机场',
   'Steer left to the centre line': '向左修正至中线', 'Steer right to the centre line': '向右修正至中线', 'This will not fit. Go around with {0}': '无法降落，按 {0} 复飞',
-  'Sinking too fast. Raise the nose': '下降过快，抬起机头', 'Too low. Climb back to the frames': '高度过低，爬升回引导框', '{0} lowers the landing gear': '按 {0} 放下起落架', '{0} lowers the flaps': '按 {0} 放下襟翼',
+  'Sinking too fast. Raise the nose': '下降过快，抬起机头', 'Too low. Climb back to the path': '高度过低，爬升回下滑道', '{0} lowers the landing gear': '按 {0} 放下起落架', '{0} lowers the flaps': '按 {0} 放下襟翼',
   'Too high. Less power, nose down a little': '高度过高，减小油门，略压机头', 'A little low. Raise the ring': '高度略低，抬高圆圈', 'Level the wings': '保持机翼水平',
   'The gear is gone. Come in flat on the belly': '起落架已损毁，平稳机腹迫降', 'Good. Hold it like this': '很好，保持住', 'The ground crew is at work': '地勤正在作业', 'Ready. Hold {0} to take off': '准备完毕，按住 {0} 起飞',
   'The ground crew waits until the fire is out': '地勤等待火势扑灭', 'Cut the power with {0}': '按 {0} 收油门', 'Down. Keep {0} held until you stop': '已着陆，按住 {0} 直到停稳',

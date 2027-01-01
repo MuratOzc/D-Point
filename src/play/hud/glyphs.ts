@@ -1,6 +1,7 @@
 import type { Bloc, VehicleClass } from '../../core/types/ids.ts';
 import type { VehicleDef } from '../../core/types/vehicles.ts';
 import { isSled } from '../../content/index.ts';
+import { C } from '../../view/colours.ts';
 import type { Pen } from './pen.ts';
 
 export const BLOC_SIGN: Record<Bloc, string> = {
@@ -53,6 +54,12 @@ export function drawKillMark(p: Pen, kind: KillKind, x: number, y: number, size:
 
 const HELP = 'M8 2.500a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM1 21c0-6 2.500-9 7-9 1.600 0 3 .4 4 1.100-1.600 1.900-2.500 4.500-2.500 7.900zM17 5.500a3.500 3.500 0 1 1 0 7 3.500 3.500 0 0 1 0-7zM11 21c0-5 2-7.200 6-7.200s6 2.200 6 7.200z';
 export const drawHelp = (p: Pen, x: number, y: number, size: number, color: string): void => p.path.fixed(`help${size.toFixed(2)}${color}`, x - size / 2, y - size / 2, [0, 0, size, size], layer(size / 24, HELP, color));
+
+const SKULL = 'M12 2C6.500 2 3 5.700 3 10.500c0 3 1.400 5.200 3.500 6.500v4h11v-4c2.100-1.300 3.500-3.500 3.500-6.500C21 5.700 17.500 2 12 2zM8.200 8.500a2.300 2.300 0 1 0 0 4.600 2.300 2.300 0 0 0 0-4.600zM15.800 8.500a2.300 2.300 0 1 0 0 4.600 2.300 2.300 0 0 0 0-4.600zM12 14l-1.400 2.600h2.800z';
+export function drawSkull(p: Pen, x: number, y: number, size: number): void {
+  const s = size / 24;
+  p.path.stamp(`skull${size.toFixed(2)}`, x - size / 2, y - size / 2, [-2 * s, -2 * s, size + 2 * s, size + 2 * s], layer(s, SKULL, C.ink, 4), layer(s, SKULL, C.paper, 0, 'evenodd'));
+}
 
 export type Harm = 'man' | 'gun' | 'breech' | 'engine' | 'track' | 'ammo' | 'fuel' | 'flame' | 'turret' | 'aim' | 'wing' | 'rotor' | 'wire';
 const HARM: Record<Harm, string> = {

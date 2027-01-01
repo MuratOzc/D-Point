@@ -52,3 +52,21 @@ test('the mouse is not asked for while the Escape that closed the menu is still 
   stop.abort();
   mock.timers.reset();
 });
+
+test('full screen is asked for once for each tap, and only the switch of the player declines it', async () => {
+  let asked = 0, left = 0;
+  const show = (on: unknown) => { page.fullscreenElement = on as null; page.dispatchEvent(new Event('fullscreenchange')); };
+  Object.assign(page, { documentElement: { requestFullscreen: async () => { asked++; await null; show({}); } }, exitFullscreen: async () => { show(null); } });
+  const stop = new AbortController(), grip = new Grip({} as HTMLElement, stop.signal);
+  grip.onLeftFull = () => { left++; };
+  await Promise.all([grip.setFull(true), grip.setFull(true)]);
+  assert.deepEqual([asked, grip.full, grip.declined], [1, true, false]);
+  show(null);
+  assert.deepEqual([left, grip.declined], [1, false], 'a swipe out of it may be undone by the next tap');
+  await grip.setFull(true);
+  await grip.setFull(false);
+  assert.deepEqual([asked, left, grip.full, grip.declined], [2, 1, false, true]);
+  await grip.setFull(true);
+  assert.equal(grip.declined, false);
+  stop.abort();
+});

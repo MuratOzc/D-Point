@@ -118,7 +118,7 @@ export class Approach {
     if (g.speed < stall * 1.14) return { text: phrase`Too slow. Add power with ${cap('powerUp')}`, tone: 'bad' };
     if ((g.ahead < 700 && (g.speed > stall * 2 || g.high > 90)) || (g.ahead < 1500 && off > 60 + far * 0.35)) return { text: phrase`This will not fit. Go around with ${cap('powerUp')}`, tone: 'bad' };
     if (g.sink > g.sinkMax * 1.6 && g.wheels < g.sink * 7) return { text: phrase`Sinking too fast. Raise the nose`, tone: 'bad' };
-    if (g.high < -slack * 1.6) return { text: phrase`Too low. Climb back to the frames`, tone: 'bad' };
+    if (g.high < -slack * 1.6) return { text: phrase`Too low. Climb back to the path`, tone: 'bad' };
     if (off > line * 3) return steer;
     if (g.gear === 'up' && g.ahead < 4200) return { text: phrase`${cap('landingGear')} lowers the landing gear`, tone: 'act' };
     if (g.flaps && g.ahead < 3800 && g.ias < g.flaps * 0.97) return { text: phrase`${cap('flaps')} lowers the flaps`, tone: 'act' };

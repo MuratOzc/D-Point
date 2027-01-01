@@ -1,4 +1,5 @@
 import type { Game } from '../Game.ts';
+import { writing } from '../input/Grip.ts';
 import type { ActionId } from '../input/keys.ts';
 import { repeat } from '../input/repeat.ts';
 import { tapKey } from '../input/pad/Pad.ts';
@@ -22,7 +23,6 @@ export class Touch implements Port {
   private readonly screen: TouchScreen;
   private edges: Area | null = null;
   private readonly stepping = new Map<Deed, () => void>();
-  private asked = false;
   private leaveFrom = 0;
   private vehicle = -1;
 
@@ -35,7 +35,7 @@ export class Touch implements Port {
     for (const t of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'contextmenu']) pad.addEventListener(t, (e) => e.preventDefault(), { ...o, passive: false });
     addEventListener('resize', () => { this.edges = null; }, o);
     addEventListener('orientationchange', () => { this.edges = null; setTimeout(() => { this.edges = null; }, TURNED_MS); }, o);
-    addEventListener('click', () => this.fill(), { ...o, once: true });
+    addEventListener('click', () => this.fill(), o);
     watchPinch(this.off.signal);
     this.off.signal.addEventListener('abort', store.subscribe(() => this.follow()));
     this.screen = new TouchScreen(this.fingers, { area: () => this.area(), power: () => this.throttle(), leaving: () => (this.leaveFrom ? Math.min(1, (performance.now() - this.leaveFrom) / 1000 / BAIL_S) : 0) });
@@ -53,7 +53,6 @@ export class Touch implements Port {
     const { screen, escOpen, scoreboard } = store.get(), on = screen === 'battle' && !escOpen;
     this.pad.hidden = !on;
     if (!on || scoreboard) this.fingers.clear();
-    if (screen !== 'battle') this.asked = false;
   }
   private area(): Area {
     if (this.edges) return this.edges;
@@ -70,9 +69,13 @@ export class Touch implements Port {
     return commands.throttle;
   }
   private fill() {
-    if (this.asked) return;
-    this.asked = true;
-    void this.game.input.grip.setFull(true).then(() => (screen.orientation as Sideways).lock?.('landscape')).catch(() => {});
+    const { grip } = this.game.input;
+    // Changing to full screen while a field is open closes the keyboard of the phone.
+    if (grip.full || grip.declined || writing()) return;
+    void grip.setFull(true).then(() => {
+      store.set({ settings: { ...store.get().settings, fullScreen: true } });
+      return (screen.orientation as Sideways).lock?.('landscape');
+    }).catch(() => {});
   }
 
   private down(e: PointerEvent) {
