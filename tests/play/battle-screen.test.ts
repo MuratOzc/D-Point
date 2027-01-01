@@ -25,6 +25,7 @@ const { BigMap } = await import('../../src/play/hud/map/bigMap.ts');
 const { NOTE_S, drawMapName, drawMapUnits, strikeWordY, toMapX } = await import('../../src/play/hud/map/mapDraw.ts');
 const { siteWord } = await import('../../src/play/hud/panels.ts');
 const { Pen } = await import('../../src/play/hud/pen.ts');
+const { Overlays } = await import('../../src/play/input/overlays.ts');
 const { hintBits } = await import('../../src/play/hud/hint.ts');
 const { store } = await import('../../src/play/store.ts');
 const { BAR_ART, gunArt, roundArt, storeArt } = await import('../../src/play/hud/pictures.ts');
@@ -144,6 +145,20 @@ test('a click on the plain map warns and never calls artillery; on the artillery
   assert.deepEqual(acts, [{ type: 'artillery', x: 100, z: 50 }]);
   assert.equal(store.get().mapMode, 'off');
   assert.equal(of(run(sim, 0.1), 'artillery').length, 1);
+});
+
+test('the X-ray of my hits comes back however the map was closed', () => {
+  const { sim, map } = duel('ww2'), v = field(sim, 'b', 'tiger1', 0, 900, Math.PI), canvas = { style: { visibility: '' } }, sheet = new BigMap();
+  const overlays = new Overlays(...([{ grip: {} }, {}, { canvas }, {}] as unknown as ConstructorParameters<typeof Overlays>));
+  run(sim, 0.2);
+  const f = { session: { world: sim.world, map, localPlayerId: 'b', act: () => {} }, me: sim.world.players.get('b')!, vehicle: v, def: getDef('tiger1') } as unknown as HudFrame;
+  const ways = [['map', () => { overlays.setMap('off'); }], ['map', () => { sheet['pick'](f, 100, 50, 2); }], ['artillery', () => { sheet['pick'](f, 100, 50, 0); }]] as const;
+  for (const [mode, close] of ways) {
+    overlays.setMap(mode);
+    assert.equal(canvas.style.visibility, 'hidden');
+    close();
+    assert.deepEqual([store.get().mapMode, canvas.style.visibility], ['off', '']);
+  }
 });
 
 test('the sign of a site shows from the very edge the simulation counts, and says how it stands', () => {

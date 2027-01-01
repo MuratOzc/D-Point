@@ -10,7 +10,6 @@ const SAME_PRESS_MS = 400;
 export class Overlays {
   private readonly input: Input;
   private readonly battle: Battle;
-  private readonly inset: HitCam;
   private readonly hud: HudOverlay;
   /** When Escape last closed the map: the browser may take the mouse for the same press, and that must not open the menu. */
   private escaped = -Infinity;
@@ -18,8 +17,8 @@ export class Overlays {
   constructor(input: Input, battle: Battle, inset: HitCam, hud: HudOverlay) {
     this.input = input;
     this.battle = battle;
-    this.inset = inset;
     this.hud = hud;
+    store.subscribe(() => { inset.canvas.style.visibility = store.get().mapMode === 'off' ? '' : 'hidden'; });
     input.onRelease = () => this.setMap('off');
     input.grip.onState = (mouse) => store.set({ mouse });
     input.grip.onLost = () => {
@@ -49,6 +48,5 @@ export class Overlays {
   setMap(mapMode: ClientState['mapMode']) {
     if (store.get().mapMode === mapMode) return;
     store.set({ mapMode });
-    this.inset.canvas.style.visibility = mapMode === 'off' ? '' : 'hidden';
   }
 }
