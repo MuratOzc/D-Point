@@ -54,7 +54,7 @@ def wrap(p, inset):
 
 
 sheet = lambda dice: plate([(LOW, Z0), (math.pi * K - LOW, Z0), (math.pi * K - LOW, Z1), (LOW, Z1)], windows, .026, WALL, .003, dice)
-add(wrap(sheet(.064), .034))
+add(wrap(sheet(.068), .034))
 c.shade(wrap(sheet(.16), .020))
 for q in windows:
     path = [F.ring(z, u / K, .060) for u, z in q]
