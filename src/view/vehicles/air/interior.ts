@@ -3,6 +3,7 @@ import { KEEP_NEAR } from '../../gpu/depth.ts';
 import type { AirId, V3 } from '../../../core/types/ids.ts';
 import type { VehicleState } from '../../../core/types/state.ts';
 import type { Body } from '../../../content/air/lines.ts';
+import { Shared } from '../../../core/shared.ts';
 import { AssetPack } from '../../gpu/assets.ts';
 import { phone } from '../../gpu/phone.ts';
 import { sunMap, type SunMap } from './sunmap.ts';
@@ -22,15 +23,15 @@ export type CabinPose = (s: VehicleState, lever: number) => V3;
 export interface CabinSpec { id: AirId; shape: CabinShape; dials: CabinDial[]; moves: Record<string, CabinPose>; reach?: number; rides?: Record<string, string>; }
 
 const LAYERS = ['paint', 'metal', 'leather', 'cloth', 'bakelite', 'trim'] as const;
-interface Stock { shapes: Map<string, THREE.BufferGeometry>; loading: Promise<void> | null; }
+interface Stock { shapes: Map<string, THREE.BufferGeometry>; loading: Shared; }
 const blank = (rgba: number[], srgb: boolean) => {
   const t = new THREE.DataArrayTexture(new Uint8Array(rgba), 1, 1, 1);
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.needsUpdate = true;
   return t;
 };
-interface Sheets { color: { value: THREE.Texture }; form: { value: THREE.Texture }; loading: Promise<void> | null; }
-const unread = (): Sheets => ({ color: { value: blank([188, 188, 188, 160], true) }, form: { value: blank([128, 128, 128, 255], false) }, loading: null });
+interface Sheets { color: { value: THREE.Texture }; form: { value: THREE.Texture }; loading: Shared; }
+const unread = (): Sheets => ({ color: { value: blank([188, 188, 188, 160], true) }, form: { value: blank([128, 128, 128, 255], false) }, loading: new Shared() });
 const sheets = unread(), prints = new Map<CabinTeam, Sheets>();
 const printOf = (id: AirId) => {
   const team = CABINS.get(id) ?? 'german';
@@ -43,7 +44,7 @@ let small = false, pack = new AssetPack();
 
 const stockOf = (id: AirId) => {
   let s = stock.get(id);
-  if (!s) stock.set(id, (s = { shapes: new Map(), loading: null }));
+  if (!s) stock.set(id, (s = { shapes: new Map(), loading: new Shared() }));
   return s;
 };
 const shapeOf = (id: AirId, part: string) => {
@@ -64,7 +65,7 @@ async function readSheets(into: Sheets, names: readonly string[]) {
   into.form.value = form;
 }
 export function forgetCabins(): void {
-  for (const s of [sheets, ...prints.values()]) s.loading = null;
+  for (const s of [sheets, ...prints.values()]) s.loading.forget();
   pack.dispose();
   pack = new AssetPack();
 }
@@ -72,9 +73,7 @@ export const cabinPictures = (): THREE.Texture[] => [sheets, ...prints.values()]
 export function loadCabin(id: AirId, half = small): Promise<void> {
   small = half;
   const s = stockOf(id), print = printOf(id);
-  sheets.loading ??= readSheets(sheets, LAYERS);
-  print.loading ??= readSheets(print, [`print_${CABINS.get(id) ?? 'german'}`]);
-  s.loading ??= pack.model(`air/cabin/${id}.glb`).then((m) => {
+  const shape = () => pack.model(`air/cabin/${id}.glb`).then((m) => {
     for (const [name, part] of m.parts) {
       const from = part.lods[0][0].geometry, to = shapeOf(id, name);
       to.dispose();
@@ -84,7 +83,7 @@ export function loadCabin(id: AirId, half = small): Promise<void> {
       to.userData.pivot = new THREE.Vector3().setFromMatrixPosition(part.matrix);
     }
   });
-  return Promise.all([sheets.loading, print.loading, s.loading]).then(() => {});
+  return Promise.all([sheets.loading.get(() => readSheets(sheets, LAYERS)), print.loading.get(() => readSheets(print, [`print_${CABINS.get(id) ?? 'german'}`])), s.loading.get(shape)]).then(() => {});
 }
 
 export function sunInside(p: THREE.WebGLProgramParametersWithUniforms, sun: SunMap): void {
@@ -175,7 +174,7 @@ export class Interior {
     sun.follow(into, still, [still, ...this.moving.map((m) => m.obj)], shapeOf(spec.id, 'shade'), small ? 512 : 1024, spec.reach);
   }
   update(s: VehicleState, lever: number) {
-    if (!stockOf(this.id).loading) void loadCabin(this.id).catch((e: unknown) => { console.error(e); });
+    if (!stockOf(this.id).loading.asked) void loadCabin(this.id).catch((e: unknown) => { console.error(e); });
     for (const { obj, pose, on } of this.moving) {
       const at = obj.geometry.userData.pivot as THREE.Vector3 | undefined;
       if (at) obj.position.copy(at);

@@ -32,11 +32,11 @@ export class Pictures {
   private px = 0;
 
   async load() {
-    await Promise.all(BAR_ART.map(async (id) => {
+    await Promise.all(BAR_ART.filter((id) => !this.masters.has(id)).map(async (id) => {
       const r = await fetch(asset(`hud/${id}.webp`));
       if (!r.ok) throw new Error(`hud/${id}.webp: ${r.status}`);
       this.masters.set(id, await createImageBitmap(await r.blob()));
-    }));
+    })).catch((e: unknown) => { console.warn('pictures of the bar unavailable', e); });
   }
   at(id: ArtId, px: number, dim: boolean) {
     const m = this.masters.get(id);

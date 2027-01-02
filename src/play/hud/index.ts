@@ -71,7 +71,7 @@ export class HudOverlay {
     this.canvas = canvas;
     this.pen = new Pen(canvas.getContext('2d')!);
     void this.bar.pictures.load();
-    void loadHudFonts().then(() => { this.pen.ready = true; });
+    void loadHudFonts().then(() => { this.pen.ready = true; }, () => {});
   }
   /** Draws out of sight what first shows in the middle of a fight. The browser builds a program for each at its first use, and the picture stands still for that. */
   rehearse() {
@@ -82,6 +82,7 @@ export class HudOverlay {
     this.aside(innerWidth, innerHeight, inkRatio(), (p) => { this.verdict.rehearse(p); });
   }
   unroll(s: GameSession) {
+    void this.bar.pictures.load();
     this.aside(innerWidth, innerHeight, inkRatio(), (p) => { this.sheet.unroll(p, s); });
   }
   private aside(w: number, h: number, dpr: number, draw: (p: Pen) => void) {

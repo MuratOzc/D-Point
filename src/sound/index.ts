@@ -54,16 +54,18 @@ export class AudioEngine {
 
   resume() {
     if (this.closed) return;
-    if (this.live) { if (this.live.state !== 'running' && !document.hidden) void this.live.resume(); return; }
+    if (this.live) { if (this.live.state !== 'running' && !document.hidden) this.wake(this.live); return; }
     if (this.rig || typeof AudioContext === 'undefined') return;
     const ctx = new AudioContext({ latencyHint: 'interactive', ...(handheld() && { sampleRate: 24000 }) });
     this.live = ctx;
     this.build(ctx);
-    void ctx.resume();
+    this.wake(ctx);
     document.addEventListener('visibilitychange', this.onVisible);
     this.watch = window.setInterval(() => this.guard(), 200);
     void this.load(this.map?.id ?? null, this.world?.era ?? null);
   }
+  /** iPhones may refuse, for example during a call. The next touch asks again. */
+  private wake(ctx: AudioContext) { ctx.resume().catch(() => {}); }
   private build(ctx: BaseAudioContext) {
     const bank = new Bank(ctx), mix = new Mixer(ctx), ear = new Ear(), travel = new Travel(ear), voices = new Voices(ctx, bank, mix, ear), loops = new Loops(ctx, bank, mix), engines = new Engines(), breaking = new Breaking();
     mix.out.connect(ctx.destination);
@@ -258,7 +260,7 @@ export class AudioEngine {
   private readonly onVisible = () => {
     if (!this.live || this.closed) return;
     this.lastUpdate = performance.now();
-    void (document.hidden ? this.live.suspend() : this.live.resume());
+    if (document.hidden) this.live.suspend().catch(() => {}); else this.wake(this.live);
   };
 
   private at(r: Rig, world: WorldState, local: number | null, dt: number) {

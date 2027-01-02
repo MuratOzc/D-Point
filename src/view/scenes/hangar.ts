@@ -153,16 +153,18 @@ export class Hangar {
   setLook(look: Dress, paints = this.paints) {
     this.wear = look;
     this.paints = paints;
-    if (this.piece) void inTurn(() => this.dress(this.piece));
+    if (this.piece) void inTurn(async () => { if (this.piece) await this.dress(this.piece); });
   }
-  private async dress(piece: Showpiece | null) {
-    if (this.wear.foliage) await loadLeaves();
-    if (!piece) return;
-    await recall(piece.pictures(this.wear));
-    if (!piece.setLook(cleanLook({ ...this.wear, paint: this.paints[piece.def.id] }, piece.def))) return;
+  private async dress(piece: Showpiece): Promise<boolean> {
+    try {
+      if (this.wear.foliage) await loadLeaves();
+      await recall(piece.pictures(this.wear));
+    } catch { return false; }
+    if (!piece.setLook(cleanLook({ ...this.wear, paint: this.paints[piece.def.id] }, piece.def))) return true;
     if (piece === this.piece && this.hall) await this.finish.ready(this.hall.scene, this.camera, piece.rig.root);
     piece.reveal();
     if (piece === this.piece) this.hall?.reshade();
+    return true;
   }
   setMeasure(m: Measure) { this.measure = m; this.lastPick = ''; this.pointer.moved = true; }
   setThreat(shell: ShellDef, distM: number) {
@@ -286,12 +288,15 @@ export class Hangar {
       if (!hall) this.halls.set(size.key, hall = new Hall(size, this.finish));
       st.hall = hall;
       const { scene } = hall;
+      let dressed = true;
       await inTurn(async () => {
         if (ticket !== this.ticket) return;
         st.piece ??= parked(id);
-        await this.dress(st.piece);
+        dressed = await this.dress(st.piece);
+        if (!dressed) return;
         await this.finish.ready(scene, this.camera, st.piece.rig.root);
       });
+      if (!dressed && ticket === this.ticket) { this.pending = ''; this.wait = 60; return; }
     } else {
       const sub = st.sub ??= subject(id);
       if (mode !== 'xray') st.map ??= new ArmourMap(def);

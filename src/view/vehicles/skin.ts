@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { asset } from '../../core/files.ts';
+import { Shared } from '../../core/shared.ts';
 import { drop, dropCanvas } from '../gpu/drop.ts';
 import { lend } from '../gpu/lent.ts';
 import { phone } from '../gpu/phone.ts';
@@ -54,8 +55,8 @@ async function read() {
   t.needsUpdate = true;
   lend(t, async () => { t.image.data = await pixels(N); });
 }
-let loading: Promise<void> | null = null;
-export const loadSkin = (): Promise<void> => (loading ??= read());
+const loading = new Shared();
+export const loadSkin = (): Promise<void> => loading.get(read);
 
 export const SKIN_GLSL = /* glsl */ `
 uniform mediump sampler2DArray tSkin;

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Rng } from '../../../core/math.ts';
 import { thermalUniform } from '../kit.ts';
 import { asset } from '../../../core/files.ts';
+import { Shared } from '../../../core/shared.ts';
 import { drop, dropCanvas, unpacking } from '../../gpu/drop.ts';
 import { lend } from '../../gpu/lent.ts';
 import { phone } from '../../gpu/phone.ts';
@@ -11,7 +12,8 @@ export const LEAF = { oak: 0, birch: 1, bush: 2, spruce: 3 } as const;
 export const CLOTH = 4;
 export const STICK = 5;
 const LAYERS = 5;
-let SIZE = 768;
+const WHOLE = 768;
+let SIZE = WHOLE;
 
 const blank = () => {
   const t = new THREE.DataArrayTexture(new Uint8Array(4 * LAYERS), 1, 1, LAYERS);
@@ -97,15 +99,15 @@ async function layers(): Promise<Uint8Array<ArrayBuffer>> {
   data.set(cloth(), CLOTH * SIZE * SIZE * 4);
   return data;
 }
-let loading: Promise<void> | null = null;
-export const loadLeaves = (): Promise<void> => (loading ??= (async () => {
-  if (phone.on) SIZE /= 2;
+const loading = new Shared();
+export const loadLeaves = (): Promise<void> => loading.get(async () => {
+  SIZE = phone.on ? WHOLE / 2 : WHOLE;
   const data = await layers();
   sheet.dispose();
   sheet.image = { data, width: SIZE, height: SIZE, depth: LAYERS };
   sheet.needsUpdate = true;
   lend(sheet, async () => { sheet.image.data = await layers(); });
-})());
+});
 
 export const sightline = { value: 0 };
 

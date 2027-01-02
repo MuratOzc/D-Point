@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { V3 } from '../../core/types/ids.ts';
+import { Shared } from '../../core/shared.ts';
 import { AssetPack, type Model } from '../gpu/assets.ts';
 import { phone } from '../gpu/phone.ts';
 import type { Bones } from './pose.ts';
@@ -52,12 +53,13 @@ export const sheets = {
 };
 const STUFF = ['paint', 'metal', 'leather', 'cloth', 'bakelite', 'trim'], FOLDS = ['jacket', 'blouse', 'trousers'];
 const pack = new AssetPack();
-let model: Model | null = null, bones: Map<Face, Bones> | null = null, loading: Promise<void> | null = null;
+let model: Model | null = null, bones: Map<Face, Bones> | null = null;
+const loading = new Shared();
 
 export const menReady = (): boolean => model !== null;
 export async function loadMen(small = false): Promise<void> {
   const big = phone.on ? 256 : small ? 512 : 1024, stuff = phone.on ? 128 : small ? 256 : 512;
-  return (loading ??= Promise.all([
+  return loading.get(() => Promise.all([
     pack.model('men/men.glb'), pack.json<{ names: string[]; up: number[]; men: Record<Face, V3[]> }>('men/men.json'),
     pack.array(FACES.map((f) => `men/face_${f}.webp`), { size: big, srgb: true, repeat: false, shared: true }), pack.array(FOLDS.map((f) => `men/form_${f}.webp`), { size: big, repeat: false, shared: true }),
     pack.array(STUFF.map((f) => `air/cabin/${f}.webp`), { size: stuff, srgb: true, shared: true }), pack.array(STUFF.map((f) => `air/cabin/${f}_n.webp`), { size: stuff, shared: true }),
