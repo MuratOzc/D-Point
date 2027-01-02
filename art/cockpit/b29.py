@@ -10,7 +10,7 @@ F, eye = Body(c.shape['fuselage']), c.eye
 add, fine = c.add, lambda *p: c.add(*p, to='still+')
 WALL, PANEL, FLOORS, FRAME, SEAT = S(PAINT, 0x6b7358), S(PAINT, 0x292c2d), S(PAINT, 0x5c644c), S(PAINT, 0x747c62), S(PAINT, 0x565d47)
 QUILT, SHELF = S(CLOTH, 0x71735a), S(PAINT, 0x656c54)
-FLOOR, RING, AFT = -.52, 8.56, 6.55
+FLOOR, RING, CAP, AFT = -.52, 8.56, 10.03, 6.55
 P0, P1 = .62, -.62
 
 
@@ -26,9 +26,11 @@ def spot(s, z, inset=0.):
     return F.ring(z, -a if s < 0 else math.pi + a, inset)
 
 
-W0, W1, WB, WT = 8.40, 7.56, .11, .51
-zs = [RING + .031, 8.553, 8.512, 8.428, W0, 8.19, 7.98, 7.77, W1, 7.30, 7.05, 6.80, AFT]
-half_s = [-.42, -.28, -.15, -.05, .02, .07, WB, .24, .38, WT, .57, .66, .76, .88, 1.0]
+ROWS = [(.24, .5667, 4), (.60, .7667, 3), (.80, .985, 2)]
+COLS = [(9.47, 10.0), (8.93, 9.38), (8.42, 8.83), (7.92, 8.32)]
+PANES = [(a, b, *COLS[i]) for a, b, n in ROWS for i in range(n)]
+zs = sorted({CAP, 6.80, 7.05, 7.30, 7.62, AFT, *(q for z in COLS for q in z), *(sum(z) / 2 for z in COLS)}, reverse=True)
+half_s = [-.42, -.28, -.15, -.05, .06, .15, .24, .32, .44, .5667, .60, .65, .70, .7667, .80, .86, .92, .985, 1.0]
 IN = .028
 pts = [[spot(s, z, IN) for s in half_s] for z in zs]
 v = [p for r in pts for p in r]
@@ -36,61 +38,45 @@ m = len(half_s)
 faces, mats = [], []
 for i in range(len(zs) - 1):
     for j in range(m - 1):
-        if W1 - .001 <= zs[i + 1] and zs[i] <= W0 + .001 and WB - .001 <= half_s[j] and half_s[j + 1] <= WT + .001:
+        zm, sm = (zs[i] + zs[i + 1]) / 2, (half_s[j] + half_s[j + 1]) / 2
+        if any(a < sm < b and z0 < zm < z1 for a, b, z0, z1 in PANES):
             continue
         faces.append((i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j))
-        mats.append(QUILT if half_s[j] >= .60 else WALL)
+        mats.append(QUILT if half_s[j] >= .56 and zs[i] < 7.95 else WALL)
 skin = P(v, faces, [], mats)
 skin.uv = [[(v[k][2] / .30, k % m * .55) for k in q] for q in faces]
 if newell(skin.v[list(faces[0])])[0] > 0:
     skin = P(skin.v, [q[::-1] for q in skin.f], [q[::-1] for q in skin.uv], skin.mat)
 add(skin, skin.mirror())
 to_axis = lambda path: [unit(np.array((-p[0], -p[1], 0))) for p in path]
-for z in (8.46, 7.42, 7.06, 6.72):
+for z in (7.72, 7.30, 7.06, 6.72):
     path = [spot(s, z, IN) for s in np.linspace(-.40, 2.40, 34)]
     add(sweep(path, [(-.026, 0), (-.016, .022), (.016, .022), (.026, 0)], FRAME, up=to_axis(path), worn=(0, 1, 2)))
     fine(along(path, to_axis(path), lambda: rivet(.0034, FRAME), .220, 0, .0222))
-for z in (7.98,):
-    for lo, hi in ((-.40, WB - .03), (WT + .03, 2 - WT - .03), (2 - WB + .03, 2.40)):
-        path = [spot(s, z, IN) for s in np.linspace(lo, hi, max(6, int((hi - lo) * 18)))]
-        add(sweep(path, [(-.026, 0), (-.016, .022), (.016, .022), (.026, 0)], FRAME, up=to_axis(path), worn=(0, 1, 2)))
 for s in (.62, .81, 1.0, 1.19, 1.38, -.10, 2.10):
-    path = [spot(s, z, IN) for z in np.linspace(RING - .03, AFT + .02, 12)]
+    path = [spot(s, z, IN) for z in np.linspace(7.80, AFT + .02, 9)]
     add(sweep(path, [(-.014, 0), (-.009, .012), (.009, .012), (.014, 0)], FRAME, up=to_axis(path), worn=(0, 1, 2)))
+for a, b_, z0, z1 in PANES:
+    for k in (1, -1):
+        path = [turned(P([spot(q, z, IN - .006)]), k).v[0] for q, z in fillet([(a, z0), (b_, z0), (b_, z1), (a, z1)], .03, 3)]
+        ups = [unit(np.array((-p[0], -p[1], 0))) for p in path]
+        add(sweep(path, [(-.022, -.004), (-.018, .010), (.016, .010), (.021, -.016)], FRAME, up=ups, closed=True, worn=(0, 2)))
+        fine(along(path, ups, lambda: screw(.0036), .170, 0, .0102))
 for k in (1, -1):
-    loop = [turned(P([spot(s, z, IN - .006)]), k).v[0] for s, z in fillet([(WB, W1), (WT, W1), (WT, W0), (WB, W0)], .035, 5)]
-    path = [q for a, b in zip(loop, loop[1:] + loop[:1]) for q in polyline([a, b], .06)[:-1]]
-    ups = [unit(np.array((-p[0], -p[1] * .5, 0))) for p in path]
-    add(sweep(path, [(-.030, -.004), (-.026, .012), (.024, .012), (.030, -.020)], FRAME, up=ups, closed=True, worn=(0, 2)))
-    fine(along(path, ups, lambda: screw(.0046), .150, 0, .0122))
-    mid = [turned(P([spot(s, 7.98, IN - .004)]), k).v[0] for s in np.linspace(WB, WT, 10)]
-    add(sweep(mid, bar(.030, .016, .002), FRAME, up=[unit(np.array((-p[0], -p[1] * .5, 0))) for p in mid], worn=EDGES))
-    q = turned(P([spot(.20, 7.94, IN + .016)]), k).v[0]
+    q = turned(P([spot(.20, 7.72, IN + .016)]), k).v[0]
     add(grab(.12, .035, .006, ALU).on(q, (-k, 0, 0), (0, 0, 1)))
 
 Z = lambda z, inset=.012: [spot(s, z, inset) for s in np.linspace(-.50, 2.50, 64)]
-ring0 = Z(RING + .030, .022)
+ring0 = Z(CAP + .030, .022)
 add(frame_channel(ring0, BACK, .042, .026, FRAME, lip=.006))
 fine(along(ring0, BACK, lambda: screw(.0042), .150, .006, .0002), along(ring0, BACK, lambda: rivet(.0030, FRAME), .150, -.010, .0002))
-for z, w, whole in ((9.18, .034, False), (9.72, .036, False), (10.14, .030, True), (10.42, .026, True)):
-    path = [spot(s, z, w / 2 + .004) for s in np.linspace(-1, 3, 73)[:-1]] if whole else [spot(s, z, w / 2 + .004) for s in np.linspace(-.50, 2.50, 60)]
-    ups = [unit(np.array((-p[0], -p[1] - .06, -.9 * math.hypot(p[0], p[1])))) for p in path]
-    if whole:
-        add(sweep(path, bar(w, .020, .003), FRAME, up=ups, closed=True, worn=EDGES))
-    else:
-        add(frame_channel(path, ups, w, .016, FRAME, seal=False, lip=.005))
-        fine(along(path, ups, lambda: rivet(.0032, FRAME), .120, 0, .0002))
-for i in range(12):
-    s = i / 3
-    s = s - 4 if s > 3.01 else s
-    low = i in (8, 9, 10)
-    line = np.linspace(9.72 if low else RING + .06, 10.54 if i % 3 == 0 else 10.41, 10 if low else 16)
-    path = [spot(s, z, .012) for z in line]
-    ups = [unit(np.array((-p[0], -p[1], -.35))) if math.hypot(p[0], p[1]) > .1 else np.array(BACK, float) for p in path]
-    add(sweep(path, [(-.0135, -.014), (-.0135, -.002), (-.0095, 0), (.0095, 0), (.0135, -.002), (.0135, -.014)], FRAME, up=ups, worn=(1, 3)))
-    if not low:
-        fine(along(path[:-3], ups[:-3], lambda: rivet(.0030, FRAME), .170, 0, .0001, .05))
-add(lathe([(.030, 0), (.030, .010), (.016, .016), (0, .016)], FRAME, 16, (1,)).on((0, F.at(10.55)['y'], 10.545), BACK))
+path = [spot(s, 10.53, .018) for s in np.linspace(-1, 3, 49)[:-1]]
+add(sweep(path, bar(.030, .020, .003), FRAME, up=[unit(np.array((-p[0], -p[1] - .06, -.9 * math.hypot(p[0], p[1])))) for p in path], closed=True, worn=EDGES))
+for s in (1, .36, 1.64, -.5, 2.5, -.87, 2.87):
+    path = [spot(s, z, .012) for z in np.linspace(CAP + .03, 10.52, 12)]
+    ups = [unit(np.array((-p[0], -p[1], -.35))) for p in path]
+    add(sweep(path, [(-.0165, -.014), (-.0165, -.002), (-.0115, 0), (.0115, 0), (.0165, -.002), (.0165, -.014)], FRAME, up=ups, worn=(1, 3)))
+    fine(along(path[:-3], ups[:-3], lambda: rivet(.0030, FRAME), .170, 0, .0001, .05))
 
 deckf = grid(lambda u, v: ((2 * u - 1) * (abs(F.wall(9.72 + (AFT - 9.72) * v, FLOOR, 1, .02))), FLOOR, 9.72 + (AFT - 9.72) * v), 10, 18, FLOORS)
 add(deckf)
@@ -102,7 +88,7 @@ add(edge_, edge_.mirror(), sweep(polyline([(-.72, FLOOR, 9.715), (.72, FLOOR, 9.
 add(box(.62, .035, .85, S(PAINT, 0x77714a), .004).move(0, FLOOR, 8.95))
 fine(*(row(lambda: rivet(.0036, S(PAINT, 0x77714a)), (x, FLOOR + .035, 8.56), (x, FLOOR + .035, 9.34), .130) for x in (-.29, .29)))
 
-for lo, hi, a0, a1 in ((5.6, AFT, 0, TAU), (AFT, RING, -math.pi, 0)):
+for lo, hi, a0, a1 in ((5.6, AFT, 0, TAU), (AFT, CAP, -math.pi, 0)):
     c.shade(grid(lambda u, v: F.ring(lo + (hi - lo) * v, a0 + (a1 - a0) * u), 40, 6, GREY))
 c.shade(P(v, faces, [[(0, 0)] * 4] * len(faces), [GREY] * len(faces)), P(v, faces, [[(0, 0)] * 4] * len(faces), [GREY] * len(faces)).mirror(), grid(lambda u, v: F.ring(5.6, u * TAU) * (v, v, 1), 24, 2, GREY))
 c.shade(plate([(-.9, RING), (.9, RING), (.75, 9.72), (-.75, 9.72)], (), .004, GREY, .001).move(0, FLOOR - .03, 0))

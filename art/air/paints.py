@@ -124,18 +124,18 @@ def p51d(s):
 def b29(s):
     metal_skin(s, .1)
     boot = lambda n, k: s.lay(np.clip((s.N[:, 2] - k) * 9, 0, 1) * s.on(n), 0x1a1a1b, .7, 0)
-    boot('wing', .42), boot('tailplane', .42), boot('fin', .42), boot('fillet', .3)
-    s.lay(s.edge(s.Y - .95) * s.edge(9.7 - s.Z) * s.edge(s.Z - 6.35) * s.on('fuselage') * step(1.0, 1.06, s.Y), 0x3c3f30, .8, 0)
+    boot('wing', .42), boot('tailplane', .42)
     ax = np.abs(s.X)
-    for x in (4.35, 8.7):
-        s.lay(s.edge(.55 - np.abs(ax - x)) * s.on('wing') * (s.V == TOP) * step(3, .5, s.Z) * .12, 0x1c1a18, .8)
+    s.lay(np.clip((.07 - ax) * 40, 0, 1) * (s.N[:, 2] > .05) * s.edge(s.Y - 1.75) * s.on('fin'), 0x1a1a1b, .7, 0)
+    for x in (4.33, 9.49):
+        s.lay(s.edge(.55 - np.abs(ax - x)) * s.on('wing') * (s.V == TOP) * step(2, -.5, s.Z) * .12, 0x1c1a18, .8)
     rivets(s, .24, .07, .03)
-    for x, z in ((5.02, .9), (9.38, .2)):
-        plume(s, ('wing',), z + 1.2, 6.5, lambda d, x=x: x + .02 * d, .22, .55, .85, 'x')
-    plume(s, ('inner',), 3.4, 5, lambda d: .16 + .02 * d, .16, .3, .8)
-    plume(s, ('outer',), 2.8, 5, lambda d: .52 + .02 * d, .16, .3, .8)
-    for n, z in (('inner', 4.3), ('outer', 3.7)):
-        s.lay(s.on(n) * step(z + .1, z - .3, s.Z) * step(.45, .7, fbm(s.P * np.array([7, 7, .5], np.float32), 3)) * .5, 0x2b2118, .4)
+    for x, z in ((5.2, 1.1), (3.45, 1.3), (10.35, .6), (8.6, .8)):
+        plume(s, ('wing',), z, 4.5, lambda d, x=x: x + .01 * d, .14, .35, .4, 'x')
+    plume(s, ('inner',), 1.3, 4.6, lambda d: -.4 + .03 * d, .12, .26, .8)
+    plume(s, ('outer',), .7, 3.6, lambda d: .03 + .03 * d, .12, .24, .8)
+    for n, z in (('inner', 2.7), ('outer', 2.1)):
+        s.lay(s.on(n) * step(z + .05, z - .3, s.Z) * step(.45, .7, fbm(s.P * np.array([7, 7, .5], np.float32), 3)) * .3, 0x2b2118, .4)
     grime(s, .34, .12)
     seep(s, ('fuselage', 'inner', 'outer'), .45)
 
