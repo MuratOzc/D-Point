@@ -81,15 +81,20 @@ test('a second finger on the picture looks around while the first one rests', ()
   assert.deepEqual(log, ['look', 'aim 5 0', 'ahead', 'aim 2 0']);
 });
 
-test('the stick stands where the thumb lands, follows it and forgives a crooked push', () => {
+test('the stick stays where the thumb landed, however far it slides, and forgives a crooked push', () => {
   const { fingers, tilt } = hands(), l = fingers.layout = layoutOf(SCREENS.android!, 'tank', MOST.tank!), r = l.stick!.r;
   fingers.start(1, 200, 330, 0);
   assert.deepEqual([fingers.stick!.x, fingers.stick!.y], [200, 330]);
   fingers.move(1, 200 + r * 0.15, 330 - r * 0.9, 16);
   assert.deepEqual(tilt, [0, 1], 'a little to the side is still straight on');
   fingers.move(1, 200, 330 - r * 3, 32);
-  fingers.move(1, 200, 330 - r * 3 + r * 2.2, 48);
-  assert.equal(tilt[1], -1, 'back is never farther than the stick is wide');
+  assert.deepEqual([fingers.stick!.x, fingers.stick!.y, tilt[1]], [200, 330, 1]);
+  fingers.move(1, 200 + r * 0.4, 330 - r * 3, 40);
+  assert.deepEqual(tilt, [0, 1], 'a far thumb may be a little crooked too');
+  fingers.move(1, 200, 330, 48);
+  assert.deepEqual(tilt.map(Math.abs), [0, 0], 'back where it landed the tank stops');
+  fingers.move(1, 200, 330 + r, 56);
+  assert.deepEqual([fingers.stick!.y, tilt[1]], [330, -1]);
   assert.equal(shape(0.1), 0);
 });
 

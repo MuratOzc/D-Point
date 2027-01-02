@@ -62,10 +62,10 @@ export class Fingers {
     if (role.what === 'stick' && this.stick && l.stick) this.pull(this.stick, x, y, l.stick.r);
   }
   private pull(s: NonNullable<Fingers['stick']>, x: number, y: number, r: number) {
-    const far = Math.hypot(x - s.x, y - s.y), over = far - r * 1.35;
-    if (over > 0) { s.x += ((x - s.x) / far) * over; s.y += ((y - s.y) / far) * over; }
-    s.dx = x - s.x;
-    s.dy = y - s.y;
+    // Beyond the rim only the direction counts, or a far thumb would turn fully at the slightest slant.
+    const far = Math.hypot(x - s.x, y - s.y), k = Math.min(1, (r * 1.35) / Math.max(far, 1e-6));
+    s.dx = (x - s.x) * k;
+    s.dy = (y - s.y) * k;
     this.port.tilt(shape(s.dx / r), shape(-s.dy / r));
   }
   end(id: number, lost = false) {
