@@ -3,7 +3,7 @@ import type { V3 } from '../../../../core/types/ids.ts';
 import type { AirDef } from '../../../../core/types/vehicles.ts';
 import { body, secAt, secPoint } from '../../../../content/air/lines.ts';
 import { KA52_LINES as L } from '../../../../content/modern/russia/ka52.ts';
-import { add, type AirBuilder, type Style } from '../../air/build.ts';
+import { add, type AirBuilder, cross, norm, type Style, sub } from '../../air/build.ts';
 import { c, HOT, light, pitot, pod, wheel } from '../../air/details.ts';
 import { rotorOf } from '../../air/rotor.ts';
 import { aimed } from '../../air/spin.ts';
@@ -49,16 +49,37 @@ export function gun(b: AirBuilder, def: AirDef): void {
     b.rod(steel, [x + 0.05, y - 0.05, z + 0.65], [x + 0.03, y - 0.03, z + 1.4], 0.016);
   });
 }
-const loop = (n: number, f: (a: number, k: number) => V3) => Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU; return f(Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.55, Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.55); });
+const DUCT = [[1.345, -0.87, 1.25, -1.54, 0.57, 0.275, 0], [1.51, -0.94, 1.33, -1.58, 0.59, 0.34, 0.02], [1.61, -1.11, 1.35, -1.4, 0.735, 0.275, 0.08]] as const;
 function exhaust(b: AirBuilder): void {
-  const metal = c(0x77756c, HOT.metal), soot = c(0x0b0b0b, HOT.soot), d: V3 = [0.72, 0.1, -0.686], s: V3 = [0.69, 0, 0.724], from: V3 = [1.1, 0.54, -0.88];
-  const at = (k: number, u: number, v: number): V3 => [from[0] + d[0] * k + s[0] * u, from[1] + d[1] * k + v, from[2] + d[2] * k + s[2] * u];
-  const ring = (k: number, w: number, lo: number, hi: number) => loop(28, (x, y) => at(k, x * w, y > 0 ? y * hi : y * lo));
-  b.sweep([ring(0, 0.25, 0.26, 0.26), ring(0.2, 0.28, 0.29, 0.3), ring(0.4, 0.29, 0.31, 0.35), ring(0.62, 0.25, 0.3, 0.37)], metal, false);
-  b.sweep([ring(0.62, 0.25, 0.3, 0.37), ring(0.628, 0.232, 0.282, 0.352), ring(0.5, 0.24, 0.28, 0.33)], c(0x55534b, HOT.metal), false);
-  b.poly(ring(0.5, 0.24, 0.28, 0.33), at(3, 0, 0), soot);
-  for (const v of [-0.12, 0.08, 0.27]) b.slab([at(0.5, 0.27, v), at(0.5, 0.2, v), at(0.72, 0.2, v + 0.03), at(0.76, 0.27, v + 0.04)], 0.016, metal);
-  for (const [v, h] of [[-0.18, 0.07], [0.03, 0.07], [0.23, 0.05]] as const) b.slab([at(0.24, 0.288, v - h), at(0.5, 0.288, v - h + 0.01), at(0.5, 0.288, v + h + 0.02), at(0.24, 0.288, v + h)], 0.02, c(0x5f5d55, HOT.metal));
+  const steel = c(0x8d8f90, 0.5), soot = c(0x0b0b0b, HOT.soot), dark = c(0x161716, 0.95);
+  const on = (t: number, u: number, v: number, k = 1): V3 => {
+    const [fx, fz, rx, rz, y, h, lean] = DUCT[0].map((p, i) => (1 - t) ** 2 * p + 2 * t * (1 - t) * DUCT[1][i] + t * t * DUCT[2][i]);
+    return [(fx + rx) / 2 + ((fx - rx) / 2) * u * k - lean * v, y + h * v * k, (fz + rz) / 2 + ((fz - rz) / 2) * u * k];
+  };
+  const bend = (a: number): [number, number] => [Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.82, Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.82];
+  const ring = (t: number, k = 1) => Array.from({ length: 28 }, (_, i) => on(t, ...bend((i / 28) * TAU), k));
+  b.rings([ring(0, 1.16).map((p) => add(p, [-0.12, 0, 0])), ring(0, 0.93)], dark, false);
+  const rows = Array.from({ length: 8 }, (_, i) => ring(i / 7)), pos: number[] = [], nor: number[] = [], col: number[] = [], idx: number[] = [], tint = new THREE.Color(steel.color);
+  rows.forEach((row, i) => { row.forEach((p, k) => {
+    const m = row.length, up = (k + 1) % m;
+    pos.push(...p);
+    nor.push(...norm(cross(sub(rows[Math.min(7, i + 1)][k], rows[Math.max(0, i - 1)][k]), sub(row[up], row[(k + m - 1) % m]))));
+    col.push(tint.r, tint.g, tint.b, steel.a!);
+    if (i < 7) idx.push(i * m + k, (i + 1) * m + up, i * m + up, i * m + k, (i + 1) * m + k, (i + 1) * m + up);
+  }); });
+  b.raw('decal', pos, nor, col, idx, [0, 0, 0]);
+  b.sweep([ring(1), ring(1.015, 0.94)], steel, false);
+  const sink: V3 = [-0.05, -0.05, 0.11], lip = ring(1.015, 0.94), deep = ring(1, 0.8).map((p) => add(p, sink)), inside = on(1, 0, 0);
+  lip.forEach((p, i) => { const m = (i + 1) % lip.length; b.poly([p, lip[m], deep[m], deep[i]], inside, soot); });
+  b.poly(deep, inside, soot);
+  for (const a of [0.36, -0.4]) {
+    for (const [out, wide, st] of [[1.012, 0.17, c(0xa3a5a5, 0.5)], [1.022, 0.125, soot]] as const) {
+      const row = Array.from({ length: 8 }, (_, i) => { const q = i / 7, t = 0.5 + (q - 0.5) * (wide * 2 + 0.5), h = wide * Math.sin(Math.PI * (0.06 + 0.88 * q)) ** 0.5; return [on(t, ...bend(a - h), out), on(t, ...bend(a), out), on(t, ...bend(a + h), out)]; });
+      for (let i = 0; i < 7; i++) for (const k of [0, 1]) b.poly([row[i][k], row[i][k + 1], row[i + 1][k + 1], row[i + 1][k]], [3, 0.6, -0.4], st);
+    }
+    const v = bend(a)[1], tip = on(1, 0.96, v), back = on(0.86, 0.96, v), way = add(tip, back, -1);
+b.slab([add(tip, way, 0.8), add(on(1, 0.66, v), way, 0.5), on(1, 0.3, v), on(1, -0.9, v), add(on(1, -0.72, v), sink, 0.7), add(on(1, 0.72, v), sink, 0.7)], 0.016, soot);
+  }
 }
 export function engines(b: AirBuilder): void {
   const n = secAt(L.nacelle, 0.9), x = n.x, y = 0.566, skin = c(PAINT), black = c(BLACK);
