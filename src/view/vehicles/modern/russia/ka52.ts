@@ -91,7 +91,7 @@ function skinned(b: AirBuilder) {
     b.loft(L.nacelle, { surf: 'nacelle', seg: 11, step: 0.3 });
     b.wing(L.wing, { surf: 'wing', seg: 11, step: 0.5 });
     b.wing(L.tailplane, { surf: 'tailplane', seg: 9, step: 0.5 });
-    b.loft(L.tip, { surf: 'tip', seg: 7, step: 0.3 });
+    b.loft(L.tip, { surf: 'tip', seg: 7, step: 0.3, capR: {} });
     const plate = ([[-4.77, 0.82], [-5.29, 0.82], [-5.43, 0.52], [-5.23, -0.13], [-4.77, -0.13], [-4.67, 0.37]] as const).map(([z, y]): V3 => [1.57, y, z]);
     b.slab(plate, 0.06);
   });
