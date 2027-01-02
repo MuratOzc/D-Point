@@ -271,14 +271,14 @@ def he177(s):
     f = fbm(s.P * np.array([1.15, 1.15, .95], np.float32) + 41, 2)
     line = np.exp(-((f - np.median(f[::97])) / .021) ** 2) + np.exp(-((f - np.quantile(f[::97], .22)) / .018) ** 2)
     s.lay(np.clip(line, 0, 1) * .62, 0x98a59d)
-    low = np.maximum(s.on('wing', 'tailplane') * (s.V == BOTTOM) * 1.0, np.maximum(s.on('fuselage') * s.edge((-.42 + .05 * np.sin(s.Z * 1.7) - s.Y) / 2.5), s.on('nacelle') * s.edge((-.12 - s.Y) / 2.5)))
+    low = np.maximum(s.on('wing', 'tailplane') * (s.V == BOTTOM) * 1.0, np.maximum(s.on('fuselage') * s.edge((-.42 + .55 * np.clip((-4 - s.Z) / 9, 0, 1) + .05 * np.sin(s.Z * 1.7) - s.Y) / 2.5), s.on('nacelle') * s.edge((-.04 - s.Y) / 2.5)))
     s.lay(low, grey)
     ax = np.abs(s.X)
     tones(s, .05, .05), fade(s, .09, .6), rivets(s, .16, .07, .03)
-    for x in (2.92, 4.38):
+    for x in (2.85, 4.35):
         plume(s, ('wing',), 1.1, 4.2, lambda d, x=x: np.full_like(d, x), .2, .5, .8, 'x')
-    plume(s, ('nacelle',), 1.95, 2.6, lambda d: .24 - .03 * d, .12, .3, 1.0)
-    plume(s, ('nacelle',), 1.95, 2.6, lambda d: -.2 - .02 * d, .12, .28, .9)
+    plume(s, ('nacelle',), 1.4, 2.4, lambda d: .55 - .06 * d, .12, .3, 1.0)
+    plume(s, ('nacelle',), 1.4, 2.4, lambda d: .09 - .03 * d, .12, .28, .9)
     grime(s, .38, .14), seep(s, ('fuselage', 'nacelle', 'wing'), .5)
     wear(s, ('wing', 'fuselage', 'tailplane', 'nacelle'), .08, .35)
     chips(s, s.on('wing') * (s.V == TOP) * step(2.6, 1.4, ax) * step(.8, -1, s.Z), .3)

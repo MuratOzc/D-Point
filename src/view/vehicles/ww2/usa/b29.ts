@@ -45,7 +45,7 @@ function airframe(b: AirBuilder): void {
     b.node('flap', from, b.mirrored ? [ax[0], -ax[1], -ax[2]] : ax, FLAP.gain, () => b.loft(L.inner, { surf: 'inner', z1: CONE - 0.02, seg: 9, step: 0.6, capF: {} }));
     b.loft(L.outer, { surf: 'outer', seg: 11, step: 1.2 });
   });
-  tailFin(b);
+  tailFin(b, L.fin, -16.93, [2.2, 6]);
   hood(b);
 }
 function engine(b: AirBuilder, n: Body, p: V3) {

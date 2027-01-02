@@ -15,7 +15,7 @@ import { P51_LINES as P51 } from '../../src/content/ww2/usa/p51d.ts';
 import { SU25_LINES as S25 } from '../../src/content/modern/russia/su25.ts';
 import { SU27_LINES as S27 } from '../../src/content/modern/russia/su27.ts';
 import { TU160_LINES as T160 } from '../../src/content/modern/russia/tu160.ts';
-import { body, foilAt } from '../../src/content/air/lines.ts';
+import { body, type Foil, foilAt } from '../../src/content/air/lines.ts';
 import type { Plan } from './plan.ts';
 
 const bare = { kind: 'bare' } as const, dots = { kind: 'rivets' } as const, gap = { kind: 'gap' } as const, one = { one: true } as const;
@@ -37,6 +37,7 @@ function p51d(p: Plan): void {
   p.foil('tailplane', P51.tailplane).flap(0.12, 1.84, 0.68).spar(0.12, 0.1, 1.86, 0, bare).ribs([0.55, 1.05, 1.5], 0.12, 0.66).spar(0.4, 0.1, 1.86, 0, dots).hatch(0.35, 1.05, 0.9, 0.985, 0, bare);
   p.foil('fin', P51.fin, 1).flap(0.26, 1.5, 0.62).spar(0.12, 0.3, 1.4, 0, bare).ribs([0.62, 1.0, 1.36], 0.12, 0.62).spar(0.36, 0.3, 1.42, 0, dots).hatch(0.55, 1.1, 0.9, 0.985, 0, bare);
 }
+const upright = (w: Foil[], z: number) => (y: number): number => { let i = 0; while (i < w.length - 2 && w[i + 1].le[1] < y) i++; const f = foilAt(w, i + (y - w[i].le[1]) / (w[i + 1].le[1] - w[i].le[1])); return (f.le[2] - z) / f.c; };
 function b29(p: Plan): void {
   const f = p.body('fuselage', B29.fuselage), zs = [7.4, 6.0, 4.55, 3.1, 1.65, 0.2, -1.25, -2.7, -4.15, -5.6, -7.0, -8.4, -9.8, -11.2, -12.6, -14, -15.4, -16.8, -18.3];
   f.rings(zs).longs([0.16, -0.4, -0.72], 10, -18.3).longs([0.38, 0.72], 7.8, -18.3).longs([0.19, 0.55, 0.86, -0.2, -0.56], 6, -16.8, dots)
@@ -46,7 +47,7 @@ function b29(p: Plan): void {
   p.foil('wing', B29.wing).flap(1.75, 5.7, 0.765).flap(5.7, 13.35, 0.765).flap(13.45, 20.5, 0.765).spar(0.1, 0.8, 21.2, 0, bare).spars([0.28, 0.46, 0.62], 0.8, 20.6).ribs([1.75, 3.2, 5.7, 7.4, 8.5, 10.5, 12, 13.4, 14.6, 16.2, 17.8, 19.2, 20.6], 0.1, 0.76)
     .ribs([2.5, 6.5, 10.6, 12.2, 13.8, 15.4, 17, 18.5, 19.9], 0.1, 0.76, 0, dots).spars([0.19, 0.37, 0.54, 0.69], 0.8, 20.6, 0, dots).hatch(6.1, 6.9, 0.32, 0.42).hatch(10.2, 11, 0.32, 0.42).hatch(16.6, 18.6, 0.93, 0.985, 0, bare).round(12.6, 0.36, 0.16).round(7.1, 0.36, 0.16);
   p.foil('tailplane', B29.tailplane).flap(0.75, 5.55, 0.58).spar(0.1, 0.3, 6.3, 0, bare).spar(0.38, 0.3, 5.7).ribs([1.6, 2.8, 4, 5.1], 0.1, 0.58).ribs([1, 2.2, 3.4, 4.6], 0.1, 0.58, 0, dots);
-  const hinge = (y: number) => { let i = 0; while (i < B29.fin.length - 2 && B29.fin[i + 1].le[1] < y) i++; const f = foilAt(B29.fin, i + (y - B29.fin[i].le[1]) / (B29.fin[i + 1].le[1] - B29.fin[i].le[1])); return (f.le[2] + 16.93) / f.c; }, rudder = [2.2, 2.7, 3.3, 4, 4.7, 5.3, 6].map((y): [number, number] => [y, hinge(y)]);
+  const hinge = upright(B29.fin, -16.93), rudder = [2.2, 2.7, 3.3, 4, 4.7, 5.3, 6].map((y): [number, number] => [y, hinge(y)]);
   const tail = p.foil('fin', B29.fin, 1).path([[2.2, 1], ...rudder, [6, 1]], 0, gap);
   for (const y of [2.2, 2.9, 3.6, 4.3, 5, 5.6]) tail.rib(y, 0.1, hinge(y));
   for (const y of [2.55, 3.25, 3.95, 4.65, 5.3]) tail.rib(y, 0.1, hinge(y), 0, dots);
@@ -107,9 +108,12 @@ function he177(p: Plan): void {
   p.foil('wing', HE.wing).path([[1.05, 0.08], [1.05, 0.42], [2.55, 0.42], [2.55, 0.08], [1.05, 0.08]], -1, gap).path([[4.95, 0.08], [4.95, 0.42], [6.4, 0.42], [6.4, 0.08], [4.95, 0.08]], -1, gap)
     .flap(1.05, 9.9, 0.77).flap(10, 14.9, 0.78).spar(0.08, 0.95, 15.1, 0, bare).spars([0.3, 0.5, 0.64], 0.95, 15).ribs([2.6, 4.9, 6.45, 8.2, 9.95, 11.6, 13.2, 14.95], 0.08, 0.77).ribs([1.8, 5.7, 7.3, 9.1, 10.8, 12.4, 14.1], 0.08, 0.77, 0, dots).spars([0.19, 0.4, 0.57, 0.71], 0.95, 15, 0, dots)
     .hatch(7.2, 8.1, 0.32, 0.47).round(5.7, 0.4, 0.12).round(8.7, 0.4, 0.12).hatch(11.6, 13.3, 0.93, 0.985, 0, bare);
-  p.foil('tailplane', HE.tailplane).flap(0.6, 4.3, 0.62).spar(0.1, 0.5, 4.5, 0, bare).spar(0.36, 0.5, 4.4).ribs([1.3, 2.3, 3.3], 0.1, 0.62).ribs([1.8, 2.8, 3.8], 0.1, 0.62, 0, dots);
-  p.foil('fin', HE.fin, 1).flap(0.95, 3.06, 0.5).spar(0.1, 0.8, 3.3, 0, bare).ribs([1.2, 1.9, 2.6, 3.1], 0.1, 0.5).ribs([1.55, 2.25, 2.85], 0.1, 0.5, 0, dots).spar(0.3, 0.9, 3.2, 0, dots);
-  p.body('nacelle', HE.nacelle).rings([2.62, 2.07, 0.95, 0.3, -0.5]).longs([0.5, -0.5], 3.0, 2.07, gap).longs([0.4, -0.1, -0.5], 1.9, -1.1).longs([0.65, 0.15], 1.7, -0.9, dots).ring(2.3, -1, 1, dots).hatch(0.35, 0.85, 0.45, 0.75);
+  p.foil('tailplane', HE.tailplane).flap(0.6, 4.2, 0.64).spar(0.1, 0.5, 4.5, 0, bare).spar(0.36, 0.5, 4.4).ribs([1.3, 2.3, 3.3], 0.1, 0.64).ribs([1.8, 2.8, 3.8], 0.1, 0.64, 0, dots);
+  const hinge = upright(HE.fin, -12), post = [1.07, 1.6, 2.1, 2.5, 3, 3.35, 3.65, 3.87, 4.02].map((y): [number, number] => [y, hinge(y)]);
+  const tail = p.foil('fin', HE.fin, 1).path([[1.07, 1], ...post, [4.02, 1]], 0, gap);
+  for (const y of [1.07, 1.7, 2.4, 3.1, 3.65]) tail.rib(y, 0.1, hinge(y));
+  for (const y of [1.4, 2.05, 2.75, 3.4]) tail.rib(y, 0.1, hinge(y), 0, dots);
+  p.body('nacelle', HE.nacelle).rings([2.12, 1.62, 0.95, 0.3, -0.5]).longs([0.5, -0.5], 2.48, 1.62, gap).longs([0.4, -0.1, -0.5], 1.42, -1.1).longs([0.65, 0.15], 1.3, -0.9, dots).ring(1.85, -1, 1, dots).hatch(0.35, 0.85, 0.45, 0.75);
 }
 function f16c(p: Plan): void {
   p.body('fuselage', F16.fuselage).rings([6.35, 5.62, 5.2], -1, 1).ring(4.3, -1, 0.42).rings([2.95, 2.2, 1.35, 0.4, -0.7, -1.8, -2.7, -3.55, -4.45], -1, 1)
