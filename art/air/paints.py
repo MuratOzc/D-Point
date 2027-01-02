@@ -326,20 +326,20 @@ def su27(s):
     blotches(s, blue, .2, .38, 3, .05)
     blotches(s, deep, .2, .24, 8, .05)
     up = s.N[:, 1]
-    body = s.on('fuselage', 'nacelle', 'boom')
-    s.lay(np.where(body, step(-.12, -.4, up), s.on('wing', 'blend', 'tailplane') * (s.V == BOTTOM)), low)
+    body = s.on('fuselage', 'glove', 'nacelle', 'boom', 'chine')
+    s.lay(np.where(body, step(-.12, -.4, up), s.on('wing', 'tailplane') * (s.V == BOTTOM)), low)
     f = s.on('fuselage')
-    s.lay(s.edge(s.Z - 9.05) * f, 0xc9cfcd, .45)
-    s.lay(s.edge(-9.7 - s.Z) * f, 0xb9c0be, .5)
-    s.lay(s.on('fin') * s.edge(s.Y - 3.14), 0xb9c0be, .5)
-    s.lay(s.edge(s.Z - 7.25) * s.edge(9.05 - s.Z) * s.edge(.3 - np.abs(s.X)) * s.edge(s.Y - .05) * f, 0x465760, .75)
-    hot = s.on('nacelle') * step(-4.9, -5.7, s.Z) + s.on('boom') * step(-6.2, -7.6, s.Z) * .4
+    s.lay(s.edge(s.Z - 9.85) * f, 0xc9cfcd, .45)
+    s.lay(s.edge(-8.0 - s.Z) * f, 0xb9c0be, .5)
+    s.lay(s.on('fin') * s.edge(s.Y - 2.75), 0xb9c0be, .5)
+    s.lay(s.edge(s.Z - 8.7) * s.edge(9.85 - s.Z) * s.edge(.26 - np.abs(s.X)) * s.edge(s.Y - .3) * f, 0x465760, .75)
+    hot = s.on('nacelle') * step(-3.3, -4.0, s.Z) * step(-.2, .5, -up)
     heat = fbm(s.P * np.array([5, 5, 1.6], np.float32), 3)
     s.lay(np.clip(hot, 0, 1), np.stack([.48 + .12 * heat, .45 + .1 * heat, .42 + .1 * heat], 1), .38, 1)
     tones(s, .04, .05), fade(s, .07, .7), rivets(s, .11, .055)
-    s.lay(s.on('nacelle') * step(-6.6, -7.6, s.Z) * .55, 0x2d2926, .5, 1)
-    plume(s, ('fuselage', 'blend'), 5.35, 1.8, lambda d: .32 + 0 * d, .06, .14, .55)
-    grime(s, .34, .15), seep(s, ('fuselage', 'nacelle', 'blend'), .5)
+    s.lay(s.on('nacelle') * step(-4.6, -5.8, s.Z) * .5, 0x2d2926, .5, 1)
+    plume(s, ('fuselage', 'glove'), 6.1, 1.8, lambda d: .32 + 0 * d, .06, .14, .55)
+    grime(s, .34, .15), seep(s, ('fuselage', 'nacelle', 'glove'), .5)
 
 
 def a10c(s):
@@ -457,5 +457,5 @@ def tu160(s):
 
 
 SCHEMES = {f.__name__: f for f in (p51d, b29, bf109k, fw190a8, la7, il2m, hs129, he177, f16c, su27, a10c, ah64d, ka52, su25, b2, tu160)}
-SIGNED = dict(bf109k=('fuselage', 'wing', 'tailplane'), fw190a8=('fuselage', 'wing', 'tailplane'), la7=('fuselage', 'wing', 'tailplane'), il2m=('fuselage', 'wing', 'tailplane', 'tunnel'), hs129=('fuselage', 'hood', 'wing', 'tailplane'), he177=('fuselage', 'wing', 'tailplane'), f16c=(), su27=('fuselage', 'blend', 'wing'), a10c=('fuselage',), ah64d=(), ka52=(), su25=('fuselage', 'spine', 'wing', 'tailplane'), p51d=(), b29=(), b2=(), tu160=())
+SIGNED = dict(bf109k=('fuselage', 'wing', 'tailplane'), fw190a8=('fuselage', 'wing', 'tailplane'), la7=('fuselage', 'wing', 'tailplane'), il2m=('fuselage', 'wing', 'tailplane', 'tunnel'), hs129=('fuselage', 'hood', 'wing', 'tailplane'), he177=('fuselage', 'wing', 'tailplane'), f16c=(), su27=('fuselage', 'glove', 'wing'), a10c=('fuselage',), ah64d=(), ka52=(), su25=('fuselage', 'spine', 'wing', 'tailplane'), p51d=(), b29=(), b2=(), tu160=())
 SHEEN = dict(p51d=1.0, b29=1.0)

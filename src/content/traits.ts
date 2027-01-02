@@ -246,7 +246,7 @@ export const AIR_TRAITS: Record<AirId, AirTraits> = {
   },
   su27: {
     topSpeed: 376, engine: 'turbine', voice: { kind: 'jet', pitch: 0.93, whine: -11, level: 1 }, gunLoop: { name: 'gun_gsh', rate: 0.93, lufs: -17, heavy: true }, gunnersLoop: false,
-    plain: [0x9fb4bf, 0.55, 0], glass: [0x5f7274, 0.26], flaperon: 0.44, decal: [at('hull', 0.74, -6.39, 1.45)],
+    plain: [0x9fb4bf, 0.55, 0], glass: [0x5f7274, 0.26], flaperon: 0.44, decal: [at('hull', 0.97, -3.93, 1.25)],
   },
   a10c: {
     topSpeed: 196, engine: 'turbine', voice: { kind: 'jet', pitch: 1.06, whine: -5, level: -2 }, gunLoop: { name: 'gun_gau8', rate: 1, lufs: -15.5, heavy: true }, gunnersLoop: false,

@@ -8,17 +8,23 @@ sys.path.insert(0, str(Path(__file__).parent))
 from kit import *  # noqa: E402,F403
 from kit_rujets import *  # noqa: E402,F403
 
+AHEAD = 1.5
 c = start()
+for q in c.shape['fuselage'] + c.shape['glass']:
+    q['z'] -= AHEAD
+for p in [c.shape['panel']['o']] + [d['p'] for d in c.shape['dials']]:
+    p[2] -= AHEAD
+c.eye[2] -= AHEAD
 add = c.add
 HULL, WALL, PANEL, FRAME = S(PAINT, 0x67858c), S(PAINT, 0x5a7a7d), S(PAINT, 0x6b878d), S(PAINT, 0x86a0ab)
 SKY = S(PAINT, 0x3f8099)
 TOP, FLOOR, INNER = .440, -.02, .300
-j = Jet(c, 5.06, 7.24, [(5.05, .56, .70), (5.5, .55, .67), (6, .53, .62), (6.6, .52, .54), (7.2, .49, .45), (7.3, .48, .435)], FLOOR, TOP, INNER, HULL, WALL, PANEL, FRAME)
+j = Jet(c, 5.06, 7.24, [(5.05, .48, .986), (5.4, .466, .972), (5.7, .453, .956), (6.2, .434, .923), (6.7, .420, .861), (7.2, .406, .770), (7.3, .402, .750)], FLOOR, TOP, INNER, HULL, WALL, PANEL, FRAME)
 F, G, on, fine = j.F, j.G, j.on, j.fine
 
-j.shell((5.20, 5.44, 5.68, 5.92, 6.16, 6.40), (.52, .22))
-bow, face = j.bow(6.64, -.06, .046, .028)
-j.bow(4.95, -.05, .070, .030)
+j.shell((5.30, 5.68, 6.06, 6.42), (.52,))
+bow, face = j.bow(6.64, .15, .046, .028)
+j.bow(5.47, 0, .070, .030)
 j.sill(5.07, 6.60)
 hood = j.hood(6.675, .980, .655, .425, .040)
 foot = []
@@ -120,11 +126,11 @@ L, R = j.left, j.right
 L(plate(rect(.130, .300, .008), (rect(.016, .235, .006, .025, 0), rect(.016, .235, .006, -.025, 0)), .006, INK, .0015, .05), .492, 6.300)
 L(plate(rect(.105, .275, .006), (), .002, S(PAINT, 0x0d0e0e), .0004), .492, 6.300, -.012)
 L(label('rud', size=1.3).turn('y', 90), .5665, 6.300, .001)
-L(unit_box(.088, .150, .008, [(pointer_knob(.0145, 30, False), .018, .038), (label('zakrylki', size=1.1), .008, .062), (pin(), -.024, .040), (label('tormoz', size=1.1), .010, .008), (guard(), .020, -.018), (guard(True), -.008, -.018), (label('parashut', size=1.05), .006, -.048)]), .366, 6.375)
-L(unit_box(.092, .110, .008, [(button(.0085, S(PAINT, 0x2f6b3c)), .022, .020), (button(.0085, S(PAINT, 0x2f6b3c)), -.018, .020), (label('zapusk', size=1.15), 0, .043), (label('lev'), .022, -.002), (label('prav'), -.018, -.002), (pointer_knob(.0115, -30, False), .0, -.030)]), .366, 6.225)
+L(unit_box(.088, .150, .008, [(round_knob(.0145, .013), .018, .038), (label('zakrylki', size=1.1), .008, .062), (pin(), -.024, .040), (label('tormoz', size=1.1), .010, .008), (guard(), .020, -.018), (guard(True), -.008, -.018), (label('parashut', size=1.05), .006, -.048)]), .366, 6.375)
+L(unit_box(.092, .110, .008, [(button(.0085, S(PAINT, 0x2f6b3c)), .022, .020), (button(.0085, S(PAINT, 0x2f6b3c)), -.018, .020), (label('zapusk', size=1.15), 0, .043), (label('lev'), .022, -.002), (label('prav'), -.018, -.002), (round_knob(.0115, .013), .0, -.030)]), .366, 6.225)
 L(unit_box(.265, .108, .012, [(flat_print('chastota', 1.35), .070, .026), (label('svyaz', size=1.3), .070, -.002), (round_knob(.0115, .014), .100, -.030), (round_knob(.0115, .014), .066, -.030), (round_knob(.0115, .014), .032, -.030), (pointer_knob(.017, 45), -.040, .008), (label('kanal'), -.040, -.034), (round_knob(.0135, .015), -.098, .018), (label('gromk'), -.098, -.006), (pin(), -.090, -.030), (pin(-20), -.110, -.030)], handles=False), .462, 6.070)
-L(unit_box(.265, .100, .010, [(push('lampgreen', w=.020, d=.014, s=S(BAKE, 0xb9b8a9) if i % 3 == 1 else None), .100 - .032 * (i % 5), .024 - .028 * (i // 5)) for i in range(10)] + [(label('sau', size=1.3), .092, -.034), (label('peregruz', size=1.1), .020, -.034), (pointer_knob(.0140, -20, False), -.085, .016), (label('radar', size=1.1), -.085, -.018), (guard(), -.058, -.026)]), .462, 5.956)
-L(breakers('azs', size=2.10), .462, 5.860); L(breakers('azs2', size=2.10), .462, 5.800)
+L(unit_box(.265, .100, .010, [(push('lampgreen', w=.020, d=.014, s=S(BAKE, 0xb9b8a9) if i % 3 == 1 else None), .100 - .032 * (i % 5), .024 - .028 * (i // 5)) for i in range(10)] + [(label('sau', size=1.3), .092, -.034), (label('peregruz', size=1.1), .020, -.034), (round_knob(.0140, .013), -.085, .016), (label('radar', size=1.1), -.085, -.018), (guard(), -.058, -.026)]), .462, 5.956)
+L(breakers('azs', size=2.10), .462, 5.860); L(lid(.250, .050, HULL), .462, 5.800)
 L(lid(.250, .150, HULL), .462, 5.690); L(lid(.250, .150, HULL), .462, 5.520); L(grab(.090, .030, .0055, HULL), .345, 5.600)
 R(plate(rect(.282, .176, .006), (), .003, SKY, .001, .04), .462, 6.385)
 R(keyfield('cifry', 3, 5, 1.62), .390, 6.385, .003); R(keyfield('punkty', 3, 5, 1.62), .532, 6.385, .003)
@@ -132,24 +138,24 @@ R(plate(rect(.282, .066, .005), (), .003, SKY, .001), .462, 6.252)
 R(keyfield('tablo2', 3, 2, 1.0), .372, 6.252, .003)
 for i in range(6):
     R(lathe_rect(.024, .046, .003, [(0, 0), (.001, .005), (.004, .003)], INK, 2) + box(.015, .0032, .037, S(BAKE, 0x0c0d0e), .001), .432 + .0275 * i, 6.252, .003)
-R(unit_box(.140, .105, .010, [(plate(ring(.031, n=8), (), .004, INK, .001) + small_gauge('trimmer', .020).move(0, .004, 0), .034, .012), (pointer_knob(.013, 20, False), -.032, .022), (label('kurs', size=1.1), .030, -.034), (label('pvd', size=1.05), -.030, -.004), (pin(), -.045, -.028), (pin(-20), -.020, -.028)]), .390, 6.152)
+R(unit_box(.140, .105, .010, [(plate(ring(.031, n=8), (), .004, INK, .001) + small_gauge('trimmer', .020).move(0, .004, 0), .034, .012), (round_knob(.013, .013), -.032, .022), (label('kurs', size=1.1), .030, -.034), (label('pvd', size=1.05), -.030, -.004), (pin(), -.045, -.028), (pin(-20), -.020, -.028)]), .390, 6.152)
 R(unit_box(.138, .105, .010, [(flat_print('chastota', 1.25), 0, .030), (push('lampred'), .034, .004), (push(), .010, .004), (push('lampgreen'), -.014, .004), (round_knob(.0105, .014), -.044, .004), (label('ltc', size=1.2), .022, -.018), (pin(), .042, -.036), (pin(-20), .020, -.036), (pin(), -.002, -.036), (guard(), -.040, -.028)]), .533, 6.152)
-R(keyfield('tablo', 3, 4, 1.42), .378, 6.054); R(unit_box(.170, .080, .010, [(star_knob(.019, BLUE, .012, 5), .050, .0), (label('kislorodn', size=1.2), .010, .026), (pointer_knob(.013, 70, False), -.020, -.008), (pin(), -.056, .012), (label('kondic', size=1.0), -.054, -.014)]), .512, 6.054)
-R(breakers('azs2', size=2.10), .462, 5.970); R(breakers('azs', size=2.10), .462, 5.912)
+R(keyfield('tablo2', 3, 2, 1.0), .378, 6.054, .003); R(unit_box(.170, .080, .010, [(star_knob(.019, BLUE, .012, 5), .050, .0), (label('kislorodn', size=1.2), .010, .026), (round_knob(.013, .013), -.020, -.008), (pin(), -.056, .012), (label('kondic', size=1.0), -.054, -.014)]), .512, 6.054)
+R(lid(.250, .100, HULL), .462, 5.940)
 R(lid(.250, .170, HULL), .462, 5.780); R(lid(.250, .150, HULL), .462, 5.600); R(label('bort27', size=1.4), .420, 5.678)
 R(plug().move(0, 0, 0), .345, 5.705)
 hose = [(-.350, TOP + .010, 5.975 - .27), (-.350, TOP + .060, 5.70), (-.325, TOP + .090, 5.78), (-.262, TOP + .030, 5.90), (-.235, TOP - .06, 5.98)]
 add(conduit(hose, .013, 11, .012, S(TRIM, 0x33352f)))
 
 for k in (1, -1):
-    run = lambda y, i=.034, a=6.52, b=5.12, m=10: [(F.wall(z, y, 1, i) * k, y + .003 * math.sin(z * 9), z) for z in np.linspace(a, b, m)]
-    add(tube([(q[0], j.rim(q[2])[1] - .072, q[2]) for q in run(.52)], .0062, STEEL, 9, .06), cable([(q[0], j.rim(q[2])[1] - .088, q[2]) for q in run(.52)], .0052, S(TRIM, 0x3c4a37)))
+    run = lambda dy, i=.034: [(F.wall(z, j.rim(z)[1] - dy, 1, i) * k, j.rim(z)[1] - dy, z) for z in np.linspace(6.52, 5.12, 8)]
+    add(tube(run(.072), .0062, STEEL, 7, .06), cable(run(.090), .0052, S(TRIM, 0x3c4a37)))
 wallbox = lambda k, z, dy, w, h, parts, s=HULL: j.on_wall(unit_box(w, h, .020, parts, s), z, TOP + dy, k, .040, .42)
 wallbox(-1, 6.345, .052, .190, .072, [(pin(16 if i % 3 else -16, S(PAINT, 0x4f93bd), 1.05), .075 - .0215 * i, .010) for i in range(8)] + [(label('azs', size=1.40), 0, -.018)])
-wallbox(-1, 6.120, .062, .210, .084, [(pointer_knob(.0135, 30, False), .075, .010), (pointer_knob(.0135, -60, False), .030, .010), (label('ltc', size=1.1), .050, -.022), (button(.0075, ALU), .000, -.016), (button(.0075, ALU), -.022, -.016), (guard(), -.052, .0), (guard(True), -.080, .0)], INK)
-wallbox(-1, 5.885, .070, .190, .084, [(guard(), .070, .012), (guard(), .045, .012), (label('ognet', size=1.0), .058, -.022), (pointer_knob(.0140, 10, False), .0, .0), (small_gauge('volt', .017), -.040, .0), (small_gauge('volt', .017), -.076, .0)])
+wallbox(-1, 6.120, .062, .210, .084, [(round_knob(.0135, .013), .075, .010), (round_knob(.0135, .013), .030, .010), (label('ltc', size=1.1), .050, -.022), (button(.0075, ALU), .000, -.016), (button(.0075, ALU), -.022, -.016), (guard(), -.052, .0), (guard(True), -.080, .0)], INK)
+wallbox(-1, 5.885, .070, .190, .084, [(guard(), .070, .012), (guard(), .045, .012), (label('ognet', size=1.0), .058, -.022), (round_knob(.0140, .013), .0, .0), (small_gauge('volt', .017), -.040, .0), (small_gauge('volt', .017), -.076, .0)])
 wallbox(1, 6.345, .052, .170, .072, [(pin(16, S(PAINT, 0x4f93bd), 1.05), .062 - .025 * i, .010) for i in range(6)] + [(label('azs2', size=1.25), 0, -.018)])
-wallbox(1, 6.130, .060, .190, .082, [(label('fary', size=1.1), .070, .022), (pin(), .070, .0), (label('ano', size=1.1), .038, .022), (pin(-18), .038, .0), (pointer_knob(.0135, 40, False), -.008, .0), (label('podsvet'), -.008, -.028), (round_knob(.0095, .012), -.052, .004), (round_knob(.0095, .012), -.078, .004)])
+wallbox(1, 6.130, .060, .190, .082, [(label('fary', size=1.1), .070, .022), (pin(), .070, .0), (label('ano', size=1.1), .038, .022), (pin(-18), .038, .0), (round_knob(.0135, .013), -.008, .0), (label('podsvet'), -.008, -.028), (round_knob(.0095, .012), -.052, .004), (round_knob(.0095, .012), -.078, .004)])
 wallbox(1, 5.890, .070, .180, .082, [(small_gauge('kislorod', .024), .050, .0), (star_knob(.018, S(PAINT, 0x3a3f41), .010, 6), -.012, .0), (label('vypusk'), -.060, .020), (pin(), -.060, .0), (label('uborka'), -.060, -.022)])
 q = j.rim(6.20)
 add((box(.018, .022, .086, RED, .005, 2) + flat_print('sbros', .95).turn('y', 90).move(0, .0225, 0)).on((-(q[0] - .085), q[1] - .006, 6.215), unit((.75, 1, 0)), unit((0, .10, 1))))
@@ -177,4 +183,8 @@ for k in (1, -1):
 add(switch_box(.24, .13, .09, S(PAINT, 0x4c5b5f)).on((.12, .74, 5.07), (0, 0, 1), (0, 1, 0)), switch_box(.16, .13, .07, S(PAINT, 0x394346)).on((-.17, .74, 5.07), (0, 0, 1), (0, 1, 0)))
 add(plate(rect(.72, .40, .02), (), .002, WALL, .0006, .06).move(0, .52, 5.27))
 
+c.groups = {k: [q.move(0, 0, 0 if k in c.pivots else AHEAD) for q in v] for k, v in c.groups.items()}
+c.pivots = {k: (x, y, z + AHEAD) for k, (x, y, z) in c.pivots.items()}
+c.dark = [q.move(0, 0, AHEAD) for q in c.dark]
+c.eye[2] += AHEAD
 finish(c, 224)
