@@ -10,11 +10,11 @@ F, G, eye = Body(c.shape['fuselage']), Body(c.shape['glass']), c.eye
 add = c.add
 fine = lambda *p, to='still': c.add(*p, to=f'{to}+')
 turned = lambda p, side: p if side > 0 else p.mirror()
-FLOOR, TOP, INNER = -.32, .300, .236
-EDGE = .45 * math.pi / 2
+FLOOR, TOP, INNER = -.19, .300, .236
+EDGE = .82
 FRONT, REAR = 5.10, 2.97
 
-edge = jet_shell(c, F, G, EDGE, FRONT, REAR, 3.40, FLOOR, (4.86, 4.52, 4.18, 3.84, 3.50, 3.16), hooks=(3.62, 4.62), bow=(2.93, -.1, .085), deck=.470, rise=.16, span=(1.2, 6.8))
+edge = jet_shell(c, F, G, EDGE, FRONT, REAR, 3.40, FLOOR, (4.86, 4.52, 4.18, 3.84, 3.50, 3.16), hooks=(3.62, 4.62), bow=(3.33, -.37, .085), deck=.470, rise=.16, span=(1.2, 6.8))
 
 on_panel, flat = on_face(c)
 FACE = S(PAINT, 0x303437)
@@ -116,7 +116,7 @@ for k in (1, -1):
 for k, name in ((1, 'pedal_l'), (-1, 'pedal_r')):
     at = (k * .135, -.045, 4.905)
     add(jet_pedal().turn('x', -20), to=name, pivot=at)
-    add(tube([(k * .235, -.045, 4.925), (k * .235, -.16, 4.99), (k * .235, -.30, 5.04)], .012, GREY, 10, .05))
+    add(tube([(k * .235, -.045, 4.925), (k * .235, -.12, 4.97), (k * .235, -.19, 5.0)], .012, GREY, 10, .05))
 add(box(.150, .30, .14, S(PAINT, 0x3c4144), .010, 2).move(0, FLOOR, 4.75), box(.090, .075, .060, PLASTIC, .006, 2).on((0, .345, 4.590), (0, .2, -1), (0, 1, 0)))
 add(side_stick(), to='stick', pivot=STICK)
 add(throttle_f16(.480), to='throttle', pivot=(slot, -.115, 4.215))

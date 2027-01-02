@@ -307,17 +307,17 @@ def f16c(s):
     greys(s, top, mid, low, .22)
     s.lay(s.on('fin') * 1.0, mid)
     s.lay(step(4.7, 5.4, s.Z) * s.on('fuselage') * step(-.1, .3, s.Y) * 1.0, mid)
-    s.lay(s.edge(s.Z - 6.35) * s.on('fuselage'), 0x6c757b, .5)
+    s.lay(s.edge(s.Z - 6.18) * s.on('fuselage'), 0x6c757b, .5)
     ax = np.abs(s.X)
-    s.lay(s.edge(s.Z - 5.2) * s.edge(6.35 - s.Z) * s.edge(.2 + (6.35 - s.Z) * .08 - ax) * s.edge(s.Y - .3) * s.on('fuselage'), 0x3f464b, .75)
+    s.lay(s.edge(s.Z - 5.45) * s.edge(6.18 - s.Z) * s.edge(.2 + (6.18 - s.Z) * .08 - ax) * s.edge(s.Y - .3) * s.on('fuselage'), 0x3f464b, .75)
     tones(s, .035, .05), touch_up(s, .035), fade(s, .05, .8), rivets(s, .1, .05)
-    s.lay(np.clip((s.N[:, 2] - .55) * 6, 0, 1) * s.on('wing', 'tailplane', 'fin', 'strake') * .5, 0x4b5257, .5)
-    plume(s, ('fuselage', 'strake'), 3.2, 2.4, lambda d: .36 + 0 * d, .06, .16, .5)
-    s.lay(step(-4.35, -5.1, s.Z) * s.on('fuselage', 'spine') * .45, 0x3d3a36, .5, .5)
+    s.lay(np.clip((s.N[:, 2] - .55) * 6, 0, 1) * s.on('wing', 'tailplane', 'fin') * .5, 0x4b5257, .5)
+    plume(s, ('fuselage', 'glove'), 3.2, 2.4, lambda d: .36 + 0 * d, .06, .16, .5)
+    s.lay(step(-4.69, -4.75, s.Z) * s.on('fuselage') * .45, 0x3d3a36, .5, .5)
     grime(s, .3, .12), seep(s, ('fuselage', 'intake', 'wing'), .4)
     glow = 0xa9b184
-    s.lay(s.on('fin') * s.edge(s.Y - 2.9) * s.edge(3.04 - s.Y), 0x2f4c74, .45)
-    boxes(s, SIDE, [(('fin',), -4.35, -3.75, 2.28, 2.36, glow, .4), (('fuselage',), 5.7, 6.2, .02, .08, glow, .4), (('fuselage',), -3.3, -2.7, .3, .36, glow, .4)])
+    s.lay(s.on('fin') * s.edge(s.Y - 2.98) * s.edge(3.13 - s.Y), 0x2f4c74, .45)
+    boxes(s, SIDE, [(('fuselage',), 5.7, 6.2, .02, .08, glow, .4), (('shelf',), -3.3, -2.7, .0, .06, glow, .4)])
 
 
 def su27(s):
