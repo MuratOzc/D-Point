@@ -383,7 +383,7 @@ def ka52(s):
     base(s, 0x3c423e, .74)
     ax = np.abs(s.X)
     f = s.on('fuselage')
-    s.lay(s.edge(s.Z - 4.42) * f, 0x47574e, .5)
+    s.lay(s.edge(s.Z - 4.42) * f * .6, 0x3b4642, .7)
     s.lay(s.edge(s.Z - 3.72) * s.edge(4.42 - s.Z) * s.edge(.42 - ax) * s.edge(s.Y - .0) * f, 0x232627, .85)
     tones(s, .045, .05), touch_up(s, .03), fade(s, .09, .85), rivets(s, .2, .05)
     s.lay(np.clip((s.N[:, 2] - .55) * 5, 0, 1) * s.on('wing', 'tailplane', 'fin', 'tip') * .4, 0x5a5c52, .8)
