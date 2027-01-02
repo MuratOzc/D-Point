@@ -214,7 +214,7 @@ export const AIR_TRAITS: Record<AirId, AirTraits> = {
   },
   bf109k: {
     topSpeed: 168, engine: 'vee', voice: { kind: 'prop', motor: { ...V12, pitch: 0.95 } }, gunLoop: { name: 'gun_mixed', rate: 1, lufs: -17.5, heavy: true }, gunnersLoop: false,
-    plain: [0x7d8a8d, 0.6, 0], glass: CLEAR, flaperon: 0, decal: [at('hull', 0.17, 0.34, 0.54)],
+    plain: [0x7d8a8d, 0.6, 0], glass: CLEAR, flaperon: 0, decal: [at('hull', 0.2, 1.2, 0.44)],
   },
   fw190a8: {
     topSpeed: 160, engine: 'radial', voice: { kind: 'prop', motor: { ...RADIAL4, pitch: 1.1 } }, gunLoop: { name: 'gun_mixed', rate: 1.05, lufs: -17, heavy: true }, gunnersLoop: false,

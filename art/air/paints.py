@@ -146,20 +146,20 @@ def bf109k(s):
     zig = np.floor((s.Z * .55 + s.X * .33 + .35 * np.sign(np.sin(s.X * 1.9 + s.Z * .6))) * 1.15)
     cut = np.mod(zig, 2) > .5
     s.lay(np.where(cut, 1.0, 0), g83)
-    side = s.edge((.3 + .05 * np.sin(s.Z * 5) - s.Y) / 2.5) * s.on('fuselage') + s.on('fin') * 1.0
+    side = s.edge((.3 + .12 * step(-.6, -2.2, s.Z) + .05 * np.sin(s.Z * 5) - s.Y) / 2.5) * s.on('fuselage') + s.on('fin') * 1.0
     s.lay(side, g76)
-    m = step(.53, .6, fbm(s.P * 3.4 + 31, 3)) * side * step(-.3, .1, s.Y)
+    m = step(.53, .6, fbm(s.P * 3.4 + 31, 3)) * side * step(-.3 + .1 * step(-2, -4.6, s.Z), .1 + .1 * step(-2, -4.6, s.Z), s.Y)
     s.lay(m * .75, g83)
     m = step(.55, .62, fbm(s.P * 3.1 + 77, 3)) * side * step(-.32, .05, s.Y)
     s.lay(m * .7, g75)
     under = np.maximum(s.on('wing', 'tailplane', 'radiator') * (s.V == BOTTOM), s.on('fuselage') * s.edge((-.22 - s.Y) / 3)) * 1.0
     s.lay(under, g76)
     s.lay(s.edge(s.Z - .95) * s.edge(-.18 - s.Y) * s.on('fuselage'), 0xc09a26, .5)
-    s.lay(s.edge(-2.75 - s.Z) * s.edge(s.Z + 3.1) * s.on('fuselage'), 0xc09a26, .5)
+    s.lay(s.edge(-3.66 - s.Z) * s.edge(s.Z + 4.02) * s.on('fuselage'), 0xc09a26, .5)
     ax = np.abs(s.X)
     s.lay(s.edge(ax - .45) * s.edge(.95 - ax) * s.on('wing') * (s.V == TOP) * s.edge(.35 - s.Z) * s.edge(s.Z + 1.2) * .5, 0x2c2e2d, .85)
     tones(s, .05, .05), fade(s, .09), rivets(s, .15)
-    plume(s, ('fuselage',), 1.85, 4.2, lambda d: -.02 - .02 * d, .06, .2, 1.1)
+    plume(s, ('fuselage',), 1.6, 4.4, lambda d: -.16 + .02 * d, .06, .2, 1.1)
     plume(s, ('wing',), .3, 1.7, lambda d: np.full_like(d, .62), .16, .3, .6, 'x', side=TOP)
     grime(s, .4, .14), seep(s, ('fuselage', 'radiator', 'wing'), .5)
     wear(s, ('wing', 'fuselage', 'tailplane'), .1, .45)
