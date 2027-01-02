@@ -12,18 +12,31 @@ c = start()
 add = c.add
 HULL, WALL, PANEL, FRAME = S(PAINT, 0x617d83), S(PAINT, 0x5a7478), S(PAINT, 0x69848b), S(PAINT, 0x708a90)
 TOP, FLOOR, INNER = .215, -.24, .262
-j = Jet(c, 3.13, 4.92, [(3.1, .48, .50), (3.5, .48, .49), (4, .46, .46), (4.5, .44, .42), (4.93, .41, .36), (5.0, .405, .345)], FLOOR, TOP, INNER, HULL, WALL, PANEL, FRAME)
+j = Jet(c, 3.13, 4.92, [(3.1, .455, .89), (3.3, .455, .88), (3.6, .455, .85), (3.8, .462, .80), (4, .468, .722), (4.14, .468, .67), (4.3, .466, .622), (4.5, .455, .588), (4.7, .435, .565), (4.92, .40, .545)], FLOOR, TOP, INNER, HULL, WALL, PANEL, FRAME)
 F, G, on, fine = j.F, j.G, j.on, j.fine
 
-j.shell((3.30, 3.52, 3.74, 3.96, 4.18), (.36, .02))
-bow, face = j.bow(4.56, -.12, .050, .030)
-j.bow(3.19, 0, .080, .030)
+j.shell((3.88, 4.18))
+
+
+def leant(a):
+    q = G.ring(4.14, a, .008)
+    for _ in range(16):
+        q = G.ring(4.14 + .46 * (q[1] - .66), a, .008)
+    return q
+
+
+bow, face = [leant(a) for a in np.linspace(.06, math.pi - .06, 44)], unit((0, .46, -1))
+add(frame_channel(bow, face, .050, .030, FRAME, lip=.006))
+fine(along(bow, face, lambda: rivet(.0030, FRAME), .100, .014, .0002, .03), along(bow, face, lambda: rivet(.0030, FRAME), .100, -.014, .0002, .05))
+roof = grid(lambda u, v: G.ring(3.17 + .45 * v, u * math.pi, .014), 28, 4, WALL)
+add(roof if newell(roof.v[list(roof.f[len(roof.f) // 2])])[1] < 0 else P(roof.v, [q[::-1] for q in roof.f], [q[::-1] for q in roof.uv], roof.mat))
+j.bow(3.625, 0, .050, .026, step=.16, n=28)
 j.arch(3.165, S(PAINT, 0x55666a))
-j.sill(3.16, 4.52)
-hood = j.hood(4.520, .718, .520, .385, .030)
-j.foot(4.58, 5.34)
+j.sill(3.50, 4.52)
+hood = j.hood(4.520, .718, .640, .385, .030)
+j.foot(4.94, 5.30)
 for k in (1, -1):
-    post = [turned(P([G.ring(z, 1.03, .010)], [], [], []), k).v[0] for z in np.linspace(4.54, 5.28, 14)]
+    post = [np.array((k * x, G.at(z)['y'] + (G.at(z)['t'] - .010) * (1 - (x / G.at(z)['w']) ** G.at(z)['n']) ** (1 / G.at(z)['n']), z)) for z, x in zip(np.linspace(4.42, 5.26, 14), np.linspace(.14, .2, 14))]
     up = [unit(c.eye - q) for q in post]
     add(frame_channel(post, up, .034, .022, FRAME, lip=.005))
     fine(along(post, up, lambda: rivet(.0028, FRAME), .045, .008, .0002, .03))
@@ -35,13 +48,10 @@ for k in (1, -1):
     add(grab(.105, .032, .0065, INK).map(basis(at, face, d)))
     wire = [q + np.array(face) * .004 - unit(q - np.array((0, .4, q[2]))) * .032 for q in (bow[1:16] if k > 0 else bow[-2:-17:-1])]
     add(cable(wire, .0040, S(TRIM, 0x33383a)))
-strap = [G.ring(z, math.pi / 2, .006) for z in np.linspace(3.20, 4.20, 19)]
-add(frame_channel(strap, (0, -1, 0), .042, .020, FRAME, lip=.005))
-fine(along(strap, (0, -1, 0), lambda: rivet(.0028, FRAME), .060, .012, .0002, .03))
-top = G.at(4.17)['y'] + G.at(4.17)['t']
-m = basis((0, top - .052, 4.165), unit((0, -.42, -1)), (0, 1, 0))
+top = G.at(4.25)['y'] + G.at(4.25)['t']
+m = basis((0, top - .056, 4.235), unit((0, -.42, -1)), (0, 1, 0))
 add((plate(rect(.190, .078, .014), (), .030, INK, .005, seg=2) + plain(plate(rect(.168, .058, .008), (), .001, S(METAL, 0xdfe5e8), .0002)).move(0, .0298, 0) + every([screw(.0036).move(x, .030, z) for x in (-.088, .088) for z in (-.026, .026)])).map(m))
-add(box(.060, .035, .10, FRAME, .005, 2).move(0, top - .030, 4.205))
+add(box(.060, .035, .10, FRAME, .005, 2).move(0, top - .034, 4.275))
 
 dials = [(np.array(d['p']), d['r']) for d in c.shape['dials']]
 flat = [(-(p - j.o)[0], float((p - j.o) @ j.ahead), r) for p, r in dials]
@@ -119,8 +129,9 @@ R(plug(), .300, 3.560)
 add(conduit([(-.300, TOP + .010, 3.560), (-.300, TOP + .055, 3.575), (-.290, TOP + .085, 3.64), (-.258, TOP + .03, 3.74), (-.240, TOP - .05, 3.80)], .013, 11, .012, S(TRIM, 0x33352f)))
 
 for k in (1, -1):
-    line_ = lambda dy, r, s, cloth=False: (cable if cloth else tube)([(F.wall(z, j.rim(z)[1] - dy, 1, .032) * k, j.rim(z)[1] - dy + .003 * math.sin(z * 11), z) for z in np.linspace(4.36, 3.20, 11)], r, s)
-    add(line_(.050, .0060, STEEL), line_(.066, .0050, S(TRIM, 0x3c4a37), True), line_(.080, .0042, S(METAL, 0x86795c)))
+    with edges(.6):
+        line_ = lambda dy, r, s, cloth=False: (cable if cloth else tube)([(F.wall(z, j.rim(z)[1] - dy, 1, .032) * k, j.rim(z)[1] - dy + .003 * math.sin(z * 11), z) for z in np.linspace(4.36, 3.20, 11)], r, s)
+        add(line_(.050, .0060, STEEL), line_(.066, .0050, S(TRIM, 0x3c4a37), True), line_(.080, .0042, S(METAL, 0x86795c)))
 wallbox = lambda k, z, dy, w, h, parts, s=HULL: j.on_wall(unit_box(w, h, .022, parts, s), z, TOP + dy, k, .036, .40)
 wallbox(-1, 4.170, .070, .180, .090, [(pin(16 if i % 3 else -16, S(PAINT, 0x4f93bd), 1.05), .070 - .0200 * i, .016) for i in range(8)] + [(label('azs', size=1.32), 0, -.016)])
 wallbox(-1, 3.965, .075, .180, .096, [(pointer_knob(.0135, 30, False), .062, .012), (pointer_knob(.0135, -60, False), .020, .012), (label('ltc', size=1.1), .040, -.024), (button(.0075, ALU), -.012, -.016), (button(.0075, ALU), -.034, -.016), (guard(), -.056, .006), (guard(True), -.076, .006)], INK)
@@ -150,7 +161,6 @@ add(k36().move(*SEAT), rails(1.05).move(0, FLOOR + .25, 3.575))
 for k in (1, -1):
     path = [np.array((k * .30, y, 3.172)) for y in np.linspace(.40, .98, 9)]
     add(sweep(path, [(-.020, 0), (-.012, .001), (-.010, .020), (.010, .020), (.012, .001), (.020, 0)], S(PAINT, 0x55666a), up=(0, 0, 1), worn=(1, 2, 3)))
-    fine(*(along(path, (0, 0, 1), lambda: rivet(.0028), .036, x, .001) for x in (-.016, .016)))
     add(cable([(k * .33, TOP, 3.30), (k * .35, .45, 3.24), (k * .345, .72, 3.20), (k * .24, .95, 3.20)], .007), cable([(k * .36, TOP, 3.28), (k * .375, .42, 3.22), (k * .36, .70, 3.20)], .005, S(TRIM, 0x6f4a22)))
 arch_ = [G.ring(3.19, a, .055) + np.array((0, 0, -.016)) for a in np.linspace(.15, math.pi - .15, 24)]
 add(tube(arch_, .009, STEEL, 9, .05))
