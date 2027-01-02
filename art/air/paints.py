@@ -347,16 +347,16 @@ def a10c(s):
     greys(s, top, top, low, -.2)
     s.lay(s.on('fuselage') * step(-.05, -.2, s.Y - .02 * np.sin(s.Z)), low)
     ax = np.abs(s.X)
-    s.lay(s.edge(s.Z - 5.42) * s.edge(7.3 - s.Z) * s.edge(.26 + (7.3 - s.Z) * .06 - ax) * s.edge(s.Y - .12) * s.on('fuselage'), 0x3f464b, .8)
+    s.lay(s.edge(s.Z - 5.42) * s.edge(7.28 - s.Z) * s.edge(.2 + (7.28 - s.Z) * .08 - ax) * s.edge(s.Y + .12 - np.clip(6.9 - s.Z, 0, 1) * .25) * s.on('fuselage'), 0x3f464b, .8)
     s.lay(s.on('fuselage') * (s.V == BOTTOM) * s.polygon(s.Z, ax, [[5.6, -.1], [5.6, .2], [5.2, .36], [4.2, .4], [3.4, .3], [3, -.1]]) * .8, 0x4a5257)
     s.lay(np.clip((s.N[:, 2] - .5) * 6, 0, 1) * s.on('wing', 'tailplane', 'fin') * .45, 0x565d61)
     tones(s, .045, .05), touch_up(s, .05), fade(s, .08, .8), rivets(s, .15, .05)
     boxes(s, TOP, [(('wing',), -1.35, .1, .7, .74, 0x3f464b, .7), (('wing',), -1.35, .1, 2.3, 2.34, 0x3f464b, .7), (('wing',), -1.4, -1.35, .7, 2.34, 0x3f464b, .7)])
-    plume(s, ('fuselage',), 7.75, 3.6, lambda d: -.42 + .02 * d, .14, .3, .95)
-    plume(s, ('fuselage',), 7.75, 3.2, lambda d: 0 * d, .2, .34, .9, 'x', side=BOTTOM)
-    s.lay(s.on('nacelle') * step(-3.7, -4.3, s.Z) * .6, 0x3a3632, .5, .6)
+    plume(s, ('fuselage',), 7.4, 3.2, lambda d: -.72 + .02 * d, .1, .26, .9)
+    plume(s, ('fuselage',), 7.4, 3.0, lambda d: .03 + 0 * d, .18, .32, .9, 'x', side=BOTTOM)
+    s.lay(s.on('nacelle') * step(-4.6, -5.1, s.Z) * .5, 0x3a3632, .5, .6)
     grime(s, .4, .17), seep(s, ('fuselage', 'nacelle', 'wing', 'pod'), .5)
-    boxes(s, SIDE, [(('fin',), -7.4, -6.95, 1.62, 1.68, 0xa9b184, .4), (('fuselage',), 5.6, 6.1, -.02, .04, 0xa9b184, .4)])
+    boxes(s, SIDE, [(('fin',), -6.78, -6.7, -.1, 1.1, 0xa9b184, .4), (('fuselage',), 3.8, 4.14, -.46, -.39, 0xa9b184, .4)])
 
 
 def ah64d(s):

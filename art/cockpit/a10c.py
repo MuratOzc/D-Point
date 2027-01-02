@@ -11,11 +11,11 @@ add = c.add
 fine = lambda *p, to='still': c.add(*p, to=f'{to}+')
 turned = lambda p, side: p if side > 0 else p.mirror()
 FLOOR, TOP, INNER, SPLIT = -.42, .240, .268, .404
-EDGE = .48 * math.pi / 2
+EDGE = .56 * math.pi / 2
 FRONT, REAR = 5.38, 3.22
 WALLS, FACE = S(PAINT, 0x5a6368), S(PAINT, 0x5d666b)
 
-edge = jet_shell(c, F, G, EDGE, FRONT, REAR, 3.80, FLOOR, (5.16, 4.40, 3.96, 3.52), hooks=(4.10, 4.72), bow=(3.20, -.05, .070), deck=.500, rise=.14, span=(1.4, 7.0), wall=WALLS, ground=S(PAINT, 0x5b6468), ahead_=S(PAINT, 0x444c50), skin=S(PAINT, 0x5f6b6f))
+edge = jet_shell(c, F, G, EDGE, FRONT, REAR, 3.80, FLOOR, (5.16, 4.40, 3.96, 3.52), hooks=(4.10, 4.72), bow=(3.74, .10, .060), deck=.500, rise=.14, span=(1.4, 7.0), wall=WALLS, ground=S(PAINT, 0x5b6468), ahead_=S(PAINT, 0x444c50), skin=S(PAINT, 0x5f6b6f))
 
 
 def lining(z0, z1):
@@ -32,18 +32,24 @@ for z0, z1 in ((3.84, 4.37), (4.43, 5.04)):
         add(turned(q, -k))
 
 SPAR = S(PAINT, 0x4c5458)
-arch = [G.ring(5.0, a, .008) for a in np.linspace(.03, math.pi - .03, 46)]
-arch = [q + np.array((0, 0, -.08 * (q[1] - .36))) for q in arch]
-face = unit((0, -.08, -1))
+def leant(a):
+    q = G.ring(4.99, a, .008)
+    for _ in range(12):
+        q = G.ring(4.99 + .29 * (q[1] - .487), a, .008)
+    return q
+
+
+arch = [leant(a) for a in np.linspace(.03, math.pi - .03, 46)]
+face = unit((0, .29, -1))
 add(frame_channel(arch, face, .046, .022, SPAR))
 fine(along(arch, face, lambda: rivet(.0030, SPAR), .050, .011, .0002, .04), along(arch, face, lambda: rivet(.0030, SPAR), .050, -.011, .0002, .04))
 for k in (1, -1):
-    line = [G.ring(z, .62 * math.pi / 2, .008) for z in np.linspace(4.985, 5.99, 18)]
+    line = [np.array((.2, G.at(z)['y'] + (G.at(z)['t'] - .008) * (1 - min(.99, .2 / G.at(z)['w']) ** G.at(z)['n']) ** (1 / G.at(z)['n']), z)) for z in np.linspace(5.24, 6.1, 18)]
     ups = [unit(np.array((0, .55, 4.6)) - q) for q in line]
     add(turned(frame_channel(line, ups, .034, .018, SPAR, lip=.005), k))
     fine(turned(along(line, ups, lambda: screw(.0032), .090, 0, .0001, .05), k))
     add(turned(box(.052, .060, .050, SPAR, .008, 2).on(np.array((G.wall(5.0, .47, 1, .012), .462, 4.995))), k))
-nose = [G.ring(6.0, a, .006) for a in np.linspace(.05, math.pi - .05, 30)]
+nose = [G.ring(6.14, a, .006) for a in np.linspace(.05, math.pi - .05, 30)]
 add(frame_channel(nose, (0, 0, -1), .030, .014, SPAR, lip=.004))
 
 on_panel, flat = on_face(c)
