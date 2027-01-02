@@ -6,11 +6,20 @@ sys.path.insert(0, str(Path(__file__).parent))
 from kit_allies import *  # noqa: E402,F403
 
 c = start()
+# Everything below was built around a cabin 35 cm further ahead; it moves back as one piece at the end.
+BACK_BY = .35
+for s in (*c.shape['fuselage'], *c.shape['glass']):
+    s['z'] += BACK_BY
+for d in c.shape['dials']:
+    d['p'][2] += BACK_BY
+c.shape['panel']['o'][2] += BACK_BY
+c.eye[2] += BACK_BY
 F, G, eye = Body(c.shape['fuselage']), Body(c.shape['glass']), c.eye
 add, fine = c.add, lambda *p: c.add(*p, to='still+')
 WALL, PANEL, WOOD, FRAME, SEAT = S(PAINT, 0x5b6450), S(PAINT, 0x2a2c2d), S(PAINT, 0x7b6a52), S(PAINT, 0x3a4036), S(PAINT, 0x626b55)
 GREENTOP, CRINKLE = S(PAINT, 0x606954), S(RUBBER.layer, 0x2a2d2e)
 SILL, FLOOR, FRONT, AFT = .436, -.148, .50, -1.19
+BOW = -.08
 
 shell(c, F, FRONT, AFT, SILL - .010, FLOOR - .04, WALL, (.22, -.10, -.42, -.74), (.28, .01), nu=40)
 fine(*(turned(row(lambda: lathe([(.0075, 0), (.0068, .0020), (.004, .0036), (0, .0042)], WALL, 8), (F.wall(-.3, y, 1, .0245), y, .10), (F.wall(-.3, y, 1, .0245), y, -.80), .046, (-1, 0, 0)), k) for y in (.395, .345) for k in (1, -1)))
@@ -19,28 +28,28 @@ for x in (-.20, -.07, .07, .20):
     add(box(.004, .0012, 1.0, S(PAINT, 0x3a2614), 0).move(x, FLOOR - .0004, -.10))
 fine(*(row(lambda: screw(.0040), (x, FLOOR, -.5), (x, FLOOR, .42), .115) for x in (-.185, -.085, .085, .185)))
 add(across(F, FRONT, .54, FLOOR - .02, S(PAINT, 0x424d33)))
-darkness(c, F, .42, -1.2, 1.3, -2.6, SILL)
+darkness(c, F, .33, -1.2, 1.3, -2.6, SILL)
 add(across(F, -.905, SILL - .012, FLOOR, WALL))
 add(grid(lambda u, v: ((1 - 2 * u) * F.wall(-.90 - .29 * v, SILL - .012, 1, .010), SILL - .014, -.90 - .29 * v), 14, 7, WALL), end_disc(F, -1.195, .010, WALL))
 add(disc_box(.30, .115, .19, S(PAINT, 0x25282a)).move(0, SILL - .012, -1.05), plug(.011).move(.09, SILL + .103, -1.00), cable([(.09, SILL + .14, -1.0), (.12, SILL + .15, -1.02), (.19, SILL + .04, -.98), (.24, SILL - .005, -.96)], .0055))
 fine(row(lambda: rivet(.0026, WALL), (-.27, SILL - .013, -.925), (.27, SILL - .013, -.925), .03))
 
-A0 = sill_angle(G, .160, SILL)
-lean = lambda y: .172 - .05 * (y - .42)
-arch = [G.ring(.160, a, .015) for a in np.linspace(A0, math.pi - A0, 46)]
+A0 = sill_angle(G, BOW, SILL)
+lean = lambda y: BOW + .005 + .08 * (y - .42)
+arch = [G.ring(BOW, a, .015) for a in np.linspace(A0, math.pi - A0, 46)]
 arch = [np.array((p[0], p[1], lean(p[1]))) for p in arch]
 add(frame_channel(arch, BACK, .034, .022, FRAME))
 add(along(arch, BACK, lambda: screw(.0042), .058, 0, .0002, .05))
 for k in (1, -1):
-    post = [arc_at(G, z, .68, .010) for z in np.linspace(.690, .186, 14)]
-    ups = [unit(np.array((0, .76, -.26)) - q) for q in post]
+    post = [arc_at(G, z, .66, .010) for z in np.linspace(.315, BOW + .05, 14)]
+    ups = [unit(np.array((0, .66, -.36)) - q) for q in post]
     add(turned(frame_channel(post, ups, .024, .018, FRAME, lip=.004), k))
     fine(turned(along(post, ups, lambda: screw(.0028), .060, 0, .0001, .04), k))
-    x = G.wall(.160, SILL, 1)
-    add(turned(box(.036, .044, .040, FRAME, .007, 2).on((x - .012, SILL - .010, .160), UP) + screw(.0050, True, 'nut').on((x - .012, SILL + .014, .1395), BACK), k))
-low = [G.ring(.690, a, .008) for a in np.linspace(.35, math.pi - .35, 24)]
+    x = G.wall(BOW, SILL, 1)
+    add(turned(box(.036, .044, .040, FRAME, .007, 2).on((x - .012, SILL - .010, BOW), UP) + screw(.0050, True, 'nut').on((x - .012, SILL + .014, BOW - .0205), BACK), k))
+low = [G.ring(.335, a, .008) for a in np.linspace(.35, math.pi - .35, 24)]
 add(frame_channel(low, BACK, .022, .012, FRAME, lip=.004))
-hood_rail(c, G, SILL, -1.17, .40, S(PAINT, 0x34373a), bright=S(METAL, 0x9a9d9c), out=.026, drop=.010)
+hood_rail(c, G, SILL, -1.17, .30, S(PAINT, 0x34373a), bright=S(METAL, 0x9a9d9c), out=.026, drop=.010)
 add(box(.050, .022, .016, FRAME, .004, 2).on(arch[23] * (0, 1, 1) + (0, -.012, -.001), BACK, UP))
 
 b = Board(c)
@@ -80,7 +89,7 @@ for d in ((0, 0, 0), (.012, -.012, .008), (-.010, .012, -.004)):
     add(cable([np.array(p) + d for p in loom], .0075 if d == (0, 0, 0) else .0048, None if d[0] <= 0 else S(PAINT, 0x23282b)))
 
 rim = [(.352, .428), (.350, .478), (.330, .530), (.285, .588), (.215, .636), (.12, .660), (0, .666)]
-rim = spline([np.array((x, y, .212 + (y - .47) * .30)) for x, y in rim + [(-x, y) for x, y in rim[-2::-1]]], .02)
+rim = spline([np.array((x, .428 + (y - .428) * .62, .205 + (y - .47) * .25)) for x, y in rim + [(-x, y) for x, y in rim[-2::-1]]], .02)
 n = len(rim) - 1
 A1 = sill_angle(F, .45, .428)
 
@@ -94,8 +103,8 @@ def deck(u, v):
 add(grid(deck, n, 7, S(PAINT, 0x26292a), both=.003))
 fine(*(along([deck(u, v) for u in np.linspace(.03, .97, 30)], UP, lambda: rivet(.0026, PANEL), .036) for v in (.30, .80)))
 dash_roll(c, rim[1:-1:4], .0170, S(LEATHER, 0x1f2020))
-add(k14().move(0, .716, .265), box(.050, .056, .050, S(PAINT, 0x202324), .004).move(0, .664, .285))
-add(cable([(.030, .745, .345), (.05, .72, .37), (.11, .665, .345), (.17, .640, .33)], .0045))
+add(k14().move(0, .606, .015), box(.050, .026, .200, S(PAINT, 0x202324), .004).move(0, .584, .140))
+add(cable([(.030, .635, .095), (.05, .61, .13), (.11, .575, .20), (.17, .555, .25)], .0045))
 
 INNER, TOP = .222, .085
 box_console(c, F, 1, INNER, TOP, FLOOR, .020, -.62, GREENTOP)
@@ -181,4 +190,8 @@ for x in (-.062, .062):
 for k in (1, -1):
     add(tube([(k * .120, .80, -.93), (k * .16, .66, -1.02), (k * .20, SILL, -1.13)], .012, WALL, 12, .04), lathe([(.020, 0), (.020, .004), (.014, .008)], WALL, 14, (1,)).move(k * .20, SILL - .012, -1.13))
 
+for parts in (*c.groups.values(), c.dark):
+    parts[:] = [p.move(0, 0, -BACK_BY) for p in parts]
+c.pivots = {k: (x, y, z - BACK_BY) for k, (x, y, z) in c.pivots.items()}
+c.eye[2] -= BACK_BY
 finish(c, 224)
