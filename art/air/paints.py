@@ -418,17 +418,36 @@ def su25(s):
 
 
 def b2(s):
-    base(s, 0x262c31, .7)
-    tones(s, .035, .06), fade(s, .05, .35)
+    base(s, 0x2a3036, .7)
+    tones(s, .03, .06), fade(s, .05, .35)
     ax = np.abs(s.X)
-    front, w = 9.9 - .6494 * ax - s.Z, s.on('wing')
-    s.lay(w * s.edge(.85 - front), 0x1f2427, .75)
+    front, w = 9.9 - .7 * ax - s.Z, s.on('wing')
+    s.lay(w * s.edge(.85 - front), 0x343a3f, .72)
     s.lay(w * s.edge(front - .85) * s.edge(.95 - front) * .5, 0x3c4347, .6)
-    deck = w * (s.V == TOP) * s.polygon(ax, s.Z, [[2.5, -4.2], [4.95, -4.2], [4.95, -6.5], [3.72, -7.25], [2.5, -6.5]])
-    heat = fbm(s.P * np.array([4, 4, .7], np.float32), 3)
-    s.lay(deck * .92, np.stack([.13 + .05 * heat, .122 + .045 * heat, .118 + .04 * heat], 1), .5, .4)
-    s.lay(deck * step(-6.4, -4.3, s.Z) * .55, 0x1f1d1b, .7)
+    top = w * (s.V == TOP)
+    deck = top * s.polygon(ax, s.Z, [[2.5, -5], [3.75, -4.16], [3.95, -4.16], [5.2, -5], [5.2, -8.4], [3.95, -7.5], [2.5, -8.5]])
+    heat = fbm(s.P * np.array([5, 4, .6], np.float32), 3)
+    bands = .5 + .5 * np.sin(ax * 7.5)
+    s.lay(deck * .95, np.stack([.05 + .08 * bands + .03 * heat, .04 + .055 * bands + .025 * heat, .032 + .028 * bands + .02 * heat], 1), .7, .15)
+    s.lay(deck * step(-6.2, -4.3, s.Z) * .7, 0x15130f, .7)
+    line = lambda pts, wide: s.polygon(ax, s.Z, pts) - s.polygon(ax, s.Z, inset(pts, wide))
+    pale = 0x8b9396
+    for pts in ([[5.5, 3.3], [7.0, 2.4], [9.4, .55], [9.1, .3], [6.9, 1.95], [5.5, 2.75]], [[7.3, 1.1], [7.6, 1.1], [7.6, -2.2], [7.0, -3.3], [6.7, -3.2], [7.3, -2.1]], [[5.4, 1.2], [6.9, 1.2], [6.9, .9], [5.4, .9]], [[6.6, -7], [13.42, -2.3], [22, -8.3], [22, -8.6], [13.42, -2.65], [6.6, -7.35]]):
+        s.lay(top * np.clip(line(pts, .045), 0, 1) * .5, pale, .7)
+    for pts in ([[0, 9.15], [.48, 8.68], [0, 8.46]], [[.74, 8.4], [1.44, 7.95], [1.56, 8.15], [.88, 8.58]]):
+        s.lay(top * s.polygon(ax, s.Z, pts) * .8, 0x8f8a78, .6)
     grime(s, .3, .08), seep(s, ('wing',), .4)
+
+
+def inset(pts, d):
+    """The polygon drawn in by d on every side."""
+    p = np.array(pts, float)
+    turn = np.sign(np.sum(p[:, 0] * np.roll(p[:, 1], -1) - np.roll(p[:, 0], -1) * p[:, 1]))
+    e = np.roll(p, -1, 0) - p
+    e /= np.linalg.norm(e, axis=1, keepdims=True)
+    n = np.stack([-e[:, 1], e[:, 0]], 1) * turn
+    m = n + np.roll(n, 1, 0)
+    return (p + m * d * 2 / np.sum(m * m, 1, keepdims=True)).tolist()
 
 
 def tu160(s):

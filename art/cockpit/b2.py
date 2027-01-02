@@ -44,7 +44,7 @@ def grow(p, k):
 panes = [fillet(p, .055, 4) for p in roof['panes']]
 holes = [grow(p, .006) for p in panes]
 holes += [[(-x, z) for x, z in p][::-1] for p in holes]
-skin = plate([(-2.36, AFT - .02), (2.36, AFT - .02), (2.36, 8.30), (-2.36, 8.30)], holes, .002, LINING, 0, .16)
+skin = plate([(-2.36, AFT - .02), (2.36, AFT - .02), (2.36, 8.74), (-2.36, 8.74)], holes, .002, LINING, 0, .16)
 low = skin.v[:, 1] < .001
 skin.v = np.array([under(x, z, .052 if q else .046) for (x, _, z), q in zip(skin.v, low)])
 add(skin.project())
@@ -57,8 +57,8 @@ for p in panes:
     for k in (1, -1):
         add(turned(sweep(path, sec, SPAR, up=ups, closed=True, worn=(1, 3)), k))
         fine(turned(along(path, ups, lambda: screw(.0040), .150, -.004, .0002, .03), k))
-beam = [under(0, z, .058) for z in np.linspace(7.56, 6.36, 16)]
-add(sweep(beam, bar(.060, .050, .006), SPAR, up=[inward(0, z) for z in np.linspace(7.56, 6.36, 16)], worn=EDGES))
+beam = [under(0, z, .058) for z in np.linspace(8.40, 7.30, 16)]
+add(sweep(beam, bar(.060, .050, .006), SPAR, up=[inward(0, z) for z in np.linspace(8.40, 7.30, 16)], worn=EDGES))
 rib = [(-.026, -.004), (-.018, .002), (-.014, .034), (.014, .034), (.018, .002), (.026, -.004)]
 for z in (5.92, 5.44):
     xs = np.linspace(-2.2, 2.2, 32)
@@ -105,8 +105,8 @@ for k in (1, -1):
     add(tube([(k * .87, FLOOR, AFT + .13), (k * .87, .70, AFT + .13), (k * .85, 1.40, AFT + .06)], .014, SPAR, 10, .10))
 
 Y0 = -.20
-c.shade(grid(lambda u, v: (-2.4 + 4.8 * u, Y0, 4.8 + 3.7 * v), 12, 12, LINING), *(grid(lambda u, v: (k * 2.36, Y0 + (sky(2.36, 4.9 + 3.5 * v) - Y0) * u, 4.9 + 3.5 * v), 4, 12, LINING) for k in (1, -1)))
-c.shade(*(grid(lambda u, v: (-2.4 + 4.8 * u, Y0 + (sky(-2.4 + 4.8 * u, z) - Y0) * v, z), 16, 4, LINING) for z in (4.92, 8.30)))
+c.shade(grid(lambda u, v: (-2.4 + 4.8 * u, Y0, 4.8 + 4.1 * v), 12, 12, LINING), *(grid(lambda u, v: (k * 2.36, Y0 + (sky(2.36, 4.9 + 3.9 * v) - Y0) * u, 4.9 + 3.9 * v), 4, 12, LINING) for k in (1, -1)))
+c.shade(*(grid(lambda u, v: (-2.4 + 4.8 * u, Y0 + (sky(-2.4 + 4.8 * u, z) - Y0) * v, z), 16, 4, LINING) for z in (4.92, 8.74)))
 
 on_panel, flat = on_face(c)
 MATE = 2 * EX
@@ -145,7 +145,7 @@ for k in (1, -1):
 LIP = 1.050
 lip = [(1.405, .700, 6.862), (1.400, .860, 6.856), (1.375, .970, 6.848), (1.310, 1.030, 6.842), (1.21, LIP, 6.840), (.90, LIP + .004, 6.838), (.45, LIP + .005, 6.836), (0, LIP + .005, 6.835)]
 lip += [(-x, y, z) for x, y, z in lip[-2::-1]]
-front = [(1.46, .760, 7.10), (1.44, .800, 7.12), (1.34, None, 7.10), (1.24, None, 7.19), (1.13, None, 7.250), (.60, None, 7.390), (.05, None, 7.550), (0, None, 7.555)]
+front = [(1.46, .760, 7.10), (1.44, .800, 7.12), (1.36, None, 6.98), (1.27, None, 7.12), (1.16, None, 7.40), (1., None, 7.69), (.80, None, 7.95), (.55, None, 8.19), (.30, None, 8.35), (.05, None, 8.41), (0, None, 8.42)]
 front = [(x, sky(x, z) - .075 if y is None else y, z) for x, y, z in front]
 front += [(-x, y, z) for x, y, z in front[-2::-1]]
 add(shroud(lip, front, nu=56, nv=6))

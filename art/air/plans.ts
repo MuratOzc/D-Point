@@ -3,6 +3,7 @@ import { A10_LINES as A10 } from '../../src/content/modern/nato/a10c.ts';
 import { AH64_LINES as AH } from '../../src/content/modern/nato/ah64d.ts';
 import { B29_LINES as B29 } from '../../src/content/ww2/usa/b29.ts';
 import { B2_LINES as B2 } from '../../src/content/modern/nato/b2.ts';
+import { b2Edge } from '../../src/content/modern/nato/b2shape.ts';
 import { BF109_LINES as BF } from '../../src/content/ww2/germany/bf109k.ts';
 import { F16_LINES as F16 } from '../../src/content/modern/nato/f16c.ts';
 import { FW190_LINES as FW } from '../../src/content/ww2/germany/fw190a8.ts';
@@ -186,12 +187,15 @@ function su25(p: Plan): void {
   p.body('tip', S25.tip).rings([-0.95, -1.9]);
 }
 function b2(p: Plan): void {
-  p.foil('wing', B2.wing).flap(0.06, 1.7, 0.93).flap(8.8, 12.9, 0.85).flap(13.1, 17.3, 0.74)
-    .spar(0.1, 0.1, 25.6, 0, bare).ribs([2.1, 4.9, 6.6, 8.6, 10.8, 13, 15.2, 17.5, 20, 22, 24.1], 0.02, 0.98, 0, bare).spars([0.34, 0.58], 4.9, 24.1, 0, bare).spars([0.24, 0.46, 0.7], 0.1, 4.9, 0, bare)
-    .path([...teeth(6.0, 8.2, 0.42, 0.05, 3), [8.2, 0.66], ...teeth(8.2, 6.0, 0.66, 0.05, 3).slice(1), [6.0, 0.42]], 1, gap).path([...teeth(10, 12, 0.36, 0.06, 3), [12, 0.62], ...teeth(12, 10, 0.62, 0.06, 3).slice(1), [10, 0.36]], 1, gap)
-    .path([[0.02, 0.3], ...teeth(0.12, 1.85, 0.3, -0.02, 2), [1.85, 0.64], ...teeth(1.85, 0.12, 0.64, 0.02, 2).slice(1)], -1, gap).path([[1, 0.3], [1, 0.64]], -1, gap)
-    .path([[3.02, 0.178], [4.75, 0.178], [4.75, 0.41], [3.02, 0.41], [3.02, 0.178]], -1, gap).path([[0, 0.146], [0.42, 0.146], [0.42, 0.274], [0, 0.274]], -1, gap).rib(0, 0.146, 0.274, -1, gap)
-    .spar(0.5, 6.6, 24.1, -1, bare).path([[2.42, 0.7], [2.42, 0.83], [3.72, 0.885], [5.02, 0.92], [5.02, 0.72]], 1, gap);
+  const panel = { kind: 'bare' } as const, at = (x: number, z: number): [number, number] => { const e = b2Edge(x); return [x, (e.le - z) / (e.le - e.te)]; }, ring = (...q: [number, number][]) => [...q, q[0]!].map(([x, z]) => at(x, z));
+  p.foil('wing', B2.wing).flap(13.75, 17.5, 0.75).flap(17.6, 21.9, 0.75)
+    .ribs([14.6, 16.4, 18.5, 20.5, 22.4, 24.2], 0.16, 0.74, 0, panel).spar(0.16, 13.5, 25.2, 0, panel).spar(0.45, 13.6, 24.2, 0, panel).spar(0.68, 13.5, 22.4, 0, panel)
+    .path(Array.from({ length: 14 }, (_, i) => at(0.6 + i, b2Edge(0.6 + i).le - 0.86)), 0, panel).path(ring([5.4, 3.2], [7.1, 2.3], [7.6, 0.9], [7.6, -3.1], [9.4, -4.1], [12.6, -2.9], [10.2, -0.6], [8.4, 1.4]), 1, panel)
+    .path(ring([5.35, -4.3], [7.5, -4.3], [8.6, -5.2], [6.9, -6.6], [5.35, -5.5]), 1, panel).path(ring([5.35, 1.15], [6.8, 1.15], [6.8, 0.9], [5.35, 0.9]), 1, panel)
+    .path([at(0, 4.75), at(1, 4.75), at(2, 4.9), at(2.3, 5.9)], 1, panel).path([at(0.1, 5.5), at(0.85, 5.5), at(0.85, 6.3), at(0.1, 6.3), at(0.1, 5.5)], 1, gap).path([at(0, -6.9), at(1.1, -6.9), at(2, -7.3)], 1, panel).path([at(0.6, 4), at(0.6, -6.9)], 1, panel)
+    .path([at(0, -7.85), at(2.4, -7.85), at(2.4, b2Edge(2.4).te)], 0, gap)
+    .path(ring([0.02, 3.95], [1.25, 3.95], [2.5, 3.95], [2.5, -3.45], [1.25, -3.45], [0.02, -3.45]), -1, gap).path([at(1.25, 3.95), at(1.25, -3.45)], -1, gap).path(ring([5.35, 2.7], [6.95, 1.58], [6.95, -2.05], [5.35, -3.17]), -1, gap)
+    .path([at(0, 8.95), at(0.65, 8.6), at(0.65, 5), at(0, 5)], -1, gap).path([at(0, 7.6), at(0.65, 7.6)], -1, gap).path(ring([2.6, 3.6], [3.9, 3.2], [5.3, 2.5], [5.3, -3.3], [3.9, -3.5], [2.6, -3.5]), -1, panel).path([at(3.9, 3.2), at(3.9, -3.5)], -1, panel).path(ring([7.1, 1.4], [8.2, 0.7], [8.2, -1.6], [7.1, -1.9]), -1, panel);
 }
 function tu160(p: Plan): void {
   const zs = [18.2, 16.1, 14.4, 12.5, 10.6, 8.7, 6.8, 4.9, 3, 1.15, -1, -2.8, -4.6, -6.4, -8.3, -10.2, -12.3, -14.2, -16, -17.8, -19.6, -21.4, -23.2, -25.2];
