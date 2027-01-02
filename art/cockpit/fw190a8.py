@@ -72,24 +72,24 @@ for k in (1, -1):
 c.shade(grid(lambda u, v: F.ring(-3.2, u * TAU) * (v, v, 1), 24, 2, WALL), grid(lambda u, v: F.ring(.3, u * TAU) * (v, v, 1), 24, 2, WALL))
 
 lean = lambda y: -1.165 - .06 * (y - SILL)
-corner = fillet([(.318, .400), (.214, .966), (-.214, .966), (-.318, .400)], [0, .062, .062, 0], 9)
+corner = fillet([(.318, .400), (.168, .976), (-.168, .976), (-.318, .400)], [0, .045, .045, 0], 9)
 hoop = [np.array((x, y, lean(y))) for x, y in corner]
 hoop = [q for a, b in zip(hoop, hoop[1:]) for q in polyline([a, b], .03)[:-1]] + [hoop[-1]]
 face = unit((0, -.06, -1))
 add(frame_channel(hoop, face, .040, .020, S(PAINT, 0x62686b)))
 add(along(hoop, face, lambda: screw(.0044), .088, 0, .0002, .055))
 for k in (1, -1):
-    add(turned(lathe([(.0135, 0), (.0135, .0016), (.010, .0036), (.0085, .0010), (0, .0010)], ALU, 18, (1,)) + screw(.0062, True, 'nut'), k).on((k * .2005, .922, lean(.922) - .0006), face))
+    add(turned(lathe([(.0135, 0), (.0135, .0016), (.010, .0036), (.0085, .0010), (0, .0010)], ALU, 18, (1,)) + screw(.0062, True, 'nut'), k).on((k * .172, .935, lean(.935) - .0006), face))
     foot = box(.046, .040, .034, S(PAINT, 0x62686b), .008, 2)
     add(foot.on((k * .330, .404, -1.170), (0, 1, 0)))
 add(box(.050, .016, .030, STEEL, .004, 2).on((0, .952, lean(.95) - .002), face), lathe([(.008, 0), (.008, .010), (.006, .012), (0, .012)], ALU, 14, (1,)).on((0, .957, lean(.95) - .018), face))
 
-arch = [G.ring(-.695, a, .010) for a in np.linspace(.02, math.pi - .02, 34)]
-add(frame_channel(arch, (0, 0, -1), .026, .014, S(PAINT, 0x4c5153), lip=.004))
-fine(along(arch, (0, 0, -1), lambda: rivet(.0026, WALL), .034, 0, .0002, .02))
+arch = polyline([(.300, .490, -1.150), (.158, .728, -.712), (-.158, .728, -.712), (-.300, .490, -1.150)], .03)
+add(frame_channel(arch, (0, -.45, -1), .026, .014, S(PAINT, 0x4c5153), lip=.004))
+fine(along(arch, (0, -.45, -1), lambda: rivet(.0026, WALL), .034, 0, .0002, .02))
 for k in (1, -1):
-    a, b = G.ring(-.70, .30 * math.pi, .010), np.array((.205, .945, -1.175))
-    post = [a + (b - a) * t + np.array((.014, .016, 0)) * math.sin(math.pi * t) for t in np.linspace(0, 1, 14)]
+    a, b = np.array((.154, .730, -.715)), np.array((.158, .955, -1.160))
+    post = [a + (b - a) * t + np.array((.0, .002, 0)) * math.sin(math.pi * t) for t in np.linspace(0, 1, 14)]
     up = [unit(np.array((0, .72, -1.5)) - q) for q in post]
     add(turned(frame_channel(post, up, .021, .016, S(PAINT, 0x585d60), lip=.004), k))
     fine(turned(along(post, up, lambda: screw(.0026), .075, 0, .0001, .04), k))

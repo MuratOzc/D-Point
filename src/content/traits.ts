@@ -214,7 +214,7 @@ export const AIR_TRAITS: Record<AirId, AirTraits> = {
   },
   bf109k: {
     topSpeed: 168, engine: 'vee', voice: { kind: 'prop', motor: { ...V12, pitch: 0.95 } }, gunLoop: { name: 'gun_mixed', rate: 1, lufs: -17.5, heavy: true }, gunnersLoop: false,
-    plain: [0x7d8a8d, 0.6, 0], glass: CLEAR, flaperon: 0, decal: [at('hull', 0.17, 0.34, 0.54)],
+    plain: [0x7d8a8d, 0.6, 0], glass: CLEAR, flaperon: 0, decal: [at('hull', 0.2, 1.2, 0.44)],
   },
   fw190a8: {
     topSpeed: 160, engine: 'radial', voice: { kind: 'prop', motor: { ...RADIAL4, pitch: 1.1 } }, gunLoop: { name: 'gun_mixed', rate: 1.05, lufs: -17, heavy: true }, gunnersLoop: false,
@@ -226,11 +226,11 @@ export const AIR_TRAITS: Record<AirId, AirTraits> = {
   },
   il2m: {
     topSpeed: 112, engine: 'vee', voice: { kind: 'prop', motor: { ...V12, pitch: 0.82, top: 2600 } }, gunLoop: { name: 'gun_mixed', rate: 0.94, lufs: -17.5, heavy: true }, gunnersLoop: false,
-    plain: [0x56613c, 0.68, 0], glass: CLEAR, flaperon: 0, decal: [at('hull', 0.06, 1.02, 0.74)],
+    plain: [0x56613c, 0.68, 0], glass: CLEAR, flaperon: 0, decal: [at('hull', 0.27, 0.4, 0.46)],
   },
   hs129: {
     topSpeed: 103, engine: 'radial', voice: { kind: 'prop', motor: { ...RADIAL4, pitch: 1.12, top: 2700 } }, gunLoop: { name: 'gun_mixed', rate: 0.86, lufs: -17, heavy: true }, gunnersLoop: false,
-    plain: [0x434d3a, 0.64, 0], glass: CLEAR, flaperon: 0, decal: [at('hull', 0, 1.45, 0.5)],
+    plain: [0x434d3a, 0.64, 0], glass: CLEAR, flaperon: 0, decal: [at('hull', 0.46, -1.3, 0.36)],
   },
   b29: {
     topSpeed: 135, engine: 'radial', voice: { kind: 'prop', motor: RADIAL4 }, gunLoop: { name: 'gun_mgs', rate: 0.96, lufs: -20, heavy: false }, gunnersLoop: true,
@@ -246,7 +246,7 @@ export const AIR_TRAITS: Record<AirId, AirTraits> = {
   },
   su27: {
     topSpeed: 376, engine: 'turbine', voice: { kind: 'jet', pitch: 0.93, whine: -11, level: 1 }, gunLoop: { name: 'gun_gsh', rate: 0.93, lufs: -17, heavy: true }, gunnersLoop: false,
-    plain: [0x9fb4bf, 0.55, 0], glass: [0x5f7274, 0.26], flaperon: 0.44, decal: [at('hull', 0.74, -6.39, 1.45)],
+    plain: [0x9fb4bf, 0.55, 0], glass: [0x5f7274, 0.26], flaperon: 0.44, decal: [at('hull', 0.97, -3.93, 1.25)],
   },
   a10c: {
     topSpeed: 196, engine: 'turbine', voice: { kind: 'jet', pitch: 1.06, whine: -5, level: -2 }, gunLoop: { name: 'gun_gau8', rate: 1, lufs: -15.5, heavy: true }, gunnersLoop: false,

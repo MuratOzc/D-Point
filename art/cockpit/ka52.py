@@ -15,8 +15,8 @@ F = Body(c.shape['fuselage'])
 WALL, RIB, HULL, PANEL = S(PAINT, 0x2a2e30), S(PAINT, 0x24282a), S(PAINT, 0x2f3436), S(PAINT, 0x272b2d)
 FLOORS, WHITE = S(BAKE, 0x25282a), S(PAINT, 0xd2d0c4)
 EX, EY, EZ = c.eye
-FLOOR, TOP, INNER = -.780, -.215, .690
-Z0, Z1 = 1.70, 3.70
+FLOOR, TOP, INNER = -.840, -.275, .690
+Z0, Z1 = 1.60, 3.70
 
 K = .92
 
@@ -32,9 +32,9 @@ def on_flank(z, y):
 
 
 skin, flank = lambda x, z: (on_skin(x, z) * K, z), lambda z, y: (on_flank(z, y) * K, z)
-FRONT = [skin(.045, 3.63), skin(.570, 3.55), skin(.505, 3.05), skin(.045, 3.03)]
-QUARTER = [flank(3.51, .012), flank(3.04, .480), flank(2.972, .480), flank(2.972, .012)]
-DOOR = [flank(2.91, .020), skin(.160, 2.91), skin(.160, 1.92), flank(1.87, .500), flank(2.18, .040)]
+FRONT = [skin(.045, 3.53), skin(.590, 3.45), skin(.525, 2.96), skin(.045, 2.88)]
+QUARTER = [flank(3.42, -.058), flank(2.9, .480), flank(2.802, .480), flank(2.792, -.058)]
+DOOR = [flank(2.71, -.100), flank(2.76, .410), skin(.130, 2.77), skin(.130, 1.89), skin(.450, 1.71), flank(1.71, .410), flank(1.98, .040)]
 rounded = [fillet(q, r, 4) for q, r in ((FRONT, .06), (QUARTER, .035), (DOOR, .07))]
 dense = lambda q: [tuple(p[:2]) for p in polyline([(*a, 0) for a in [*q, q[0]]], .07)[:-1]]
 windows = [dense(q) for q in rounded] + [dense([(math.pi * K - u, z) for u, z in q][::-1]) for q in rounded]
@@ -65,8 +65,8 @@ def rib(z, a, b, w=.050, d=.026, n=30):
     fine(along(path, ups, lambda: rivet(.0028, RIB), .070, .014, .0002, .02))
 
 
-rib(2.941, .02, math.pi - .02, .044)
-rib(1.80, .02, math.pi - .02, .060)
+rib(2.755, .02, math.pi - .02, .040)
+rib(1.66, .02, math.pi - .02, .060)
 add(grid(lambda u, v: F.ring(Z0 + (Z1 - Z0) * v, math.pi * .995 + math.pi * 1.01 * u, .030), 40, 12, WALL, both=.002))
 c.shade(grid(lambda u, v: F.ring(Z0 + (Z1 - Z0) * v, math.pi + math.pi * u, .008), 24, 5, WALL))
 for z, d in ((Z0, 1), (Z1, -1)):
@@ -78,15 +78,15 @@ c.shade(grid(lambda u, v: F.ring(Z0 - 1.4 + 1.4 * v, u * TAU), 30, 3, WALL), gri
 add(plate([(-.80, Z0), (.80, Z0), (.80, 3.62), (-.80, 3.62)], (), .003, FLOORS, .001, .09).move(0, FLOOR - .003, 0))
 for k in (1, -1):
     for z in (2.55, 2.15):
-        path = [np.array((F.wall(z, y, 1, .034) * k, y, z)) for y in np.linspace(-.02, FLOOR + .04, 12)]
+        path = [np.array((F.wall(z, y, 1, .034) * k, y, z)) for y in np.linspace(-.13, FLOOR + .04, 12)]
         add(sweep(path, [(-.018, 0), (-.010, .001), (-.008, .016), (.008, .016), (.010, .001), (.018, 0)], RIB, up=(-k, 0, 0), worn=(1, 2, 3)))
     run = lambda y, i, a=3.40, b=1.78, m=14: [(F.wall(z, y, 1, i) * k, y + .003 * math.sin(z * 11), z) for z in np.linspace(a, b, m)]
-    add(tube(run(-.060, .052), .0085, S(METAL, 0x777d7b), 8, .10), cable(run(-.085, .050), .0075, S(TRIM, 0x4d514c), 6, .08), cable(run(-.105, .048), .0055, None, 5, .08))
-    grip = [np.array((F.wall(z, .005, 1, .075) * k, .005, z)) for z in np.linspace(2.78, 2.30, 7)]
+    add(tube(run(-.160, .052), .0085, S(METAL, 0x777d7b), 8, .10), cable(run(-.185, .050), .0075, S(TRIM, 0x4d514c), 6, .08), cable(run(-.205, .048), .0055, None, 5, .08))
+    grip = [np.array((F.wall(z, -.130, 1, .075) * k, -.130, z)) for z in np.linspace(2.78, 2.30, 7)]
     add(tube(grip, .0095, S(BAKE, 0x1c1f20), 10, .05))
     for q in (grip[0], grip[-1]):
         add(tube([q, q + np.array((k * .045, -.004, 0))], .008, STEEL, 8, .02))
-    at = np.array((F.wall(1.98, .12, 1, .075) * k, .12, 1.98))
+    at = np.array((F.wall(1.78, .12, 1, .075) * k, .12, 1.78))
     add(lathe([(.022, 0), (.022, .012), (.016, .016), (0, .016)], INK, 18, (1,)).on(at, (-k, .1, 0)), sweep(polyline([at + (-k * .018, 0, 0), at + (-k * .024, -.03, .05), at + (-k * .024, -.045, .11)], .03), bar(.018, .008, .002), RED, up=(-k, 0, 0), worn=EDGES))
     for z in (2.72, 2.12):
         add(box(.050, .026, .085, RIB, .006, 2).move(k * .105, F.ring(z, on_skin(.105, z), .075)[1] - .010, z))
@@ -106,7 +106,7 @@ edge_z = 2.885
 
 def hood_at(u, v):
     t, z = 2 * u - 1, edge_z + (3.60 - edge_z) * v
-    rise = .256 - .060 * smooth((abs(t) - .42) / .16)
+    rise = .196 - .060 * smooth((abs(t) - .42) / .16)
     y = rise * (1 - v) + (F.at(3.60)['y'] + F.at(3.60)['t'] - .075) * v - (.02 + .05 * v) * abs(t) ** 6
     return (-t * F.wall(z, y, 1, .034), y, z)
 
@@ -145,15 +145,15 @@ for u, v in ((-.700, .110), (-.700, -.150), (-.470, .110), (-.440, -.160), (-.35
 for i in range(3):
     add(on(plate(rect(.072, .074, .004), [ring(.0315, 0, 0, 22)], .002, INK, .0008), -.765, .05 - .075 * i, -.0002))
 
-H = np.array((EX, .295, 3.02))
+H = np.array((EX, .235, 3.02))
 add((hud_body(.19, front=.070, long=.30) + hud_arms(.18, .19)).move(*H))
-add(box(.170, .070, .085, INK, .020, 3).move(EX, .262, 2.905), unit_box(.165, .060, .012, [(round_knob(.0100, .013), .052, .010), (round_knob(.0100, .013), .018, .010), (round_knob(.0100, .013), -.016, .010), (label('yarkost', size=.95), .040, -.012), (label('test', size=.95), -.012, -.012), (pin(), -.052, .006), (label('den', size=.80), -.050, -.017)]).on((EX, .200, 2.862), unit((0, .20, -1)), (0, 1, 0)))
-add(conduit([(EX - .085, .30, 2.93), (EX - .125, .285, 2.98), (EX - .15, .245, 3.06), (EX - .15, .19, 3.16)], .010, 12, .014, S(TRIM, 0x1c1f20)))
+add(box(.170, .070, .085, INK, .020, 3).move(EX, .202, 2.905), unit_box(.165, .060, .012, [(round_knob(.0100, .013), .052, .010), (round_knob(.0100, .013), .018, .010), (round_knob(.0100, .013), -.016, .010), (label('yarkost', size=.95), .040, -.012), (label('test', size=.95), -.012, -.012), (pin(), -.052, .006), (label('den', size=.80), -.050, -.017)]).on((EX, .200, 2.862), unit((0, .20, -1)), (0, 1, 0)))
+add(conduit([(EX - .085, .24, 2.93), (EX - .125, .225, 2.98), (EX - .15, .185, 3.06), (EX - .15, .13, 3.16)], .010, 12, .014, S(TRIM, 0x1c1f20)))
 top = F.ring(3.10, math.pi / 2, .080)
 add(box(.060, .050, .050, INK, .012, 3).move(0, top[1] - .040, 3.10), cap(lathe([(.021, 0), (.021, .004), (.018, .005)], S(PAINT, 0x3a3f41), 18), .018, .0035, 'volt', 18, .003).on((0, top[1] - .040, 3.074), (0, 0, -1), (0, 1, 0)))
 
-A, B_ = np.array((0, -.170, 2.835)), np.array((0, -.400, 2.560))
-C_ = np.array((0, -.400, 1.960))
+A, B_ = np.array((0, -.230, 2.835)), np.array((0, -.460, 2.560))
+C_ = np.array((0, -.460, 1.960))
 HALF = .150
 up_s, up_f = unit(np.cross(A - B_, (1, 0, 0))), np.array((0., 1, 0))
 up_s = up_s if up_s[1] > 0 else -up_s
@@ -194,7 +194,7 @@ for k in (1, -1):
         R(lid(.140, .190, HULL), 2.060)
         wall = lambda p, z, y, out=.046: add(p.map(basis((0, 0, 0), unit((-k, .16, 0)), (0, 1, 0))).move(k * F.wall(z, y, 1, out), y, z))
         wall(unit_box(.150, .072, .016, [(small_gauge('gidro2', .023), .046, .004), (small_gauge('kabina', .023), -.006, .004), (pin(), -.044, .010), (pin(-18), -.060, .010), (label('test', size=.9), -.052, -.014)], HULL), 2.62, -.150, .050)
-        lamp_ = [(k * .80, -.03, 1.90), (k * .80, .10, 1.93), (k * .765, .19, 2.00), (k * .715, .20, 2.07)]
+        lamp_ = [(k * .80, -.09, 1.90), (k * .80, .04, 1.93), (k * .765, .13, 2.00), (k * .715, .14, 2.07)]
         add(conduit(lamp_, .0065, 9, .012, S(PAINT, 0x1d2021)), lathe([(.010, 0), (.014, .008), (.014, .046), (.018, .052), (.018, .060), (.012, .060)], BLACK, 14, (1, 4)).on(lamp_[-1], unit((-k * .3, -.45, .7))))
 
 S0, S1 = np.array((0, F.ring(2.74, math.pi / 2, .072)[1], 2.74)), np.array((0, F.ring(2.20, math.pi / 2, .072)[1], 2.20))
@@ -227,17 +227,17 @@ def collective():
 for k, i in ((1, ''), (-1, '2')):
     with edges(.6 if k > 0 else .36):
         x = k * EX
-        HINGE = (x, -.620, 2.665)
+        HINGE = (x, -.680, 2.665)
         add(box(.130, .130, .150, WALL, .010, 2).move(x, FLOOR, 2.665), bellows(.080, .034, .190, 9).move(x, FLOOR + .126, 2.665))
         add(stick_su(.520, S(PAINT, 0x1f2324), S(PAINT, 0x2c3133)), to='stick' + i, pivot=HINGE)
-        ARM = (x + .247, -.450, 2.060)
+        ARM = (x + .247, -.510, 2.060)
         add(collective(), to='throttle' + i, pivot=ARM)
         add(boot(.040, .020, .055).turn('x', 40).move(ARM[0], ARM[1] - .035, ARM[2] - .02), box(.056, ARM[1] - FLOOR, .10, HULL, .006).move(ARM[0], FLOOR, ARM[2] - .02))
         for s, name in ((1, 'pedal_l'), (-1, 'pedal_r')):
-            add(pedal_su(), to=name + i, pivot=(x + s * .125, -.440, 3.120))
+            add(pedal_su(), to=name + i, pivot=(x + s * .125, -.500, 3.120))
             add(box(.095, .009, .40, S(PAINT, 0x3a4042), .002).move(x + s * .125, FLOOR + .002, 2.95))
-        add(tube([(x - .21, -.451, 3.130), (x + .21, -.451, 3.130)], .012, STEEL, 12, smooth=False))
-        add(k36(CANVAS if k > 0 else S(CLOTH, 0x3d4138), harness=k > 0).move(x, -.370, 2.250), rails(1.02).move(x, FLOOR + .22, 2.020))
+        add(tube([(x - .21, -.511, 3.130), (x + .21, -.511, 3.130)], .012, STEEL, 12, smooth=False))
+        add(k36(CANVAS if k > 0 else S(CLOTH, 0x3d4138), harness=k > 0).move(x, -.430, 2.250), rails(1.02).move(x, FLOOR + .22, 2.020))
 
 add(plate(rect(1.40, 1.10, .10), (), .020, S(PAINT, 0x303537), .006, .09, 2).on((0, -.02, Z0 + .012), (0, 0, 1), (0, 1, 0)))
 with edges(.4):

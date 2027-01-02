@@ -82,24 +82,46 @@ c.shade(grid(lambda u, v: F.ring(4.2 + (REAR - 4.2) * v, u * TAU), 40, 5, WALL),
 NOSE = S(PAINT, 0x5a6164)
 mid = np.array((0, .16, 6.55))
 inward = lambda path: [unit(mid - q) for q in path]
-for z, w, a0, a1, step in ((7.060, .058, -.52, 2.52, .10), (7.36, .032, 0, 4.02, .11), (7.60, .028, 0, 4.02, .10)):
-    ring_ = [F.ring(z, a * Q, .012) for a in np.linspace(a0, a1, 52 if a1 > 3 else 44)]
-    ups = inward(ring_)
-    add(frame_channel(ring_, ups, w, .022, NOSE, False, .005))
-    (add if w > .05 else fine)(along(ring_, ups, lambda: screw(.0040), step, 0, .0002, .03))
-for i in range(12):
-    s = i / 3
-    z0, z1 = 7.36 if 2.4 < s < 3.6 else 7.075, 7.735 if i % 3 == 0 else 7.60
-    path = [F.ring(z, s * Q, .012) for z in z1 - (z1 - z0) * np.linspace(0, 1, 9) ** 1.5]
+SILL, SOLID, TIP = 7.36, (2.64, 3.36), 7.785
+
+
+def frame(path, w, d=.018, big=False):
     ups = inward(path)
-    add(frame_channel(path, ups, .024, .018, NOSE, False, .004))
-    fine(along(path, ups, lambda: screw(.0032), .085, 0, .0002, .04))
-hub = np.array((0, .17, 7.788))
-for i in range(4):
-    q = F.ring(7.735, i * Q, .012)
-    half = (q + hub) / 2 + (0, 0, .012)
-    add(tube([q, half, hub], .0105, NOSE, 10, .05), tube([q + unit(q - half) * .022, q, q + unit(half - q) * .022], .0165, NOSE, 10, .05))
-add(lathe([(.020, -.010), (.026, -.004), (.026, .004), (.020, .008), (0, .008)], NOSE, 18, (1,)).on((0, .17, 7.782), (0, 0, -1)))
+    add(frame_channel(path, ups, w, d, NOSE, False, .005 if big else .004))
+    (add if big else fine)(along(path, ups, lambda: screw(.0040 if big else .0032), .10 if big else .085, 0, .0002, .04))
+
+
+def high(x, z, up):
+    q = F.at(z)
+    n, h = (q['n'], q['t']) if up > 0 else (q['m'], q['b'])
+    return q['y'] + up * ((h - .012) * max(0, 1 - min(1, abs(x) / (q['w'] - .012)) ** n) ** (1 / n))
+
+
+def front(closed):
+    a, e = FRONT, TIP
+    for _ in range(24):
+        m = (a + e) / 2
+        a, e = (a, m) if closed(m) else (m, e)
+    return a
+
+
+ease = lambda z0, z1, n: z0 + (z1 - z0) * np.sin(np.linspace(0, Q, n + 1))
+frame([F.ring(7.060, a * Q, .012) for a in np.linspace(-.52, 2.52, 44)], .058, .022, True)
+frame([F.ring(SILL, a * Q, .012) for a in np.linspace(SOLID[0] - .04, SOLID[1] + .04, 16)], .034)
+for s in SOLID:
+    frame([F.ring(z, s * Q, .012) for z in np.linspace(7.06, SILL, 6)], .034)
+for y, w in ((.68, .024), (.30, .034), (-.13, .024), (-.45, .024)):
+    zs_ = ease(7.075, front(lambda z: F.wall(z, y, 1, .012) < .002), 9)
+    half = [np.array((F.wall(z, y, 1, .012), y, z)) for z in zs_]
+    frame(half + [q * (-1, 1, 1) for q in half[-2::-1]], w)
+for k, foot in ((.20, SILL), (.52, 7.075)):
+    across = lambda z: k * (z - FRONT + 1)
+    z1 = front(lambda z: across(z) >= F.at(z)['w'] - .012)
+    half = lambda z0, up: [np.array((across(z), high(across(z), z, up), z)) for z in ease(z0, z1, 9)]
+    path = half(7.075, 1) + half(foot, -1)[-2::-1]
+    frame(path, .024)
+    frame([q * (-1, 1, 1) for q in path], .024)
+frame([np.array((0, high(0, z, 1), z)) for z in ease(front(lambda z: high(0, z, 1) < .30), TIP, 4)] + [np.array((0, high(0, z, -1), z)) for z in ease(SILL, TIP, 8)[-2::-1]], .020)
 
 o = np.array(c.shape['panel']['o'])
 n = unit(c.shape['panel']['n'])

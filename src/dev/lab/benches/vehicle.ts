@@ -4,6 +4,7 @@ import type { VehicleId } from '../../../core/types/ids.ts';
 import type { VehicleState } from '../../../core/types/state.ts';
 import { getDef } from '../../../content/index.ts';
 import { cleanLook } from '../../../content/looks.ts';
+import { loadMen } from '../../../view/men/stock.ts';
 import { loadAirSkin } from '../../../view/vehicles/air/skins.ts';
 import { createRig } from '../../../view/vehicles/index.ts';
 import { thermalUniform } from '../../../view/vehicles/kit.ts';
@@ -27,12 +28,12 @@ export default async function run({ scene, camera, renderer, params, onFrame }: 
   floor.receiveShadow = true;
   scene.add(sun);
   if (!cut) scene.add(floor);
-  if (def.kind === 'air') await loadAirSkin(def.id, false);
+  if (def.kind === 'air') await Promise.all([loadAirSkin(def.id, false), loadMen()]);
   const rig = createRig(id, cleanLook({ foliage: num('foliage', 0), decal: params.get('decal'), paint: params.get('paint') }, def));
   scene.add(rig.root);
   const state = {
     id: 1, defId: id, alive: true, pos: new THREE.Vector3(0, def.kind === 'air' ? def.gearHeight : 0, 0), quat: new THREE.Quaternion(), vel: new THREE.Vector3(), stick: new THREE.Vector3(num('sx', 0), num('sy', 0), num('sz', 0)),
-    turretYaw: (num('turret', 0) * Math.PI) / 180, gunPitch: (num('gun', 0) * Math.PI) / 180, trackL: num('drive', 0), trackR: num('drive', 0), throttle: num('throttle', 0), fire: num('fire', 0), afterburner: params.has('ab'), gearDown: num('gear', 1) > 0,
+    turretYaw: (num('turret', 0) * Math.PI) / 180, gunPitch: (num('gun', 0) * Math.PI) / 180, trackL: num('drive', 0), trackR: num('drive', 0), throttle: num('throttle', 0), rpm: num('rpm', 0), fire: num('fire', 0), afterburner: params.has('ab'), gearDown: num('gear', 1) > 0,
     modules: def.modules.map((m) => ({ hp: m.hp, max: m.hp })), crew: def.crew.map(() => ({ hp: 1, max: 1 })),
     weapons: def.weapons.map((w) => ({ ammo: w.ammo.map((a) => a.count), loaded: 0, next: 0, reload: 0, reloadTotal: 1, magazine: w.magazine ?? 0, muzzle: 0 })),
   } as unknown as VehicleState;

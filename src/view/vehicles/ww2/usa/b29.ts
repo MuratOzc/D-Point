@@ -2,92 +2,90 @@ import type { AirDef } from '../../../../core/types/vehicles.ts';
 import { pedal, stick, throttle, wheel as yokeWheel } from '../../air/moves.ts';
 import type { V3 } from '../../../../core/types/ids.ts';
 import { B29_LINES as L } from '../../../../content/ww2/usa/b29.ts';
-import { body, fin, secAt, secPoint, wing, type Body } from '../../../../content/air/lines.ts';
+import { foilAt, foilPoint, secAt, type Body } from '../../../../content/air/lines.ts';
 import { type Bay, bodyBays } from '../../air/bays.ts';
-import { AirBuilder, type AirModel, bodySide, finFace, ringAngle, roundTip, sub, wingFace } from '../../air/build.ts';
-import { tub } from '../../air/cockpit.ts';
-import { barrel, c, duct, gearLeg, HOT, light, pitot, propeller, rectShape, seat, store } from '../../air/details.ts';
+import { AirBuilder, type AirModel, bodySide, finFace, mix, norm, roundTip, sub, wingFace } from '../../air/build.ts';
+import { barrel, c, gearLeg, light, pitot, propeller, rectShape, seat, store } from '../../air/details.ts';
 import { type Dial, US } from '../../air/dials.ts';
 import { fold, leg, racked } from '../../air/live.ts';
 import { CROUCHED, holding, onWheel, sitter } from '../../../men/seats.ts';
 import type { Seat } from '../../../men/man.ts';
 import { facing, gauge } from '../../air/panel.ts';
+import { tailFin } from '../tailfin.ts';
+import { cowlFace, cowlFlaps, hood, HOOD_GAP, nose, noseSkin, turbo } from './b29parts.ts';
 
-const GREEN = 0x59633f, BAY = 0x838a5c, FRAME = 8.56, TAU = Math.PI * 2;
-const NACELLES: [Body, V3, string][] = [[L.inner, [4.35, 0.5, 5.35], 'inner'], [L.outer, [8.7, 0.86, 4.75], 'outer']];
-const HOLDS: [number, number][] = [[2.1, 5.4], [-4.9, -1.5]];
-const solidNose = (z: number, s: number) => z < 9.72 && s > 2.45 && s < 3.55;
+const BAY = 0x838a5c;
+const NACELLES: [Body, V3][] = [[L.inner, [4.33, 0.18, 4.19]], [L.outer, [9.49, 0.58, 3.59]]];
+const HOLDS: [number, number][] = [[0.24, 4.54], [-5.6, -1.75]];
+const FLAPS = [[1.75, 5.7], [5.7, 13.35]] as const, FLAP = { hinge: 0.765, gain: -0.6 }, CONE = -2.34, GEAR = -0.85;
+const flapHinge = (x: number): V3 => {
+  let i = 0;
+  while (L.wing[i + 1].le[0] < x) i++;
+  const f = foilAt(L.wing, i + (x - L.wing[i].le[0]) / (L.wing[i + 1].le[0] - L.wing[i].le[0]));
+  return mix(foilPoint(f, FLAP.hinge, 1), foilPoint(f, FLAP.hinge, -1), 0.5);
+};
 
 function airframe(b: AirBuilder): void {
-  const nose = bodyBays(b, L.fuselage, [{ at: [7.16, 8.5], over: [2.76, 3], open: -1.5, depth: 0.62 }, { at: [7.16, 8.5], over: [3, 3.24], open: 1.5, depth: 0.62 }, ...HOLDS.flatMap((at) => [{ at, over: [2.55, 3], open: -1.35, depth: 0.9, bombs: true }, { at, over: [3, 3.45], open: 1.35, depth: 0.9, bombs: true }] as Bay[])], BAY);
-  b.loft(L.fuselage, { surf: 'fuselage', z1: FRAME, seg: 12, step: 0.8, ...nose.skin, cuts: [-18.4, ...nose.skin.cuts!], skip: (z, s) => z < -18.4 && z > -18.95 && s > 0.3 && s < 1.7 });
+  const nose = bodyBays(b, L.fuselage, [{ at: [6.95, 9.45], over: [2.72, 3], open: -1.5, depth: 0.5 }, { at: [6.95, 9.45], over: [3, 3.28], open: 1.5, depth: 0.5 }], BAY);
+  const holds = bodyBays(b, L.fuselage, HOLDS.flatMap((at) => [{ at, over: [2.55, 3], open: -1.35, depth: 0.9, bombs: true }, { at, over: [3, 3.45], open: 1.35, depth: 0.9, bombs: true }] as Bay[]), BAY);
+  const doors = { cuts: [...nose.skin.cuts!, ...holds.skin.cuts!], sCuts: [...nose.skin.sCuts!, ...holds.skin.sCuts!], cell: (z: number, s: number, p: V3) => nose.skin.cell!(z, s, p) ?? holds.skin.cell!(z, s, p) };
+  b.loft(L.fuselage, { surf: 'fuselage', z1: 7.85, seg: 13, step: 0.8, ...doors, cuts: [-17.95, -18.85, ...doors.cuts], skip: HOOD_GAP });
+  noseSkin(b, 7.85, doors);
   nose.close();
-  b.loft(L.fuselage, { surf: 'fuselage', z0: FRAME, z1: 9.72, seg: 15, skip: (z, s) => !solidNose(z, s) });
+  holds.close();
   b.both(() => {
-    b.wing([...wing([[0.6, 0.38, 2.1, 5.7, 0.23, 3], [1.5, 0.45, 2, 5.15, 0.2, 3]]), ...roundTip(L.wing, 2, 0.4, 0.6).slice(1)], {
+    b.wing(roundTip(L.wing, 2, 0.42, 0.42), {
       surf: 'wing', step: 2.4, seg: 11,
-      controls: [{ name: 'flap', from: 1.75, to: 11.4, hinge: 0.76, gain: -0.6 }, { name: b.mirrored ? 'aileron_r' : 'aileron_l', from: 13, to: 20.4, hinge: 0.78, gain: -0.3 }],
+      controls: [...FLAPS.map(([from, to]) => ({ name: 'flap' as const, from, to, ...FLAP })), { name: b.mirrored ? 'aileron_r' : 'aileron_l', from: 13.45, to: 20.5, hinge: 0.765, gain: -0.3 }],
     });
-    b.wing(roundTip(L.tailplane, 2, 0.5, 0.7), { surf: 'tailplane', step: 1.4, seg: 9, controls: [{ name: 'elevator', from: 0.55, to: 5.6, hinge: 0.66, gain: 0.35 }] });
-    const main = bodyBays(b, L.inner, [{ at: [0.2, 3.85], over: [2.5, 3], open: -1.45, depth: 0.8 }, { at: [0.2, 3.85], over: [3, 3.5], open: 1.45, depth: 0.8 }], BAY);
-    b.loft(L.inner, { surf: 'inner', seg: 8, step: 1.2, ...main.skin, cuts: [4.23, ...main.skin.cuts!] });
+    b.wing(roundTip(L.tailplane, 2, 0.58, 1.1), { surf: 'tailplane', step: 1.4, seg: 9, controls: [{ name: 'elevator', from: 0.75, to: 5.55, hinge: 0.58, gain: 0.35 }] });
+    const main = bodyBays(b, L.inner, [{ at: [-1.15, 2.84], over: [2.45, 3], open: -1.5, depth: 0.8 }, { at: [-1.15, 2.84], over: [3, 3.55], open: 1.5, depth: 0.8 }], BAY);
+    b.loft(L.inner, { surf: 'inner', z0: CONE, seg: 11, step: 1.2, ...main.skin, capR: { mat: 'dark' } });
     main.close();
-    b.loft(L.outer, { surf: 'outer', seg: 8, step: 1.2, cuts: [3.63] });
+    const from = flapHinge(FLAPS[0][0]), ax = norm(sub(flapHinge(FLAPS[0][1]), from));
+    b.node('flap', from, b.mirrored ? [ax[0], -ax[1], -ax[2]] : ax, FLAP.gain, () => b.loft(L.inner, { surf: 'inner', z1: CONE - 0.02, seg: 9, step: 0.6, capF: {} }));
+    b.loft(L.outer, { surf: 'outer', seg: 11, step: 1.2 });
   });
-  b.wing(roundTip(L.fin, 2, 0.55, 0.7), { surf: 'fin', axis: 1, step: 0.6, seg: 14, controls: [{ name: 'rudder', from: 1.2, to: 5.4, hinge: 0.66, gain: 0.35 }] });
-  b.wing(fin([[0, 0.9, -8.6, 9, 0.03], [0, 1.5, -10.6, 6.5, 0.04], [0, 2.1, -12.4, 4.2, 0.05], [0, 2.9, -14.2, 2, 0.05]]), { surf: 'fillet', axis: 1, seg: 8, step: 0.5 });
-}
-function noseFrames(b: AirBuilder) {
-  const depth = 0.03;
-  for (const [z, w] of [[FRAME + 0.03, 0.09], [9.18, 0.045], [9.72, 0.05], [10.14, 0.04], [10.42, 0.035]] as const) b.bow(L.fuselage, z, w, { range: z < 9.7 ? [-0.55, 2.55] : [0, 4], depth, seg: 12 });
-  for (let i = 0; i < 12; i++) {
-    const s = i / 3;
-    b.rail(L.fuselage, s, s > 2.4 && s < 3.6 ? 9.72 : FRAME, i % 3 === 0 ? 10.56 : 10.42, 0.04, { depth, step: 0.16 });
-  }
+  tailFin(b, L.fin, -16.93, [2.2, 6]);
+  hood(b);
 }
 function engine(b: AirBuilder, n: Body, p: V3) {
   const [x, y, z] = p;
-  duct(b, n, z, 0.75, { shrink: 0.88, lipR: 0.05 });
+  const surf = n === L.inner ? 'inner' : 'outer';
+  b.on(surf, 'body', () => { cowlFace(b, n, p); cowlFlaps(b, n, z - 1.05); turbo(b, n, z - 2.7); });
   for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * TAU + 0.2;
-    b.rod({ mat: 'steel' }, [x + Math.cos(a) * 0.24, y + Math.sin(a) * 0.24, z - 0.34], [x + Math.cos(a) * 0.56, y + Math.sin(a) * 0.56, z - 0.34], 0.1, 0.09, 9);
-    b.rod(c(0x26282a), [x + Math.cos(a) * 0.54, y + Math.sin(a) * 0.54, z - 0.3], [x + Math.cos(a) * 0.6, y + Math.sin(a) * 0.6, z - 0.3], 0.07, 0.05, 6);
+    const a = (i / 9) * Math.PI * 2 + 0.2;
+    b.rod({ mat: 'steel' }, [x + Math.cos(a) * 0.2, y + Math.sin(a) * 0.2, z - 0.3], [x + Math.cos(a) * 0.5, y + Math.sin(a) * 0.5, z - 0.3], 0.085, 0.08, 9);
+    b.rod(c(0x26282a), [x + Math.cos(a) * 0.4, y + Math.sin(a) * 0.4, z - 0.22], [x + Math.cos(a) * 0.5, y + Math.sin(a) * 0.5, z - 0.22], 0.05, 0.04, 6);
   }
-  b.lathe(c(0x5b6064), [[0.3, -0.35], [0.28, -0.1], [0.19, 0.08], [0.15, 0.2], [0, 0.2]], [x, y, z - 0.12], [0, 0, 0], 20);
-  propeller(b, [x, y, z + 0.16], { r: 2.52, blades: 4, chord: 0.38, root: 0.16, hub: true, twist: [54, 20], tip: 0xc9a12c, square: true });
-  for (let i = 0; i < 14; i++) {
-    const s0 = -0.75 + (i / 14) * 3.5, s1 = s0 + 0.23, zz = z - 1.16, a = secAt(n, zz), e = secAt(n, zz - 0.26);
-    const q = [secPoint(a, ringAngle(a, s0)), secPoint(a, ringAngle(a, s1)), secPoint(e, ringAngle(e, s1)), secPoint(e, ringAngle(e, s0))];
-    const out = (v: V3, k: number): V3 => [x + (v[0] - x) * k, y + (v[1] - y) * k, v[2]];
-    b.slab([out(q[0]!, 1.006), out(q[1]!, 1.006), out(q[2]!, 1.05), out(q[3]!, 1.05)], 0.012);
-  }
-  b.tube(c(0x4a3a30, HOT.soot), [[x + 0.66, y - 0.25, z - 1.9], [x + 0.8, y - 0.3, z - 2.05], [x + 0.82, y - 0.3, z - 2.3]], 0.1, 10);
+  b.lathe(c(0x5b6064), [[0.27, -0.35], [0.25, -0.1], [0.17, 0.08], [0.13, 0.2], [0, 0.2]], [x, y, z - 0.12], [0, 0, 0], 20);
+  propeller(b, [x, y, z + 0.2], { r: 2.52, blades: 4, chord: 0.45, root: 0.14, hub: true, twist: [54, 20], tip: 0xc9a12c, square: true });
 }
-function turret(b: AirBuilder, p: V3, up: 1 | -1, dir: 1 | -1, guns: number) {
-  const [x, y, z] = p, r = 0.52;
-  b.lathe({}, up > 0 ? [[r * 1.12, -0.04], [r * 1.05, 0.05], [r * 0.98, 0.16], [r * 0.8, 0.28], [r * 0.45, 0.36], [0, 0.38]] : [[r * 1.12, -0.04], [r * 1.05, 0.05], [r * 0.98, 0.16], [r * 0.8, 0.28], [r * 0.45, 0.36], [0, 0.38]], [x, y, z], [up > 0 ? -Math.PI / 2 : Math.PI / 2, 0, 0], 28);
+function turret(b: AirBuilder, p: V3, up: 1 | -1, dir: 1 | -1, guns: number, lean = 0) {
+  const [x, y, z] = p, r = 0.56;
+  b.lathe({}, [[r * 1.1, -0.06], [r * 1.05, 0.03], [r * 0.98, 0.12], [r * 0.82, 0.22], [r * 0.5, 0.29], [0, 0.31]], [x, y, z], [(up > 0 ? -Math.PI / 2 : Math.PI / 2) + lean, 0, 0], 28);
   for (let i = 0; i < guns; i++) {
-    const gx = x + (guns === 4 ? [-0.33, -0.12, 0.12, 0.33][i] : [-0.14, 0.14][i]), gy = y + up * 0.19;
-    b.box({ mat: 'dark' }, [gx, gy, z + dir * 0.44], [0.09, 0.16, 0.18]);
-    b.rod({ mat: 'steel' }, [gx, gy, z + dir * 0.4], [gx, gy, z + dir * 1.15], 0.032, 0.03, 10);
-    b.rod({ mat: 'steel' }, [gx, gy, z + dir * 1.1], [gx, gy, z + dir * 1.45], 0.017, 0.017, 8);
+    const gx = x + (guns === 4 ? [-0.33, -0.12, 0.12, 0.33][i] : [-0.14, 0.14][i]), gy = y + up * 0.15;
+    b.box({ mat: 'dark' }, [gx, gy, z + dir * 0.46], [0.09, 0.14, 0.18]);
+    b.rod({ mat: 'steel' }, [gx, gy, z + dir * 0.4], [gx, gy, z + dir * 0.95], 0.032, 0.03, 10);
+    b.rod({ mat: 'steel' }, [gx, gy, z + dir * 0.9], [gx, gy, z + dir * 1.15], 0.017, 0.017, 8);
   }
 }
 function markings(b: AirBuilder) {
-  b.mark(wingFace(L.wing, 15, -1.2, 1), 'usaf44', 1.95, { lift: 0.012 });
-  b.both(() => { if (b.mirrored) b.mark(wingFace(L.wing, 15, -1.2, -1), 'usaf44', 1.95, { lift: 0.012 }); });
-  b.both(() => b.mark(wingFace(L.wing, 6.5, -1.4, 1), 'noStep', 0.1, { lift: 0.01 }));
+  b.mark(wingFace(L.wing, 16.2, -1.3, 1), 'usaf44', 1.95, { lift: 0.012 });
+  b.both(() => { if (b.mirrored) b.mark(wingFace(L.wing, 16.2, -1.3, -1), 'usaf44', 1.95, { lift: 0.012 }); });
+  b.both(() => b.mark(wingFace(L.wing, 7, -1.6, 1), 'noStep', 0.1, { lift: 0.01 }));
   b.outer(() => {
     for (const s of [1, -1] as const) {
-      b.mark(bodySide(L.fuselage, -9.8, 0.25, s), 'usaf44', 1.2, { lift: 0.01 });
-      b.mark(finFace(L.fin, 3.7, -17, s), 'squareH', 1.9, { lift: 0.01 });
-      b.mark(finFace(L.fin, 2.2, -17, s), 'serial29', 0.44, { lift: 0.01 });
-      b.mark(bodySide(L.fuselage, 7, -0.42, s), 'nose29', 0.62, { lift: 0.008 });
-      b.mark(bodySide(L.fuselage, 8.05, -0.62, s), 'dataB29', 0.13, { lift: 0.006 });
+      b.mark(bodySide(L.fuselage, -8.8, 0.3, s), 'usaf44', 1.2, { lift: 0.01 });
+      b.mark(finFace(L.fin, 3.65, -15.85, s), 'squareH', 1.6, { lift: 0.01 });
+      b.mark(finFace(L.fin, 2.45, -15.5, s), 'serial29', 0.44, { lift: 0.01 });
+      b.mark(bodySide(L.fuselage, 7.2, -0.35, s), 'nose29', 0.62, { lift: 0.008 });
+      b.mark(bodySide(L.fuselage, 8.25, -0.62, s), 'dataB29', 0.13, { lift: 0.006 });
     }
-    b.mark(bodySide(L.fuselage, 7.05, 0.09, 1), 'nightFerry', 0.24, { lift: 0.008 });
+    b.mark(bodySide(L.fuselage, 7.15, 0.2, 1), 'nightFerry', 0.24, { lift: 0.008 });
   });
-  b.both(() => { for (const z of [7.95, 7.35]) b.decal(bodySide(L.fuselage, z, 0.45, 1), [{ ...rectShape(0, 0, 0.42, 0.36, 0x141c20), a: 0 }], 1, 0.006); });
+  b.both(() => b.decal(bodySide(L.fuselage, 6.33, 0.7, 1), [{ ...rectShape(0, 0, 0.42, 0.44, 0x141c20), a: 0 }], 1, 0.008));
 }
 const YOKE = { stick: stick(0.14, 0), wheel: yokeWheel(1.1) };
 const FLOOR = -0.52, HIPS: V3 = [-0.62, -0.165, 7.965], WHEEL: V3 = [-0.62, -0.005, 8.56];
@@ -98,8 +96,8 @@ const flying = (x: number): Seat['pose'] => {
 const AIMER = { tag: 'bombardier', face: 'brandt', outfit: 'flyer', eye: [0, -0.02, 9.4], lean: 0.08, ...holding(0.22, 0.42), feet: CROUCHED } as const;
 const MEN: readonly Seat[] = [
   sitter({ ...AIMER, seen: 'inside' }), sitter({ ...AIMER, seen: 'outside' }),
-  sitter({ tag: 'central_fire_control', face: 'hale', outfit: 'flyer', seen: 'outside', yaw: Math.PI, eye: [0, 1.52, -5.5], lean: 0, ...holding(0.56, 0.34), feet: CROUCHED }),
-  sitter({ tag: 'tail_gunner', face: 'veit', outfit: 'flyer', seen: 'outside', yaw: Math.PI, eye: [0, 1.09, -18.72], lean: 0, ...holding(0.42, 0.36), feet: [[0.1, 0.1, 0.5], [-0.1, 0.1, 0.5]] }),
+  sitter({ tag: 'central_fire_control', face: 'hale', outfit: 'flyer', seen: 'outside', yaw: Math.PI, eye: [0, 1.42, -6.07], lean: 0, ...holding(0.56, 0.34), feet: CROUCHED }),
+  sitter({ tag: 'tail_gunner', face: 'veit', outfit: 'flyer', seen: 'outside', yaw: Math.PI, eye: [0, 1.78, -18.3], lean: 0, ...holding(0.42, 0.36), feet: [[0.1, 0.1, 0.5], [-0.1, 0.1, 0.5]] }),
   { group: 'hull', tag: 'co_pilot', at: HIPS, face: 'hale', outfit: 'flyer', pose: flying(0), seen: 'inside', follow: onWheel(HIPS, WHEEL, [WHEEL[0], FLOOR, 8.64], YOKE.wheel, YOKE.stick) },
   { group: 'hull', tag: 'co_pilot', at: HIPS, face: 'hale', outfit: 'flyer', pose: flying(0), seen: 'outside' },
   { group: 'hull', tag: 'pilot', at: [-HIPS[0], HIPS[1], HIPS[2]], face: 'veit', outfit: 'flyer', pose: flying(0.1), seen: 'outside' },
@@ -109,10 +107,7 @@ export function buildB29(def: AirDef): AirModel {
   airframe(b);
   markings(b);
   b.outer(() => {
-    b.loft(L.fuselage, { z0: FRAME, mat: 'clear', seg: 9, step: 0.3, skip: solidNose });
-    noseFrames(b);
-    tub(b, L.fuselage, 9.7, 6.4, 0.06, GREEN, { floor: -0.52, ribs: 5, bulkF: false });
-    b.loft(L.fuselage, { z0: 6.4, z1: FRAME, mat: 'decal', color: GREEN, inside: true, offset: -0.05, seg: 9, step: 0.5 });
+    nose(b);
     b.both(() => {
       seat(b, [0.62, -0.42, 7.85], { h: 0.9 });
       b.box(c(0x24282a), [0.62, 0.05, 8.9], [0.66, 0.44, 0.06], [-0.35, 0, 0]);
@@ -121,35 +116,36 @@ export function buildB29(def: AirDef): AirModel {
   });
   b.both(() => {
     for (const [n, p] of NACELLES) engine(b, n, p);
-    b.loft(body([[-6.05, 0.32, 0.03, 0.03, 0.03], [-6.25, 0.32, 0.2, 0.26, 0.26], [-6.6, 0.32, 0.3, 0.4, 0.4], [-6.95, 0.32, 0.2, 0.26, 0.26], [-7.15, 0.32, 0.03, 0.03, 0.03]], 1.3), { mat: 'glass', seg: 7 });
-    const top: V3 = [4.35, 0.05, 0.62], axle: V3 = [4.35, 0.71 - def.gearHeight, 0.5], f = fold(sub(axle, top), [0, 0.12, 1]);
-    b.own(leg(f.angle), top, f.axis, () => { gearLeg(b, top, axle, 0.71, 0.38, { wheels: 2, inset: 0.42, dia: 0.13 }); for (const x of [-0.3, 0.3]) b.rod(c(0xb9bdbb), [4.35 + x, 0.1, 1.9], [4.35 + x * 0.3, -1.1, 0.6], 0.055); }, 'gear');
+    b.sphere({ mat: 'glass' }, [1.41, 0.12, -6.36], 0.43, [1, 0.95, 1], 20);
+    const top: V3 = [4.33, -0.38, GEAR], axle: V3 = [4.33, 0.71 - def.gearHeight, GEAR], f = fold(sub(axle, top), [0, 0.06, 1]);
+    b.own(leg(f.angle), top, f.axis, () => { gearLeg(b, top, axle, 0.71, 0.4, { wheels: 2, inset: 0.45, dia: 0.13 }); for (const x of [-0.3, 0.3]) b.rod(c(0xb9bdbb), [4.33 + x, -0.35, GEAR + 1], [4.33 + x * 0.3, -1.25, GEAR + 0.1], 0.05); }, 'gear');
   });
   b.own(racked(1), [0, 0, 0], [0, 1, 0], () => b.both(() => {
     for (const [z0, z1] of HOLDS) for (const z of [0.27, 0.73]) for (const y of [-0.42, -0.86]) store(b, 'm64', [0.36, y, z0 + (z1 - z0) * z]);
   }));
-  const top: V3 = [0, -0.95, 8.36], axle: V3 = [0, 0.46 - def.gearHeight, 8.5], f = fold(sub(axle, top), [0, 0.12, -1]);
-  b.own(leg(f.angle), top, f.axis, () => { gearLeg(b, top, axle, 0.46, 0.26, { wheels: 2, inset: 0.24, dia: 0.085 }); for (const x of [-0.2, 0.2]) b.rod(c(0xb9bdbb), [x, -1, 7.5], [x * 0.3, -1.75, 8.4], 0.036); }, 'gear');
+  const top: V3 = [0, -0.93, 9.36], axle: V3 = [0, 0.457 - def.gearHeight, 9.5], f = fold(sub(axle, top), [0, 0, -1]);
+  b.own(leg(f.angle), top, f.axis, () => { gearLeg(b, top, axle, 0.457, 0.26, { wheels: 2, inset: 0.24, dia: 0.085 }); for (const x of [-0.2, 0.2]) b.rod(c(0xb9bdbb), [x, -1, 8.6], [x * 0.3, -1.6, 9.36], 0.036); }, 'gear');
+  const skid: V3 = [0, 0.05, -15.5], shoe: V3 = [0, -0.62, -15.95], t = fold(sub(shoe, skid), [0, 0.15, -1]);
+  b.own(leg(t.angle), skid, t.axis, () => { b.rod({ mat: 'steel' }, skid, shoe, 0.04, 0.03, 8); b.rod({ mat: 'steel' }, [0, 0.05, -16.3], shoe, 0.04, 0.03, 8); b.box(c(0x6b2a20), shoe, [0.09, 0.05, 0.16]); }, 'gear');
   b.outer(() => {
-    b.sphere({ mat: 'clear' }, [0, 1.42, -5.5], 0.36, [1, 0.8, 1.2], 18);
-    b.sphere({ mat: 'clear' }, [0, 1.38, 4.9], 0.24, [1, 0.8, 1], 14);
+    b.sphere({ mat: 'clear' }, [0, 1.38, -6.07], 0.36, [1, 0.8, 1.1], 18);
+    b.sphere({ mat: 'clear' }, [0, 1.42, 4.12], 0.27, [1, 0.8, 1], 14);
+    b.rod({}, [0, 1.45, 2.98], [0, 1.66, 2.98], 0.05, 0.05, 10);
+    b.sphere({}, [0, 1.74, 2.95], 0.13, [1, 0.85, 1.9], 12);
     const at = (z: number, up: 1 | -1): V3 => { const s = secAt(L.fuselage, z); return [0, up > 0 ? s.y + s.t - 0.03 : s.y - s.b + 0.03, z]; };
-    turret(b, at(5.95, 1), 1, 1, 4);
-    turret(b, at(-7.4, 1), 1, -1, 2);
-    turret(b, at(6.5, -1), -1, 1, 2);
-    turret(b, at(-8.7, -1), -1, -1, 2);
-    b.lathe(c(0x2a2d2e), [[0.42, 0], [0.42, 0.18], [0.34, 0.34], [0, 0.42]], [0, -1.42, 0.4], [Math.PI / 2, 0, 0], 22);
-    const tail = secAt(L.fuselage, -19.4);
-    b.sphere({}, [0, tail.y, -19.38], 0.36, [1, 1.05, 0.7], 18);
-    for (const x of [0.13, -0.13]) { b.rod({ mat: 'steel' }, [x, 0.66, -19.5], [x, 0.66, -20.15], 0.03, 0.028, 10); b.rod({ mat: 'steel' }, [x, 0.66, -20.1], [x, 0.66, -20.35], 0.017, 0.017, 8); }
-    b.loft(body([[-18.36, 0.85, 0.385, 0.3, 0.3, 3], [-18.6, 0.85, 0.375, 0.4, 0.3, 3], [-19.03, 0.85, 0.342, 0.325, 0.3, 3]]), { mat: 'clear', range: [0, 2], capR: { mat: 'clear' }, capF: {} });
-    tub(b, L.fuselage, -18.35, -18.98, 0.3, 0x59633f, { floor: 0.24, ribs: 0 });
+    turret(b, at(6.37, 1), 1, 1, 4);
+    turret(b, at(-7.52, 1), 1, -1, 2);
+    turret(b, at(5.95, -1), -1, 1, 2);
+    const low = at(-12.65, -1);
+    turret(b, [0, low[1] + 0.1, low[2]], -1, -1, 2, -0.13);
+    b.lathe(c(0x2a2d2e), [[0.42, 0], [0.42, 0.18], [0.34, 0.34], [0, 0.42]], [0, -1.42, -0.75], [Math.PI / 2, 0, 0], 22);
+    for (const x of [0.13, -0.13]) { b.rod({ mat: 'steel' }, [x, 0.97, -19.4], [x, 0.97, -19.95], 0.03, 0.028, 10); b.rod({ mat: 'steel' }, [x, 0.97, -19.9], [x, 0.97, -20.2], 0.017, 0.017, 8); }
   });
-  light(b, [21.4, 2.01, -1.3], 0xff3020, 0.06);
-  light(b, [-21.4, 2.01, -1.3], 0x30e060, 0.06);
+  light(b, [21.42, 1.5, -1.3], 0xff3020, 0.06);
+  light(b, [-21.42, 1.5, -1.3], 0x30e060, 0.06);
   pitot(b, [0.35, -1.2, 8.9], 9.5, 0.02);
-  b.rod({ mat: 'steel' }, [0, 1.4, 3.6], [0, 2.05, 3.4], 0.025, 0.012);
-  b.rod({ mat: 'dark' }, [0, 2.03, 3.4], [0, 6.2, -17.2], 0.007, 0.007, 4);
+  b.rod({ mat: 'steel' }, [0, 1.4, 1.9], [0, 2.15, 1.75], 0.025, 0.012);
+  b.rod({ mat: 'dark' }, [0, 2.13, 1.75], [0, 6.46, -16.3], 0.007, 0.007, 4);
   b.into('cockpit', () => cockpit(b, def));
   return { ...b.build(), men: MEN };
 }

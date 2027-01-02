@@ -10,7 +10,7 @@ F, G, eye = Body(c.shape['fuselage']), Body(c.shape['glass']), c.eye
 add, fine = c.add, lambda *p: c.add(*p, to='still+')
 WALL, PANEL, FLOORS, FRAME, SEAT = S(PAINT, 0x5f717a), S(PAINT, 0x34393b), S(PAINT, 0x44525a), S(PAINT, 0x5a6c75), S(PAINT, 0x66777e)
 TOPS = S(PAINT, 0x6a7b83)
-SILL, FLOOR, FRONT, AFT = .443, -.225, -.22, -1.94
+SILL, FLOOR, FRONT, AFT = .475, -.225, -.22, -2.235
 
 shell(c, F, FRONT, AFT, SILL - .012, FLOOR - .04, WALL, (-.42, -.74, -1.06, -1.38, -1.66), (.29, -.02), nu=40)
 add(plate([(-.47, AFT), (.47, AFT), (.47, FRONT), (-.47, FRONT)], (), .003, FLOORS, .001, .05).move(0, FLOOR - .003, 0))
@@ -19,50 +19,50 @@ add(across(F, FRONT, .60, FLOOR - .02, S(PAINT, 0x424f56)))
 for x in (-.24, 0, .24):
     add(sweep(polyline([(x, FLOOR, FRONT - .001), (x, .48, FRONT - .001)], .06), [(-.02, 0), (-.012, .016), (.012, .016), (.02, 0)], WALL, up=BACK, worn=(0, 1, 2)))
 fine(*(row(lambda: rivet(.0028, WALL), (x, FLOOR, -1.1), (x, FLOOR, -.26), .036) for x in (-.215, -.045, .045, .215)))
-darkness(c, F, -.42, -1.95, .5, -3.0, SILL)
+darkness(c, F, -.42, -2.25, .5, -3.0, SILL)
 add(*(box(.330, .060, .380, WALL, .012, 2).move(k * .385, FLOOR - .002, -.415) + every([screw(.0040).move(k * .305 + x, FLOOR + .058, z) for x in (-.065, .065) for z in (-.55, -.41, -.27)]) for k in (1, -1)))
 add(across(F, -1.475, SILL - .015, FLOOR, WALL))
-add(grid(lambda u, v: ((1 - 2 * u) * F.wall(-1.47 - .47 * v, SILL - .012, 1, .012), SILL - .014, -1.47 - .47 * v), 14, 9, TOPS))
-add(end_disc(F, -1.945, .012, WALL))
+add(grid(lambda u, v: ((1 - 2 * u) * F.wall(-1.47 - .765 * v, SILL - .012, 1, .012), SILL - .014, -1.47 - .765 * v), 14, 9, TOPS))
+add(end_disc(F, -2.24, .012, WALL))
 for z in (-1.60, -1.76):
     add(sweep(polyline([(-.33, SILL - .012, z), (.33, SILL - .012, z)], .05), [(-.014, 0), (-.009, .010), (.009, .010), (.014, 0)], WALL, up=UP, worn=(0, 1, 2)))
 add(disc_box(.23, .15, .17, S(PAINT, 0x30383b)).move(.055, SILL - .012, -1.68), bottle(.24, .040, S(PAINT, 0x2f2f2d)).move(-.165, SILL + .035, -1.80))
 add(plug(.010).move(.00, SILL + .138, -1.64), cable([(.00, SILL + .175, -1.64), (-.03, SILL + .19, -1.66), (-.09, SILL + .08, -1.62), (-.14, SILL, -1.56), (-.25, SILL - .005, -1.54)], .005))
 
-A0 = sill_angle(G, -.82, SILL)
-arch = [G.ring(-.822, a, .008) for a in np.linspace(A0, math.pi - A0, 44)]
+A0 = sill_angle(G, -.715, SILL)
+arch = [G.ring(-.717, a, .008) for a in np.linspace(A0, math.pi - A0, 44)]
 add(frame_channel(arch, BACK, .022, .018, FRAME))
 add(along(arch, BACK, lambda: screw(.0036, True, 'nut'), .064, 0, .0002, .05))
 for k in (1, -1):
-    post = [arc_at(G, z, .62, .010) for z in np.linspace(-.372, -.806, 12)]
-    ups = [unit(np.array((0, .62, -.95)) - q) for q in post]
+    post = [arc_at(G, z, .62, .010) for z in np.linspace(-.30, -.701, 12)]
+    ups = [unit(np.array((0, .62, -.845)) - q) for q in post]
     add(turned(frame_channel(post, ups, .022, .015, FRAME, lip=.004), k))
     fine(turned(along(post, ups, lambda: screw(.0028), .070, 0, .0001, .04), k))
-    q = arc_at(G, -.822, .62, .022)
+    q = arc_at(G, -.717, .62, .022)
     add(turned(plate(fillet([(-.013, -.015), (.013, -.015), (.011, .016), (-.011, .016)], .004, 4), (), .003, FRAME, .001).on(q + (0, .010, -.0012), BACK, unit((q[0], .5, 0))), k), turned(every([screw(.0044, True, 'nut').on(q + np.array((x, y, -.0042)), BACK) for x, y in ((0, .010),)]), k))
-    x = G.wall(-.822, SILL, 1)
-    add(turned(box(.040, .050, .034, FRAME, .007, 2).on((x - .012, SILL - .010, -.826), UP) + screw(.0052, True, 'nut').on((x - .012, SILL + .016, -.8435), BACK), k))
-    slide = [arc_at(G, z, .56, .012) for z in np.linspace(-.824, -1.442, 14)]
-    ups = [unit(np.array((0, .60, -1.12)) - q) for q in slide]
+    x = G.wall(-.717, SILL + .02, 1)
+    add(turned(box(.040, .050, .034, FRAME, .007, 2).on((x - .012, SILL - .010, -.721), UP) + screw(.0052, True, 'nut').on((x - .012, SILL + .016, -.7385), BACK), k))
+    slide = [arc_at(G, z, .56, .012) for z in np.linspace(-.719, -1.375, 14)]
+    ups = [unit(np.array((0, .60, -1.05)) - q) for q in slide]
     add(turned(frame_channel(slide, ups, .024, .014, FRAME, lip=.004), k))
     fine(turned(along(slide, ups, lambda: rivet(.0026, STEEL), .050, 0, .0001, .03), k))
-    skirt(c, F, G, k, SILL, -.405, -1.935, .5, TOPS)
-front = [G.ring(-.365, a, .008) for a in np.linspace(.30, math.pi - .30, 24)]
+    skirt(c, F, G, k, SILL, -.405, -2.23, .5, TOPS)
+front = [G.ring(-.29, a, .008) for a in np.linspace(.30, math.pi - .30, 24)]
 add(frame_channel(front, BACK, .022, .012, FRAME, lip=.004))
-for z, w in ((-1.445, .040), (-1.925, .028)):
+for z, w in ((-1.378, .040), (-1.835, .028)):
     a0 = sill_angle(G, z, SILL)
     hoop = [G.ring(z, a, w / 2) for a in np.linspace(a0, math.pi - a0, 38)]
     add(frame_channel(hoop, (0, 0, 1), w, .018, FRAME))
     fine(along(hoop, (0, 0, 1), lambda: rivet(.0028, STEEL), .040, 0, .0002, .02))
-hood_rail(c, G, SILL, -1.90, -.64, FRAME, out=.024, drop=.012)
+hood_rail(c, G, SILL, -1.80, -.56, FRAME, out=.024, drop=.012)
 for k in (1, -1):
-    foot = [np.array((G.wall(z, SILL, 1) - .004, SILL + .004, z)) for z in np.linspace(-.65, -.405, 9)]
+    foot = [np.array((G.wall(z, SILL, 1) - .004, SILL + .004, z)) for z in np.linspace(-.56, -.405, 9)]
     add(turned(sweep(foot, bar(.018, .014, .003), FRAME, up=UP, worn=EDGES), k))
 top = arch[22] * (0, 1, 1)
-add(box(.034, .024, .018, FRAME, .004, 2).on(top + (0, -.012, -.001), BACK, UP), sweep(spline([(0, top[1] - .026, -.845), (0, top[1] - .040, -.862), (0, top[1] - .066, -.862)], .01), bar(.013, .005, .001), STEEL, up=BACK, worn=EDGES))
+add(box(.034, .024, .018, FRAME, .004, 2).on(top + (0, -.012, -.001), BACK, UP), sweep(spline([(0, top[1] - .026, -.740), (0, top[1] - .040, -.757), (0, top[1] - .066, -.757)], .01), bar(.013, .005, .001), STEEL, up=BACK, worn=EDGES))
 
 b = Board(c)
-add(across(F, -.404, .625, .18, S(PAINT, 0x1b1f21), inset=.008))
+add(across(F, -.404, .625, .18, S(PAINT, 0x44525a), inset=.008))
 b.sheet([(-.335, -.165), (.335, -.165), (.345, -.02), (.330, .062), (.255, .128), (.150, .150), (-.150, .150), (-.255, .128), (-.330, .062), (-.345, -.02)], TOPS, -.004, r=[.02, .02, .05, .05, .05, .03, .03, .05, .05, .05])
 b.sheet([(-.160, -.070), (.160, -.070), (.160, .138), (-.160, .138)], PANEL, .003, r=.012, th=.007, inside=lambda u, v: abs(u) < .16 and v > -.07)
 for k in (1, -1):
@@ -169,7 +169,7 @@ seat(c, (0, -.055, -1.300), SEAT, floor=FLOOR, back_s=S(LEATHER, 0x35302a), web=
 HM = basis((0, .20, -1.462), unit((0, .06, 1)), UP)
 ARM = S(PAINT, 0x5d6f78)
 add(head_plate(fillet([(-.33, .0), (.33, .0), (.315, .235), (.235, .350), (-.235, .350), (-.315, .235)], [.01, .01, .05, .03, .03, .05], 6), ARM, .009, [(k * x, z) for k in (1, -1) for x, z in ((.295, .22), (.215, .33), (.10, .335))]).map(HM))
-glass = [np.array((x, y, -1.476)) for x, y in fillet([(-.195, .540), (.195, .540), (.195, .860), (-.195, .860)], .035, 6)]
+glass = [np.array((x, y, -1.476)) for x, y in fillet([(-.180, .540), (.180, .540), (.130, .845), (-.130, .845)], .035, 6)]
 add(sweep(glass, bar(.022, .052, .003), FRAME, up=(0, 0, 1), closed=True, worn=EDGES), sweep([q + (0, 0, .0262) for q in glass], circle(.0045, 7), RUBBER, up=(0, 0, 1), closed=True))
 add(along(glass, (0, 0, 1), lambda: screw(.0040, True, 'nut'), .070, 0, .0262, .0))
 for k in (1, -1):
