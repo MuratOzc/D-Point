@@ -106,7 +106,7 @@ export class Launch {
   }
   async startDrill(vehicle: VehicleId): Promise<void> {
     const def = getDef(vehicle), { loads, callsign } = store.get(), { mix, stores } = loads[vehicle] ?? {}, map = await this.fetchMap('desert', def.era, { drilling: vehicle });
-    if (map) await this.begin(new DrillSession({ map, vehicle, callsign: callsign || 'Commander', seed: Math.floor(Math.random() * 1e6), load: { look: lookOf(def), ...(mix && { ammo: mix }), ...(def.kind === 'air' && stores && { stores }) } }));
+    if (map) await this.start(new DrillSession({ map, vehicle, callsign: callsign || 'Commander', seed: Math.floor(Math.random() * 1e6), load: { look: lookOf(def), ...(mix && { ammo: mix }), ...(def.kind === 'air' && stores && { stores }) } }));
   }
   async startSolo(id: MapId = store.get().solo.map, weather?: WeatherPlan, side?: Team): Promise<void> {
     const { solo, callsign } = store.get(), seed = Math.floor(Math.random() * 1e6), map = await this.fetchMap(id, solo.sleds ? 'ww2' : solo.era, { field: smallField(id, solo.own, solo.foes) });
@@ -117,8 +117,9 @@ export class Launch {
       s.onBallot = (ballot) => store.set({ ballot });
       s.onNext = (next, team) => queueMicrotask(() => { if (this.parts.battle.session === s) void this.startSolo(next, undefined, team); });
     }
-    await this.begin(s);
+    await this.start(s);
   }
+  private async start(s: GameSession) { try { await this.begin(s); } catch (e) { this.giveUp(e, 'The battle could not be loaded. Please start it again'); } }
 
   async begin(session: GameSession): Promise<void> {
     const turn = ++this.turn, live = () => this.turn === turn && !this.parts.picture.lost;
@@ -223,10 +224,10 @@ export class Launch {
     try { if (battle.session === s) await this.begin(s); } catch (e) { if (battle.session === s) this.giveUp(e); else report(e); }
     this.restaging = false;
   }
-  private giveUp(e: unknown) {
+  private giveUp(e: unknown, toast = 'The battle could not be drawn. Please start it again') {
     report(e);
     this.leave();
-    store.set({ toast: 'The battle could not be drawn. Please start it again' });
+    store.set({ toast });
   }
   private readonly site: Site = {
     prepare: async (q, live, part) => {

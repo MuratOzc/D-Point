@@ -109,7 +109,7 @@ export class Game {
     this.rescue = new Rescue({ battle, picture, launch, life, commands, input, overlays, news, tuning, audio, hud, xrays: [hits, this.replay, filmed] });
     this.reporter = watchReports(battle, picture);
     addEventListener('resize', () => picture.refit());
-    addEventListener('pointerdown', () => audio.resume(), { once: true });
+    addEventListener('pointerdown', () => audio.resume());
     this.tuning.apply();
     watchTouch(this);
   }
@@ -158,9 +158,11 @@ export class Game {
     const { battle, picture, station, life, audio, launch, rescue } = this, { camera, pace, quality } = picture, passed = picture.secondsSinceLast(now);
     if (passed === null) return;
     const began = performance.now();
-    const dt = clamp(passed, 0, 0.1), s = battle.session, st = battle.stage;
+    const dt = clamp(passed, 0, 0.1);
     hush(store.get().screen === 'battle' && !store.get().mending);
+    // Before the battle is read: a button can leave it.
     this.pad.update(dt);
+    const s = battle.session, st = battle.stage;
     if (!s) return;
     if (!st?.linked || picture.lost) { if (launch.stageless) rescue.carry(passed); return; }
     rescue.catchUp();

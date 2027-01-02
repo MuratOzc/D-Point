@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Shared } from '../../../core/shared.ts';
 import { picture } from '../../gpu/assets.ts';
 import { atOnce, type Pieces } from '../../gpu/pieces.ts';
 import type { Quality } from '../../gpu/quality.ts';
@@ -19,15 +20,14 @@ async function read(end: string, small: boolean, to: THREE.CompressedArrayTextur
 }
 export const propAssetUploads = (r: THREE.WebGLRenderer): Pieces<void> => squeezing(r, waiting, surfaceColor.image.width / 4);
 export const uploadPropAssets = (r: THREE.WebGLRenderer): void => { atOnce(propAssetUploads(r)); };
-let color: Promise<void> | null = null, normal: Promise<void> | null = null;
+const color = new Shared(), normal = new Shared();
 export function loadPropAssets(q: Quality): Promise<unknown> {
-  color ??= read('', q.phone, surfaceColor, COLOR);
   // The shaders of Low (HD_LITE) never read the normals.
-  if (q.levels.textures !== 'low') normal ??= read('_n', q.phone, surfaceNormal, NORMAL);
-  return Promise.all([color, normal]);
+  return Promise.all([color.get(() => read('', q.phone, surfaceColor, COLOR)), q.levels.textures !== 'low' && normal.get(() => read('_n', q.phone, surfaceNormal, NORMAL))]);
 }
 export function forgetPropAssets(): void {
-  color = normal = null;
+  color.forget();
+  normal.forget();
   for (const f of waiting.splice(0)) f.picture.close();
   for (const t of [surfaceColor, surfaceNormal]) t.dispose();
 }

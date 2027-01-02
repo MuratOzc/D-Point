@@ -62,7 +62,7 @@ export class Dressing {
   private plant(level: 1 | 2 | 3, art: boolean) {
     const { def } = this.to;
     if (def.kind !== 'ground') return;
-    void loadLeaves();
+    loadLeaves().catch(() => {});
     const key = `${def.id}|${level}|${art}`;
     let g = grown.get(key);
     if (!g) grown.set(key, g = grow(def, level, art ? clearings(this.art(), level) : []));

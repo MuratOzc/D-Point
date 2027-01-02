@@ -38,7 +38,7 @@ export async function buildRoster(era: Era, q: Quality, climate: Climate, part: 
   paintAtHalf(q.levels.textures === 'low');
   const paint = roster(era).flatMap((d) => (d.kind === 'air' ? [loadAirSkin(d.id, q.levels.textures === 'low'), ...(CABINS.has(d.id) ? [loadCabin(d.id, q.levels.textures === 'low')] : [])] : []));
   const all = fieldedIn(era, climate), files = all.map((id) => loadModel(id));
-  for (const f of files) f.catch(() => {});
+  for (const f of [...files, ...paint]) f.catch(() => {});
   for (const [i, id] of all.entries()) {
     await files[i];
     if (!built.has(id)) {

@@ -9,7 +9,9 @@ export const needs = () => ({ got, all: asked.size });
 const idle = (p: string, { levels }: Quality) => (levels.textures === 'low' && /^terrain\/.*_n\./.test(p)) || (levels.distance === 'low' && p === 'houses/posters.webp');
 export async function fetchNeeds(id?: MapId, era?: Era, q?: Quality): Promise<void> {
   if (!import.meta.env.PROD) return;
-  const { default: lists } = await import('./needs.json'), all: Partial<Record<string, string[]>> = lists;
+  const lists = await import('./needs.json').catch(() => null);
+  if (!lists) return;
+  const all: Partial<Record<string, string[]>> = lists.default;
   const fresh = [all.all, id && all[id], era && all[era]].flatMap((l) => l || []).filter((p) => !asked.has(p) && !(q && idle(p, q)));
   if (!fresh.length) return;
   for (const p of fresh) asked.add(p);

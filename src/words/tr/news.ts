@@ -44,6 +44,7 @@ export const news: Speech = {
   'These graphics did not work here. You have the former ones back.': 'Bu grafikler burada çalışmadı. Eski ayarların geri geldi.',
   'The graphics card gave up. Load the page again before the next battle.': 'Ekran kartı pes etti. Sonraki savaştan önce sayfayı yenile.',
   'The last battle was cut off, probably for lack of memory. The graphics are back to Phone.': 'Son savaş yarıda kesildi, büyük ihtimalle bellek yetmedi. Grafikler yeniden Telefon ayarında.',
+  'The battle could not be loaded. Please start it again': 'Savaş yüklenemedi. Lütfen yeniden başlat',
   'The battle could not be drawn. Please start it again': 'Savaş çizilemedi. Lütfen yeniden başlat',
   'The map could not be loaded': 'Harita yüklenemedi',
   '{0} is full': '{0} tarafı dolu',

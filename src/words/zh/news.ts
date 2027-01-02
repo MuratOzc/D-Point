@@ -44,6 +44,7 @@ export const news: Speech = {
   'These graphics did not work here. You have the former ones back.': '此画质设置无法在本机运行，已恢复原设置。',
   'The graphics card gave up. Load the page again before the next battle.': '显卡已停止响应，请在下一场战斗前刷新页面。',
   'The last battle was cut off, probably for lack of memory. The graphics are back to Phone.': '上一场战斗意外中断，可能是内存不足。画质已恢复为“手机”。',
+  'The battle could not be loaded. Please start it again': '无法加载战斗，请重新开始',
   'The battle could not be drawn. Please start it again': '无法绘制战斗画面，请重新开始',
   'The map could not be loaded': '地图加载失败',
   '{0} is full': '{0}已满',
