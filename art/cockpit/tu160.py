@@ -32,13 +32,17 @@ def on_flank(z, y):
     return math.asin(min(1, ((y - s['y']) / s['t']) ** (s['n'] / 2)))
 
 
-W1 = [chart(on_skin(x, z), z) for x, z in ((.035, 21.25), (.525, 21.15), (.455, 20.37), (.035, 20.45))]
-W2 = [chart(on_skin(x, z), z) for x, z in ((.565, 21.13), (.885, 20.93), (.725, 20.29), (.495, 20.35))]
-S1 = [chart(on_flank(z, y), z) for z, y in ((20.52, 1.09), (20.13, 1.535), (19.975, 1.61), (19.975, 1.09))]
-S2 = [chart(on_flank(z, y), z) for z, y in ((19.925, 1.09), (19.925, 1.71), (19.53, 1.75), (19.35, 1.17))]
-rounded = [fillet(q, r, 4) for q, r in ((W1, .045), (W2, .045), (S1, .040), (S2, .050))]
+top = lambda q: [chart(on_skin(x, z), z) for x, z in q]
+side = lambda q: [chart(on_flank(z, y), z) for z, y in q]
+W1 = top([(.20, 21.27), (.48, 21.30), (.77, 21.20), (.85, 20.90), (.88, 20.60), (.77, 20.46), (.63, 20.38), (.47, 20.36), (.30, 20.40)])
+W2 = top([(.30, 20.22), (.52, 20.18), (.58, 19.88), (.35, 19.84)])
+S1 = side([(20.39, 1.17), (20.24, 1.61), (19.85, 1.71), (19.81, 1.31)])
+S2 = side([(19.76, 1.35), (19.76, 1.80), (19.61, 1.77), (19.29, 1.42)])
+half = [(.17, 21.36), (.18, 20.90), (.20, 20.44)]
+MID = top(half) + [(math.pi * K - u, z) for u, z in top(half[::-1])]
+rounded = [fillet(q, r, 4) for q, r in ((W1, .045), (W2, .030), (S1, .040), (S2, .035))]
 dense = lambda q: [tuple(p[:2]) for p in polyline([(*a, 0) for a in [*q, q[0]]], .09)[:-1]]
-windows = [dense(q) for q in rounded] + [dense([(math.pi * K - u, z) for u, z in q][::-1]) for q in rounded]
+windows = [dense(fillet(MID, .04, 4))] + [dense(q) for q in rounded] + [dense([(math.pi * K - u, z) for u, z in q][::-1]) for q in rounded]
 LOW = -.30 * K
 
 
@@ -68,8 +72,8 @@ def rib(z, a, b, w=.038, d=.030, s=RIB, n=26):
     fine(along(path, ups, lambda: rivet(.0028, s), .085 if z > 19.5 else .20, 0, .0002, .02))
 
 
-rib(19.95, .30, math.pi - .30, .042)
-rib(19.30, -.25, math.pi + .25)
+rib(19.785, .30, math.pi - .30, .034)
+rib(19.245, -.25, math.pi + .25)
 rib(19.08, -.25, math.pi + .25)
 for z, d in ((Z0, 1), (Z1, -1)):
     mid = np.array((0, F.at(z)['y'], z))
