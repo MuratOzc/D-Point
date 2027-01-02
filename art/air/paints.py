@@ -178,7 +178,7 @@ def fw190a8(s):
         s.lay(step(.52, .6, fbm(s.P * scale + seed, 3)) * side * step(-.34, .1, s.Y) * k, color)
     s.lay(np.maximum(s.on('wing', 'tailplane') * (s.V == BOTTOM), f * s.edge((-.3 - s.Y) / 3)) * 1.0, g76)
     s.lay(s.edge(1.45 - s.Z) * s.edge(s.Z - .56) * s.edge(-.4 - s.Y) * f, 0xc09a26, .5)
-    s.lay(s.edge(.52 - s.Z) * s.edge(s.Z + .62) * s.edge(.36 - s.Y) * s.edge(s.Y + .3) * f * (s.V == SIDE), 0x1f2121, .6)
+    s.lay(step(-.5, .5, s.Z) * s.edge(.56 - s.Z) * step(.4, .22, s.Y) * step(-.4, -.1, s.Y) * f * (s.V == SIDE) * .6, 0x2b2a28, .8)
     ax = np.abs(s.X)
     s.lay(s.edge(ax - .6) * s.edge(1.1 - ax) * s.on('wing') * (s.V == TOP) * s.edge(.3 - s.Z) * s.edge(s.Z + 1.3) * .5, 0x2c2e2d, .85)
     tones(s, .05, .05), fade(s, .09), rivets(s, .15)
