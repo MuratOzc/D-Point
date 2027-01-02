@@ -226,7 +226,7 @@ export const AIR_TRAITS: Record<AirId, AirTraits> = {
   },
   il2m: {
     topSpeed: 112, engine: 'vee', voice: { kind: 'prop', motor: { ...V12, pitch: 0.82, top: 2600 } }, gunLoop: { name: 'gun_mixed', rate: 0.94, lufs: -17.5, heavy: true }, gunnersLoop: false,
-    plain: [0x56613c, 0.68, 0], glass: CLEAR, flaperon: 0, decal: [at('hull', 0.06, 1.02, 0.74)],
+    plain: [0x56613c, 0.68, 0], glass: CLEAR, flaperon: 0, decal: [at('hull', 0.27, 0.4, 0.46)],
   },
   hs129: {
     topSpeed: 103, engine: 'radial', voice: { kind: 'prop', motor: { ...RADIAL4, pitch: 1.12, top: 2700 } }, gunLoop: { name: 'gun_mixed', rate: 0.86, lufs: -17, heavy: true }, gunnersLoop: false,
