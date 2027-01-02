@@ -9,7 +9,7 @@ import { hands } from '../../air/moves.ts';
 import { c, canopy, duct, HOT, light, pod, controls, seat, store } from '../../air/details.ts';
 import { type Dial, SU } from '../../air/dials.ts';
 import { facing, gauge, screen } from '../../air/panel.ts';
-import { bow, fittings, gun, mainGear, mouth, noseCap, noseGear, posts, pylons, SKIN, TROUGH } from './su25-parts.ts';
+import { bow, fittings, gun, mainGear, mouth, noseCap, noseGear, posts, pylons, SKIN, TROUGH } from './su25parts.ts';
 
 const METAL: Style = { color: 0x75726a }, TEAL = 0x5a8380, BAY = 0x9aa79f, GREEN = '#66e08a', TAU = Math.PI * 2;
 const OPEN = 0.45, CABIN: [front: number, rear: number] = [4.92, 3.6];

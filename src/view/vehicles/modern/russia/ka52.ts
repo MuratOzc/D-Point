@@ -11,7 +11,7 @@ import { type Dial, SU } from '../../air/dials.ts';
 import { facing, gauge, screen } from '../../air/panel.ts';
 import { stick, pedal, throttle } from '../../air/moves.ts';
 import { mainRotor, rotorOf } from '../../air/rotor.ts';
-import { BLACK, engines, gear, gun, hub, mast, nose, stores, trim } from './ka52-parts.ts';
+import { BLACK, engines, gear, gun, hub, mast, nose, stores, trim } from './ka52parts.ts';
 
 type P2 = [z: number, q: number];
 const GREY = 0x2b2e2f, OPEN = [1.6, 3.72] as const;

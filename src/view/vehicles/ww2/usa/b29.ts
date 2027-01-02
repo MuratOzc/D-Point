@@ -11,7 +11,8 @@ import { fold, leg, racked } from '../../air/live.ts';
 import { CROUCHED, holding, onWheel, sitter } from '../../../men/seats.ts';
 import type { Seat } from '../../../men/man.ts';
 import { facing, gauge } from '../../air/panel.ts';
-import { cowlFace, cowlFlaps, hood, HOOD_GAP, nose, noseSkin, tailFin, turbo } from './b29-parts.ts';
+import { tailFin } from '../tailfin.ts';
+import { cowlFace, cowlFlaps, hood, HOOD_GAP, nose, noseSkin, turbo } from './b29parts.ts';
 
 const BAY = 0x838a5c;
 const NACELLES: [Body, V3][] = [[L.inner, [4.33, 0.18, 4.19]], [L.outer, [9.49, 0.58, 3.59]]];

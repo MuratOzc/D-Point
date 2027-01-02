@@ -11,7 +11,7 @@ import { c, canopy, duct, gearLeg, HOT, light, pitot, pod, pylon, controls, seat
 import { type Dial, NATO } from '../../air/dials.ts';
 import { fold, leg } from '../../air/live.ts';
 import { facing, gauge, screen } from '../../air/panel.ts';
-import { bow, engine, exhaust, fittings, gau8, posts } from './a10c-parts.ts';
+import { bow, engine, exhaust, fittings, gau8, posts } from './a10cparts.ts';
 
 const GREY = 0x3f4446, WHITE = 0xcfd2ce, GREEN = '#59e08c', OPEN = 0.56;
 const glass = body([

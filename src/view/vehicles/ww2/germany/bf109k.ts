@@ -11,8 +11,8 @@ import { barrel, c, controls, duct, light, pitot, pylon, seat, store } from '../
 import { DE } from '../../air/dials.ts';
 import { facing, gauge } from '../../air/panel.ts';
 import { airscrew } from '../airscrew.ts';
-import { tailFin } from '../usa/b29-parts.ts';
-import { BULGE, bulge, ducts, exhausts, guns, HATCH, hatched, hood, legBay, mainGear, mainLeg, open, shoulders, tailGear, TROUGH, WAISTS } from './bf109k.parts.ts';
+import { tailFin } from '../tailfin.ts';
+import { BULGE, bulge, ducts, exhausts, guns, HATCH, hatched, hood, legBay, mainGear, mainLeg, open, shoulders, tailGear, TROUGH, WAISTS } from './bf109kparts.ts';
 
 const BLACK: Style = { color: 0x1f2322 }, GREY = 0x4f5658, BAY = 0x8a9186, FRAME = c(0x434a47);
 const glass = body([[-0.398, 0.4, 0.28, 0.218, 0.1, 2.4], [-0.583, 0.4, 0.3, 0.437, 0.1, 2.6], [-0.9, 0.4, 0.305, 0.437, 0.1, 2.6], [-1.5, 0.4, 0.305, 0.437, 0.1, 2.6], [-1.85, 0.4, 0.3, 0.432, 0.1, 2.6]]);

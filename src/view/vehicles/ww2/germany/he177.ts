@@ -12,8 +12,8 @@ import { barrel, c, controls, gearLeg, light, pitot, seat, store, wheel } from '
 import { DE } from '../../air/dials.ts';
 import { fold, leg, racked } from '../../air/live.ts';
 import { facing, gauge } from '../../air/panel.ts';
-import { tailFin } from '../usa/b29-parts.ts';
-import { engine, FRAME, noseFrames, SILL, SOLID, X } from './he177-parts.ts';
+import { tailFin } from '../tailfin.ts';
+import { engine, FRAME, noseFrames, SILL, SOLID, X } from './he177parts.ts';
 
 const GREY = 0x43494b, BAY = 0x7d857d;
 const HOLDS: [number, number][] = [[1.25, 3.85], [-3.3, -0.7]];

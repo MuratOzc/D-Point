@@ -12,7 +12,7 @@ import { type Dial, US } from '../../air/dials.ts';
 import { swing } from '../../air/live.ts';
 import { facing, gauge } from '../../air/panel.ts';
 import { airscrew } from '../airscrew.ts';
-import { exhausts, mainGear, mainLeg, radiatorDoor, tailGear } from './p51d.parts.ts';
+import { exhausts, mainGear, mainLeg, radiatorDoor, tailGear } from './p51dparts.ts';
 
 const NOSE: Style = { color: 0x8c1f1c };
 const GREEN = 0x5d6b3c, WELL = c(0x7d8450);

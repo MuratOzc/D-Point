@@ -11,7 +11,7 @@ import { c, darken, controls, seat } from '../../air/details.ts';
 import { NATO, type Dial } from '../../air/dials.ts';
 import { facing, gauge, screen } from '../../air/panel.ts';
 import { mainRotor, rotorOf, tailRotor } from '../../air/rotor.ts';
-import { BLACK, DRAB, engines, gear, gun, head, mast, nose, stores, trim } from './ah64d-parts.ts';
+import { BLACK, DRAB, engines, gear, gun, head, mast, nose, stores, trim } from './ah64dparts.ts';
 
 type P2 = [z: number, y: number];
 const GREY = 0x3b3f3e, EDGE = 0.36, OPEN = [1.15, 3.84] as const;
