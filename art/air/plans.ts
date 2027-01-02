@@ -62,7 +62,10 @@ function bf109k(p: Plan): void {
     .path([[1.08, 0.02], [1.08, 0.7], [1.62, 0.7], [1.62, 0.02]], 1).flap(0.53, 2.82, 0.755).flap(2.86, 4.4, 0.79).spar(0.13, 2.42, 4.4, 1, gap).ribs([2.42, 4.4], 0, 0.13, 1, gap).spar(0.14, 0.4, 2.42, 0, bare).spars([0.42, 0.6], 0.4, 4.4).ribs([1.78, 2.42, 2.84, 3.4, 3.9, 4.4], 0.13, 0.76)
     .ribs([0.85, 2.1, 2.63, 3.12, 3.65, 4.15], 0.13, 0.76, 0, dots).spar(0.28, 0.4, 4.4, 0, dots).round(2.3, 0.42, 0.08, -1).round(0.72, 0.3, 0.05, 1);
   p.foil('tailplane', BF.tailplane).flap(0.1, 1.3, 0.635).spar(0.14, 0.1, 1.3, 0, bare).ribs([0.4, 0.72, 1.02], 0.14, 0.63).spar(0.38, 0.1, 1.3, 0, dots);
-  p.foil('fin', BF.fin, 1).flap(0.24, 1.64, 0.555).ribs([0.85, 1.15, 1.42], 0.08, 0.55).spar(0.3, 0.7, 1.55, 0, dots).hatch(0.95, 1.4, 0.93, 0.985, 0, bare);
+  const hinge = upright(BF.fin, -5.8), post = [0.22, 0.285, 0.365, 0.55, 0.705, 1, 1.305, 1.458, 1.59, 1.63].map((y): [number, number] => [y, hinge(y)]);
+  const tail = p.foil('fin', BF.fin, 1).path([[0.22, 1], ...post, [1.63, 1]], 0, gap);
+  for (const y of [0.85, 1.15, 1.42]) tail.rib(y, 0.08, hinge(y));
+  tail.spar(0.3, 0.7, 1.55, 0, dots).hatch(0.95, 1.4, 0.93, 0.985, 0, bare);
 }
 function fw190a8(p: Plan): void {
   p.body('fuselage', FW.fuselage).rings([1.66, 1.45], -1, 1, bare).ring(0.56).long(0.36, 1.45, 0.56, gap).long(-0.13, 1.45, 0.56, gap).long(-0.4, 1.45, 0.56, gap).ring(-0.68, 0.36, 1).long(0.44, 0.56, -0.68, gap).long(1, 1.45, -0.68, bare).rings([1.1, 0.85], -1, 1, dots)

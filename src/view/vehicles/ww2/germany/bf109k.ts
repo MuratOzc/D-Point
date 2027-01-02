@@ -7,9 +7,11 @@ import { bodyBays, wingBays } from '../../air/bays.ts';
 import { AirBuilder, type AirModel, bodySide, finFace, mix, norm, type Style, sub, wingFace } from '../../air/build.ts';
 import { pane, reflector, tub } from '../../air/cockpit.ts';
 import { hands } from '../../air/moves.ts';
-import { barrel, c, controls, duct, light, pitot, propeller, pylon, seat, store } from '../../air/details.ts';
+import { barrel, c, controls, duct, light, pitot, pylon, seat, store } from '../../air/details.ts';
 import { DE } from '../../air/dials.ts';
 import { facing, gauge } from '../../air/panel.ts';
+import { airscrew } from '../airscrew.ts';
+import { tailFin } from '../usa/b29-parts.ts';
 import { BULGE, bulge, ducts, exhausts, guns, HATCH, hatched, hood, legBay, mainGear, mainLeg, open, shoulders, tailGear, TROUGH, WAISTS } from './bf109k.parts.ts';
 
 const BLACK: Style = { color: 0x1f2322 }, GREY = 0x4f5658, BAY = 0x8a9186, FRAME = c(0x434a47);
@@ -20,7 +22,8 @@ const GATE = body([[-1.125, -0.42, 0.335, 0.05, 0.126, 6, 6], [-1.4, -0.42, 0.33
 const TIP = wing([[4.4, 0.095, 0.228, 1.159, 0.11, 0], [4.62, 0.12, 0.175, 1.005, 0.108, 0], [4.75, 0.135, 0.108, 0.812, 0.106, 0], [4.84, 0.145, 0.034, 0.645, 0.105, 0], [4.91, 0.152, -0.05, 0.455, 0.1, 0], [4.96, 0.157, -0.13, 0.27, 0.1, 0], [4.985, 0.16, -0.2, 0.1, 0.1, 0]]);
 const WING = [...wing([[0, -0.34, 0.5, 2.35, 0.11, 1.2], [0.33, -0.36, 0.49, 2.29, 0.128, 1.2], [0.5, -0.352, 0.48, 2.115, 0.142, 1.2]]), ...L.wing.slice(1, 3), ...TIP];
 const STAB = wing([[0.05, 0.78, -5.11, 0.73, 0.1, 0, 0], [0.29, 0.78, -5.138, 0.947, 0.085, 0, 0], [1.25, 0.78, -5.26, 0.737, 0.08, 0, 0], [1.35, 0.78, -5.285, 0.685, 0.08, 0, 0], [1.43, 0.78, -5.345, 0.555, 0.08, 0, 0], [1.48, 0.78, -5.43, 0.37, 0.08, 0, 0], [1.5, 0.78, -5.53, 0.16, 0.08, 0, 0]]);
-const FLAP = { from: 0.53, to: 2.82, hinge: 0.755, gain: -0.65 };
+const HUB: V3 = [0, 0, 2.11], BLADE: [number, number][] = [[0.27, 0.15], [0.38, 0.24], [0.52, 0.315], [0.7, 0.335], [0.9, 0.325], [1.1, 0.29], [1.25, 0.25], [1.5, 0.185]];
+const AERIAL: [V3, V3] = [[0, 0.835, -1.84], [0, 1.47, -5.43]], FLAP = { from: 0.53, to: 2.82, hinge: 0.755, gain: -0.65 };
 
 function airframe(b: AirBuilder, g: ReturnType<typeof mainLeg>) {
   const tail = bodyBays(b, L.fuselage, [{ at: [-5.6, -5.16], over: [2.72, 3], open: -1.5 }, { at: [-5.6, -5.16], over: [3, 3.28], open: 1.5 }], BAY);
@@ -47,7 +50,7 @@ function airframe(b: AirBuilder, g: ReturnType<typeof mainLeg>) {
     const at = (i: number) => mix(foilPoint(WING[i]!, FLAP.hinge, 1), foilPoint(WING[i]!, FLAP.hinge, -1), 0.5), [x, y, z] = norm(sub(at(4), at(2)));
     b.node('flap', at(2), b.mirrored ? [x, -y, -z] : [x, y, z], FLAP.gain, () => b.loft(GATE, { surf: 'radiator', seg: 8, capR: { mat: 'dark' }, capF: {} }));
   });
-  b.wing(L.fin, { surf: 'fin', axis: 1, controls: [{ name: 'rudder', from: 0.24, to: 1.64, hinge: 0.555, gain: 0.45 }] });
+  tailFin(b, L.fin, -5.8, [0.22, 1.63], 0.006);
 }
 function markings(b: AirBuilder) {
   b.both(() => {
@@ -69,7 +72,8 @@ export function buildBf109(def: AirDef): AirModel {
   const b = new AirBuilder(), g = mainLeg(def.gearHeight);
   airframe(b, g);
   markings(b);
-  propeller(b, [0, 0, 2.11], { r: 1.5, blades: 3, chord: 0.33, root: 0.25, twist: [56, 22], blade: 0x232a24, tip: 0x232a24, spinner, spinStyle: BLACK, spinBands: [BLACK, BLACK, BLACK, BLACK, { color: 0xd9d8d0 }, BLACK, BLACK, BLACK] });
+  b.lathe(BLACK, [...spinner].reverse(), HUB, [0, 0, 0], 28, [BLACK, BLACK, BLACK, { color: 0xd9d8d0 }, BLACK, BLACK, BLACK, BLACK]);
+  airscrew(b, HUB, { r: 1.5, blades: 3, chord: BLADE, twist: [58, 24], blade: 0x232a24, cuff: 0.075, round: 0.17 });
   barrel(b, def.weapons[0]!.muzzles[0]!, 0.026, 0.06);
   b.outer(() => {
     tub(b, L.fuselage, -0.42, -1.5, 0.45, GREY, { floor: -0.21 });
@@ -95,6 +99,8 @@ export function buildBf109(def: AirDef): AirModel {
   b.rod({ mat: 'steel' }, [0, -0.39, -2.32], [0, -0.6, -2.52], 0.008, 0.005);
   b.rod({ mat: 'steel' }, [0, 0.79, -2.51], [0, 0.84, -2.51], 0.02, 0.014);
   b.tube({ mat: 'steel' }, Array.from({ length: 17 }, (_, i): V3 => { const a = (i / 16) * Math.PI * 2; return [Math.cos(a) * 0.1, 0.94 + Math.sin(a) * 0.1, -2.51]; }), 0.009, 6);
+  b.rod({ mat: 'steel' }, AERIAL[0], AERIAL[1], 0.0025, 0.0025, 5);
+  for (const k of [0.02, 0.97]) b.sphere(c(0xb9b6a8), mix(...AERIAL, k), 0.011, [1, 1, 2.4], 8);
   b.into('cockpit', () => cockpit(b, def));
   return { ...b.build(), men: [flyer({ tag: 'pilot', face: 'brandt', outfit: 'luftwaffe', seen: 'outside', eye: [def.cockpit[0], def.cockpit[1] - 0.03, def.cockpit[2] - 0.04], lean: -0.2, stick: [0, 0.11, -0.855], throttle: [0.289, 0.195, -0.93], pedal: [0.165, 0.068, -0.51] })] };
 }

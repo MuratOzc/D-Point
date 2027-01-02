@@ -9,6 +9,7 @@ export interface Airscrew {
   twist: [root: number, tip: number];
   blade: number; tip?: number; tipFrom?: number;
   cuff?: number;
+  round?: number;
 }
 const between = (rows: [number, number][], x: number): number => {
   let i = 0;
@@ -20,12 +21,14 @@ const FOIL: [number, number][] = [[0.5, 0], [0.38, 0.62], [0.15, 1], [-0.15, 0.8
 
 export function airscrew(b: AirBuilder, p: V3, o: Airscrew): void {
   const root = o.chord[0][0], from = o.tipFrom ?? 0.93, N = 22;
-  const radii = Array.from({ length: N + 1 }, (_, k) => root + (o.r - root) * (k / N) ** 0.85);
+  const end = o.round ?? 0, neck = o.r - end, arc = end ? 8 : 0;
+  const radii = Array.from({ length: N + 1 }, (_, k) => (k > N - arc ? neck + end * Math.sin(((k - N + arc) / arc) * 0.49 * Math.PI) : root + (neck - root) * (k / (N - arc)) ** 0.85));
+  const width = (r: number) => between(o.chord, r) * (r > neck ? Math.sqrt(Math.max(0, 1 - ((r - neck) / end) ** 2)) : 1);
   b.node('prop', p, [0, 0, 1], 26, () => {
     for (let i = 0; i < o.blades; i++) {
       const a = (i / o.blades) * TAU - Math.PI / 2, out: V3 = [Math.cos(a), Math.sin(a), 0], tan: V3 = [-Math.sin(a), Math.cos(a), 0];
       const rows = radii.map((r) => {
-        const f = (r - root) / (o.r - root), ch = Math.max(0.012, between(o.chord, r)), th = 0.02 + 0.085 * (1 - f) ** 3 + ch * 0.035;
+        const f = (r - root) / (o.r - root), ch = Math.max(0.012, width(r)), th = 0.02 + 0.085 * (1 - f) ** 3 + ch * 0.035;
         const be = ((o.twist[0] + (o.twist[1] - o.twist[0]) * f ** 0.6) * Math.PI) / 180;
         const cd: V3 = [tan[0] * Math.cos(be), tan[1] * Math.cos(be), Math.sin(be)], nd: V3 = [-tan[0] * Math.sin(be), -tan[1] * Math.sin(be), Math.cos(be)], at = add(p, out, r);
         return FOIL.map(([u, v]) => add(add(at, cd, u * ch), nd, v * th * 0.5));

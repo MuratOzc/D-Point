@@ -36,7 +36,7 @@ function level(w: Foil[], y: number): Foil {
   while (i < w.length - 2 && w[i + 1].le[1] < y) i++;
   return foilAt(w, i + (y - w[i].le[1]) / (w[i + 1].le[1] - w[i].le[1]));
 }
-export function tailFin(b: AirBuilder, w: Foil[], hinge: number, [lo, hi]: [lo: number, hi: number]): void {
+export function tailFin(b: AirBuilder, w: Foil[], hinge: number, [lo, hi]: [lo: number, hi: number], slit = 0.025): void {
   const top = w[w.length - 1].le[1];
   const ys = (from: number, to: number) => [...new Set([from, ...w.map((f) => f.le[1]).flatMap((y, i, a) => (i ? [(y + a[i - 1]) / 2, y] : [y])).filter((y) => y > from + 0.02 && y < to - 0.02), to])];
   const share = (y: number, gap = 0) => { const f = level(w, y); return (f.le[2] - hinge + gap) / f.c; };
@@ -71,7 +71,7 @@ export function tailFin(b: AirBuilder, w: Foil[], hinge: number, [lo, hi]: [lo: 
     lid(lo, share(lo), 1, true);
     lid(hi, share(hi), -1, true);
     b.node('rudder', [0, lo, hinge], [0, 1, 0], 0.35, () => {
-      const own = [lo + 0.02, ...mid.slice(1, -1), hi - 0.02], x = (y: number) => share(y, 0.025);
+      const own = [lo + slit * 0.8, ...mid.slice(1, -1), hi - slit * 0.8], x = (y: number) => share(y, slit);
       for (const s of [1, -1] as const) side(own, x, all, s, 7);
       strip(own, x, 1, false);
       lid(own[0], x(own[0]), -1, false);

@@ -1,15 +1,17 @@
 import { flyer } from '../../../men/seats.ts';
 import type { AirDef } from '../../../../core/types/vehicles.ts';
+import type { V3 } from '../../../../core/types/ids.ts';
 import { P51_LINES as L } from '../../../../content/ww2/usa/p51d.ts';
 import { body, fin, wing } from '../../../../content/air/lines.ts';
 import { AirBuilder, type AirModel, bodyRim, bodySide, finFace, type Style, wingFace } from '../../air/build.ts';
 import { wingBays } from '../../air/bays.ts';
 import { pane, reflector, tub } from '../../air/cockpit.ts';
 import { gearLever, hands } from '../../air/moves.ts';
-import { barrel, c, controls, canopy, type CanopySpec, duct, light, pitot, propeller, pylon, seat, store } from '../../air/details.ts';
+import { barrel, c, controls, canopy, type CanopySpec, duct, light, pitot, pylon, seat, store } from '../../air/details.ts';
 import { type Dial, US } from '../../air/dials.ts';
 import { swing } from '../../air/live.ts';
 import { facing, gauge } from '../../air/panel.ts';
+import { airscrew } from '../airscrew.ts';
 import { exhausts, mainGear, mainLeg, radiatorDoor, tailGear } from './p51d.parts.ts';
 
 const NOSE: Style = { color: 0x8c1f1c };
@@ -24,6 +26,8 @@ const TIP = wing([[5.24, -0.095, 0.241, 1.287, 0.118, -1], [5.44, -0.078, 0.203,
 const WING = [...wing([[0, -0.52, 0.8, 3.1, 0.155, 1], [0.42, -0.505, 0.75, 2.93, 0.145, 1], [0.5, -0.495, 0.67, 2.72, 0.152, 1]]), ...L.wing.slice(1, 4), ...TIP];
 const STAB = wing([[0.06, 0.33, -4.56, 1.31, 0.1, 0, 0], [1.67, 0.33, -4.92, 0.8, 0.09, 0, 0], [1.8, 0.33, -4.965, 0.735, 0.085, 0, 0], [1.9, 0.33, -5.03, 0.64, 0.08, 0, 0], [1.965, 0.33, -5.105, 0.49, 0.08, 0, 0], [2, 0.33, -5.2, 0.28, 0.08, 0, 0]]);
 const STRAKE = fin([[0, 0.38, -3.55, 2, 0.05], [0, 0.52, -3.85, 1.75, 0.05], [0, 0.62, -4.27, 1.33, 0.06], [0, 0.71, -4.66, 0.94, 0.075], [0, 0.79, -4.95, 0.65, 0.1], [0, 0.87, -5.07, 0.5, 0.12], [0, 0.97, -5.13, 0.4, 0.12]]);
+const HUB: V3 = [0, 0.01, 2.81], SPINNER: [number, number][] = [[0, 0.535], [0.07, 0.522], [0.132, 0.482], [0.192, 0.412], [0.248, 0.318], [0.298, 0.198], [0.337, 0.06], [0.36, -0.055], [0.371, -0.125], [0.35, -0.135]];
+const BLADE: [number, number][] = [[0.3, 0.27], [0.45, 0.285], [0.69, 0.285], [0.73, 0.295], [1, 0.31], [1.25, 0.295], [1.45, 0.268], [1.7, 0.225]];
 const TAIL_Z = [-4.55, -3.92] as const, HATCH = [-2.15, -0.02] as const;
 
 function airframe(b: AirBuilder, g: ReturnType<typeof mainLeg>) {
@@ -76,10 +80,8 @@ export function buildP51(def: AirDef): AirModel {
   markings(b);
   duct(b, L.scoop, -0.62, 0.5, { shrink: 0.9, lipR: 0.03 });
   radiatorDoor(b);
-  propeller(b, [0, 0.01, 2.81], {
-    r: 1.7, blades: 4, chord: 0.3, root: 0.3, twist: [54, 22], tip: 0xc9a12c, square: true,
-    spinner: [[0, 0.535], [0.07, 0.522], [0.132, 0.482], [0.192, 0.412], [0.248, 0.318], [0.298, 0.198], [0.337, 0.06], [0.36, -0.055], [0.371, -0.125], [0.35, -0.135]], spinStyle: NOSE,
-  });
+  b.lathe(NOSE, [...SPINNER].reverse(), HUB, [0, 0, 0], 28);
+  airscrew(b, HUB, { r: 1.7, blades: 4, chord: BLADE, twist: [56, 24], blade: 0x1c1d1e, tip: 0xc9a12c, tipFrom: 0.934, round: 0.115 });
   b.outer(() => {
     tub(b, L.fuselage, HATCH[1], HATCH[0], 0.52, GREEN, { floor: -0.32 });
     canopy(b, glass, FRAMES);
